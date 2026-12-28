@@ -217,8 +217,14 @@ public sealed class NestDebugView : MonoBehaviour
         ring.endWidth = width;
     }
 
+    [Header("Personal geography of living members")]
+    [SerializeField] private int rememberedRegions, spatialDiscoveries, emptyVisits, navigationFailures;
+    [SerializeField] private int routeSearches, routeExpansions, partialRoutes, pendingWaypoints;
+
     private void SampleMembers(ColonyState colony)
     {
+        rememberedRegions = spatialDiscoveries = emptyVisits = navigationFailures = 0;
+        routeSearches = routeExpansions = partialRoutes = pendingWaypoints = 0;
         System.Array.Clear(activePlans, 0, activePlans.Length);
         var members  = colony.Members;
         var entities = _manager.Entities;
@@ -233,6 +239,18 @@ public sealed class NestDebugView : MonoBehaviour
             var e = entities[idx];
             if (e == null || e.IsDisposed || e.IsDeathPending) continue;
 
+            var memory = e.Memory;
+            if (memory != null)
+            {
+                rememberedRegions += memory.Count;
+                spatialDiscoveries += memory.Discoveries;
+                emptyVisits += memory.Misses;
+                navigationFailures += memory.FailedMoves;
+                routeSearches += memory.Searches;
+                routeExpansions += memory.Expansions;
+                partialRoutes += memory.PartialRoutes;
+                pendingWaypoints += memory.Waypoints;
+            }
             var kind = e.Plan.Kind;
             if (kind < PlanKind.Count) activePlans[(int)kind]++;
 

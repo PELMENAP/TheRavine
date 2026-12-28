@@ -265,12 +265,11 @@ public partial class EntityModel
         PerceptionMarker.End();
         _nestFood = ComputeNestFood(nest, in rules);
         UpdateTerritory(nest, in self, dt, in rules);
-        ComputeDirections(nest, in self, in foodPos, in rules);
-        if (rules.MaskTaskSignal) _dirMask &= unchecked((ushort)~(1 << (int)DirectionKind.Task));
-
         if (!_terrain.TrySample(pos.x, pos.z, out _lastTerrain))
             _lastTerrain = TerrainSample.Invalid;
 
+        ComputeDirections(nest, in self, in foodPos, sheltered, night, in rules);
+        if (rules.MaskTaskSignal) _dirMask &= unchecked((ushort)~(1 << (int)DirectionKind.Task));
         _lastDanger = ComputeDangerLevel();
 
         float neighborLoad = 0f;
@@ -441,6 +440,8 @@ public partial class EntityModel
         bool restBlocked = RestBlockedByHunger;
         var advice = new PlanAdviceInput
         {
+            RememberedFood = RecallFood && IsHungry,
+            RememberedSupply = RecallSupply && (_needs.WantsBuild || _taskKind == TaskKind.BringFuel),
             Alarm              = nest != null ? nest.Alarm : 0f,
             AlarmHunt          = nest != null && nest.AlarmHunt,
             WinterApproach     = _winterApproach,
@@ -556,7 +557,7 @@ public partial class EntityModel
         var kind = _plan != null ? _plan.Kind : PlanKind.Count;
         if (kind < PlanKind.Count) stats.HungryPlanSeconds[(int)kind] += dt;
         if (!IsCommandRunning || LastAction == EntityAction.Idle) stats.HungryIdleSeconds += dt;
-        bool known = _foodValid || ComputeStoredFood(nest, in r) || Points.Count > 0
+        bool known = _foodValid || RecallFood || ComputeStoredFood(nest, in r) || Points.Count > 0
                   || (nest != null && nest.HasFoodPeak) || (!colony.IsWild && colony.Pois.Count > 0);
         if (!known) stats.HungryNoFoodKnownSeconds += dt;
     }
@@ -566,6 +567,9 @@ public partial class EntityModel
         ref readonly var r = ref SimulationRules.Frame;
         PlanHint h = PlanHint.None;
         if (_foodValid) h |= PlanHint.FoodVisible;
+        if (RecallFood) h |= PlanHint.RememberedFood;
+        if (RecallSupply) h |= PlanHint.RememberedSupply;
+        if (Memory != null && Memory.HasRefuge) h |= PlanHint.Refuge;
         if (_foodValid && _foodDistance <= r.EatRange) h |= PlanHint.FoodInRange;
         if (Carrying > 0f) h |= PlanHint.Carrying;
         if (HeldIsFuel || HeldIsStone) h |= PlanHint.HoldingObject;
@@ -599,7 +603,7 @@ public partial class EntityModel
         if (CreatureCore.CanReproduce(Stats.En, Stats.Hp, tuning.ReproduceEnergyCost, tuning.ReproduceHealthCost)) h |= PlanHint.CanReproduce;
         if (IsSated) h |= PlanHint.Sated;
         if (Stats.Hp >= Stats.MaxHealth) h |= PlanHint.HpFull;
-        if (Points.Count > 0) h |= PlanHint.HasPoi;
+        if (Memory == null ? Points.Count > 0 : (_dirMask & (1 << (int)DirectionKind.OwnPoi)) != 0) h |= PlanHint.HasPoi;
         if (hasThreat) h |= PlanHint.Threat;
         if (IsHungry) h |= PlanHint.Hungry;
         if (RestBlockedByHunger) h |= PlanHint.RestBlocked;

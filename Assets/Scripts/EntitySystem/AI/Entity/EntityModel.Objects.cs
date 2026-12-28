@@ -145,6 +145,7 @@ public partial class EntityModel
             InvalidateCachedFood();
         }
 
+        Memory?.Collected(at, amount);
         HeldObject = prefab;
         HeldAmount = amount;
         _heldOrigin = cell;

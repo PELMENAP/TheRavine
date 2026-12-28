@@ -8,7 +8,30 @@ namespace TheRavine.Base
 {
     public sealed class PopulationSnapshot
     {
-        public const int Version = 14;
+        public const int Version = 15;
+        public const int MaxRegions = 1024;
+        public const int MaxLandmarks = 128;
+
+        public struct Region
+        {
+            public float X, Z, SeenAge, TraversalAge, Height, Difficulty, Cost, Strength, Danger, AlarmAge;
+            public byte Links, Visits, Failures;
+        }
+
+        public struct Landmark
+        {
+            public float X, Z, Age, Amount, Yield, MissAge;
+            public byte Kind, Failures;
+        }
+
+        public struct Blockage
+        {
+            public int X, Z;
+            public sbyte Dx, Dz;
+            public float Age;
+            public bool Obstacle;
+        }
+
         public const int MaxHelpEntries = 32;
         public const int MinVersion = 7;
         public const int GeneCount = 66;
@@ -98,6 +121,10 @@ namespace TheRavine.Base
             public byte[] BeliefOps;
             public float[] BeliefArgs;
             public ushort BeliefDepth;
+            public float RegionSize;
+            public Region[] Regions;
+            public Landmark[] Landmarks;
+            public Blockage[] Blockages;
         }
 
         public int Seed, LastEntityId, LastColonyId;
@@ -172,6 +199,21 @@ namespace TheRavine.Base
                     "invalid held food");
                 Require(ItemQuality.IsValid(a.HeldFlaw, a.HeldDefect) && (a.HeldPrefabId != 0 || a.HeldFlaw == 0), "invalid quality of the held thing");
                 Require(Finite(a.Stress) && a.Stress >= 0 && a.Stress <= 1 && PositiveOrZero(a.LonelySeconds) && a.StressLevel <= 2, "invalid stress state");
+                Require((a.Regions?.Length ?? 0) <= MaxRegions && (a.Landmarks?.Length ?? 0) <= MaxLandmarks &&
+                    (a.Blockages?.Length ?? 0) <= MaxLandmarks && PositiveOrZero(a.RegionSize), "invalid spatial counts");
+                if (a.Regions != null)
+                    foreach (var m in a.Regions)
+                        Require(WorldCoordinate(m.X) && WorldCoordinate(m.Z) && PositiveOrZero(m.SeenAge) && PositiveOrZero(m.TraversalAge)
+                            && WorldCoordinate(m.Height) && PositiveOrZero(m.Difficulty) && PositiveOrZero(m.Cost) && m.Strength >= 0 && m.Strength <= 1
+                            && m.Danger >= 0 && m.Danger <= 1 && PositiveOrZero(m.AlarmAge), "invalid remembered region");
+                if (a.Landmarks != null)
+                    foreach (var m in a.Landmarks)
+                        Require(WorldCoordinate(m.X) && WorldCoordinate(m.Z) && PositiveOrZero(m.Age) && PositiveOrZero(m.MissAge)
+                            && m.Amount >= 0 && m.Amount <= 1 && m.Yield >= 0 && m.Yield <= 1 && m.Kind <= 5, "invalid landmark");
+                if (a.Blockages != null)
+                    foreach (var m in a.Blockages)
+                        Require(WorldCoordinate(m.X) && WorldCoordinate(m.Z) && m.Dx >= -1 && m.Dx <= 1 && m.Dz >= -1 && m.Dz <= 1
+                            && PositiveOrZero(m.Age), "invalid blockage");
                 Require(a.Help == null || a.Help.Length <= MaxHelpEntries, "too many help entries");
                 if (a.Help != null)
                     foreach (var h in a.Help)

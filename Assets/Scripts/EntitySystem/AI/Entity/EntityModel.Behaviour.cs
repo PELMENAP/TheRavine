@@ -126,7 +126,11 @@ public partial class EntityModel
             _dormant = false;
             _dormantBlockUntil = SimulationClock.TimeD + r.HibernateWakeCooldown;
         }
-        if (source != null || striker != null) Points?.MarkNegative(Position2D, r.NegativePoiHit);
+        if (source != null || striker != null)
+        {
+            Points?.MarkNegative(Position2D, r.NegativePoiHit);
+            Memory?.NoteDanger(Position2D, 1f);
+        }
         Mortality?.NoteHarm(cause, Stats.Hp - amount);
         Stats.Hp -= amount;
         _grid?.NoteHp(this, Stats.Hp, Stats.MaxHealth);
@@ -177,6 +181,7 @@ public partial class EntityModel
         AddStress(r.FireStress * intensity);
         float2 here = Position2D;
         Points?.MarkNegative(here, r.NegativePoiHit * intensity);
+        Memory?.NoteDanger(here, intensity);
         ColonyMarks.Hazard(Nest, here, intensity, in r);
         MarkTickDue();
     }

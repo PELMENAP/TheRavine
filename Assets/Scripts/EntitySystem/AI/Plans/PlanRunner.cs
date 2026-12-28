@@ -52,7 +52,8 @@ public sealed class PlanRunner
 
         BeginColonyReward();
 
-        if (PlanCatalog.IsTravelPlan(_p.Kind) && decision.HasDirection)
+        if (PlanCatalog.IsTravelPlan(_p.Kind) && decision.HasDirection
+            && (_model.Memory == null || PlanCatalog.IsExploratory(decision.Direction)))
             ResolveDestination(decision.Direction, decision.DirOffset);
 
         _model.BeginHomeostasis();
@@ -185,6 +186,7 @@ public sealed class PlanRunner
 
     private void Stop(EntityCommandStatus status, InterruptCause cause = InterruptCause.Other)
     {
+        _model.Memory?.Invalidate();
         _ending = true;
         _model.InterruptCommand();
         End(status, cause);

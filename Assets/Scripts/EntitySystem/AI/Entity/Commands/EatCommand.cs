@@ -94,6 +94,7 @@ public class EatCommand : EntityCommand
             cell = next;
         }
         model.NoteFoodSite(ChunkFoodIndex.CellCenter(cell));
+        model.Memory?.Collected(ChunkFoodIndex.CellCenter(cell), claim.Energy / math.max(SimulationRules.Frame.EatEnergyFood, math.EPSILON));
         if (!claim.Pending) model.NoteFoodTaken(cell);
 
         if (claim.Infected && index.TryTakePayload(cell, out var payload))

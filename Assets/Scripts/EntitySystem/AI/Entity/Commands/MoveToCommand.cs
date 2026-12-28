@@ -2,13 +2,28 @@ using Unity.Mathematics;
 
 public class MoveToCommand : PlannedMoveCommand
 {
-    private enum Mode : byte { Explore, Poi, Food, Nest, Escape, Kin, Object }
+    private enum Mode : byte { Recall, Explore, Poi, Food, Nest, Escape, Kin, Object }
 
     private Mode   _mode;
     private bool   _reached;
     private bool   _fromBoard;
     private long   _cell;
     private float2 _threat;
+    private float2 _poi;
+    private float2 _expectation;
+
+    protected override bool Reconsider
+    {
+        get
+        {
+            if (_mode != Mode.Recall || model.Memory == null) return false;
+            if (decision.Direction == (byte)DirectionKind.Food)
+                return model.CachedFoodValid || !model.Memory.Expected(_expectation, true);
+            if (decision.Direction == (byte)DirectionKind.Object)
+                return model.TryGetObjectTarget(decision.Plan, out _) || !model.Memory.Expected(_expectation, false);
+            return !model.Memory.HasRefuge;
+        }
+    }
     private int    _leg;
     private int    _legs;
     private float  _legLength;
@@ -43,9 +58,9 @@ public class MoveToCommand : PlannedMoveCommand
         switch (ModeOf(in d))
         {
             case Mode.Poi:  return model.IsRecruited || model.Points.Count > 0 || (model.Colony != null && model.Colony.Pois.Count > 0);
-            case Mode.Food: return model.CachedFoodValid;
-            case Mode.Object: return model.TryGetObjectTarget(d.Plan, out _);
-            case Mode.Nest: return model.HasHome;
+            case Mode.Food: return model.CachedFoodValid || model.RecallFood;
+            case Mode.Object: return model.TryGetObjectTarget(d.Plan, out _) || model.RecallSupply;
+            case Mode.Nest: return model.HasHome || (d.Plan == PlanKind.Rest && model.Memory != null && model.Memory.HasRefuge);
             case Mode.Kin:  return model.TryGetKinTarget(out _);
             default:        return true;
         }
@@ -105,6 +120,7 @@ public class MoveToCommand : PlannedMoveCommand
         else if (decision.HasDirection && model.TryResolveDirection(decision.Direction, decision.DirOffset, out desired, out float dirRadius))
             radius = math.max(dirRadius, r.LevyMinStep);
         else if (decision.HasHeading) desired = decision.Heading;
+        else if (model.Memory != null) desired = model.Memory.Explore(model.Position2D, model.Heading);
         else if (!TryFieldGradient(r, radius, out desired))
         {
             float2 course = model.Heading;
@@ -179,6 +195,7 @@ public class MoveToCommand : PlannedMoveCommand
             own    = false;
         }
         if (!own) return Fail();
+        _poi = target;
 
         return BeginPlanned(MoveIntent.GoToPOI, target - self, target, true,
             SimulationRules.Active.PlannerRadiusMax, model.Tuning.MoveSpeed, model.Tuning.EnergyCostMoving);
@@ -187,6 +204,8 @@ public class MoveToCommand : PlannedMoveCommand
     private EntityCommandStatus ArrivedPoi()
     {
         float2 self = model.Position2D;
+        if (model.Memory != null && math.distance(self, _poi) > math.min(model.PerceivedRadius, SimulationRules.Frame.PoiVisitRadius))
+            return Complete();
         model.Points.Visit(in self);
         if (Source == CommandSource.Instinct) model.ClearRecruit();
         if (model.CachedFoodValid) return Complete();
@@ -203,15 +222,24 @@ public class MoveToCommand : PlannedMoveCommand
 
     private EntityCommandStatus BeginObject()
     {
-        if (!model.TryGetObjectTarget(decision.Plan, out float2 target)) return Fail();
+        if (!model.TryGetObjectTarget(decision.Plan, out float2 target))
+            return model.RecallSupply ? Recall(model.Memory.Supply) : Fail();
         if (InObjectReach()) return Complete();
         return BeginPlanned(MoveIntent.ApproachFood, target - model.Position2D, target, true,
             model.Tuning.DetectionRadius, model.Tuning.MoveSpeed, model.Tuning.EnergyCostMoving);
     }
 
+    private EntityCommandStatus Recall(float2 target)
+    {
+        _mode = Mode.Recall;
+        _expectation = target;
+        return BeginPlanned(MoveIntent.GoToPOI, target - model.Position2D, target, true,
+            SimulationRules.Frame.PlannerRadiusMax, model.Tuning.MoveSpeed, model.Tuning.EnergyCostMoving);
+    }
+
     private EntityCommandStatus BeginFood()
     {
-        if (!model.CachedFoodValid) return Fail();
+        if (!model.CachedFoodValid) return model.RecallFood ? Recall(model.Memory.Food) : Fail();
         if (model.CachedFoodDistance <= SimulationRules.Active.EatRange) return Complete();
 
         _cell = model.CachedFoodCell;
@@ -228,12 +256,15 @@ public class MoveToCommand : PlannedMoveCommand
         float2 food = ChunkFoodIndex.CellCenter(_cell);
         if (math.distance(model.Position2D, food) <= r.EatRange) return Complete();
 
-        model.FoodIndex?.MarkUnreachable(_cell, SimulationClock.TimeD + r.UnreachableFoodSeconds);
+        if (model.Memory == null) model.FoodIndex?.MarkUnreachable(_cell, SimulationClock.TimeD + r.UnreachableFoodSeconds);
         return Fail();
     }
 
     private EntityCommandStatus BeginNest()
     {
+        if (decision.Plan == PlanKind.Rest && model.Memory != null && model.Memory.HasRefuge &&
+            (!model.HasHome || math.distance(model.Position2D, model.Memory.Refuge) < math.distance(model.Position2D, model.HomePosition)))
+            return Recall(model.Memory.Refuge);
         if (!model.HasHome) return Fail();
         if (model.IsAtNest) return Complete();
 

@@ -205,6 +205,7 @@ public sealed partial class ColonyPopulation
         {
             model.RestoreHelp(saved.Value);
             model.RestoreBelief(saved.Value);
+            model.Memory?.Restore(saved.Value);
         }
         Lineage.Birth(model.EntityId, saved?.Parent ?? parent?.EntityId ?? 0, model.MateId,
             SimulationClock.Time - (saved?.Age ?? 0f), model.MateLoci);

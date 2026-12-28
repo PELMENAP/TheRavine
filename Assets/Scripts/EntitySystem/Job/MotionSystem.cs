@@ -473,6 +473,13 @@ public sealed unsafe class MotionSystem : IDisposable
     internal float2 VelocityOf(int index)
         => (uint)index < (uint)_count ? _states[index].Velocity : float2.zero;
 
+    internal bool WaitingForTerrain(int slot)
+    {
+        if (!_motionOf.IsCreated || (uint)slot >= (uint)_motionOf.Length) return false;
+        int motion = _motionOf[slot];
+        return (uint)motion < (uint)_count && _states[motion].Held != 0;
+    }
+
     public float2 VelocityBySlot(int slot)
     {
         if (!_motionOf.IsCreated || (uint)slot >= (uint)_motionOf.Length) return float2.zero;

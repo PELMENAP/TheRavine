@@ -145,6 +145,9 @@ public abstract class EntityCommand : IEntityCommand
 
         _plan = new PlanRequest
         {
+            Sight = model.PerceivedRadius,
+            Personal = model.Memory != null ? (byte)1 : (byte)0,
+            TerrainBias = model.Memory != null && model.LastTerrain.IsValid ? TerrainSteering.Bias(in model.LastTerrain) : float2.zero,
             Origin    = Extension.Flat(model.Motor.Position()),
             Direction = direction,
             Target    = target,
@@ -179,7 +182,7 @@ public abstract class EntityCommand : IEntityCommand
         math.sincos(angle, out float s, out float c);
 
         float2 d = math.normalizesafe(_plan.HasTarget != 0 ? _plan.Target - _plan.Origin : _plan.Direction, new float2(0f, 1f));
-        _plan.Origin    = Extension.Flat(model.Motor.Position());
+        _plan.Origin = Extension.Flat(model.Motor.Position());
         _plan.Direction = new float2(d.x * c - d.y * s, d.x * s + d.y * c);
         _plan.HasTarget = 0;
         _plan.Side      = model.NextPlanSide();

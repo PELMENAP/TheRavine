@@ -7,6 +7,7 @@ public struct PlanAdviceInput
 {
     public float Alarm;
     public bool  AlarmHunt;
+    public bool RememberedFood, RememberedSupply;
     public float WinterApproach;
     public bool  NightAtNest;
     public float NightRestMul;
@@ -57,6 +58,8 @@ public static class PlanBias
         advice[(int)PlanKind.Harvest] += x.WinterApproach * r.PreWinterHarvestBias;
         if (x.NightAtNest) advice[(int)PlanKind.Rest] += r.NightRestBias * x.NightRestMul;
 
+        if (x.RememberedFood) advice[(int)PlanKind.Seek] += r.SpatialAdvice;
+        if (x.RememberedSupply) advice[(int)PlanKind.Harvest] += r.SpatialAdvice;
         float forage = r.HungerForageBias * x.Ghrelin;
         if (x.OnForeignTerritory)
         {

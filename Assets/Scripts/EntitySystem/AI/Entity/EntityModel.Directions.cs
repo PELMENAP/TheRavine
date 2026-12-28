@@ -50,17 +50,28 @@ public partial class EntityModel
         }
     }
 
-    private void ComputeDirections(NestState nest, in float2 self, in float2 foodPos, in SimulationRules.RulesFrame r)
+    private void ComputeDirections(NestState nest, in float2 self, in float2 foodPos, bool sheltered, bool night, in SimulationRules.RulesFrame r)
     {
         _dirMask = 0;
+        var colony = Colony;
+        ComputeTask(colony, in self, in r);
+        ObserveSpace(self, foodPos, sheltered, night, in r);
+        if (RecallFood) SetDirectionTarget(DirectionKind.Food, self, Memory.Food, in r);
+        if (RecallSupply) SetDirectionTarget(DirectionKind.Object, self, Memory.Supply, in r);
         if (_foodValid) SetDirectionTarget(DirectionKind.Food, in self, in foodPos, in r);
         if (nest != null && nest.HasFoodPeak) SetDirectionTarget(DirectionKind.NestFood, in self, nest.FoodPeak, in r);
         if (Points.TryPickBest(in self, out float2 own)) SetDirectionTarget(DirectionKind.OwnPoi, in self, in own, in r);
-        var colony = Colony;
         if (colony != null && !colony.IsWild && colony.Pois.TryPickBest(self, out float2 shared, out _))
             SetDirectionTarget(DirectionKind.ColonyPoi, in self, in shared, in r);
 
-        if (nest != null)
+        if (Memory != null)
+        {
+            float2 frontier = Memory.Explore(self, Heading);
+            SetDirection(DirectionKind.Frontier, frontier, r.FrontierRadius);
+            if (nest != null && nest.MigrationPressure > r.MigrationMinPressure)
+                SetDirection(DirectionKind.Migration, math.normalizesafe(nest.Migration), r.MigrateLegRadius);
+        }
+        else if (nest != null)
         {
             float phase = RavineRandom.RangeFloat(0f, 2f * math.PI);
             nest.SampleExtreme(self, r.FrontierRadius, r.WanderGradientSamples, phase, ColonyChannel.Explored, true, out float2 frontier);
@@ -72,6 +83,7 @@ public partial class EntityModel
         if (_flock.Neighbors > 0) SetDirection(DirectionKind.Flock, in _flock.CentroidDir, r.BoidRadius * r.FlockDirectionRadiusMul);
         _dirMask |= (ushort)(1 << (int)DirectionKind.Levy);
 
+        if (!HasHome && Memory != null && Memory.HasRefuge) SetDirectionTarget(DirectionKind.Nest, self, Memory.Refuge, in r);
         if (HasHome) SetDirectionTarget(DirectionKind.Nest, in self, HomePosition, in r);
         // In the middle of the nest it has no side, but putting a thing there must stay a choice.
         if (r.HandleEnabled && IsAtNest && (_dirMask & (1 << (int)DirectionKind.Nest)) == 0)
@@ -81,7 +93,6 @@ public partial class EntityModel
             SetDirectionTarget(DirectionKind.Danger, in self, in danger, in r);
         if (_objectValid && (r.HandleEnabled || !HasHeldObject)) SetDirectionTarget(DirectionKind.Object, in self, in _objectPos, in r);
         if (_harvest.Valid && (_dirMask & (1 << (int)DirectionKind.Object)) == 0) SetDirectionTarget(DirectionKind.Object, in self, in _harvest.Position, in r);
-        ComputeTask(colony, in self, in r);
     }
 
     private void ComputeTask(ColonyState colony, in float2 self, in SimulationRules.RulesFrame r)
@@ -129,7 +140,7 @@ public partial class EntityModel
         {
             float a = RavineRandom.RangeFloat(0f, 2f * math.PI);
             math.sincos(a, out float sa, out float ca);
-            dir    = new float2(ca, sa);
+            dir    = Memory != null ? Memory.Explore(Position2D, Heading) : new float2(ca, sa);
             radius = math.min(LevyStep(in r) * _casteMods.Range, r.PlannerRadiusMax);
         }
         else

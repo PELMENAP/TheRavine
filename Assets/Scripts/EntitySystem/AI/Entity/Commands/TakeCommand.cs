@@ -1,3 +1,4 @@
+using Unity.Mathematics;
 using TheRavine.EntityControl.Virology;
 
 public class TakeCommand : EntityCommand
@@ -49,6 +50,7 @@ public class TakeCommand : EntityCommand
         if (claim.Energy <= 0f) return Fail(ColonyStats.TakeFail.Claim);
         if (claim.Infected && index.TryTakePayload(cell, out var payload)) ViralPayloadPool.Release(ref payload);
         model.NoteFoodSite(ChunkFoodIndex.CellCenter(cell));
+        model.Memory?.Collected(ChunkFoodIndex.CellCenter(cell), claim.Energy / math.max(SimulationRules.Frame.EatEnergyFood, math.EPSILON));
         model.NoteFoodTaken(cell);
 
         model.Carry(claim.Energy);

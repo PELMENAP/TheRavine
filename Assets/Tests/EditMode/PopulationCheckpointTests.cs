@@ -39,6 +39,29 @@ public class PopulationCheckpointTests
         };
     }
 
+    [Test]
+    public void PersonalGeographyRoundTripsAndRejectsTruncation()
+    {
+        var s = Example();
+        ref var agent = ref s.Agents[0];
+        agent.RegionSize = 4;
+        agent.Regions = new[] { new PopulationSnapshot.Region { X = -2, SeenAge = 17, Strength = 0.6f, Links = 3, Visits = 5 } };
+        agent.Landmarks = new[] { new PopulationSnapshot.Landmark { Z = 27, Kind = 1, Age = 300, Amount = 0.7f } };
+        agent.Blockages = new[] { new PopulationSnapshot.Blockage { X = -1, Dz = -1, Age = 4, Obstacle = true } };
+        using var stream = new MemoryStream();
+        PopulationRepository.Write(stream, s);
+        stream.Position = 0;
+        var loaded = PopulationRepository.Read(stream, s.Seed, s.WorldCreated).Agents[0];
+        CollectionAssert.AreEqual(agent.Regions, loaded.Regions);
+        CollectionAssert.AreEqual(agent.Landmarks, loaded.Landmarks);
+        CollectionAssert.AreEqual(agent.Blockages, loaded.Blockages);
+        stream.SetLength(stream.Length - 1);
+        stream.Position = 0;
+        Assert.Throws<InvalidDataException>(() => PopulationRepository.Read(stream, s.Seed, s.WorldCreated));
+        agent.Regions[0].Cost = float.NaN;
+        Assert.Throws<InvalidDataException>(() => s.Validate(s.Seed, s.WorldCreated));
+    }
+
     [TearDown]
     public void Clean()
     {

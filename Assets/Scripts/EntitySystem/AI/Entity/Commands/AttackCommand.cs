@@ -208,7 +208,14 @@ public class AttackCommand : EntityCommand
         _chaseGoal    = _target.Position2D;
         _approachDist = DistanceToTarget();
         bool walk     = _style == AttackStyle.Stalk;
-        StartMove(_target.Position, walk ? model.Tuning.MoveSpeed : model.Tuning.RunSpeed, r.AttackMoveMaxDuration,
+        var destination = _target.Position;
+        if (model.Memory != null && model.Memory.Route(model.Position2D, _chaseGoal, MoveIntent.ApproachFood, out float2 waypoint)
+            == TheRavine.EntitySystem.AI.Perception.SpatialMemory.Result.Waypoint)
+        {
+            destination.x = waypoint.x;
+            destination.z = waypoint.y;
+        }
+        StartMove(destination, walk ? model.Tuning.MoveSpeed : model.Tuning.RunSpeed, r.AttackMoveMaxDuration,
             walk ? model.Tuning.EnergyCostMoving : model.Tuning.EnergyCostRunning);
         return EntityCommandStatus.Running;
     }

@@ -15,6 +15,9 @@ public struct PlanRequest
     public float2 Threat;
     public float2 Boid;
     public float  Radius;
+    public byte   Personal;
+    public float  Sight;
+    public float2 TerrainBias;
     public float  Curvature;
     public float  Side;
     public uint   Seed;
@@ -77,7 +80,7 @@ public struct PlanJob : IJobParallelFor
             if (d > 1e-3f) dir0 = to / d;
             radius = math.clamp(d, 0.5f, radius);
         }
-        if (flee && q.HasThreat != 0)
+        if (flee && q.HasThreat != 0 && q.Personal == 0)
             dir0 = math.normalizesafe(q.Origin - q.Threat, dir0);
 
         int   k     = math.max(1, W.Candidates);
@@ -93,17 +96,19 @@ public struct PlanJob : IJobParallelFor
             float t  = k == 1 ? 0f : c / (k - 1f) * 2f - 1f;
             float a  = t * W.SectorHalf + (u - 0.5f) * W.SectorHalf * 0.2f;
 
+            if (target && c == 0 && q.Personal != 0) a = 0f;
             math.sincos(a, out float sa, out float ca);
             float2 d   = new float2(dir0.x * ca - dir0.y * sa, dir0.x * sa + dir0.y * ca);
             float  len = target ? radius : radius * math.lerp(W.MinRadiusFraction, 1f, ((h >> 16) & 0xFFFF) * (1f / 65535f));
             float2 end = q.Origin + d * len;
 
-            float sm    = Atlas.SpeedModifier(end.x, end.y, d);
-            float cost  = len / math.max(sm, 0.05f) * invR;
+            // Personal steering uses the already perceived local gradient, never an unseen endpoint.
+            float cost = q.Personal != 0 ? (1f - math.dot(q.TerrainBias, d)) * len * invR
+                : len / math.max(Atlas.SpeedModifier(end.x, end.y, d), 0.05f) * invR;
             float food  = 0f;
             float dang  = 0f;
             float field = 0f;
-            if (nest.TryIndex(end, out int cell))
+            if ((q.Personal == 0 || len <= q.Sight) && nest.TryIndex(end, out int cell))
             {
                 food = nest.At(ColonyChannel.Food, cell);
                 dang = nest.At(ColonyChannel.Danger, cell);
@@ -181,6 +186,8 @@ public sealed class MovePlanner : IDisposable
         _deadline[slot] = deadline;
         owner.PlanSlot  = slot;
     }
+
+    internal bool WaitingForTerrain(EntityModel owner) => _motion != null && _motion.WaitingForTerrain(owner.ManagerIndex);
 
     public void Cancel(EntityModel owner)
     {

@@ -81,6 +81,9 @@ public enum PlanHint : ulong
     CanPut       = 1UL << 39,
     HoldingFood  = 1UL << 40,
     CanCraft     = 1UL << 41,
+    RememberedFood = 1UL << 42,
+    RememberedSupply = 1UL << 43,
+    Refuge = 1UL << 44,
 }
 
 public struct PlanProgress
@@ -203,9 +206,11 @@ public static class PlanCatalog
             case PlanKind.Harvest:
                 if (HarvestReturning(h)) return Dir(DirectionKind.Nest);
                 bool taking = Has(h, PlanHint.FoodInRange) || Has(h, PlanHint.ObjectInRange);
-                return (ushort)((Has(h, taking ? PlanHint.FoodInRange : PlanHint.FoodVisible) ? Dir(DirectionKind.Food) : 0)
-                    | (Has(h, taking ? PlanHint.ObjectInRange : PlanHint.ObjectVisible) ? Dir(DirectionKind.Object) : 0));
+                return (ushort)((Has(h, taking ? PlanHint.FoodInRange : PlanHint.FoodVisible | PlanHint.RememberedFood) ? Dir(DirectionKind.Food) : 0)
+                    | (Has(h, taking ? PlanHint.ObjectInRange : PlanHint.ObjectVisible | PlanHint.RememberedSupply) ? Dir(DirectionKind.Object) : 0));
 
+            case PlanKind.Handle:
+                return Has(h, PlanHint.RememberedSupply) ? Dir(DirectionKind.Object) : AllDirections;
             case PlanKind.Patrol:
                 return ExploreDirections;
 
@@ -220,7 +225,7 @@ public static class PlanCatalog
 
             case PlanKind.Seek:
                 if (GoesHome(h)) return Dir(DirectionKind.Nest);
-                return Has(h, PlanHint.FoodVisible) && !Has(h, PlanHint.FoodInRange)
+                return Has(h, PlanHint.FoodVisible | PlanHint.RememberedFood) && !Has(h, PlanHint.FoodInRange)
                     ? Dir(DirectionKind.Food)
                     : ExploreDirections;
         }
@@ -283,7 +288,7 @@ public static class PlanCatalog
         {
             case PlanKind.Graze:
                 if (!Has(h, PlanHint.Sated) && (Has(h, PlanHint.FoodInRange) || Has(h, PlanHint.NestHasFood) || Has(h, PlanHint.HoldingFood))) return Bit(EntityAction.Eat);
-                return Has(h, PlanHint.FoodVisible) && !Has(h, PlanHint.FoodInRange) ? Bit(EntityAction.MoveTo) : 0;
+                return Has(h, PlanHint.FoodVisible | PlanHint.RememberedFood) && !Has(h, PlanHint.FoodInRange) ? Bit(EntityAction.MoveTo) : 0;
 
             case PlanKind.Harvest:
                 if (!Has(h, PlanHint.HasNest)) return 0;
@@ -292,7 +297,7 @@ public static class PlanCatalog
                 if (Has(h, PlanHint.HoldingMaterial)) return build;
                 if (Has(h, PlanHint.FoodInRange) || Has(h, PlanHint.ObjectInRange))
                     return Bit(EntityAction.Take) | build;
-                return (Has(h, PlanHint.FoodVisible) || Has(h, PlanHint.ObjectVisible) ? Bit(EntityAction.MoveTo) : 0) | build;
+                return (Has(h, PlanHint.FoodVisible | PlanHint.RememberedFood | PlanHint.ObjectVisible | PlanHint.RememberedSupply) ? Bit(EntityAction.MoveTo) : 0) | build;
 
             case PlanKind.Patrol:
                 return Bit(EntityAction.MoveTo);
@@ -304,7 +309,7 @@ public static class PlanCatalog
 
             case PlanKind.Rest:
                 if (Has(h, PlanHint.RestBlocked)) return 0;
-                return Bit(EntityAction.Rest) | (Has(h, PlanHint.AtNest) || !Has(h, PlanHint.HasHome) ? 0 : Bit(EntityAction.MoveTo));
+                return Bit(EntityAction.Rest) | (Has(h, PlanHint.AtNest) || !Has(h, PlanHint.HasHome | PlanHint.Refuge) ? 0 : Bit(EntityAction.MoveTo));
 
             case PlanKind.Flee:
                 return Bit(EntityAction.MoveTo);
@@ -325,7 +330,8 @@ public static class PlanCatalog
                      | (Has(h, PlanHint.CanReproduce) ? Bit(EntityAction.Reproduce) : 0);
 
             case PlanKind.Handle:
-                return (Has(h, PlanHint.CanTake) ? Bit(EntityAction.Take) : 0) | (Has(h, PlanHint.CanPut) ? Bit(EntityAction.Put) : 0)
+                return (Has(h, PlanHint.RememberedSupply) && !Has(h, PlanHint.CanTake | PlanHint.CanPut) ? Bit(EntityAction.MoveTo) : 0)
+                     | (Has(h, PlanHint.CanTake) ? Bit(EntityAction.Take) : 0) | (Has(h, PlanHint.CanPut) ? Bit(EntityAction.Put) : 0)
                      | (Has(h, PlanHint.CanCraft) ? Bit(EntityAction.Craft) : 0);
         }
         return 0;
@@ -344,7 +350,7 @@ public static class PlanCatalog
                 p.Achieved = p.Ate;
                 if (Has(h, PlanHint.Sated)) return Complete;
                 if (Has(h, PlanHint.FoodInRange) || Has(h, PlanHint.NestHasFood) || Has(h, PlanHint.HoldingFood)) return Step(ref p, EntityAction.Eat);
-                if (Has(h, PlanHint.FoodVisible)) return Step(ref p, EntityAction.MoveTo, DirectionKind.Food);
+                if (Has(h, PlanHint.FoodVisible | PlanHint.RememberedFood)) return Step(ref p, EntityAction.MoveTo, DirectionKind.Food);
                 return p.Ate ? Complete : Fail;
 
             case PlanKind.Harvest:
@@ -366,9 +372,9 @@ public static class PlanCatalog
                         return Has(h, PlanHint.ObjectInRange) ? Step(ref p, EntityAction.Take, DirectionKind.Object)
                             : Step(ref p, EntityAction.MoveTo, DirectionKind.Object);
                     else if (Has(h, PlanHint.FoodInRange)) return Step(ref p, EntityAction.Take, DirectionKind.Food);
-                    else if (Has(h, PlanHint.FoodVisible)) return Step(ref p, EntityAction.MoveTo, DirectionKind.Food);
+                    else if (Has(h, PlanHint.FoodVisible | PlanHint.RememberedFood)) return Step(ref p, EntityAction.MoveTo, DirectionKind.Food);
                     else if (Has(h, PlanHint.ObjectInRange)) return Step(ref p, EntityAction.Take, DirectionKind.Object);
-                    else if (Has(h, PlanHint.ObjectVisible)) return Step(ref p, EntityAction.MoveTo, DirectionKind.Object);
+                    else if (Has(h, PlanHint.ObjectVisible | PlanHint.RememberedSupply)) return Step(ref p, EntityAction.MoveTo, DirectionKind.Object);
                     else return Fail;
                 }
                 if (p.Phase == 1)
@@ -441,7 +447,7 @@ public static class PlanCatalog
                     if (!Has(h, PlanHint.Sated)) return Step(ref p, EntityAction.Eat);
                 }
                 bool wantsFood = !Has(h, PlanHint.Sated) || (Has(h, PlanHint.PreferPickUp) && !Has(h, PlanHint.CarryFull));
-                if (Has(h, PlanHint.FoodVisible) && wantsFood) return Step(ref p, EntityAction.MoveTo, DirectionKind.Food);
+                if (Has(h, PlanHint.FoodVisible | PlanHint.RememberedFood) && wantsFood) return Step(ref p, EntityAction.MoveTo, DirectionKind.Food);
                 if (GoesHome(h))
                     return Has(h, PlanHint.NestHasFood) ? Step(ref p, EntityAction.Eat) : Step(ref p, EntityAction.MoveTo, DirectionKind.Nest);
                 if (p.Achieved) return Complete;

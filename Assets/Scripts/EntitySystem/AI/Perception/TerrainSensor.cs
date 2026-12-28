@@ -102,6 +102,8 @@ public sealed class TerrainSensor
 
     private static readonly Unity.Profiling.ProfilerMarker SampleMarker = new("Perception.Terrain");
 
+    public float GroundHeight { get; private set; }
+
     public bool TrySample(float worldX, float worldZ, out TerrainSample sample)
     {
         using var scope = SampleMarker.Auto();
@@ -129,6 +131,7 @@ public sealed class TerrainSensor
         int baseIdx = lz * Size + lx;
 
         float h = cd.HeightRaw[baseIdx];
+        GroundHeight = h;
 
         bool hasL = lx > 0;
         bool hasR = lx < Size - 1;

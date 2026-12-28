@@ -252,6 +252,7 @@ public sealed partial class SimulationRules : ScriptableObject
         ValidateMining();
         ValidateKnowledge();
         ValidateBuildings();
+        ValidateSpatial();
         ValidateEconomy();
         ValidateShadowMarket();
     }

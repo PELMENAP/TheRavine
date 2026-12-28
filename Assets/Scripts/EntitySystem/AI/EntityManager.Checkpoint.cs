@@ -61,6 +61,7 @@ public partial class EntityManager
                 ReviewRemaining = Math.Max(0, e.NextCasteReview - now),
                 Genes = GeneticParameters.AsReadOnlySpan(in e.Brain.Context.CoordMLP.Params).ToArray()
             };
+            e.Memory?.Capture(ref snapshot.Agents[slot - 1]);
             if (_knowledge == null) continue;
             ref var record = ref snapshot.Agents[slot - 1];
             if (_knowledge.TryCopyBest(e.ManagerIndex, out record.BeliefOps, out record.BeliefArgs))

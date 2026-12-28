@@ -47,7 +47,6 @@ Driver: `EntityManager.Update` in `Assets/Scripts/EntitySystem/AI/EntityManager.
 | Batch and contexts | `Assets/Scripts/EntitySystem/AI/SharedAI/` | `PerceptronBatch`, `EntityBrainContext`, `LSTMContext`, `PerceptronContext`, `DecisionRing`, `ContextSlabs`, `FloatSlabPool` |
 | Networks | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron/DelayedPerceptron.cs`, `Assets/Scripts/EntitySystem/AI/LSTM/` | forward and backward passes |
 | Critic and novelty | `Assets/Scripts/EntitySystem/AI/SharedAI/ValueCritic.cs`, `RandomNetworkDistillation.cs`, `NoveltyProgressSystem.cs` | whole files; `SharedHierarchicalBrain.ApplyProgress` |
-
 ## Perception, instincts, colony blackboard
 
 | Area | File | Hot methods |
@@ -55,6 +54,7 @@ Driver: `EntityManager.Update` in `Assets/Scripts/EntitySystem/AI/EntityManager.
 | Neighbours | `Assets/Scripts/EntitySystem/AI/Perception/EntitySpatialGrid.cs` | `Rebuild`, `NoteDeath`, `NoteHp`, `FindNearest`, `FindInRadius`, `CountAlarmed`; `PerceptionCounters` |
 | Survey | `Assets/Scripts/EntitySystem/AI/Perception/SurveySystem.cs` | `Write`, `Schedule`, `Run`, `Output`, `SurveyJob`, `BatchMap`; marker `Perception.SurveyJobs` in `Run` |
 | Food | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | `TryFindNearestFood`, `TryLocate`, `TryClaim`, `BiteMeat`, `TryTakePayload`, `TryLeaveObject`, `TryAddCorpse` |
+| Personal geography | `Assets/Scripts/EntitySystem/AI/Perception/SpatialMemory.cs`, `SpatialMemory.Places.cs`, `SpatialMemory.Routes.cs` | `Observe`, `Explore`, `Select`, `Route`, `Outcome` |
 | Terrain | `Assets/Scripts/EntitySystem/AI/Perception/TerrainSensor.cs`, `Assets/Scripts/EntitySystem/AI/Perception/TerrainSteering.cs` | whole files; marker `Perception.Terrain` in `TrySample` |
 | Objects | `Assets/Scripts/EntitySystem/AI/Perception/ObjectSensor.cs`, `ObjectTraits.cs` there, `EntityModel.Objects.cs` | `Scan`, `TryFindNearest`, `ScanObject`, `CanSpin`; `Perception.Object` |
 | Craft of agents | `Assets/Scripts/EntitySystem/AI/Craft/CraftReach.cs`, `EntityModel.Crafting.cs`, `CraftCommand.cs` | `Offer`, `Mix`, `SenseCraft`; the attempt itself allocates nothing either |

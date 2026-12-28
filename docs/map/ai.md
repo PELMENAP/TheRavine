@@ -4,7 +4,7 @@ Root: `Assets/Scripts/EntitySystem/AI/`. Assembly: `EntitySystem`. Rules for thi
 Tests: `Assets/Tests/EditMode/`.
 Brain: `BrainAllocationTests`, `BrainLearningTests`, `BrainArchitectureVersionTests`, `SnapshotVersionTests`, `DecisionRingTests`.
 Tick and per-agent systems: `SoaSwapBackTests`, `TickWindowBudgetTests`, `RulesDefaultsTests`, `SignalMaskTests`.
-Perception: `EntitySpatialGridSurveyTests`, `SurveySystemTests`, `FamiliarityTests`, `FoodLookupAllocationTests`.
+Perception: `docs/map/spatial.md`, `EntitySpatialGridSurveyTests`, `SurveySystemTests`, `FamiliarityTests`, `FoodLookupAllocationTests`.
 Behaviour: `EvolutionDynamicsTests`, `PredispositionTests`, `CuriositySurplusTests`, `StartleTests`, `CreatureReasonsTests`.
 Biosphere: `ChemistryTests`, `CellTests`.
 

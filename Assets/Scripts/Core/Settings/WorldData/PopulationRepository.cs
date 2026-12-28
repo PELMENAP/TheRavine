@@ -32,7 +32,12 @@ namespace TheRavine.Base
         private const int AgentBytesV12Min = AgentBytesV10Min + 2;
         private const int BeliefNodeBytes = sizeof(byte) + sizeof(float);
         private const int AgentExtraBytes = MaxHelpEntries * HelpEntryBytes + MaxHeldCodons * sizeof(ushort) + sizeof(ushort) + MaxBeliefNodes * BeliefNodeBytes;
-        private const int AgentBytes = AgentBytesV12Min + AgentExtraBytes;
+        private const int RegionBytes = 10 * sizeof(float) + 3;
+        private const int LandmarkBytes = 6 * sizeof(float) + 2;
+        private const int BlockageBytes = 2 * sizeof(int) + sizeof(float) + 3;
+        private const int SpatialHeader = sizeof(float) + sizeof(ushort) + 2;
+        private const int SpatialBytes = MaxRegions * RegionBytes + MaxLandmarks * (LandmarkBytes + BlockageBytes);
+        private const int AgentBytes = AgentBytesV12Min + AgentExtraBytes + SpatialHeader + SpatialBytes;
 
         private static string FilePath(string world)
         {
@@ -95,9 +100,10 @@ namespace TheRavine.Base
             };
             int nc = r.ReadInt32(), na = r.ReadInt32();
             Require((uint)nc <= MaxColonies && (uint)na <= MaxAgents, "invalid record counts or length");
+            if (version >= 15) agentBytes += SpatialHeader;
             long fixedLength = HeaderBytes + (long)nc * colonyBytes + (long)na * agentBytes;
             Require(version >= 3
-                ? stream.Length >= fixedLength && stream.Length <= fixedLength + (long)na * AgentExtraBytes + (long)nc * MaxSitesPerColony * SiteBytesMax
+                ? stream.Length >= fixedLength && stream.Length <= fixedLength + (long)na * (AgentExtraBytes + (version >= 15 ? SpatialBytes : 0)) + (long)nc * MaxSitesPerColony * SiteBytesMax
                 : stream.Length == fixedLength, "invalid record counts or length");
             Require(s.Seed == seed && s.WorldCreated == created, "world binding mismatch");
             s.Colonies = new Colony[nc];
@@ -192,10 +198,66 @@ namespace TheRavine.Base
                 for (int g = 0; g < genes; g++) a.Genes[g] = r.ReadSingle();
                 FillMissingGenes(a.Genes, genes);
                 if (version >= 10) ReadBelief(r, stream, ref a);
+                if (version >= 15) ReadSpatial(r, stream, ref a);
             }
             Require(stream.Position == stream.Length, "trailing data");
             s.Validate(seed, created);
             return s;
+        }
+
+        private static void ReadSpatial(BinaryReader r, Stream stream, ref Agent a)
+        {
+            a.RegionSize = r.ReadSingle();
+            int cells = r.ReadUInt16(), places = r.ReadByte(), blocks = r.ReadByte();
+            Require(cells <= MaxRegions && places <= MaxLandmarks && blocks <= MaxLandmarks &&
+                stream.Length - stream.Position >= cells * RegionBytes + places * LandmarkBytes + blocks * BlockageBytes, "invalid spatial record sizes");
+            if (cells > 0) a.Regions = new Region[cells];
+            if (places > 0) a.Landmarks = new Landmark[places];
+            if (blocks > 0) a.Blockages = new Blockage[blocks];
+            for (int i = 0; i < cells; i++)
+                a.Regions[i] = new Region
+                {
+                    X = r.ReadSingle(), Z = r.ReadSingle(), SeenAge = r.ReadSingle(), TraversalAge = r.ReadSingle(), Height = r.ReadSingle(),
+                    Difficulty = r.ReadSingle(), Cost = r.ReadSingle(), Strength = r.ReadSingle(), Danger = r.ReadSingle(), AlarmAge = r.ReadSingle(),
+                    Links = r.ReadByte(), Visits = r.ReadByte(), Failures = r.ReadByte()
+                };
+            for (int i = 0; i < places; i++)
+                a.Landmarks[i] = new Landmark
+                {
+                    X = r.ReadSingle(), Z = r.ReadSingle(), Age = r.ReadSingle(), Amount = r.ReadSingle(), Yield = r.ReadSingle(),
+                    MissAge = r.ReadSingle(), Kind = r.ReadByte(), Failures = r.ReadByte()
+                };
+            for (int i = 0; i < blocks; i++)
+                a.Blockages[i] = new Blockage
+                {
+                    X = r.ReadInt32(), Z = r.ReadInt32(), Dx = r.ReadSByte(), Dz = r.ReadSByte(), Age = r.ReadSingle(), Obstacle = r.ReadBoolean()
+                };
+        }
+
+        private static void WriteSpatial(BinaryWriter w, in Agent a)
+        {
+            w.Write(a.RegionSize);
+            w.Write((ushort)(a.Regions?.Length ?? 0));
+            w.Write((byte)(a.Landmarks?.Length ?? 0));
+            w.Write((byte)(a.Blockages?.Length ?? 0));
+            if (a.Regions != null)
+                foreach (var m in a.Regions)
+                {
+                    w.Write(m.X); w.Write(m.Z); w.Write(m.SeenAge); w.Write(m.TraversalAge); w.Write(m.Height);
+                    w.Write(m.Difficulty); w.Write(m.Cost); w.Write(m.Strength); w.Write(m.Danger); w.Write(m.AlarmAge);
+                    w.Write(m.Links); w.Write(m.Visits); w.Write(m.Failures);
+                }
+            if (a.Landmarks != null)
+                foreach (var m in a.Landmarks)
+                {
+                    w.Write(m.X); w.Write(m.Z); w.Write(m.Age); w.Write(m.Amount); w.Write(m.Yield);
+                    w.Write(m.MissAge); w.Write(m.Kind); w.Write(m.Failures);
+                }
+            if (a.Blockages != null)
+                foreach (var m in a.Blockages)
+                {
+                    w.Write(m.X); w.Write(m.Z); w.Write(m.Dx); w.Write(m.Dz); w.Write(m.Age); w.Write(m.Obstacle);
+                }
         }
 
         private static void ReadBelief(BinaryReader r, Stream stream, ref Agent a)
@@ -295,7 +357,10 @@ namespace TheRavine.Base
         {
             using var w = new BinaryWriter(stream, System.Text.Encoding.UTF8, true);
             w.Write(Magic);
-            w.Write(Version);
+            bool spatial = false;
+            foreach (var agent in s.Agents)
+                if (agent.Regions != null || agent.Landmarks != null || agent.Blockages != null) { spatial = true; break; }
+            w.Write(spatial ? Version : 14);
             w.Write(s.Seed);
             w.Write(s.WorldCreated);
             w.Write(s.Captured);
@@ -378,6 +443,7 @@ namespace TheRavine.Base
                 w.Write(a.HeldDefect);
                 foreach (float gene in a.Genes) w.Write(gene);
                 WriteBelief(w, in a);
+                if (spatial) WriteSpatial(w, in a);
             }
         }
     }

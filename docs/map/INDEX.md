@@ -16,14 +16,14 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Core/ServiceLocator` | 3 | 399 |
 | `Assets/Scripts/Core/Settings` | 8 | 1346 |
 | `Assets/Scripts/Core/Settings/GameSettings` | 2 | 148 |
-| `Assets/Scripts/Core/Settings/WorldData` | 17 | 2060 |
+| `Assets/Scripts/Core/Settings/WorldData` | 17 | 2168 |
 | `Assets/Scripts/Core/Settings/WorldSettings` | 2 | 179 |
 | `Assets/Scripts/Core/Storage` | 5 | 368 |
 | `Assets/Scripts/Core/Utilities` | 10 | 973 |
 | `Assets/Scripts/DialogueSystem` | 2 | 38 |
 | `Assets/Scripts/Editor` | 48 | 9223 |
 | `Assets/Scripts/EntitySystem` | 10 | 1386 |
-| `Assets/Scripts/EntitySystem/AI` | 18 | 3963 |
+| `Assets/Scripts/EntitySystem/AI` | 18 | 3964 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere` | 19 | 3640 |
 | `Assets/Scripts/EntitySystem/AI/Buildings` | 9 | 899 |
 | `Assets/Scripts/EntitySystem/AI/Caste` | 1 | 39 |
@@ -31,21 +31,21 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/Colony` | 18 | 2466 |
 | `Assets/Scripts/EntitySystem/AI/Craft` | 9 | 812 |
 | `Assets/Scripts/EntitySystem/AI/Critters` | 16 | 3787 |
-| `Assets/Scripts/EntitySystem/AI/Debug` | 23 | 5524 |
+| `Assets/Scripts/EntitySystem/AI/Debug` | 23 | 5542 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron` | 5 | 1163 |
-| `Assets/Scripts/EntitySystem/AI/Entity` | 36 | 5452 |
-| `Assets/Scripts/EntitySystem/AI/Entity/Commands` | 16 | 1890 |
-| `Assets/Scripts/EntitySystem/AI/Entity/Components` | 9 | 725 |
+| `Assets/Scripts/EntitySystem/AI/Entity` | 37 | 5529 |
+| `Assets/Scripts/EntitySystem/AI/Entity/Commands` | 16 | 2041 |
+| `Assets/Scripts/EntitySystem/AI/Entity/Components` | 9 | 729 |
 | `Assets/Scripts/EntitySystem/AI/Flock` | 2 | 258 |
 | `Assets/Scripts/EntitySystem/AI/Instinct` | 1 | 632 |
 | `Assets/Scripts/EntitySystem/AI/Knowledge` | 3 | 629 |
 | `Assets/Scripts/EntitySystem/AI/LSTM` | 2 | 257 |
 | `Assets/Scripts/EntitySystem/AI/Lineage` | 3 | 239 |
 | `Assets/Scripts/EntitySystem/AI/Nest` | 4 | 538 |
-| `Assets/Scripts/EntitySystem/AI/Perception` | 17 | 4160 |
-| `Assets/Scripts/EntitySystem/AI/Plans` | 3 | 784 |
-| `Assets/Scripts/EntitySystem/AI/Population` | 20 | 2957 |
-| `Assets/Scripts/EntitySystem/AI/Rules` | 29 | 6427 |
+| `Assets/Scripts/EntitySystem/AI/Perception` | 21 | 4999 |
+| `Assets/Scripts/EntitySystem/AI/Plans` | 3 | 795 |
+| `Assets/Scripts/EntitySystem/AI/Population` | 20 | 2958 |
+| `Assets/Scripts/EntitySystem/AI/Rules` | 30 | 6615 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI` | 27 | 4098 |
 | `Assets/Scripts/EntitySystem/AI/Skills` | 21 | 2401 |
 | `Assets/Scripts/EntitySystem/AI/Social` | 2 | 302 |
@@ -55,7 +55,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/Casino` | 4 | 455 |
 | `Assets/Scripts/EntitySystem/Economy` | 29 | 5643 |
 | `Assets/Scripts/EntitySystem/Entities` | 1 | 152 |
-| `Assets/Scripts/EntitySystem/Entities/Mimic/Scripts` | 10 | 991 |
+| `Assets/Scripts/EntitySystem/Entities/Mimic/Scripts` | 10 | 992 |
 | `Assets/Scripts/EntitySystem/Entities/Mob` | 4 | 380 |
 | `Assets/Scripts/EntitySystem/Entities/Player` | 37 | 6757 |
 | `Assets/Scripts/EntitySystem/Entities/Player/Components` | 32 | 3163 |
@@ -63,7 +63,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/Entities/Player/Mind` | 6 | 198 |
 | `Assets/Scripts/EntitySystem/Info` | 1 | 24 |
 | `Assets/Scripts/EntitySystem/Info/InteractionComponent` | 1 | 8 |
-| `Assets/Scripts/EntitySystem/Job` | 9 | 3366 |
+| `Assets/Scripts/EntitySystem/Job` | 9 | 3380 |
 | `Assets/Scripts/EntitySystem/Virology` | 17 | 2572 |
 | `Assets/Scripts/GameSceneManagerSystem` | 10 | 1621 |
 | `Assets/Scripts/GameSceneManagerSystem/MainSceneManagerSystem` | 2 | 312 |
@@ -133,7 +133,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Slot` | 5 | 858 |
 | `Assets/Scripts/UI/View` | 3 | 231 |
 | `Assets/Scripts/UI/Windows` | 2 | 323 |
-| `Assets/Tests/EditMode` | 273 | 58799 |
+| `Assets/Tests/EditMode` | 274 | 59115 |
 | `Assets/Tests/Performance` | 1 | 56 |
 
 ## Assemblies
@@ -592,7 +592,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | NalStats | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/NAL_PC.cs` | 10 |
 | NalTickHandler | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/NAL_PC.cs` | 27 |
 | NearChunksJob | struct | `Assets/Scripts/EntitySystem/AI/Critters/NearChunks.cs` | 56 |
-| NegativePoint | struct | `Assets/Scripts/EntitySystem/AI/Entity/Components/PointsOfInterestComponent.cs` | 10 |
+| NegativePoint | struct | `Assets/Scripts/EntitySystem/AI/Entity/Components/PointsOfInterestComponent.cs` | 11 |
 | NestZoneCueSettings | struct | `Assets/Scripts/UI/Body/NestZoneCueRule.cs` | 4 |
 | NestZoneCueState | struct | `Assets/Scripts/UI/Body/NestZoneCueRule.cs` | 19 |
 | NetWeights | struct | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralJobs.cs` | 21 |
@@ -635,12 +635,12 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | PlaceResultEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 8 |
 | PlanAdviceInput | struct | `Assets/Scripts/EntitySystem/AI/Plans/PlanBias.cs` | 6 |
 | PlanHint | enum | `Assets/Scripts/EntitySystem/AI/Plans/PlanCatalog.cs` | 38 |
-| PlanJob | struct | `Assets/Scripts/EntitySystem/Job/MovePlanner.cs` | 53 |
+| PlanJob | struct | `Assets/Scripts/EntitySystem/Job/MovePlanner.cs` | 56 |
 | PlanKind | enum | `Assets/Scripts/EntitySystem/AI/Plans/PlanCatalog.cs` | 3 |
-| PlanProgress | struct | `Assets/Scripts/EntitySystem/AI/Plans/PlanCatalog.cs` | 86 |
+| PlanProgress | struct | `Assets/Scripts/EntitySystem/AI/Plans/PlanCatalog.cs` | 89 |
 | PlanRequest | struct | `Assets/Scripts/EntitySystem/Job/MovePlanner.cs` | 10 |
-| PlanResult | struct | `Assets/Scripts/EntitySystem/Job/MovePlanner.cs` | 28 |
-| PlanWeights | struct | `Assets/Scripts/EntitySystem/Job/MovePlanner.cs` | 34 |
+| PlanResult | struct | `Assets/Scripts/EntitySystem/Job/MovePlanner.cs` | 31 |
+| PlanWeights | struct | `Assets/Scripts/EntitySystem/Job/MovePlanner.cs` | 37 |
 | PlasticitySettings | struct | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron/NeuronRecycler.cs` | 3 |
 | PlayerBuildResult | enum | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerBuilding.cs` | 7 |
 | PlayerContext | struct | `Assets/Scripts/Model/BehavioursMap/EntityBaseComponents/Contexts.cs` | 2 |
@@ -759,7 +759,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | StrideEvent | enum | `Assets/Scripts/EntitySystem/Entities/Player/Components/StrideCycle.cs` | 5 |
 | StrikeChargeEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 34 |
 | StrikeReport | struct | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerFight.cs` | 30 |
-| StringBuilderNumeric | class | `Assets/Scripts/EntitySystem/AI/Debug/NestDebugView.cs` | 337 |
+| StringBuilderNumeric | class | `Assets/Scripts/EntitySystem/AI/Debug/NestDebugView.cs` | 355 |
 | StructurePlacement | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/StructGenerator/StructureSpawnJob.cs` | 8 |
 | StructurePreset | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/StructGenerator/StructureTable.cs` | 8 |
 | StructureSeed | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/StructGenerator/StructureTable.cs` | 42 |

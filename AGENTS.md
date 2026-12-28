@@ -15,6 +15,7 @@ Read only what the task touches. The Philosophy and Project constraints sections
 | Sun, shadows, ambient light, sun shafts; water reflections | [lighting](docs/map/lighting.md), [water](docs/map/water.md) |
 | Map events: fire, wild winds; weather, wind, fog, tornadoes | [map-events](docs/map/map-events.md), [weather](docs/map/weather.md) |
 | Player, Netcode; blows; mining; eating, chronicle | [player-net](docs/map/player-net.md), [combat](docs/map/combat.md), [mining](docs/map/mining.md); [needs](docs/map/player-needs.md) |
+| Agent navigation and memory | [spatial](docs/map/spatial.md) |
 | Agent motion, birds, other jobs | [docs/map/jobs.md](docs/map/jobs.md) |
 | Entity base classes, mobs, small modules; craft, materials, quality of things | [entities](docs/map/entities.md); [craft](docs/map/craft.md) |
 | Lifecycle, services, saves, settings, timers, input; sound | [docs/map/core.md](docs/map/core.md); [sound](docs/map/sound.md) |
@@ -23,7 +24,6 @@ Read only what the task touches. The Philosophy and Project constraints sections
 | A hot path ([list](docs/map/HOT_PATHS.md)); per-agent SoA; benchmarks | [OPTIMIZATION](docs/OPTIMIZATION.md); [storage](docs/map/agent-storage.md); [benchmarks](docs/map/benchmarks.md) |
 | RPCs, loaders, the Rive interpreter, external input | [docs/SECURITY.md](docs/SECURITY.md) |
 | A new mechanic or rule | [PHILOSOPHY.md](PHILOSOPHY.md); for life, energy, genes, death: [docs/BIOSPHERE.md](docs/BIOSPHERE.md) |
-
 ## Search
 - Search `Assets/Scripts` and `Assets/Tests` only. Third-party code: `Assets/Plugins`, `Assets/Packages`; do not read it.
 - Do not read `*.meta` (except the GUID of a script you remove), `Assets/Scripts/Core/NewInputSystem/GameInput.cs` (generated), `Assets/Scripts/ObjectSystem/Map/Tools/FastNoiseLite.cs` (vendored).
