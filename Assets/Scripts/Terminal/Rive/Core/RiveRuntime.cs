@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
-using ZLinq;
 
 namespace TheRavine.Base
 {
@@ -67,7 +66,7 @@ namespace TheRavine.Base
 
         public List<string> GetLoadedFileNames()
         {
-            return _compiledPrograms.Keys.AsValueEnumerable().ToList();
+            return new List<string>(_compiledPrograms.Keys);
         }
         
         public ProgramInfo GetFileInfo(string fileName)

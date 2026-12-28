@@ -1,4 +1,3 @@
-using LitMotion;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
@@ -49,14 +48,14 @@ public sealed class BoidsMenuBackground : MonoBehaviour
     [SerializeField] private float cursorIdleTime = 0.6f;
     [SerializeField] private float cursorFadeIn = 0.2f;
     [SerializeField] private float cursorFadeOut = 0.8f;
-    [SerializeField] private Ease cursorEase = Ease.OutQuad;
+    [SerializeField] private TweenEase cursorEase = TweenEase.OutQuad;
 
     [Header("Shock Wave")]
     [SerializeField] private float shockMaxRadius = 40f;
     [SerializeField] private float shockWidth = 4f;
     [SerializeField] private float shockStrength = 60f;
     [SerializeField] private float shockDuration = 1.2f;
-    [SerializeField] private Ease shockEase = Ease.OutCubic;
+    [SerializeField] private TweenEase shockEase = TweenEase.OutCubic;
 
     [Header("Wind")]
     [SerializeField] private Vector2 windDirection = new(1f, 0f);
@@ -77,11 +76,11 @@ public sealed class BoidsMenuBackground : MonoBehaviour
     private float lastMoveTime;
     private float cursorFactor;
     private float cursorGoal;
-    private MotionHandle cursorMotion;
+    private TweenHandle cursorMotion;
 
     private Vector3 shockCenter;
     private float shockRadius;
-    private MotionHandle shockMotion;
+    private TweenHandle shockMotion;
 
     private void OnEnable()
     {
@@ -234,9 +233,9 @@ public sealed class BoidsMenuBackground : MonoBehaviour
         cursorMotion.TryCancel();
 
         float duration = goal > cursorFactor ? cursorFadeIn : cursorFadeOut;
-        cursorMotion = LMotion.Create(cursorFactor, goal, Mathf.Max(duration * Mathf.Abs(goal - cursorFactor), 1e-3f))
+        cursorMotion = RavineTween.Create(cursorFactor, goal, Mathf.Max(duration * Mathf.Abs(goal - cursorFactor), 1e-3f))
             .WithEase(cursorEase)
-            .WithScheduler(MotionScheduler.UpdateIgnoreTimeScale)
+            .IgnoreTimeScale()
             .Bind(this, static (v, self) => self.cursorFactor = v);
     }
 
@@ -246,9 +245,9 @@ public sealed class BoidsMenuBackground : MonoBehaviour
         shockCenter = cursorOrigin + cursorDir * t;
         shockMotion.TryCancel();
         shockRadius = 0f;
-        shockMotion = LMotion.Create(0f, shockMaxRadius, Mathf.Max(shockDuration, 1e-3f))
+        shockMotion = RavineTween.Create(0f, shockMaxRadius, Mathf.Max(shockDuration, 1e-3f))
             .WithEase(shockEase)
-            .WithScheduler(MotionScheduler.UpdateIgnoreTimeScale)
+            .IgnoreTimeScale()
             .Bind(this, static (v, self) => self.shockRadius = v);
     }
 

@@ -1,7 +1,6 @@
 using TheRavine.EntityControl;
 
 using System.Collections.Generic;
-using ZLinq;
 using System;
 using UnityEngine;
 using R3;
@@ -141,10 +140,13 @@ public class PlayerContainer
 
     public IReadOnlyList<AEntity> GetAllPlayers() => _players;
     
-    public IReadOnlyList<Transform> GetAllPlayersTransform() => 
-        _players.AsValueEnumerable()
-            .Select(x => x.GetEntityComponent<TransformComponent>().GetEntityTransform())
-            .ToList();
+    public IReadOnlyList<Transform> GetAllPlayersTransform()
+    {
+        var result = new List<Transform>(_players.Count);
+        for (int i = 0; i < _players.Count; i++)
+            result.Add(_players[i].GetEntityComponent<TransformComponent>().GetEntityTransform());
+        return result;
+    }
 
     public void Clear()
     {

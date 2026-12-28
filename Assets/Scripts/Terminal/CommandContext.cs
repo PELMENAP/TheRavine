@@ -1,6 +1,6 @@
 using System;
-using Cysharp.Text;
 using System.Collections.Generic;
+using System.Text;
 using UnityEngine.UIElements;
 using UnityEngine;
 
@@ -14,7 +14,7 @@ namespace TheRavine.Base
         private const int MaxLines = 50;
         private const int MaxPlainLength = 512;
         private readonly Queue<string> _lines = new(MaxLines);
-        private Utf16ValueStringBuilder _sb = ZString.CreateStringBuilder();
+        private readonly StringBuilder _sb = new();
         private bool _disposed = false;
         private bool _dirty;
 
@@ -88,7 +88,7 @@ namespace TheRavine.Base
         {
             if (!_disposed)
             {
-                _sb.Dispose();
+                _sb.Clear();
                 _disposed = true;
             }
         }

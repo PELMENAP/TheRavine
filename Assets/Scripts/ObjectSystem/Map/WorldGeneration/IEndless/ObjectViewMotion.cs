@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using LitMotion;
 using UnityEngine;
 using TheRavine.ObjectControl;
 
@@ -30,7 +29,7 @@ public sealed class ObjectViewMotion
         internal readonly Action Complete;
         internal ObjectViewMotion Owner;
         internal int Index;
-        internal MotionHandle Handle;
+        internal TweenHandle Handle;
         internal Kind Kind;
         internal PooledObject Object;
         internal long ViewKey;
@@ -98,7 +97,7 @@ public sealed class ObjectViewMotion
         slot.ViewKey = viewKey;
         slot.From = obj.BaseScale * HiddenScale;
         slot.To = obj.BaseScale;
-        Start(slot, settings.popDuration, Ease.OutBack);
+        Start(slot, settings.popDuration, TweenEase.OutBack);
         return true;
     }
 
@@ -113,7 +112,7 @@ public sealed class ObjectViewMotion
         slot.From = obj.Transform.localScale;
         slot.To = obj.BaseScale * HiddenScale;
         slot.NextPool = null;
-        Start(slot, settings.shrinkDuration, Ease.InQuad);
+        Start(slot, settings.shrinkDuration, TweenEase.InQuad);
         return true;
     }
 
@@ -130,7 +129,7 @@ public sealed class ObjectViewMotion
         slot.To = Vector3.Scale(from.BaseScale, ObjectGrowthMath.ApplyFraction(ratio, settings.growthFraction));
         slot.NextPool = next;
         slot.NextPosition = nextPosition;
-        Start(slot, settings.growthDuration, Ease.OutQuad);
+        Start(slot, settings.growthDuration, TweenEase.OutQuad);
         return true;
     }
 
@@ -173,9 +172,9 @@ public sealed class ObjectViewMotion
         return slot;
     }
 
-    private static void Start(Slot slot, float duration, Ease ease)
+    private static void Start(Slot slot, float duration, TweenEase ease)
     {
-        slot.Handle = LMotion.Create(0f, 1f, duration)
+        slot.Handle = RavineTween.Create(0f, 1f, duration)
             .WithEase(ease)
             .WithImmediateBind()
             .WithOnComplete(slot.Complete)

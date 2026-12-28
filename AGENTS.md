@@ -53,7 +53,7 @@ If a task item contradicts the philosophy, do not perform it: describe the confl
 ## Project constraints
 - Priority: performance → correctness → extensibility.
 - Determinism is not required: RavineRandom, parallel reductions with floating-point order, FloatMode.Fast are allowed; do not propagate seeds.
-- Libraries: UniTask, R3 (reactive code only where it already exists; do not add new reactive code), LitMotion.
+- Libraries: UniTask, R3 (reactive code only where it already exists; do not add new reactive code), RavineTween.
 - Write code that reads like the surrounding code: match its comment density, naming and idioms. No `#region`.
 - Zero allocation per tick on hot paths (`docs/map/HOT_PATHS.md`); their rules are in `docs/OPTIMIZATION.md`.
 - New numeric constants of agent simulation — only in SimulationRules, never hard-coded. A field read on a hot path gets `[FrameField]`, then `python3 tools/rulesframe.py gen`.

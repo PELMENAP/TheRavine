@@ -1,5 +1,4 @@
 using System;
-using LitMotion;
 using UnityEngine;
 using UnityEngine.UIElements;
 using TheRavine.Generator;
@@ -21,7 +20,7 @@ namespace TheRavine.Inventory
         {
             public VisualElement Root;
             public Label Label;
-            public MotionHandle Handle;
+            public TweenHandle Handle;
             public Action Done;
 
             public void Apply(float t)
@@ -41,7 +40,7 @@ namespace TheRavine.Inventory
         {
             public VisualElement Root;
             public Image Image;
-            public MotionHandle Handle;
+            public TweenHandle Handle;
             public Vector2 From;
             public Vector2 To;
             public Action Done;
@@ -139,9 +138,9 @@ namespace TheRavine.Inventory
             marker.Root.style.left = screen.x;
             marker.Root.style.top = screen.y;
             UiKit.Show(marker.Root, true);
-            marker.Handle = LMotion.Create(0f, 1f, MarkerDuration)
-                .WithEase(Ease.OutQuad)
-                .WithScheduler(MotionScheduler.UpdateIgnoreTimeScale)
+            marker.Handle = RavineTween.Create(0f, 1f, MarkerDuration)
+                .WithEase(TweenEase.OutQuad)
+                .IgnoreTimeScale()
                 .WithImmediateBind()
                 .WithOnComplete(marker.Done)
                 .Bind(marker, static (t, m) => m.Apply(t));
@@ -160,9 +159,9 @@ namespace TheRavine.Inventory
             flyer.From = from;
             flyer.To = to;
             UiKit.Show(flyer.Root, true);
-            flyer.Handle = LMotion.Create(0f, 1f, FlightDuration)
-                .WithEase(Ease.InOutQuad)
-                .WithScheduler(MotionScheduler.UpdateIgnoreTimeScale)
+            flyer.Handle = RavineTween.Create(0f, 1f, FlightDuration)
+                .WithEase(TweenEase.InOutQuad)
+                .IgnoreTimeScale()
                 .WithImmediateBind()
                 .WithOnComplete(flyer.Done)
                 .Bind(flyer, static (t, f) => f.Apply(t));

@@ -59,7 +59,7 @@ Colony tests: `ColonyPhenotypeTests`, `KinObserverTests`, `NestZoneCueRuleTests`
 - Thermal row: exactly when `AmbientCue.Select` returns Cold; the number is the `ColdDrain` row, the line is that drain over `ThermalFullDrain`.
 - Corner: bottom-right, 16 px inset (hints strip bottom-left, F3 overlay top-left, `HudMessage` above the hotbar); `pickingMode = Ignore`, never switches input maps.
 - A row is a name (`Health`, `Energy`, `Cold`), a 4 px line in the vitality, energy or thermal token, and the number in ink tokens.
-- A row fades in and out by opacity only (LitMotion, 120 ms `Ease.OutCubic`, unscaled time); refresh is a scheduled item every 250 ms.
+- A row fades in and out by opacity only (`RavineTween`, 120 ms `TweenEase.OutCubic`, unscaled time); refresh is a scheduled item every 250 ms.
 - Text and line width are rewritten only when the displayed integer changes; with no row present the container is `display: none`.
 - `AgeMilestoneRule.Evaluate(age, thresholds, displayBusy, ref state)` returns the highest newly reached threshold index or `None`; `Reset` on a new body.
 - The last milestone met while a message is shown goes to `EventJournal` only, so a message in progress is never cut.

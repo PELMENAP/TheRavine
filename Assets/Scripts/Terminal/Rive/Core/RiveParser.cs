@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
-using ZLinq;
 
 namespace TheRavine.Base
 {
@@ -73,9 +72,11 @@ namespace TheRavine.Base
         
         private List<string> PreprocessLines(string content)
         {
-            return content.Split('\n').AsValueEnumerable()
-                .Select(l => l.Trim())
-                .ToList();
+            var raw = content.Split('\n');
+            var lines = new List<string>(raw.Length);
+            for (int i = 0; i < raw.Length; i++)
+                lines.Add(raw[i].Trim());
+            return lines;
         }
         
         private List<Token> Tokenize(List<string> lines)
@@ -392,13 +393,10 @@ namespace TheRavine.Base
             var exprStart = _position;
             var expr = ParseExpression();
 
-            var originalTokens = _tokens.AsValueEnumerable()
-                .Skip(exprStart)
-                .Take(_position - exprStart)
-                .Select(t => t.Value)
-                .ToList();
-
-            var originalExpr = string.Join("", originalTokens);
+            var sb = new System.Text.StringBuilder();
+            for (int i = exprStart; i < _position; i++)
+                sb.Append(_tokens[i].Value);
+            var originalExpr = sb.ToString();
 
             return new LogNode
             {
@@ -690,10 +688,13 @@ namespace TheRavine.Base
 
         private bool Match(params TokenType[] types)
         {
-            if (types.AsValueEnumerable().Any(Check))
+            for (int i = 0; i < types.Length; i++)
             {
-                Advance();
-                return true;
+                if (Check(types[i]))
+                {
+                    Advance();
+                    return true;
+                }
             }
             return false;
         }

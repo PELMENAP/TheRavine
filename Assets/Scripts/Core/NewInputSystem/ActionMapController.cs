@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using ZLinq;
 using UnityEngine.InputSystem;
 using R3;
 using System;
@@ -22,7 +21,9 @@ public class ActionMapController : IDisposable
     {
         this.logger = logger;
         _actionAsset = actionAsset;
-        _actionMaps = _actionAsset.actionMaps.AsValueEnumerable().ToDictionary(map => map.name, map => map);
+        _actionMaps = new Dictionary<string, InputActionMap>();
+        foreach (var map in _actionAsset.actionMaps)
+            _actionMaps[map.name] = map;
         _currentMapName = new ReactiveProperty<string>(string.Empty);
         CurrentMapName = _currentMapName.ToReadOnlyReactiveProperty();
     }

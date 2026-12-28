@@ -1,5 +1,4 @@
 using System;
-using LitMotion;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -159,7 +158,7 @@ public sealed class BodyStackPanel : MonoBehaviour
         private readonly ReasonQuantity _quantity;
         private readonly Action _gone;
         private readonly Action _complete;
-        private MotionHandle _handle;
+        private TweenHandle _handle;
         private bool _wanted;
         private float _opacity;
         private float _strength = 1f;
@@ -234,9 +233,9 @@ public sealed class BodyStackPanel : MonoBehaviour
                 IsPresent = true;
                 Root.style.display = DisplayStyle.Flex;
             }
-            var motion = LMotion.Create(_opacity, target, FadeSeconds)
-                .WithEase(Ease.OutCubic)
-                .WithScheduler(MotionScheduler.UpdateIgnoreTimeScale);
+            var motion = RavineTween.Create(_opacity, target, FadeSeconds)
+                .WithEase(TweenEase.OutCubic)
+                .IgnoreTimeScale();
             _handle = target > 0f
                 ? motion.Bind(this, static (v, row) => row.SetOpacity(v))
                 : motion.WithOnComplete(_complete).Bind(this, static (v, row) => row.SetOpacity(v));

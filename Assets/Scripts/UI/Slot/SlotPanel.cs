@@ -1,4 +1,3 @@
-using LitMotion;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
@@ -27,7 +26,7 @@ public sealed class SlotPanel : WindowPanel
     private readonly VisualElement[] _cells = new VisualElement[SlotLaw.Cells];
     private readonly Image[] _images = new Image[SlotLaw.Cells];
     private readonly int[] _drawn = new int[SlotLaw.Cells];
-    private readonly MotionHandle[] _motions = new MotionHandle[SlotLaw.Reels];
+    private readonly TweenHandle[] _motions = new TweenHandle[SlotLaw.Reels];
     private readonly Button[] _lineButtons = new Button[SlotView.LineChoices.Length];
     private readonly Label[] _pays = new Label[SlotLaw.Symbols * PayColumns];
     private SlotLines _line;
@@ -250,9 +249,9 @@ public sealed class SlotPanel : WindowPanel
         for (int i = 0; i < reel; i++)
             if (!_motions[i].IsActive()) Place(_strips[i], 1f, 0f);
         _motions[reel].TryCancel();
-        _motions[reel] = LMotion.Create(0f, 1f, SlotSpin.ReelSeconds)
-            .WithEase(Ease.OutCubic)
-            .WithScheduler(MotionScheduler.UpdateIgnoreTimeScale)
+        _motions[reel] = RavineTween.Create(0f, 1f, SlotSpin.ReelSeconds)
+            .WithEase(TweenEase.OutCubic)
+            .IgnoreTimeScale()
             .Bind(_strips[reel], static (t, strip) => Place(strip, t, (t - 1f) * ShiftPixels));
         // The reels of a free game are too quick for a sound of each.
         if (_spin.Game == 0 || reel == SlotLaw.Reels - 1) UISoundSystem.Instance?.PlayClick();

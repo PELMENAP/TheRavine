@@ -4,9 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using Cysharp.Threading.Tasks;
 using R3;
-using ObservableCollections;
 using UnityEngine;
-using ZLinq;
 
 namespace TheRavine.Base
 {
@@ -36,7 +34,8 @@ namespace TheRavine.Base
         public object WorldSession { get; private set; }
         public bool OwnsSession(object session) => !disposed && HasLoadedWorld && ReferenceEquals(session, WorldSession);
 
-        public ObservableList<string> AvailableWorlds { get; }
+        public List<string> AvailableWorlds { get; }
+        public event Action AvailableWorldsChanged;
         public ReadOnlyReactiveProperty<string> CurrentWorldId { get; }
         public ReadOnlyReactiveProperty<bool> IsLoading { get; }
 
@@ -63,7 +62,7 @@ namespace TheRavine.Base
             
             currentWorldId = new ReactiveProperty<string>();
             isLoading = new ReactiveProperty<bool>(false);
-            AvailableWorlds = new ObservableList<string>();
+            AvailableWorlds = new List<string>();
 
             CurrentWorldId = currentWorldId.ToReadOnlyReactiveProperty();
             IsLoading = isLoading.ToReadOnlyReactiveProperty();
@@ -119,6 +118,7 @@ namespace TheRavine.Base
 
                 await storage.SaveFullAsync(worldName, state, config);
                 AvailableWorlds.Add(worldName);
+                AvailableWorldsChanged?.Invoke();
 
                 logger.LogInfo($"[WorldRegistry] Мир '{worldName}' создан");
                 return true;
@@ -278,6 +278,7 @@ namespace TheRavine.Base
                 else
                     logger.LogWarning($"[WorldRegistry] Каталог мира '{worldId}' не удалён: имя недопустимо");
                 AvailableWorlds.Remove(worldId);
+                AvailableWorldsChanged?.Invoke();
 
                 logger.LogInfo($"[WorldRegistry] Мир '{worldId}' удалён");
                 return true;
@@ -360,6 +361,7 @@ namespace TheRavine.Base
                 var index = AvailableWorlds.IndexOf(oldName);
                 AvailableWorlds.RemoveAt(index);
                 AvailableWorlds.Insert(index, newName);
+                AvailableWorldsChanged?.Invoke();
 
                 if (isCurrent)
                 {
@@ -510,11 +512,13 @@ namespace TheRavine.Base
                 }
 
                 AvailableWorlds.Clear();
-                foreach (var worldId in validWorlds.AsValueEnumerable().OrderBy(x => x))
+                validWorlds.Sort();
+                for (int i = 0; i < validWorlds.Count; i++)
                 {
                     ct.ThrowIfCancellationRequested();
-                    AvailableWorlds.Add(worldId);
+                    AvailableWorlds.Add(validWorlds[i]);
                 }
+                AvailableWorldsChanged?.Invoke();
 
                 if (!ct.IsCancellationRequested) logger.LogInfo($"[WorldRegistry] Найдено миров: {validWorlds.Count}");
             }
@@ -537,6 +541,7 @@ namespace TheRavine.Base
             currentWorldId?.Dispose();
             isLoading?.Dispose();
             AvailableWorlds?.Clear();
+            AvailableWorldsChanged = null;
         }
     }
 }

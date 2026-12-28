@@ -1,4 +1,3 @@
-using LitMotion;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -22,7 +21,7 @@ public sealed class ColonyNeedsPanel : MonoBehaviour
     private Label _line;
     private long _key = -1;
     private IVisualElementScheduledItem _refresh;
-    private MotionHandle _handle;
+    private TweenHandle _handle;
     private ColonyNeedsSettings _settings;
     private ColonyNeedsMarks _marks;
     private PlayerEntity _player;
@@ -159,9 +158,9 @@ public sealed class ColonyNeedsPanel : MonoBehaviour
         _handle.TryCancel();
         if (wanted) _box.style.display = DisplayStyle.Flex;
 
-        var motion = LMotion.Create(_opacity, wanted ? 1f : 0f, FadeSeconds)
-            .WithEase(Ease.OutCubic)
-            .WithScheduler(MotionScheduler.UpdateIgnoreTimeScale);
+        var motion = RavineTween.Create(_opacity, wanted ? 1f : 0f, FadeSeconds)
+            .WithEase(TweenEase.OutCubic)
+            .IgnoreTimeScale();
         _handle = wanted
             ? motion.Bind(this, static (v, panel) => panel.SetOpacity(v))
             : motion.WithOnComplete(HideBox).Bind(this, static (v, panel) => panel.SetOpacity(v));

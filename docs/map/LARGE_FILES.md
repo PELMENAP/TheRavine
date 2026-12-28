@@ -22,7 +22,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereSystem.cs` | 842 |
 | `Assets/Scripts/UI/Inventory/UIInventory.cs` | 825 |
 | `Assets/Tests/EditMode/BiosphereBatchTests.cs` | 802 |
-| `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs` | 795 |
+| `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs` | 796 |
 | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 774 |
 | `Assets/Tests/EditMode/SoundIntakeTests.cs` | 758 |
 | `Assets/Scripts/Editor/RemainsMeshBuilder.cs` | 750 |
@@ -50,8 +50,8 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/Terminal/Rive/Core/RiveExecutor.cs` | 561 |
 | `Assets/Scripts/ObjectSystem/Particles/ParticlePool.cs` | 554 |
 | `Assets/Tests/EditMode/SoilGroundTests.cs` | 551 |
+| `Assets/Scripts/Core/Settings/WorldRegistry.cs` | 547 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 546 |
-| `Assets/Scripts/Core/Settings/WorldRegistry.cs` | 542 |
 | `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | 542 |
 | `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Economy.cs` | 539 |
 | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreValidator.cs` | 539 |
@@ -1070,52 +1070,52 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs`
 
-- 8–758 class RiveParser
-  - 22 RiveParser
-  - 46 Parse
-  - 74 PreprocessLines
-  - 81 Tokenize
-  - 178 AddToken
-  - 186 EnterNesting
-  - 192 ParseParameters
-  - 211 ParseStatements
-  - 227 ParseStatement
-  - 267 ParseVariableDeclaration
-  - 280 ParseAssignment
-  - 293 ParseIndexAssign
-  - 304 ParseIf
-  - 340 ParseFor
-  - 363 ParseWhile
-  - 374 ParseLoopBody
-  - 382 InsideLoop
-  - 390 ParseLog
-  - 410 ParseWait
-  - 420 ParseTerminalCommand
-  - 435 ParseImplicitTerminalCommand
-  - 463 ParseExpression
-  - 471 ParseLogicalOr
-  - 482 ParseLogicalAnd
-  - 493 ParseComparison
-  - 528 ParseAdditive
-  - 549 ParseMultiplicative
-  - 570 ParsePrimary
-  - 578 ParsePrimaryCore
-  - 691 Match
-  - 701 Check
-  - 706 Current
-  - 711 Previous
-  - 716 Advance
-  - 722 Peek
-  - 728 IsAtEnd
-  - 733 Consume
-  - 741 SkipNewLines
-  - 746 LogAndThrow
-  - 751 LogAndThrow
-- 760–770 enum TokenType
-- 772–784 class Token
-  - 778 Token
-- 786–794 class RiveParseException
-  - 790 RiveParseException
+- 7–759 class RiveParser
+  - 21 RiveParser
+  - 45 Parse
+  - 73 PreprocessLines
+  - 82 Tokenize
+  - 179 AddToken
+  - 187 EnterNesting
+  - 193 ParseParameters
+  - 212 ParseStatements
+  - 228 ParseStatement
+  - 268 ParseVariableDeclaration
+  - 281 ParseAssignment
+  - 294 ParseIndexAssign
+  - 305 ParseIf
+  - 341 ParseFor
+  - 364 ParseWhile
+  - 375 ParseLoopBody
+  - 383 InsideLoop
+  - 391 ParseLog
+  - 408 ParseWait
+  - 418 ParseTerminalCommand
+  - 433 ParseImplicitTerminalCommand
+  - 461 ParseExpression
+  - 469 ParseLogicalOr
+  - 480 ParseLogicalAnd
+  - 491 ParseComparison
+  - 526 ParseAdditive
+  - 547 ParseMultiplicative
+  - 568 ParsePrimary
+  - 576 ParsePrimaryCore
+  - 689 Match
+  - 702 Check
+  - 707 Current
+  - 712 Previous
+  - 717 Advance
+  - 723 Peek
+  - 729 IsAtEnd
+  - 734 Consume
+  - 742 SkipNewLines
+  - 747 LogAndThrow
+  - 752 LogAndThrow
+- 761–771 enum TokenType
+- 773–785 class Token
+  - 779 Token
+- 787–795 class RiveParseException
+  - 791 RiveParseException
 
 ## `Assets/Scripts/EntitySystem/Job/MotionSystem.cs`
 
@@ -2177,6 +2177,35 @@ Line numbers are those of the last generation; after local edits treat them as a
     - 481 TreadBatch
     - 484 ReturnToSoilBatch
 
+## `Assets/Scripts/Core/Settings/WorldRegistry.cs`
+
+- 11–546 class WorldRegistry
+  - 35 OwnsSession
+  - 47 ReportLoadError
+  - 53 WorldRegistry
+  - 73 IsValidWorldName
+  - 85 CreateWorldAsync
+  - 137 LoadWorldAsync
+  - 201 UnloadWorldAsync
+  - 229 ReleaseSessionAsync
+  - 244 ClearLoadedWorld
+  - 257 DeleteWorldAsync
+  - 297 RenameWorldAsync
+  - 390 GetWorldDirectory
+  - 392 TryGetSafeWorldDirectory
+  - 408 DeleteDirectoryIfExists
+  - 413 MoveDirectoryIfExists
+  - 420 GetCurrentWorldId
+  - 422 ProfilesForCurrentWorld
+  - 431 GetCurrentState
+  - 439 GetCurrentConfig
+  - 447 UpdateState
+  - 460 UpdateConfig
+  - 475 LoadWorldDataAsync
+  - 480 ExistsAsync
+  - 485 RefreshWorldListAsync
+  - 534 Dispose
+
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs`
 
 - 11–27 struct WorldCommand
@@ -2231,35 +2260,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 508 MirrorCommand
   - 514 ApplyAdd
   - 529 Spread
-
-## `Assets/Scripts/Core/Settings/WorldRegistry.cs`
-
-- 13–541 class WorldRegistry
-  - 37 OwnsSession
-  - 48 ReportLoadError
-  - 54 WorldRegistry
-  - 74 IsValidWorldName
-  - 86 CreateWorldAsync
-  - 137 LoadWorldAsync
-  - 201 UnloadWorldAsync
-  - 229 ReleaseSessionAsync
-  - 244 ClearLoadedWorld
-  - 257 DeleteWorldAsync
-  - 296 RenameWorldAsync
-  - 388 GetWorldDirectory
-  - 390 TryGetSafeWorldDirectory
-  - 406 DeleteDirectoryIfExists
-  - 411 MoveDirectoryIfExists
-  - 418 GetCurrentWorldId
-  - 420 ProfilesForCurrentWorld
-  - 429 GetCurrentState
-  - 437 GetCurrentConfig
-  - 445 UpdateState
-  - 458 UpdateConfig
-  - 473 LoadWorldDataAsync
-  - 478 ExistsAsync
-  - 483 RefreshWorldListAsync
-  - 530 Dispose
 
 ## `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs`
 

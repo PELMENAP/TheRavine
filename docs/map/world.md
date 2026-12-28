@@ -58,7 +58,7 @@ Camera rings and rendering: `docs/map/world-camera.md`.
   - Water surface uses scene depth, environment reflections and alpha blending; a DepthNormals pass serves transparent SSR ([graphics](graphics.md)).
   - Water normals use two decorrelated samples. The underside blends with the scene at every angle.
 - `EndlessObjects` reuses object instances through `ObjectSystem` and animates only an existing view whose `ChunkData.Version` changed; streaming a new view never animates.
-- `ObjectViewMotion` (`Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/ObjectViewMotion.cs`): LitMotion slots, fixed budget; over budget a change is instant.
+- `ObjectViewMotion` (`Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/ObjectViewMotion.cs`): `RavineTween` slots, fixed budget; over budget a change is instant.
 - A new object pops in, a removed one shrinks and is then released; `ReleaseView` cancels motions and releases at once. `PooledObject.BaseScale` is restored in `Pool.Get`.
 - NAL growth: a `BehaviourType.GROW` object whose cell turns into its `EvolutionStep` keeps its pooled instance and scales to `growthFraction` of the next size over `growthDuration`,
   then the next stage is taken.

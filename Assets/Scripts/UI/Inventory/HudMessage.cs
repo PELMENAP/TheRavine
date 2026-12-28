@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using LitMotion;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -16,7 +15,8 @@ namespace TheRavine.Inventory
         private sealed class Entry
         {
             public Label Label;
-            public MotionHandle Handle;
+            public TweenHandle Handle;
+            public Action Complete;
             public bool Active;
         }
 
@@ -42,7 +42,9 @@ namespace TheRavine.Inventory
                 var label = UiStyle.Reading(UiKit.Text(feed, "", "hud-message"));
                 label.pickingMode = PickingMode.Ignore;
                 UiKit.Show(label, false);
-                entries.Add(new Entry { Label = label });
+                var entry = new Entry { Label = label };
+                entry.Complete = () => HideEntry(entry);
+                entries.Add(entry);
             }
         }
 
@@ -64,9 +66,9 @@ namespace TheRavine.Inventory
             UiKit.Show(slot.Label, true);
             Revision++;
 
-            slot.Handle = LMotion.Create(0f, 1f, Mathf.Max(seconds, 0.1f))
-                .WithScheduler(MotionScheduler.UpdateIgnoreTimeScale)
-                .WithOnComplete(() => HideEntry(slot))
+            slot.Handle = RavineTween.Create(0f, 1f, Mathf.Max(seconds, 0.1f))
+                .IgnoreTimeScale()
+                .WithOnComplete(slot.Complete)
                 .Bind(slot.Label, static (t, g) => g.style.opacity = t < 1f - FadeFraction ? 1f : (1f - t) / FadeFraction);
         }
 

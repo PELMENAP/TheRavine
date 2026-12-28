@@ -2,7 +2,6 @@ using System;
 using UnityEngine;
 using UnityEngine.UIElements;
 using Cysharp.Threading.Tasks;
-using ObservableCollections;
 using static UiKit;
 
 namespace TheRavine.Base
@@ -44,7 +43,7 @@ namespace TheRavine.Base
             PressKey(confirm, "worlds.delete_world", () => Run(Delete)).AddToClassList("menu-delete");
             editPage = Box(page, "menu-page");
             status = UiStyle.Reading(Text(page, "", "ui-note"));
-            registry.AvailableWorlds.CollectionChanged += Changed;
+            registry.AvailableWorldsChanged += Refresh;
             Loc.Watch(page, () =>
             {
                 Refresh();
@@ -54,8 +53,6 @@ namespace TheRavine.Base
             Switch(listPage);
             Note(registry.LastLoadError);
         }
-
-        private void Changed(in NotifyCollectionChangedEventArgs<string> change) => Refresh();
 
         private void Refresh()
         {
@@ -235,7 +232,7 @@ namespace TheRavine.Base
 
         private void OnDestroy()
         {
-            if (registry != null) registry.AvailableWorlds.CollectionChanged -= Changed;
+            if (registry != null) registry.AvailableWorldsChanged -= Refresh;
         }
     }
 }

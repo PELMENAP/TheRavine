@@ -1,4 +1,3 @@
-using LitMotion;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
@@ -25,7 +24,7 @@ public sealed class GuidePanel : MonoBehaviour
     private Label _reason;
     private Label _act;
     private IVisualElementScheduledItem _refresh;
-    private MotionHandle _handle;
+    private TweenHandle _handle;
 
     private readonly GuideReader _reader = new();
     private GuideState _state;
@@ -187,9 +186,9 @@ public sealed class GuidePanel : MonoBehaviour
         _handle.TryCancel();
         if (wanted) _box.style.display = DisplayStyle.Flex;
 
-        var motion = LMotion.Create(_opacity, wanted ? 1f : 0f, FadeSeconds)
-            .WithEase(Ease.OutCubic)
-            .WithScheduler(MotionScheduler.UpdateIgnoreTimeScale);
+        var motion = RavineTween.Create(_opacity, wanted ? 1f : 0f, FadeSeconds)
+            .WithEase(TweenEase.OutCubic)
+            .IgnoreTimeScale();
         _handle = wanted
             ? motion.Bind(this, static (v, panel) => panel.SetOpacity(v))
             : motion.WithOnComplete(HideBox).Bind(this, static (v, panel) => panel.SetOpacity(v));

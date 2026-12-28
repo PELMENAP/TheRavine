@@ -1,5 +1,4 @@
 using System;
-using LitMotion;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -16,7 +15,7 @@ public class FaderOnTransit : MonoBehaviour
     [SerializeField] private HintList hintList;
 
     private static FaderOnTransit _instance;
-    private MotionHandle _currentMotionHandle;
+    private TweenHandle _currentMotionHandle;
 
     public static FaderOnTransit Instance
     {
@@ -59,9 +58,9 @@ public class FaderOnTransit : MonoBehaviour
         IsFading = true;
         SetRandomTip();
         UiKit.Show(curtain, true);
-        _currentMotionHandle = LMotion.Create(entering ? 0f : 1f, entering ? 1f : 0f, fadeSeconds)
-            .WithEase(Ease.Linear)
-            .WithScheduler(MotionScheduler.UpdateIgnoreTimeScale)
+        _currentMotionHandle = RavineTween.Create(entering ? 0f : 1f, entering ? 1f : 0f, fadeSeconds)
+            .WithEase(TweenEase.Linear)
+            .IgnoreTimeScale()
             .WithImmediateBind()
             .WithOnComplete(() =>
             {

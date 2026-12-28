@@ -1,5 +1,4 @@
 using System;
-using LitMotion;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -12,7 +11,7 @@ namespace TheRavine.Inventory
 
         private readonly VisualElement root;
         private readonly Action done;
-        private MotionHandle handle;
+        private TweenHandle handle;
 
         public DamageFlash(VisualElement parent)
         {
@@ -27,9 +26,9 @@ namespace TheRavine.Inventory
             handle.TryCancel();
             root.style.opacity = PeakAlpha;
             UiKit.Show(root, true);
-            handle = LMotion.Create(PeakAlpha, 0f, Duration)
-                .WithEase(Ease.OutQuad)
-                .WithScheduler(MotionScheduler.UpdateIgnoreTimeScale)
+            handle = RavineTween.Create(PeakAlpha, 0f, Duration)
+                .WithEase(TweenEase.OutQuad)
+                .IgnoreTimeScale()
                 .WithOnComplete(done)
                 .Bind(root, static (alpha, g) => g.style.opacity = alpha);
         }

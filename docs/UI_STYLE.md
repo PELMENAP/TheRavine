@@ -118,9 +118,9 @@ Two families with fixed roles, both in `Assets/Resources/UI/Fonts/`:
 
 ## 10. Motion and sound
 
-- Motion is dry and instrumental, like a relay or a lens focusing. Only LitMotion; bounce and elastic eases are forbidden.
-- Hover or focus: 60–90 ms, `Ease.OutQuad`.
-- Context indicator in or out: 100–140 ms, `Ease.OutCubic`.
+- Motion is dry and instrumental, like a relay or a lens focusing. Only `RavineTween`; bounce and elastic eases are forbidden.
+- Hover or focus: 60–90 ms, `TweenEase.OutQuad`.
+- Context indicator in or out: 100–140 ms, `TweenEase.OutCubic`.
 - Window open: 120–160 ms, backdrop fade plus a 4 px shift.
 - Animate only opacity, colour and transform; never width, height or margins of a laid-out element.
 - A loop belongs only to a live value, such as a running timer or an active signal; decoration never loops.
