@@ -346,6 +346,18 @@ namespace TheRavine.Inventory
             }
         }
 
+        public int ActiveFoodObjectId =>
+            TryGetActiveCell(out UIInventorySlot cell) && TryResolveEdible(cell.slot.item.info, out int id) ? id : -1;
+
+        public int ActiveSlotIndex => TryGetActiveCell(out UIInventorySlot cell) ? IndexOfSlot(cell.slot) : -1;
+        private int IndexOfSlot(InventorySlot slot)
+        {
+            var slots = eventDrivenInventoryProxy.Slots;
+            for (int i = 0; i < slots.Count; i++)
+                if (ReferenceEquals(slots[i], slot)) return i;
+            return -1;
+        }
+
         public ItemQuality ActiveHeldQuality => TryGetActiveCell(out UIInventorySlot cell) ? cell.slot.quality : ItemQuality.Sound;
 
         public int ActiveMinerObjectId
@@ -531,8 +543,12 @@ namespace TheRavine.Inventory
 
         public bool CanUse(IInventoryItemInfo info) => TryResolveEdible(info, out _);
 
-        public bool TryUse(IInventoryItemInfo info) =>
-            player != null && TryResolveEdible(info, out int objectId) && player.RequestEat(objectId);
+        public bool TryUse(InventorySlot slot)
+        {
+            if (player == null || slot == null || slot.isEmpty || !TryResolveEdible(slot.item.info, out int id)) return false;
+            int index = IndexOfSlot(slot);
+            return index >= 0 && player.RequestEat(id, index, slot.quality);
+        }
 
         public bool CanTakeApart(IInventoryItemInfo info) => TryResolveProduct(info, out _);
 
@@ -571,7 +587,7 @@ namespace TheRavine.Inventory
             ReadOnlySpan<int> one = stackalloc int[] { 1 };
             ReleaseObjects(ids, one);
             InventoryMirror.Consume(eventDrivenInventoryProxy, this, ItemIdOf(e.ObjectId), InventoryMirror.EatUnits(e.Result),
-                new ItemQuality(e.Flaw, e.Defect));
+                new ItemQuality(e.Flaw, e.Defect), preferred: e.SourceSlot);
             if (e.Result != (byte)EatResult.Ok) hudMessage?.Show(HudText.EatRefusal(e.Result), messageSeconds);
         }
 
@@ -588,7 +604,7 @@ namespace TheRavine.Inventory
             ReleaseObjects(ids[..parts], counts[..parts], true);
             if (!e.Outcome.Refused)
                 for (int i = 0; i < parts; i++)
-                    InventoryMirror.Consume(eventDrivenInventoryProxy, this, ItemIdOf(ids[i]), counts[i] - e.Returned.UnitsOf(ids[i]), ItemQuality.Sound);
+                    InventoryMirror.Consume(eventDrivenInventoryProxy, this, ItemIdOf(ids[i]), counts[i] - e.Returned.UnitsOf(ids[i]), ItemQuality.Sound, craftFirst: true);
             craftService.OnResult(in e.Outcome, e.Mix.TotalUnits, e.Returned.TotalUnits);
         }
 

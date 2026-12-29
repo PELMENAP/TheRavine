@@ -73,7 +73,8 @@ namespace TheRavine.EntityControl
 
             BlueprintOutcome outcome = PlayerBlueprint.Try(ref editBudget, Time.unscaledTimeAsDouble, editRate, editBurst, active,
                 generator, objects != null ? objects.infoRegistry : null, UsesLedger ? ledger : null,
-                new float2(self.x, self.z), limit, anchorCell, id, ServerStock, Roll);
+                new float2(self.x, self.z), limit, anchorCell, id, ServerStock, Roll,
+                TerrainPhysicsResolver.FeetHeight(self.y, characterHalfHeight), verticalBuildReach);
 
             BlueprintInfo placed = outcome.Report.Placed > 0 ? objects.infoRegistry.GetBlueprint(id) : null;
             for (int i = 0; i < outcome.Report.Placed; i++)

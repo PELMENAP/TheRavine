@@ -103,6 +103,7 @@ public sealed class ShadowMarket : ITradeParty
         _nextSupply = now + _rules.ShadowSupplyInterval;
         for (int s = 0; s < Count; s++)
         {
+            _nextAt[s] = now;
             _exchange.Attach(AccountOf(s), this);
             Lend(AccountOf(s), _rules.ShadowPurse);
         }

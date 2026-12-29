@@ -20,6 +20,11 @@ namespace TheRavine.EntityControl
 {
     public partial class PlayerController
     {
+        [SerializeField, Min(0f)] private float verticalBuildReach = 3f;
+
+        private bool CanReachBuildHeight(float selfY, float targetY) =>
+            AimStand.WithinBuildHeight(TerrainPhysicsResolver.FeetHeight(selfY, characterHalfHeight), targetY, verticalBuildReach);
+
         private static readonly Func<float> Roll = RavineRandom.RangeFloat;
         private readonly PlayerHandling handling = new();
 
@@ -87,6 +92,7 @@ namespace TheRavine.EntityControl
 
             WorldEditResult edit = WorldEdits.CanPlace(map, aimObjects.infoRegistry, new float2(self.x, self.z),
                 aimComponent.CrosshairDistance + reachTolerance, aimCell, aimLevel, aimInfo.Id, 1, 1, out _);
+            if (!CanReachBuildHeight(self.y, y)) edit = WorldEditResult.Refused;
             placementOutline.Show(aimCell, aimInfo, y, PlacementPreviewRules.Resolve(true, edit));
         }
 
@@ -150,7 +156,10 @@ namespace TheRavine.EntityControl
             int step = cameraInput.ConsumeWheelStep();
             if (step != 0 && aimCell != AimSnap.NoCell)
             {
-                aimRaise = math.clamp(aimLevel + step, 0, maxAimLevel) - stand.LevelAt(map, aimCell, aimInfo, maxAimLevel);
+                int next = math.clamp(aimLevel + step, 0, maxAimLevel);
+                if (aimInfo != null && !CanReachBuildHeight(transform.position.y, map.PlacementY(aimCell, aimInfo, next)))
+                    return maxAimLevel;
+                aimRaise = next - stand.LevelAt(map, aimCell, aimInfo, maxAimLevel);
                 aimManual = true;
             }
             return maxAimLevel;
@@ -271,6 +280,14 @@ namespace TheRavine.EntityControl
 
                 Vector3 self = transform.position;
                 var at = new float2(self.x, self.z);
+                ObjectInfo target = item != null ? objects.GetInfo(objectId) : null;
+                if (target == null || level >= ObjectInfo.MaxLevels ||
+                    !CanReachBuildHeight(self.y, generator.PlacementY(position, target, level)))
+                {
+                    Refuse(position, EditRefusal.OutOfReach);
+                    PlaceResultClientRpc(position, level, objectId, (byte)result, (byte)placement, quality.Flaw, quality.Defect, OwnerTarget());
+                    return;
+                }
                 result = quality.IsSound
                     ? WorldEditResult.Ok
                     : WorldEdits.CanPlace(generator, objects.infoRegistry, at, reach, position, level, objectId, 1, stock, out placement);

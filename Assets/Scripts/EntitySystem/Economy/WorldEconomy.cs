@@ -155,8 +155,29 @@ public sealed class WorldEconomy
         _saved = null;
     }
 
+    // Only the exchange has a prehistory. Never advance survival, loans or money decay.
+    private void WarmMarket(double now)
+    {
+        if (!_fresh || !Shadows.Allowed || !_rules.ShadowMarketEnabled || Shadows.Count == 0) return;
+        double step = math.max(1f, math.min(_rules.ShadowInterval, _rules.MakerInterval));
+        double nextQuote = double.NegativeInfinity;
+        for (int i = _rules.MarketWarmupSteps; i > 0; i--)
+        {
+            double at = now - i * step;
+            Exchange.Step(at);
+            History.Step(at, Census);
+            if (at >= nextQuote)
+            {
+                Maker.QuoteBasePrices(at);
+                nextQuote = at + _rules.MakerInterval;
+            }
+            Shadows.Step(at);
+        }
+    }
+
     public void Tick(double now, MapGenerator map = null)
     {
+        if (double.IsNaN(_lastTime)) WarmMarket(now);
         if (!double.IsNaN(_lastTime)) _elapsed += math.max(now - _lastTime, 0d);
         _lastTime = now;
 

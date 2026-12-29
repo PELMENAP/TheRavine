@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 
 using TheRavine.Extensions;
+using TheRavine.Base;
 
 namespace TheRavine.Generator.EndlessGenerators
 {
@@ -15,6 +16,8 @@ namespace TheRavine.Generator.EndlessGenerators
         private const int Parts = 10;
         private const float PlateauRowGrowth = 1.12f;
 
+        private static readonly int WindowId = Shader.PropertyToID("_BackdropWindow");
+        private readonly Bounds[] sourceBounds = new Bounds[Parts * 2];
         private static readonly int SideId = Shader.PropertyToID("_BackdropSide");
         private static readonly int HazeId = Shader.PropertyToID("_BackdropHaze");
         private static readonly int ExtentId = Shader.PropertyToID("_BackdropExtent");
@@ -135,6 +138,11 @@ namespace TheRavine.Generator.EndlessGenerators
         {
             hasCenter = true;
             centerX = (Position2Int.GetX(center) + 0.5f) * MapGenerator.chunkSize;
+            Vector3 origin = MapGenerator.WindowOriginWorld(center);
+            float half = MapGenerator.generationSize * 0.5f;
+            // Keep a full terrain cell of overlap at the boundary with the streamed mesh.
+            var window = new Vector4(origin.x + half, origin.z + half, half - MapGenerator.TerrainScale, 0f);
+            for (int i = 0; i < draws.Length; i++) draws[i].matProps.SetVector(WindowId, window);
             explored.MoveTo(center);
             far.MoveTo(centerX);
         }
@@ -158,13 +166,26 @@ namespace TheRavine.Generator.EndlessGenerators
                 {
                     float side = i < Parts ? 1f : -1f;
                     float middle = snapped - reachX + (i % Parts + 0.5f) * partWidth;
-                    draws[i].worldBounds = new Bounds(new Vector3(middle, (low + high) * 0.5f, side * depth * 0.5f),
+                    sourceBounds[i] = new Bounds(new Vector3(middle, (low + high) * 0.5f, side * depth * 0.5f),
                         new Vector3(partWidth, high - low, depth));
                 }
             }
 
+            // The shader pulls distant vertices along their camera rays. Reject by the
+            // side and near planes only, then enclose both original and pulled geometry.
+            if (camera == null) return;
+            Vector3 eye = camera.transform.position;
+            Frustum6 frustum = Frustum6.FromViewProjection(camera.projectionMatrix * camera.worldToCameraMatrix);
+            frustum.Far = new float4(0f, 0f, 0f, 1f);
             for (int i = 0; i < draws.Length; i++)
+            {
+                Bounds bounds = sourceBounds[i];
+                if (!camera.orthographic && frustum.TestAabb(bounds.min, bounds.max) == FrustumTestResult.Outside) continue;
+                bounds.Encapsulate(eye);
+                draws[i].worldBounds = bounds;
+                draws[i].camera = camera;
                 Graphics.RenderMesh(in draws[i], mesh, i, matrix);
+            }
         }
 
         public void OnChunkDirty(long chunkKey) { }

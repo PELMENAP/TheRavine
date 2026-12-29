@@ -38,6 +38,15 @@ public sealed class MarketMaker : ITradeParty
         return math.max(1L, (long)math.round(basePrice * (double)factor));
     }
 
+    public void QuoteBasePrices(double now)
+    {
+        for (int i = 0; i < _reference.Length; i++)
+        {
+            long price = _rules.GoodAt(i).basePrice;
+            Quote(i, Sentiment != null ? Sentiment(i, price) : price, now);
+        }
+    }
+
     public void Refresh(GoodsCensus census, double now)
     {
         if (census.Passes == 0) return;

@@ -29,6 +29,9 @@ namespace TheRavine.EntityControl
             if (OnStructure) WorkY = top;
         }
 
+        public static bool WithinBuildHeight(float feet, float target, float reach) =>
+            math.isfinite(feet) && math.isfinite(target) && math.isfinite(reach) && math.abs(target - feet) <= reach;
+
         public static AimStand Of(MapGenerator map, float2 at, float feetY, float height, float radius, float stepUp)
         {
             if (!map.TrySampleHeightBilinear(at.x, at.y, out float ground)) ground = feetY;

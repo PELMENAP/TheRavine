@@ -69,6 +69,13 @@ Shader "The Ravine/Terrain/RavineBackdrop"
             float _PullLimit;
         CBUFFER_END
 
+        float4 _BackdropWindow;
+        void ClipStreamedWindow(float2 xz)
+        {
+            float2 d = abs(xz - _BackdropWindow.xy);
+            clip(max(d.x, d.y) - _BackdropWindow.z);
+        }
+
         float _BackdropSide;
         float _BackdropHaze;
         // x: half length of the mesh, y: its depth from the axis of the valley, z: water surface of the valley.
@@ -288,7 +295,7 @@ Shader "The Ravine/Terrain/RavineBackdrop"
             float3 SkyBehind(float3 dirWS)
             {
                 SkyParams params = SkyOfGlobals();
-                SkyAir air = SkyAirAt(params, normalize(float3(dirWS.x, max(dirWS.y, 0.02), dirWS.z)), normalize(_MainLightPosition.xyz), _MainLightColor.rgb);
+                SkyAir air = SkyAirAt(params, normalize(float3(dirWS.x, max(dirWS.y, 0.02), dirWS.z)), SafeNormalize(_MainLightPosition.xyz), _MainLightColor.rgb);
                 float3 sky = SkyFinish(params, air, air.color, _LightningFlash);
                 return lerp(sky, Luminance(sky) * 0.6, saturate(_WaterReflection.y));
             }
@@ -309,6 +316,7 @@ Shader "The Ravine/Terrain/RavineBackdrop"
 
             half4 frag(Varyings input) : SV_Target
             {
+                ClipStreamedWindow(input.groundWS.xz);
                 float3 rockPosition = input.groundWS * _RockScale;
                 float3 rockDx = ddx(rockPosition);
                 float3 rockDy = ddy(rockPosition);
@@ -392,6 +400,7 @@ Shader "The Ravine/Terrain/RavineBackdrop"
             struct DepthVaryings
             {
                 float4 positionCS : SV_POSITION;
+                float2 groundXZ : TEXCOORD0;
             };
 
             DepthVaryings DepthVert(BackdropAttributes input)
@@ -401,12 +410,14 @@ Shader "The Ravine/Terrain/RavineBackdrop"
                 float3 drawnWS;
                 float trueDistance;
                 BackdropVertex(input, land, drawnWS, trueDistance);
+                output.groundXZ = land.groundWS.xz;
                 output.positionCS = BackdropPositionCS(drawnWS);
                 return output;
             }
 
             half DepthFrag(DepthVaryings input) : SV_Target
             {
+                ClipStreamedWindow(input.groundXZ);
                 return input.positionCS.z;
             }
             ENDHLSL
@@ -428,6 +439,7 @@ Shader "The Ravine/Terrain/RavineBackdrop"
             {
                 float4 positionCS : SV_POSITION;
                 float3 normalWS : TEXCOORD0;
+                float2 groundXZ : TEXCOORD1;
             };
 
             NormalsVaryings DepthNormalsVert(BackdropAttributes input)
@@ -437,6 +449,7 @@ Shader "The Ravine/Terrain/RavineBackdrop"
                 float3 drawnWS;
                 float trueDistance;
                 BackdropVertex(input, land, drawnWS, trueDistance);
+                output.groundXZ = land.groundWS.xz;
                 output.normalWS = NormalOfSlope(land.slope + RidgeSlope(land.groundWS));
                 output.positionCS = BackdropPositionCS(drawnWS);
                 return output;
@@ -444,6 +457,7 @@ Shader "The Ravine/Terrain/RavineBackdrop"
 
             half4 DepthNormalsFrag(NormalsVaryings input) : SV_Target
             {
+                ClipStreamedWindow(input.groundXZ);
                 float3 normalWS = normalize(input.normalWS);
                 #if defined(_GBUFFER_NORMALS_OCT)
                 float2 octNormalWS = PackNormalOctQuadEncode(normalWS);

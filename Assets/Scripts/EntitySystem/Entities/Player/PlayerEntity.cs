@@ -730,7 +730,7 @@ namespace TheRavine.EntityControl
         public SerializableInventorySlot[] ProfileInventory => playerController.ProfileInventory;
         public bool ProfileHasInventoryLayout => playerController.ProfileHasInventoryLayout;
 
-        public bool RequestEat(int objectId) => playerController != null && playerController.RequestEat(objectId);
+        public bool RequestEat(int objectId, int sourceSlot, ItemQuality quality) => playerController != null && playerController.RequestEat(objectId, sourceSlot, quality);
 
         public bool RequestMarketOrder(int objectId, OrderSide side, int quantity, long price)
             => playerController != null && playerController.RequestMarketOrder(objectId, side, quantity, price);

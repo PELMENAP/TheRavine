@@ -150,7 +150,7 @@ namespace TheRavine.EntityControl
             }
 
             if (ownerResting && WorldContactAudio.BreathDue(ref ownerBreath, Time.deltaTime))
-                WorldContactAudio.SubmitAct(SoundCue.Breath, position);
+                WorldContactAudio.SubmitAct(SoundCue.Breath, position, halfVolume: true);
 
             bool sounded = playerEntity is PlayerEntity player && player.TakeHarmSounded();
             if (stats == null || stats.IsDisposed) return;

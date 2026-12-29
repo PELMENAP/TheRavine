@@ -201,6 +201,8 @@ public sealed partial class SimulationRules
     [SerializeField] private int censusChunksPerStep = 16;
     [SerializeField] private float censusStepInterval = 0.5f;
     [SerializeField] private float censusAverageSeconds = 600f;
+    [SerializeField, Range(0, 120)] private int marketWarmupSteps = 36;
+    public int MarketWarmupSteps => Mathf.Clamp(marketWarmupSteps, 0, 120);
     [SerializeField] private float makerInterval = 30f;
     [SerializeField] private int makerQuantity = 8;
     [SerializeField, Range(0f, 0.9f)] private float makerSpread = 0.1f;

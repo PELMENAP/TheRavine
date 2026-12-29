@@ -419,7 +419,7 @@ Shader "The Ravine/Water/WaterShader"
 
                 float3 ray = normalize(float3(dirWS.x, max(dirWS.y, 0.02), dirWS.z));
                 SkyParams params = SkyOfGlobals();
-                SkyAir air = SkyAirAt(params, ray, normalize(_MainLightPosition.xyz), _MainLightColor.rgb);
+                SkyAir air = SkyAirAt(params, ray, SafeNormalize(_MainLightPosition.xyz), _MainLightColor.rgb);
                 float3 sky = SkyFinish(params, air, air.color, _LightningFlash);
                 sky = lerp(sky, Luminance(sky) * OvercastReflection, saturate(_WaterReflection.y));
                 if (cover <= 0.0) return sky;
@@ -555,6 +555,8 @@ Shader "The Ravine/Water/WaterShader"
                 float3 reflectDir = reflect(-viewDirWS, reflectNormal);
                 reflectDir.y = abs(reflectDir.y);
 
+                float2 screenBorder = min(screenUV, 1.0 - screenUV);
+                float edgeWeight = smoothstep(0.0, 0.065, min(screenBorder.x, screenBorder.y));
                 #if defined(_SCREEN_SPACE_REFLECTION)
                     float3 reflColor = GlossyEnvironmentReflection(
                         (half3)reflectDir,
@@ -562,9 +564,11 @@ Shader "The Ravine/Water/WaterShader"
                         (half)(1.0 - Smoothness),
                         1.0h,
                         screenUV) * ReflectionGain;
+                    if (edgeWeight < 1.0)
+                        reflColor = lerp(ReflectSky(input.positionWS, reflectDir) * ReflectionGain, reflColor, edgeWeight);
                 #else
                     float4 shore = ReflectShore(input.positionWS, reflectDir, input.positionCS.xy);
-                    float3 reflColor = lerp(ReflectSky(input.positionWS, reflectDir), shore.rgb, shore.a) * ReflectionGain;
+                    float3 reflColor = lerp(ReflectSky(input.positionWS, reflectDir), shore.rgb, shore.a * edgeWeight) * ReflectionGain;
                 #endif
 
                 float NdotV = saturate(dot(reflectNormal, viewDirWS));
@@ -580,12 +584,13 @@ Shader "The Ravine/Water/WaterShader"
                 Light mainLight = GetMainLight(shadowCoord);
                 float NdotL = saturate(dot(normalWS, mainLight.direction));
                 float mainAtten = mainLight.shadowAttenuation * mainLight.distanceAttenuation;
+                float specVisibility = smoothstep(0.0, 0.05, mainLight.direction.y) * smoothstep(0.0, 0.1, NdotL);
 
                 float3 mainDiffuse = baseColor * mainLight.color * (mainAtten * NdotL);
-                float3 halfDir = normalize(mainLight.direction + viewDirWS);
+                float3 halfDir = SafeNormalize(mainLight.direction + viewDirWS);
                 float NdotH = saturate(dot(normalWS, halfDir));
                 float specPower = exp2(Smoothness * 10.0) + 1.0;
-                float3 mainSpecular = pow(NdotH, specPower) * mainLight.color * mainAtten * Smoothness;
+                float3 mainSpecular = pow(NdotH, specPower) * mainLight.color * mainAtten * Smoothness * specVisibility;
 
                 float3 addDiffuse = 0;
                 float3 addSpecular = 0;
@@ -622,7 +627,7 @@ Shader "The Ravine/Water/WaterShader"
                 float normalVariance = max(dot(normalDx, normalDx), dot(normalDy, normalDy));
                 float glintFilter = rcp(1.0 + normalVariance * SunGlintPower * 0.25);
                 float glint = pow(NdotH, SunGlintPower * glintFilter) * glintFilter;
-                finalColor += glint * SunGlint * mainLight.color * mainAtten;
+                finalColor += glint * SunGlint * mainLight.color * mainAtten * specVisibility;
 
                 float lighting = saturate(Luminance(mainLight.color * mainLight.shadowAttenuation + scatteredLight));
                 finalColor += waterColor * lighting * BodyBoost * saturate(lightIntensity);

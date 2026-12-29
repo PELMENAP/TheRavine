@@ -9,7 +9,7 @@ Files and lines of `.cs` directly in the folder.
 
 | Folder | Files | Lines |
 |---|---|---|
-| `Assets/Scripts/Core` | 32 | 3047 |
+| `Assets/Scripts/Core` | 32 | 3059 |
 | `Assets/Scripts/Core/Interface` | 1 | 171 |
 | `Assets/Scripts/Core/Lighting` | 4 | 447 |
 | `Assets/Scripts/Core/NewInputSystem` | 2 | 2128 |
@@ -23,7 +23,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Core/Utilities` | 10 | 973 |
 | `Assets/Scripts/DialogueSystem` | 2 | 38 |
 | `Assets/Scripts/Editor` | 48 | 9223 |
-| `Assets/Scripts/EntitySystem` | 10 | 1390 |
+| `Assets/Scripts/EntitySystem` | 10 | 1391 |
 | `Assets/Scripts/EntitySystem/AI` | 18 | 4173 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere` | 19 | 3780 |
 | `Assets/Scripts/EntitySystem/AI/Buildings` | 9 | 899 |
@@ -46,7 +46,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/Perception` | 26 | 5798 |
 | `Assets/Scripts/EntitySystem/AI/Plans` | 3 | 814 |
 | `Assets/Scripts/EntitySystem/AI/Population` | 20 | 2959 |
-| `Assets/Scripts/EntitySystem/AI/Rules` | 30 | 6647 |
+| `Assets/Scripts/EntitySystem/AI/Rules` | 30 | 6649 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI` | 27 | 4098 |
 | `Assets/Scripts/EntitySystem/AI/Skills` | 21 | 2401 |
 | `Assets/Scripts/EntitySystem/AI/Social` | 2 | 302 |
@@ -54,12 +54,12 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/Storage` | 3 | 157 |
 | `Assets/Scripts/EntitySystem/AI/Utility` | 1 | 135 |
 | `Assets/Scripts/EntitySystem/Casino` | 4 | 455 |
-| `Assets/Scripts/EntitySystem/Economy` | 29 | 5643 |
+| `Assets/Scripts/EntitySystem/Economy` | 29 | 5674 |
 | `Assets/Scripts/EntitySystem/Entities` | 1 | 152 |
 | `Assets/Scripts/EntitySystem/Entities/Mimic/Scripts` | 10 | 993 |
 | `Assets/Scripts/EntitySystem/Entities/Mob` | 4 | 380 |
-| `Assets/Scripts/EntitySystem/Entities/Player` | 37 | 6755 |
-| `Assets/Scripts/EntitySystem/Entities/Player/Components` | 32 | 3164 |
+| `Assets/Scripts/EntitySystem/Entities/Player` | 37 | 6777 |
+| `Assets/Scripts/EntitySystem/Entities/Player/Components` | 32 | 3177 |
 | `Assets/Scripts/EntitySystem/Entities/Player/JoystickPack` | 2 | 144 |
 | `Assets/Scripts/EntitySystem/Entities/Player/Mind` | 6 | 198 |
 | `Assets/Scripts/EntitySystem/Info` | 1 | 24 |
@@ -80,7 +80,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Model/BehavioursMap/Random` | 1 | 111 |
 | `Assets/Scripts/Model/BehavioursMap/View` | 4 | 288 |
 | `Assets/Scripts/Model/EntitySkills` | 1 | 9 |
-| `Assets/Scripts/Model/InventoryModel` | 11 | 838 |
+| `Assets/Scripts/Model/InventoryModel` | 11 | 840 |
 | `Assets/Scripts/Model/InventoryModel/IInventory` | 3 | 29 |
 | `Assets/Scripts/ObjectSystem` | 2 | 219 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents` | 3 | 211 |
@@ -94,7 +94,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator` | 7 | 1328 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless` | 7 | 1909 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ObjectGenerator` | 4 | 418 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering` | 5 | 2502 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering` | 5 | 2523 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/RippleSystem` | 3 | 575 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/StructGenerator` | 8 | 946 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Ticks` | 5 | 505 |
@@ -104,7 +104,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/ObjectSystem/TreeGenerator` | 3 | 192 |
 | `Assets/Scripts/ObjectSystem/Wind` | 1 | 239 |
 | `Assets/Scripts/SFX/AmbientSounds` | 12 | 1329 |
-| `Assets/Scripts/SFX/Audio` | 19 | 2347 |
+| `Assets/Scripts/SFX/Audio` | 19 | 2349 |
 | `Assets/Scripts/SFX/MusicSoudns` | 3 | 206 |
 | `Assets/Scripts/SFX/RadioSounds` | 3 | 313 |
 | `Assets/Scripts/SFX/SFXSounds` | 2 | 241 |
@@ -112,7 +112,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/ScriptableData/Item` | 5 | 161 |
 | `Assets/Scripts/ScriptableData/Item/Description` | 2 | 123 |
 | `Assets/Scripts/ScriptableData/Item/Description/Lore` | 8 | 1460 |
-| `Assets/Scripts/Terminal` | 17 | 2676 |
+| `Assets/Scripts/Terminal` | 17 | 2747 |
 | `Assets/Scripts/Terminal/PDollar/Scripts` | 8 | 973 |
 | `Assets/Scripts/Terminal/Rive` | 9 | 1380 |
 | `Assets/Scripts/Terminal/Rive/Core` | 12 | 2684 |
@@ -125,7 +125,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Fight` | 5 | 575 |
 | `Assets/Scripts/UI/Guide` | 10 | 929 |
 | `Assets/Scripts/UI/Hints` | 6 | 853 |
-| `Assets/Scripts/UI/Inventory` | 21 | 2783 |
+| `Assets/Scripts/UI/Inventory` | 21 | 2813 |
 | `Assets/Scripts/UI/Log` | 3 | 153 |
 | `Assets/Scripts/UI/Market` | 8 | 1142 |
 | `Assets/Scripts/UI/Overlay` | 2 | 188 |
@@ -134,7 +134,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Slot` | 5 | 857 |
 | `Assets/Scripts/UI/View` | 3 | 231 |
 | `Assets/Scripts/UI/Windows` | 2 | 323 |
-| `Assets/Tests/EditMode` | 276 | 59988 |
+| `Assets/Tests/EditMode` | 276 | 60032 |
 | `Assets/Tests/Performance` | 1 | 56 |
 
 ## Assemblies
@@ -172,7 +172,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | AgeMilestoneState | struct | `Assets/Scripts/UI/Body/AgeMilestoneRule.cs` | 3 |
 | AgentIdx | struct | `Assets/Scripts/EntitySystem/AI/IndexDomains.cs` | 7 |
 | AimAddition | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 28 |
-| AimHit | struct | `Assets/Scripts/EntitySystem/Entities/Player/AimTrace.cs` | 54 |
+| AimHit | struct | `Assets/Scripts/EntitySystem/Entities/Player/AimTrace.cs` | 57 |
 | AimStand | struct | `Assets/Scripts/EntitySystem/Entities/Player/AimTrace.cs` | 11 |
 | AirCells | struct | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/AirField.cs` | 40 |
 | AirClock | struct | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/AirField.cs` | 51 |
@@ -344,7 +344,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | CritterStepJob | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterJobs.cs` | 334 |
 | CritterTotals | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterPassJobs.cs` | 233 |
 | CritterWorldView | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterWorld.cs` | 9 |
-| DayConstants | class | `Assets/Scripts/Core/DayCycle.cs` | 168 |
+| DayConstants | class | `Assets/Scripts/Core/DayCycle.cs` | 177 |
 | DealActor | struct | `Assets/Scripts/EntitySystem/Economy/Deals.cs` | 49 |
 | DealFlags | enum | `Assets/Scripts/EntitySystem/Economy/DealPacket.cs` | 9 |
 | DealRequest | struct | `Assets/Scripts/EntitySystem/Economy/Deals.cs` | 33 |

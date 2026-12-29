@@ -128,7 +128,7 @@ namespace TheRavine.Inventory
                     inventory.ConsumeFromSlot(this, slot, 1);
                 return;
             }
-            if (owner != null && owner.CanUse(slot.item.info)) owner.TryUse(slot.item.info);
+            if (owner != null && owner.CanUse(slot.item.info)) owner.TryUse(slot);
         }
 
         private void OnTakeApart()

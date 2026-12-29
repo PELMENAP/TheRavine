@@ -10,6 +10,7 @@ Flag: `shadowMarketEnabled`; it needs `economyEnabled`.
 | `SimulationRules` | `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.ShadowMarket.cs` | The flag and the numbers |
 
 ## Data flow
+- On the first tick of a new economy, `marketWarmupSteps` runs the exchange, base quotes, shadows and price history before game time. Saved balances skip this step. Zero disables it.
 - They trade only in a loaded world (`ShadowMarket.Allowed`, set in `EntityManager.CreateEconomy`); headless runs have none.
 - `shadowColonies` accounts next to `MoneyAccounts.Escrow`; every `shadowInterval` on average each replaces its offers on all goods.
 - Their money is lent by the vault (`MoneyReason.Shadow`) up to `shadowPurse` each, and what is above it goes back; nothing is minted.

@@ -46,11 +46,12 @@ namespace TheRavine.EntityControl
         }
 
         // An act of any body, creature or player: eating, breathing, breaking, building.
-        public static void SubmitAct(SoundCue cue, Vector3 position, float intensity = 1f, SoundSurface surface = SoundSurface.Unknown)
+        public static void SubmitAct(SoundCue cue, Vector3 position, float intensity = 1f, SoundSurface surface = SoundSurface.Unknown, bool halfVolume = false)
         {
             WorldSoundDirector director = WorldSoundDirector.Instance;
             if (!Heard(director, position)) return;
             var request = SoundRequest.Create(cue, position, intensity).WithSurface(surface, 0);
+            if (halfVolume) request.Flags |= SoundRequest.FlagHalfVolume;
             director.Submit(in request);
         }
 

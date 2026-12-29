@@ -120,7 +120,7 @@ public class SFXLibrary : ScriptableObject
             float speed = request.SpeedOrNeutral;
             play.Clip = clip;
             play.Pitch = SoundModulation.Pitch(RavineRandom.RangeFloat(Mathf.Min(entry.PitchMin, entry.PitchMax), Mathf.Max(entry.PitchMin, entry.PitchMax)), entry, size, speed);
-            play.Volume = SoundModulation.Volume(entry.Gain, entry, profile, request.Intensity, size, speed);
+            play.Volume = request.VolumeScale * SoundModulation.Volume(entry.Gain, entry, profile, request.Intensity, size, speed);
             return true;
         }
 
@@ -132,7 +132,7 @@ public class SFXLibrary : ScriptableObject
         float shaped = profile.IntensityFloor + (1f - profile.IntensityFloor) * VoiceBudget.ClampScore(request.Intensity);
         play.Clip = legacy;
         play.Pitch = collection.GetRandomPitch();
-        play.Volume = Mathf.Clamp01(collection.GetRandomVolume() * shaped);
+        play.Volume = request.VolumeScale * Mathf.Clamp01(collection.GetRandomVolume() * shaped);
         return true;
     }
 }

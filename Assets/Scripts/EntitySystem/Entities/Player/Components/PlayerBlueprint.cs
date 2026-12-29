@@ -47,7 +47,8 @@ namespace TheRavine.EntityControl
     {
         public static BlueprintOutcome Try(ref RateBudget budget, double now, float rate, float burst, bool active,
             MapGenerator generator, ObjectInfoRegistry registry, PlayerItemLedger ledger,
-            float2 self, float reach, long anchor, int blueprintId, IItemStock own = null, System.Func<float> roll = null)
+            float2 self, float reach, long anchor, int blueprintId, IItemStock own = null, System.Func<float> roll = null,
+            float feet = 0f, float verticalReach = float.PositiveInfinity)
         {
             if (!budget.TryConsume(now, rate, burst)) return Refused(BlueprintRefusal.Rate, 1);
             if ((uint)blueprintId > ushort.MaxValue) return Refused(BlueprintRefusal.Argument, 1);
@@ -60,6 +61,18 @@ namespace TheRavine.EntityControl
 
             int cells = blueprint.CellCount;
             if (cells > 1 && !budget.TryConsume(now, rate, burst, cells - 1)) return Refused(BlueprintRefusal.Rate, 1);
+
+            if (verticalReach != float.PositiveInfinity)
+                for (int i = 0; i < cells; i++)
+                {
+                    var cell = blueprint.CellAt(i);
+                    long position = WorldEdits.BlueprintCellPos(anchor, cell.Offset);
+                    if (!WorldEdits.InReach(self, position, reach)) return Refused(BlueprintRefusal.OutOfReach, cells);
+                    ObjectInfo info = registry.Get(cell.ObjectId);
+                    if (info == null) return Refused(BlueprintRefusal.Unknown, cells);
+                    if (!AimStand.WithinBuildHeight(feet, generator.PlacementY(position, info, cell.Level), verticalReach))
+                        return Refused(BlueprintRefusal.OutOfReach, cells);
+                }
 
             BlueprintResult report;
             int[] spent = null;

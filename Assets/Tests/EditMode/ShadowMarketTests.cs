@@ -4,6 +4,23 @@ using Unity.Mathematics;
 
 public class ShadowMarketTests
 {
+    [Test]
+    public void FirstTickWarmsOnlyNewMarketsWithoutAdvancingDecayOrMintingMoney()
+    {
+        long stock = _economy.Accounts.Stock;
+        _economy.Tick(0d);
+        Assert.Greater(_economy.History.Count, 0);
+        Assert.AreEqual(0, _economy.DecayRound);
+        Assert.AreEqual(stock, _economy.Accounts.Stock);
+
+        var restored = new WorldEconomy(_registry, _rules);
+        Assert.IsTrue(restored.Load(_economy.Capture()));
+        restored.Bind(false);
+        restored.Shadows.Allowed = true;
+        restored.Tick(0d);
+        Assert.AreEqual(0, restored.History.Count);
+    }
+
     private const int Player = -1;
 
     private SimulationRules _rules;

@@ -21,7 +21,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Tests/EditMode/PlayerLineageTests.cs` | 848 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereSystem.cs` | 842 |
 | `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 842 |
-| `Assets/Scripts/UI/Inventory/UIInventory.cs` | 825 |
+| `Assets/Scripts/UI/Inventory/UIInventory.cs` | 841 |
 | `Assets/Tests/EditMode/BiosphereBatchTests.cs` | 802 |
 | `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs` | 796 |
 | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 774 |
@@ -41,10 +41,10 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 632 |
 | `Assets/Scripts/EntitySystem/Economy/CaravanTrade.cs` | 619 |
 | `Assets/Tests/EditMode/AgentRowsLifecycleTests.cs` | 614 |
+| `Assets/Scripts/EntitySystem/Economy/WorldEconomy.cs` | 606 |
 | `Assets/Tests/EditMode/SkillGraphTests.cs` | 602 |
 | `Assets/Scripts/Editor/HeadlessSimulation.cs` | 601 |
 | `Assets/Tests/EditMode/CritterLifecycleTests.cs` | 586 |
-| `Assets/Scripts/EntitySystem/Economy/WorldEconomy.cs` | 585 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 579 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherView.cs` | 573 |
 | `Assets/Scripts/GameSceneManagerSystem/ClientGraphics.cs` | 567 |
@@ -58,7 +58,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/EndlessTerrain.cs` | 547 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 546 |
 | `Assets/Scripts/Core/Settings/WorldRegistry.cs` | 544 |
-| `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Economy.cs` | 539 |
+| `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Economy.cs` | 541 |
 | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreValidator.cs` | 539 |
 | `Assets/Scripts/EntitySystem/AI/Colony/ColonyState.cs` | 524 |
 | `Assets/Scripts/Editor/StructurePresetsMenu.cs` | 522 |
@@ -1025,7 +1025,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/UI/Inventory/UIInventory.cs`
 
-- 19–824 class UIInventory
+- 19–840 class UIInventory
   - 65 FindItem
   - 85 HasItem
   - 90 SetUpAsync
@@ -1039,51 +1039,52 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 307 TryGetActiveCell
   - 320 HasPlaceableInActiveCell
   - 323 GetActivePlaceableInfo
-  - 360 GetActiveInfo
-  - 367 HasRoomFor
-  - 373 OnMine
-  - 404 PlaceObjectEvent
-  - 428 OnOwnerDamaged
-  - 434 OnBodyChanged
-  - 441 PlayEditSound
-  - 453 MaterialOf
-  - 458 OnPlaceResult
-  - 481 TryReserveObjects
-  - 497 ReleaseObjects
-  - 503 ItemIdOf
-  - 505 OnDepositResult
-  - 515 OnMarketResult
-  - 525 OnMarketGoods
-  - 532 CanUse
-  - 534 TryUse
-  - 537 CanTakeApart
-  - 539 TryTakeApart
-  - 542 TryResolveProduct
-  - 549 TryResolveEdible
-  - 556 OnBuildResult
-  - 558 OnMarkResult
-  - 560 OnNothingHeld
-  - 562 OnRestResult
-  - 564 OnCourtResult
-  - 566 OnCourtOutcome
-  - 568 OnEatResult
-  - 578 OnCraftResult
-  - 595 OnThingBroke
-  - 603 OnTakenApart
-  - 626 OnCraftForeseen
-  - 634 OnCraftOutcome
-  - 642 OnForageResult
-  - 644 OnDeed
-  - 650 OnBlueprintResult
-  - 666 OnInventoryStateChanged
-  - 675 LateUpdate
-  - 689 PickUpEvent
-  - 714 OnPickUpResult
-  - 741 TryFindSlotRect
-  - 759 SaveInventory
-  - 775 TryGrant
-  - 783 DrainAll
-  - 792 BreakUp
+  - 353 IndexOfSlot
+  - 372 GetActiveInfo
+  - 379 HasRoomFor
+  - 385 OnMine
+  - 416 PlaceObjectEvent
+  - 440 OnOwnerDamaged
+  - 446 OnBodyChanged
+  - 453 PlayEditSound
+  - 465 MaterialOf
+  - 470 OnPlaceResult
+  - 493 TryReserveObjects
+  - 509 ReleaseObjects
+  - 515 ItemIdOf
+  - 517 OnDepositResult
+  - 527 OnMarketResult
+  - 537 OnMarketGoods
+  - 544 CanUse
+  - 546 TryUse
+  - 553 CanTakeApart
+  - 555 TryTakeApart
+  - 558 TryResolveProduct
+  - 565 TryResolveEdible
+  - 572 OnBuildResult
+  - 574 OnMarkResult
+  - 576 OnNothingHeld
+  - 578 OnRestResult
+  - 580 OnCourtResult
+  - 582 OnCourtOutcome
+  - 584 OnEatResult
+  - 594 OnCraftResult
+  - 611 OnThingBroke
+  - 619 OnTakenApart
+  - 642 OnCraftForeseen
+  - 650 OnCraftOutcome
+  - 658 OnForageResult
+  - 660 OnDeed
+  - 666 OnBlueprintResult
+  - 682 OnInventoryStateChanged
+  - 691 LateUpdate
+  - 705 PickUpEvent
+  - 730 OnPickUpResult
+  - 757 TryFindSlotRect
+  - 775 SaveInventory
+  - 791 TryGrant
+  - 799 DrainAll
+  - 808 BreakUp
   - 71–75 struct PendingPickUp
   - 77–83 struct PendingPlace
 
@@ -1876,6 +1877,45 @@ Line numbers are those of the last generation; after local edits treat them as a
     - 154 Pick
     - 156 Dispose
 
+## `Assets/Scripts/EntitySystem/Economy/WorldEconomy.cs`
+
+- 8–606 class WorldEconomy
+  - 26 WorldEconomy
+  - 83 AccountOf
+  - 86 Load
+  - 115 Bind
+  - 159 WarmMarket
+  - 178 Tick
+  - 223 Join
+  - 239 JoinHost
+  - 246 Leave
+  - 266 Holdings
+  - 274 CloseDeals
+  - 279 TryHostBalance
+  - 286 Inherit
+  - 296 CreatureDied
+  - 304 Forget
+  - 312 CreatureBecomes
+  - 322 SettleCreatures
+  - 349 CargoPrice
+  - 365 CargoQuote
+  - 372 ReferenceOf
+  - 378 Reference
+  - 384 ColonyExtinct
+  - 397 ColonyMerged
+  - 409 TryPayRest
+  - 418 NoteFee
+  - 424 ColonyReseeded
+  - 432 ColonyBudded
+  - 439 Capture
+  - 497 CaptureKnowledge
+  - 512 LoadKnowledge
+  - 528 CaptureWallets
+  - 546 LoadWallets
+  - 557 ValidWallets
+  - 566 MoveAll
+  - 572 Valid
+
 ## `Assets/Tests/EditMode/SkillGraphTests.cs`
 
 - 6–602 class SkillGraphTests
@@ -1977,44 +2017,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 535 AgentAndPlayerBodiesWithEqualPowerStrikeAlike
   - 561 StrikeRefusesAboveTheChance
   - 575 AddCritter
-
-## `Assets/Scripts/EntitySystem/Economy/WorldEconomy.cs`
-
-- 8–585 class WorldEconomy
-  - 26 WorldEconomy
-  - 83 AccountOf
-  - 86 Load
-  - 115 Bind
-  - 158 Tick
-  - 202 Join
-  - 218 JoinHost
-  - 225 Leave
-  - 245 Holdings
-  - 253 CloseDeals
-  - 258 TryHostBalance
-  - 265 Inherit
-  - 275 CreatureDied
-  - 283 Forget
-  - 291 CreatureBecomes
-  - 301 SettleCreatures
-  - 328 CargoPrice
-  - 344 CargoQuote
-  - 351 ReferenceOf
-  - 357 Reference
-  - 363 ColonyExtinct
-  - 376 ColonyMerged
-  - 388 TryPayRest
-  - 397 NoteFee
-  - 403 ColonyReseeded
-  - 411 ColonyBudded
-  - 418 Capture
-  - 476 CaptureKnowledge
-  - 491 LoadKnowledge
-  - 507 CaptureWallets
-  - 525 LoadWallets
-  - 536 ValidWallets
-  - 545 MoveAll
-  - 551 Valid
 
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs`
 
@@ -2462,12 +2464,12 @@ Line numbers are those of the last generation; after local edits treat them as a
 ## `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Economy.cs`
 
 - 5–10 struct EconomyGood
-- 12–539 class SimulationRules
-  - 229 GoodAt
-  - 360 EconomyGoodIndex
-  - 367 ValidateEconomy
-  - 503 ValidateSlot
-  - 527 HasSlotRoles
+- 12–541 class SimulationRules
+  - 231 GoodAt
+  - 362 EconomyGoodIndex
+  - 369 ValidateEconomy
+  - 505 ValidateSlot
+  - 529 HasSlotRoles
 
 ## `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreValidator.cs`
 

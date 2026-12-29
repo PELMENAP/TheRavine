@@ -79,7 +79,7 @@ public sealed class RavineSunShafts : ScriptableRendererFeature
     // Zero while the sun is below the horizon or far outside the frame, so nights and turned backs cost nothing.
     private float SunStrength(Camera camera, Vector3 toSun)
     {
-        float risen = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(-0.03f, 0.05f, toSun.y));
+        float risen = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0f, 0.05f, toSun.y));
         if (risen <= 0f) return 0f;
 
         Vector3 view = camera.WorldToViewportPoint(camera.transform.position + toSun * 1000f);

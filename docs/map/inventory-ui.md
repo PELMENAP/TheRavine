@@ -13,7 +13,7 @@ Assemblies: `Inventory`, `UIInventory`, `Info`. Tests: `Assets/Tests/EditMode/Pl
 | `HudMessage`, `HudText` | `Assets/Scripts/UI/Inventory/HudMessage.cs`, `HudText.cs` | Urgent message above the hotbar and its English string table; each line also enters `EventJournal` |
 | `ColdHintPresenter`, `ColdHintRule` | `Assets/Scripts/UI/Inventory/ColdHintPresenter.cs`, `ColdHintRule.cs` | One cold-night hint per session from state: night, outside a nest, drain above 1 |
 | `DamageFlash` | `Assets/Scripts/UI/Inventory/DamageFlash.cs` | Short flat tint on owner damage |
-| `InventoryMirror` | `Assets/Scripts/UI/Inventory/InventoryMirror.cs` | Consumes by item id across slots, once per call; `SpendReservation` holds stock for requests in flight |
+| `InventoryMirror` | `Assets/Scripts/UI/Inventory/InventoryMirror.cs` | Prefers selected food and craft cells. `SpendReservation` holds stock for requests in flight |
 | `DevBlockGrant` | `Assets/Scripts/UI/Inventory/DevBlockGrant.cs` | Editor and development builds only: pure top-up of the `SolidBlock` item to `UIInventory.devBlockCount` |
 | `SolidBlockTool` | `Assets/Scripts/Editor/SolidBlockTool.cs` | Menu Tools/Ravine/Dev/Create Test Block: placeable `SolidBlock`, `SolidBlock2x1x1`, `SolidBlock2x2x2` |
 | `EmberTool` | `Assets/Scripts/Editor/EmberTool.cs` | Menu Tools/Ravine/Dev/Create Ember: unplaceable item `Ember` whose `ObjectInfo` has `emitsWhenHeld` (held in the active hotbar cell) |
@@ -39,7 +39,7 @@ Assemblies: `Inventory`, `UIInventory`, `Info`. Tests: `Assets/Tests/EditMode/Pl
 5. The server side of placement and pick-up is in `docs/map/player-net.md`.
 6. A fuel deposit or a blueprint reserves its stock at send time (`IPlacementSource.TryReserveObjects`); the result event releases it.
    `UIInventory` consumes one unit on an Ok `DepositResultEvent`, and the units listed in `Spent` on `PlaceBlueprintResultEvent`.
-7. Use in the item context menu (RMB on a slot): `UIItemContextMenu` asks its `UIInventory` directly; food goes to `PlayerController.RequestEat`, `EatResultEvent` consumes one unit.
+7. From the item context menu (`UIItemContextMenu`), food goes to `PlayerController.RequestEat`, `EatResultEvent` echoes the source slot and quality for the owner.
    `Take apart` on a made thing goes to `PlayerController.RequestTakeApart`; `TakeApartResultEvent` consumes it and grants the parts.
 
 ## Item data

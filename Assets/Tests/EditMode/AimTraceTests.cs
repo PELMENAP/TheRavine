@@ -10,6 +10,15 @@ using UnityEngine;
 
 public class AimTraceTests
 {
+    [Test]
+    public void BuildHeightFollowsFeetAndRejectsRemoteLevels()
+    {
+        Assert.IsTrue(AimStand.WithinBuildHeight(29f, 32f, 3f));
+        Assert.IsFalse(AimStand.WithinBuildHeight(0f, 32f, 3f));
+        Assert.IsFalse(AimStand.WithinBuildHeight(32f, 0f, 3f));
+        Assert.IsFalse(AimStand.WithinBuildHeight(0f, float.NaN, 3f));
+    }
+
     private const int Block = 1;
     private const int Item = 2;
     private const float Reach = 5f;

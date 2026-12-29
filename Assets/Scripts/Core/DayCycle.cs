@@ -35,7 +35,8 @@ namespace TheRavine.Base
         private readonly ObservableValue<bool> isDay = new(false);
         private readonly ObservableValue<float> normalizedTime = new(0f);
 
-        private Light sun;
+        private Light sun, oppositeLight;
+        private float oppositeIntensity;
         private CancellationTokenSource cts;
         private float localTime;
         private bool wasDay;
@@ -45,6 +46,11 @@ namespace TheRavine.Base
             ServiceLocator.Register(this);
             sun = GetComponent<Light>();
             WorldDayPhase.Sun = sun;
+            if (secondSun != null && secondSun.TryGetComponent(out Light other) && other.type == LightType.Directional)
+            {
+                oppositeLight = other;
+                oppositeIntensity = other.intensity;
+            }
             PublishRate();
             cts = CancellationTokenSource.CreateLinkedTokenSource(token);
 
@@ -145,10 +151,13 @@ namespace TheRavine.Base
         {
             float xAngle = t * rotationSpeedX;
             transform.localRotation = Quaternion.Euler(xAngle, 0, 0);
-            secondSun.localRotation = Quaternion.Euler(xAngle - 180f, 0, 0);
+            if (secondSun != null) secondSun.localRotation = Quaternion.Euler(xAngle - 180f, 0, 0);
+            if (oppositeLight != null)
+                oppositeLight.intensity = oppositeIntensity * DayConstants.HorizonGain(-oppositeLight.transform.forward.y);
 
             sun.color = sunGradient.Evaluate(t);
-            sun.intensity = intensityCurve.Evaluate(t) * (1f - SkyCover.Value * cloudDim);
+            sun.intensity = Mathf.Max(0f, intensityCurve.Evaluate(t) * (1f - SkyCover.Value * cloudDim))
+                * DayConstants.HorizonGain(-sun.transform.forward.y);
 
             float nightBlend = nightBlendCurve.Evaluate(t);
             skyboxMaterial.SetFloat(nightBlendId, nightBlend);
@@ -171,6 +180,9 @@ namespace TheRavine.Base
         // The sun of DayCycle rises at phase 0, stands highest at 0.25 and sets at 0.5.
         public const float DayStart = 0f;
         public const float DayEnd = 0.5f;
+
+        public static float HorizonGain(float elevation) =>
+            Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0f, 0.05f, elevation));
 
         public static bool IsDay(float phase) => phase >= DayStart && phase <= DayEnd;
 
