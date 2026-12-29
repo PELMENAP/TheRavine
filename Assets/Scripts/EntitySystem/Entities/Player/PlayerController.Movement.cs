@@ -127,13 +127,17 @@ namespace TheRavine.EntityControl
             }
         }
 
+        private static int _nextBreathSource;
+        private int _breathSource;
+        private int BreathSource => _breathSource != 0 ? _breathSource : (_breathSource = System.Threading.Interlocked.Increment(ref _nextBreathSource));
+
         private void StopBreathing()
         {
             breathing = default;
             if (coldBreathParticles != null && coldBreathParticles.isPlaying)
                 coldBreathParticles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             var director = WorldSoundDirector.Instance;
-            if (director != null) director.StopBreath(GetInstanceID());
+            if (director != null) director.StopBreath(BreathSource);
         }
 
         // Exactly one local presentation per network body, including a host's own body.
@@ -150,13 +154,13 @@ namespace TheRavine.EntityControl
                 return;
             }
             bool submerged = map.TryGetWaterSurface(p.x, p.z, out float water) && p.y + characterHalfHeight < water;
-            if (submerged) director.StopBreath(GetInstanceID());
+            if (submerged) director.StopBreath(BreathSource);
             bool cold = player.Body.ColdForBreath(map, new float2(p.x, p.z));
             bool resting = IsOwner ? ownerResting : player.Resting;
             if (!breathing.Step(Time.deltaTime, true, submerged, staminaRatio.Value,
                 stats.En / math.max(1, stats.MaxEnergy), cold, stats.Hp <= criticalBreathHealth * stats.MaxHealth,
                 resting, immersionForGasp, breathRecovery, out bool gasp)) return;
-            director.Breathe(GetInstanceID(), p, breathing.Gain, gasp);
+            director.Breathe(BreathSource, p, breathing.Gain, gasp);
             if (cold && coldBreathParticles != null &&
                 (p - director.ListenerPosition).sqrMagnitude <= plumeDistance * plumeDistance)
                 coldBreathParticles.Emit(1);
