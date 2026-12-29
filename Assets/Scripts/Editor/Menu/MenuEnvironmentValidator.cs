@@ -22,17 +22,17 @@ namespace TheRavine.MenuEditor
             var errors = new List<string>();
             var warnings = new List<string>();
 
-            var controllers = Object.FindObjectsByType<MenuEnvironmentController>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            var controllers = Object.FindObjectsByType<MenuEnvironmentController>(FindObjectsInactive.Include);
             if (controllers.Length == 0) errors.Add("Missing MenuEnvironmentController (run Tools/Ravine/Menu/Assemble Menu Scene).");
             else if (controllers.Length > 1) errors.Add($"Duplicate MenuEnvironmentController count: {controllers.Length}. Expected exactly 1.");
 
-            var flocks = Object.FindObjectsByType<BoidsMenuBackground>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            var flocks = Object.FindObjectsByType<BoidsMenuBackground>(FindObjectsInactive.Include);
             if (flocks.Length > 1) errors.Add($"Duplicate BoidsMenuBackground count: {flocks.Length}. Expected at most 1.");
 
-            var cycles = Object.FindObjectsByType<MenuDayCycle>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            var cycles = Object.FindObjectsByType<MenuDayCycle>(FindObjectsInactive.Include);
             if (cycles.Length > 1) warnings.Add($"Multiple MenuDayCycle instances found ({cycles.Length}).");
 
-            var mapGens = Object.FindObjectsByType<MapGenerator>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            var mapGens = Object.FindObjectsByType<MapGenerator>(FindObjectsInactive.Include);
             if (mapGens.Length > 0) errors.Add("Gameplay MapGenerator exists in Menu scene — Menu must not instantiate world terrain generation.");
 
             if (controllers.Length == 1)
@@ -60,7 +60,7 @@ namespace TheRavine.MenuEditor
                     warnings.Add($"{colliders.Length} unnecessary Collider(s) found under MenuEnvironmentRoot.");
             }
 
-            var uiDocs = Object.FindObjectsByType<UIDocument>(FindObjectsSortMode.None);
+            var uiDocs = Object.FindObjectsByType<UIDocument>();
             if (uiDocs.Length > 0)
                 warnings.Add($"{uiDocs.Length} UIDocument(s) active in scene (expected if Menu UI is open; capture tool hides them automatically).");
 

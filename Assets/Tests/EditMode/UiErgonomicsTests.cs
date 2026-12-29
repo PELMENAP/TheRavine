@@ -4,7 +4,6 @@ using TheRavine.Base;
 using TheRavine.EntityControl;
 using TheRavine.Inventory;
 
-[NonParallelizable]
 public class UiErgonomicsTests
 {
     [Test]

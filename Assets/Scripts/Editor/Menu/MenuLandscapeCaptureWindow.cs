@@ -89,7 +89,7 @@ namespace TheRavine.MenuEditor
             if (src == null)
                 issues.Add("No active source camera found (Camera.main or SceneView camera).");
 
-            var docs = FindObjectsByType<UIDocument>(FindObjectsSortMode.None);
+            var docs = FindObjectsByType<UIDocument>();
             if (docs.Length > 0)
                 issues.Add($"{docs.Length} UIDocument(s) present — they will be temporarily hidden during capture.");
 
@@ -139,7 +139,7 @@ namespace TheRavine.MenuEditor
             try
             {
                 // 1. Temporarily hide UI documents, overlays, boids, and particle systems.
-                foreach (var doc in FindObjectsByType<UIDocument>(FindObjectsSortMode.None))
+                foreach (var doc in FindObjectsByType<UIDocument>())
                 {
                     if (doc != null && doc.enabled)
                     {
@@ -147,7 +147,7 @@ namespace TheRavine.MenuEditor
                         doc.enabled = false;
                     }
                 }
-                foreach (var boid in FindObjectsByType<BoidsMenuBackground>(FindObjectsSortMode.None))
+                foreach (var boid in FindObjectsByType<BoidsMenuBackground>())
                 {
                     if (boid != null && boid.gameObject.activeSelf)
                     {
