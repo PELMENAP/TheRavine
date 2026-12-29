@@ -61,7 +61,7 @@ namespace TheRavine.Base
 
         public static Rect RightRibbonViewport(float aspect)
         {
-            float r = LeftRibbonViewport(aspect);
+            Rect r = LeftRibbonViewport(aspect);
             return new Rect(1f - r.xMax, r.y, r.width, r.height);
         }
 
