@@ -73,6 +73,7 @@ The sun itself is `DayCycle` ([core.md](core.md)); quality profiles, AO, GI and 
 ## What casts the shadows
 
 - The shadow pass of the ground draws both sides, so the ground also stops a sun just below the horizon.
+- `EndlessTerrain` forces `ShadowCastingMode.On` and `receiveShadows = true` on the central terrain renderer, matching the ring blocks.
 - `SunReach` (`Assets/Scripts/ObjectSystem/Map/WorldGeneration/SunReach.cs`): blocks outside the view whose shadow can reach the viewer. They lie toward the sun; the lower the sun, the farther.
 - `MapGenerator.UpdateSunReach` recomputes it each frame and calls `ISunCaster.SetSunReach` only when the rounded value changes. Height comes from `maxTerrainHeight` and `Ravine.ElevationRange`.
 - `EndlessTerrain` builds these blocks after the visible ones, at the LOD of their ring, with `ShadowCastingMode.ShadowsOnly`. Turning toward such a block shows it at once.

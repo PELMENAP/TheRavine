@@ -56,7 +56,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Tests/EditMode/SoilGroundTests.cs` | 551 |
 | `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Economy.cs` | 549 |
 | `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | 549 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/EndlessTerrain.cs` | 547 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/EndlessTerrain.cs` | 549 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 546 |
 | `Assets/Scripts/Core/Settings/WorldRegistry.cs` | 544 |
 | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreValidator.cs` | 539 |
@@ -2364,32 +2364,32 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/EndlessTerrain.cs`
 
-- 14–545 class EndlessTerrain
+- 14–547 class EndlessTerrain
   - 85 Rendering
   - 88 EndlessTerrain
-  - 129 CreateBlock
-  - 148 ValidStep
-  - 154 CreateLevel
-  - 174 BoundsAt
-  - 182 CreateMesh
-  - 190 UpdateChunk
-  - 211 SetSector
-  - 219 SetSunReach
-  - 226 ApplySector
-  - 275 IndexOfWanted
-  - 282 FindActive
-  - 289 TakeSlot
-  - 303 OnTerrainChanged
-  - 321 Tick
-  - 401 IsBlockInFrustum
-  - 410 RecordTerrainVisibility
-  - 485 OnChunkDirty
-  - 487 BlockCenter
-  - 490 BlockOffset
-  - 493 BlockPosition
-  - 496 Schedule
-  - 528 Apply
-  - 535 Dispose
+  - 131 CreateBlock
+  - 150 ValidStep
+  - 156 CreateLevel
+  - 176 BoundsAt
+  - 184 CreateMesh
+  - 192 UpdateChunk
+  - 213 SetSector
+  - 221 SetSunReach
+  - 228 ApplySector
+  - 277 IndexOfWanted
+  - 284 FindActive
+  - 291 TakeSlot
+  - 305 OnTerrainChanged
+  - 323 Tick
+  - 403 IsBlockInFrustum
+  - 412 RecordTerrainVisibility
+  - 487 OnChunkDirty
+  - 489 BlockCenter
+  - 492 BlockOffset
+  - 495 BlockPosition
+  - 498 Schedule
+  - 530 Apply
+  - 537 Dispose
   - 22–30 class MeshLevel
   - 32–45 class MeshTarget
 

@@ -109,6 +109,8 @@ namespace TheRavine.Generator
                     Transform = generator.terrainTransform,
                     Active = true
                 };
+                central.Renderer.shadowCastingMode = ShadowCastingMode.On;
+                central.Renderer.receiveShadows = true;
                 generator.terrainFilter.sharedMesh = central.Mesh;
 
                 int poolSize = SunReach.BlocksInRings(ringCount);
