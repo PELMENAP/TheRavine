@@ -91,7 +91,8 @@ namespace TheRavine.Base
             UiKit.Show(options, false);
             var choices = new Button[count];
             bool open = false;
-            var field = UiKit.Press(row, "", () => Expand(!open));
+            Button field = null;
+            field = UiKit.Press(row, "", () => Expand(!open));
             field.AddToClassList("menu-setting");
             void UpdateField(int value)
             {

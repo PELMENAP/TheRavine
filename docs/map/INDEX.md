@@ -131,7 +131,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Log` | 3 | 168 |
 | `Assets/Scripts/UI/Market` | 8 | 1262 |
 | `Assets/Scripts/UI/Overlay` | 2 | 188 |
-| `Assets/Scripts/UI/Settings` | 5 | 752 |
+| `Assets/Scripts/UI/Settings` | 5 | 753 |
 | `Assets/Scripts/UI/SkillGraph` | 9 | 1295 |
 | `Assets/Scripts/UI/Slot` | 5 | 857 |
 | `Assets/Scripts/UI/View` | 4 | 322 |
