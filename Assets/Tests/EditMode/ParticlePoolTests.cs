@@ -249,4 +249,40 @@ public class ParticlePoolTests
         pool.Step(1f, 1f, float3.zero, float2.zero, in wind);
         Assert.AreEqual(16, pool.AliveCount);
     }
+
+    [Test]
+    public void EmitterOverridesLifetimeAndMotionIndependently()
+    {
+        var p = BaseLeaves(flutterStrength: 0f);
+        p.LifetimeRange = new float2(0.4f, 0.4f);
+
+        using var pool = new ParticlePool(32, in p, 4);
+        using var windMap = new NativeArray<float2>(1, Allocator.Persistent);
+        WindSampler calm = WindField.Constant(float2.zero, 0f, 0f, windMap);
+
+        int defaultEmitter = pool.RegisterEmitter(new float3(0f, 20f, 0f), float3.zero, 20f, 1, seed: 1u);
+        int customEmitter = pool.RegisterEmitter(new float3(10f, 20f, 0f), float3.zero, 20f, 1, seed: 2u);
+        pool.SetEmitterOverrides(customEmitter, new EmitterOverrides
+        {
+            OverrideLifetime = 1,
+            OverrideMotion = 1,
+            LifetimeRange = new float2(5f, 5f),
+            BaseForce = new float3(0f, -4f, 0f),
+            InitialVelocity = new float3(0f, -1f, 0f),
+            Drag = 1f,
+            WindInfluence = 0f
+        });
+
+        pool.Step(0.05f, 0.05f, float3.zero, float2.zero, in calm);
+        pool.SetEmitterEmission(defaultEmitter, 0f, 1);
+        pool.SetEmitterEmission(customEmitter, 0f, 1);
+        Assert.AreEqual(2, pool.AliveCount);
+
+        for (int i = 0; i < 20; i++)
+            pool.Step(0.05f, 0.05f * (i + 2), float3.zero, float2.zero, in calm);
+
+        Assert.AreEqual(0f, pool.GetEmitterAlive(defaultEmitter));
+        Assert.AreEqual(1f, pool.GetEmitterAlive(customEmitter));
+        Assert.Less(pool.GetPosition(0).y, 17f);
+    }
 }

@@ -28,7 +28,7 @@ Camera rings and rendering: `docs/map/world-camera.md`.
 | `ObjectSystem` | `Assets/Scripts/ObjectSystem/ObjectSystem.cs` | Registry of placed object instances; pooling through `PoolManager` |
 | `ObjectInfoRegistry` | `Assets/Scripts/ObjectSystem/ObjectInfoRegistry.cs` | Catalogue of all `ObjectInfo` and of `BlueprintInfo` (`blueprints`, `GetBlueprint`) |
 | `FarObjectRenderer` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/FarObjectRenderer.cs` | Instanced far-LOD objects and billboards |
-| `ParticleService` | `Assets/Scripts/ObjectSystem/Particles/ParticleService.cs` | Wind-driven direct-render particles (`ParticlePool`, `ParticlePreset`, `LeafParticleEmitter`) |
+| `ParticleService` | `Assets/Scripts/ObjectSystem/Particles/ParticleService.cs` | Wind particles (`ParticlePool`, `LeafParticleEmitter` overrides); standalone `FallenLeavesLayer` |
 | `FrameBudget` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/FrameBudget.cs` | Deadline inside a frame |
 
 ## Grid

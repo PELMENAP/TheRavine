@@ -7,6 +7,28 @@ using Unity.Profiling;
 
 namespace TheRavine.Generator
 {
+    public struct EmitterOverrides
+    {
+        public byte OverrideLifetime;
+        public byte OverrideMotion;
+        public byte OverrideAppearance;
+        public byte OverrideViewDistance;
+        public float2 LifetimeRange;
+        public float2 SizeRange;
+        public float2 StartRotationRad;
+        public float2 AngularVelocityRad;
+        public float3 BaseForce;
+        public float3 InitialVelocity;
+        public float3 InitialVelocitySpread;
+        public float Drag;
+        public float WindInfluence;
+        public float FlutterStrength;
+        public float FlutterFrequency;
+        public float ViewDistanceSq;
+        public float4 ColorMin;
+        public float4 ColorMax;
+    }
+
     public sealed class ParticlePool : IDisposable
     {
         private static readonly ProfilerMarker StepMarker = new("Particles.Step");
@@ -40,6 +62,7 @@ namespace TheRavine.Generator
         private NativeArray<uint> _emitterRng;
         private NativeArray<int> _emitterGen;
         private NativeArray<byte> _emitterActive;
+        private NativeArray<EmitterOverrides> _emitterOverrides;
 
         private NativeArray<int> _activeHandles;
         private NativeArray<int> _handleToDense;
@@ -89,6 +112,7 @@ namespace TheRavine.Generator
             _emitterRng = new NativeArray<uint>(capacity, Allocator.Persistent);
             _emitterGen = new NativeArray<int>(capacity, Allocator.Persistent);
             _emitterActive = new NativeArray<byte>(capacity, Allocator.Persistent);
+            _emitterOverrides = new NativeArray<EmitterOverrides>(capacity, Allocator.Persistent);
             _activeHandles = new NativeArray<int>(capacity, Allocator.Persistent);
             _handleToDense = new NativeArray<int>(capacity, Allocator.Persistent);
             _freeHandles = new NativeArray<int>(capacity, Allocator.Persistent);
@@ -107,6 +131,7 @@ namespace TheRavine.Generator
             ResizeCopy(ref _emitterRng, next);
             ResizeCopy(ref _emitterGen, next);
             ResizeCopy(ref _emitterActive, next);
+            ResizeCopy(ref _emitterOverrides, next);
             ResizeCopy(ref _activeHandles, next);
             ResizeCopyFill(ref _handleToDense, next, -1);
             ResizeCopy(ref _freeHandles, next);
@@ -160,6 +185,7 @@ namespace TheRavine.Generator
             _emitterRng[handle] = seed;
             _emitterGen[handle] = _emitterGen[handle] + 1;
             _emitterActive[handle] = 1;
+            _emitterOverrides[handle] = default;
             return handle;
         }
 
@@ -169,6 +195,7 @@ namespace TheRavine.Generator
 
             _emitterActive[handle] = 0;
             _emitterAlive[handle] = 0;
+            _emitterOverrides[handle] = default;
             _emitterGen[handle] = _emitterGen[handle] + 1;
 
             int dense = _handleToDense[handle];
@@ -195,6 +222,12 @@ namespace TheRavine.Generator
             if (_disposed || (uint)handle >= (uint)_allocatedHandles || _emitterActive[handle] == 0) return;
             _emitterRate[handle] = math.max(0f, rate);
             _emitterMaxAlive[handle] = math.max(0, maxAlive);
+        }
+
+        public void SetEmitterOverrides(int handle, in EmitterOverrides overrides)
+        {
+            if (_disposed || (uint)handle >= (uint)_allocatedHandles || _emitterActive[handle] == 0) return;
+            _emitterOverrides[handle] = overrides;
         }
 
         public void Step(float dt, float time, float3 cameraPos, float2 extraWind, in WindSampler wind)
@@ -235,6 +268,7 @@ namespace TheRavine.Generator
                     EmitterAccum = _emitterAccum,
                     EmitterRng = _emitterRng,
                     EmitterGen = _emitterGen,
+                    EmitterOverrides = _emitterOverrides,
                     ActiveHandles = _activeHandles
                 };
                 job.Run();
@@ -249,7 +283,7 @@ namespace TheRavine.Generator
                 _pos, _vel, _age, _life, _size0, _rot, _rotSpeed, _seed, _color,
                 _particleEmitter, _particleEmitterGen, _gpu, _counters,
                 _emitterPos, _emitterHalfExtents, _emitterRate, _emitterMaxAlive, _emitterAlive,
-                _emitterAccum, _emitterRng, _emitterGen, _activeHandles);
+                _emitterAccum, _emitterRng, _emitterGen, _emitterOverrides, _activeHandles);
         }
 
         public void Clear()
@@ -298,6 +332,7 @@ namespace TheRavine.Generator
             if (_emitterRng.IsCreated) _emitterRng.Dispose();
             if (_emitterGen.IsCreated) _emitterGen.Dispose();
             if (_emitterActive.IsCreated) _emitterActive.Dispose();
+            if (_emitterOverrides.IsCreated) _emitterOverrides.Dispose();
             if (_activeHandles.IsCreated) _activeHandles.Dispose();
             if (_handleToDense.IsCreated) _handleToDense.Dispose();
             if (_freeHandles.IsCreated) _freeHandles.Dispose();
@@ -349,13 +384,10 @@ namespace TheRavine.Generator
             NativeArray<float> emitterAccum,
             NativeArray<uint> emitterRng,
             NativeArray<int> emitterGen,
+            NativeArray<EmitterOverrides> emitterOverrides,
             NativeArray<int> activeHandles)
         {
             int count = counters[0];
-            bool hasDrag = p.Drag > 1e-4f;
-            float drag = hasDrag ? p.Drag : 1f;
-            float invDrag = 1f / drag;
-            float dragBlend = hasDrag ? 1f - math.exp(-drag * dt) : 0f;
             float viewDistSq = p.ViewDistanceSq;
             bool cullByDistance = viewDistSq > 0f;
 
@@ -364,10 +396,11 @@ namespace TheRavine.Generator
             {
                 float a = age[i] + dt;
                 float l = life[i];
+                int h = particleEmitter[i];
+                bool validEmitter = (uint)h < (uint)emitterGen.Length && particleEmitterGen[i] == emitterGen[h];
                 if (a >= l)
                 {
-                    int h = particleEmitter[i];
-                    if ((uint)h < (uint)emitterGen.Length && particleEmitterGen[i] == emitterGen[h] && emitterAlive[h] > 0)
+                    if (validEmitter && emitterAlive[h] > 0)
                         emitterAlive[h] = emitterAlive[h] - 1;
 
                     int last = --count;
@@ -392,16 +425,39 @@ namespace TheRavine.Generator
                 float3 cv = vel[i];
                 float s = seed[i];
 
+                float3 baseForce = p.BaseForce;
+                float rawDrag = p.Drag;
+                float windInf = p.WindInfluence;
+                float flutterStr = p.FlutterStrength;
+                float flutterFreq = p.FlutterFrequency;
+                if (validEmitter)
+                {
+                    EmitterOverrides ov = emitterOverrides[h];
+                    if (ov.OverrideMotion != 0)
+                    {
+                        baseForce = ov.BaseForce;
+                        rawDrag = ov.Drag;
+                        windInf = ov.WindInfluence;
+                        flutterStr = ov.FlutterStrength;
+                        flutterFreq = ov.FlutterFrequency;
+                    }
+                }
+
+                bool hasDrag = rawDrag > 1e-4f;
+                float drag = hasDrag ? rawDrag : 1f;
+                float invDrag = 1f / drag;
+                float dragBlend = hasDrag ? 1f - math.exp(-drag * dt) : 0f;
+
                 float2 w = wind.Sample(cp.xz) + extraWind;
-                float3 force = p.BaseForce + new float3(w.x, 0f, w.y) * p.WindInfluence;
+                float3 force = baseForce + new float3(w.x, 0f, w.y) * windInf;
 
                 if (hasDrag)
                 {
-                    float phase = time * p.FlutterFrequency + s * TwoPi;
+                    float phase = time * flutterFreq + s * TwoPi;
                     float3 flutter = new float3(
-                        math.sin(phase) * p.FlutterStrength,
+                        math.sin(phase) * flutterStr,
                         0f,
-                        math.cos(phase * 0.73f + s * 11.3f) * p.FlutterStrength);
+                        math.cos(phase * 0.73f + s * 11.3f) * flutterStr);
                     float3 targetVel = force * invDrag + flutter;
                     cv = math.lerp(cv, targetVel, dragBlend);
                 }
@@ -435,7 +491,9 @@ namespace TheRavine.Generator
                 {
                     int h = activeHandles[d];
                     float3 ePos = emitterPos[h];
-                    if (cullByDistance && math.distancesq(ePos, cameraPos) > viewDistSq)
+                    EmitterOverrides ov = emitterOverrides[h];
+                    float eViewDistSq = ov.OverrideViewDistance != 0 ? ov.ViewDistanceSq : viewDistSq;
+                    if (eViewDistSq > 0f && math.distancesq(ePos, cameraPos) > eViewDistSq)
                         continue;
 
                     int maxAlive = emitterMaxAlive[h];
@@ -460,6 +518,15 @@ namespace TheRavine.Generator
                     float3 half = emitterHalfExtents[h];
                     int gen = emitterGen[h];
 
+                    float2 lifeRange = ov.OverrideLifetime != 0 ? ov.LifetimeRange : p.LifetimeRange;
+                    float2 sizeRange = ov.OverrideAppearance != 0 ? ov.SizeRange : p.SizeRange;
+                    float2 rotRange = ov.OverrideAppearance != 0 ? ov.StartRotationRad : p.StartRotationRad;
+                    float2 rotSpdRange = ov.OverrideAppearance != 0 ? ov.AngularVelocityRad : p.AngularVelocityRad;
+                    float4 colMin = ov.OverrideAppearance != 0 ? ov.ColorMin : p.ColorMin;
+                    float4 colMax = ov.OverrideAppearance != 0 ? ov.ColorMax : p.ColorMax;
+                    float3 initVel = ov.OverrideMotion != 0 ? ov.InitialVelocity : float3.zero;
+                    float3 initSpread = ov.OverrideMotion != 0 ? ov.InitialVelocitySpread : float3.zero;
+
                     for (int sp = 0; sp < spawnCount; sp++)
                     {
                         float3 offset = new float3(
@@ -467,17 +534,21 @@ namespace TheRavine.Generator
                             (Next01(ref rng) * 2f - 1f) * half.y,
                             (Next01(ref rng) * 2f - 1f) * half.z);
                         float3 pPos = ePos + offset;
-                        float pLife = math.lerp(p.LifetimeRange.x, p.LifetimeRange.y, Next01(ref rng));
-                        float pSize = math.lerp(p.SizeRange.x, p.SizeRange.y, Next01(ref rng));
-                        float pRot = math.lerp(p.StartRotationRad.x, p.StartRotationRad.y, Next01(ref rng));
-                        float pRotSpd = math.lerp(p.AngularVelocityRad.x, p.AngularVelocityRad.y, Next01(ref rng));
+                        float3 pVel = initVel + new float3(
+                            (Next01(ref rng) * 2f - 1f) * initSpread.x,
+                            (Next01(ref rng) * 2f - 1f) * initSpread.y,
+                            (Next01(ref rng) * 2f - 1f) * initSpread.z);
+                        float pLife = math.lerp(lifeRange.x, lifeRange.y, Next01(ref rng));
+                        float pSize = math.lerp(sizeRange.x, sizeRange.y, Next01(ref rng));
+                        float pRot = math.lerp(rotRange.x, rotRange.y, Next01(ref rng));
+                        float pRotSpd = math.lerp(rotSpdRange.x, rotSpdRange.y, Next01(ref rng));
                         float pSeed = Next01(ref rng);
-                        float4 pCol = math.lerp(p.ColorMin, p.ColorMax, Next01(ref rng));
+                        float4 pCol = math.lerp(colMin, colMax, Next01(ref rng));
                         float sz = pSize * p.SizeCurve.Evaluate(0f);
 
                         int idx = count++;
                         pos[idx] = pPos;
-                        vel[idx] = float3.zero;
+                        vel[idx] = pVel;
                         age[idx] = 0f;
                         life[idx] = pLife;
                         size0[idx] = pSize;
@@ -492,7 +563,7 @@ namespace TheRavine.Generator
                         {
                             PosSize = new float4(pPos, sz),
                             Color = pCol,
-                            RotAgeSeed = new float4(pRot, 0f, pSeed, 0f)
+                            RotAgeSeed = new float4(pRot, 0f, pSeed, pVel.x * pVel.x + pVel.z * pVel.z)
                         };
                     }
 
@@ -539,6 +610,7 @@ namespace TheRavine.Generator
         public NativeArray<float> EmitterAccum;
         public NativeArray<uint> EmitterRng;
         [ReadOnly] public NativeArray<int> EmitterGen;
+        [ReadOnly] public NativeArray<EmitterOverrides> EmitterOverrides;
         [ReadOnly] public NativeArray<int> ActiveHandles;
 
         public void Execute()
@@ -548,7 +620,7 @@ namespace TheRavine.Generator
                 Pos, Vel, Age, Life, Size0, Rot, RotSpeed, Seed, Color,
                 ParticleEmitter, ParticleEmitterGen, Gpu, Counters,
                 EmitterPos, EmitterHalfExtents, EmitterRate, EmitterMaxAlive, EmitterAlive,
-                EmitterAccum, EmitterRng, EmitterGen, ActiveHandles);
+                EmitterAccum, EmitterRng, EmitterGen, EmitterOverrides, ActiveHandles);
         }
     }
 }

@@ -333,7 +333,7 @@ namespace TheRavine.Generator
             int[] steps = Settings.lodSteps;
             lodRingCount = terrain ? math.min(Settings.maxLodRing, steps?.Length ?? 0) : 0;
 
-            endless = new IEndless[5];
+            endless = new IEndless[6];
             if (!GraphicsDeviceAvailability.HasDevice) return;
             if (terrain)
                 endless[0] = new EndlessTerrain(this, Settings);
@@ -347,6 +347,8 @@ namespace TheRavine.Generator
             }
             if (terrain && !Ravine.IsFlat)
                 endless[4] = CreateBackdrop();
+            if (terrain && Settings.fallenLeavesEnabled)
+                endless[5] = new FallenLeavesLayer(this, objectSystem, Settings);
         }
 
         private RavineBackdrop CreateBackdrop()

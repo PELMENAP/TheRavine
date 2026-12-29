@@ -33,7 +33,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs` | 702 |
 | `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs` | 694 |
 | `Assets/Tests/EditMode/RiveInterpreterSecurityTests.cs` | 690 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs` | 667 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs` | 669 |
 | `Assets/Scripts/EntitySystem/Economy/WorldEconomy.cs` | 666 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere/CellTickJob.cs` | 657 |
 | `Assets/Tests/EditMode/SparseSchedulingTests.cs` | 653 |
@@ -41,6 +41,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Tests/EditMode/SkillGraphTests.cs` | 633 |
 | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 632 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 632 |
+| `Assets/Scripts/ObjectSystem/Particles/ParticlePool.cs` | 626 |
 | `Assets/Scripts/EntitySystem/Economy/CaravanTrade.cs` | 619 |
 | `Assets/Tests/EditMode/AgentRowsLifecycleTests.cs` | 614 |
 | `Assets/Scripts/Editor/HeadlessSimulation.cs` | 601 |
@@ -52,7 +53,6 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/SFX/Audio/AudioService.cs` | 565 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 564 |
 | `Assets/Scripts/Terminal/Rive/Core/RiveExecutor.cs` | 561 |
-| `Assets/Scripts/ObjectSystem/Particles/ParticlePool.cs` | 554 |
 | `Assets/Tests/EditMode/SoilGroundTests.cs` | 551 |
 | `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Economy.cs` | 549 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/EndlessTerrain.cs` | 549 |
@@ -1561,7 +1561,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs`
 
 - 23–23 enum WeatherKind
-- 25–666 class MapGenerator
+- 25–668 class MapGenerator
   - 64 SetTestStore
   - 65 SetTestSettings
   - 66 SetTestObservers
@@ -1570,31 +1570,31 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 243 InvalidateTerrainHorizon
   - 249 SetUpAsync
   - 330 SetupEndless
-  - 352 CreateBackdrop
-  - 372 CreateExplored
-  - 379 BindFirstPlayer
-  - 389 BindPlayer
-  - 404 UnbindPlayer
-  - 413 OnSectorChanged
-  - 428 UpdateSunReach
-  - 447 TryGetViewerPosition
-  - 458 TryGetViewerChunk
-  - 465 ApplyImmediate
-  - 468 ApplyWorldCommands
-  - 484 Update
-  - 516 ExtraUpdate
-  - 518 PlateauSettings
-  - 535 EditorUpgradeTerrain
-  - 544 BreakUp
-  - 549 OnDisable
-  - 574 IgniteNearViewer
-  - 581 IgniteAround
-  - 596 SpawnRainNearViewer
-  - 599 SpawnThunderstormNearViewer
-  - 602 SpawnDryThunderstormNearViewer
-  - 605 SpawnWeatherNearViewer
-  - 611 SpawnWeather
-  - 625 OnDestroy
+  - 354 CreateBackdrop
+  - 374 CreateExplored
+  - 381 BindFirstPlayer
+  - 391 BindPlayer
+  - 406 UnbindPlayer
+  - 415 OnSectorChanged
+  - 430 UpdateSunReach
+  - 449 TryGetViewerPosition
+  - 460 TryGetViewerChunk
+  - 467 ApplyImmediate
+  - 470 ApplyWorldCommands
+  - 486 Update
+  - 518 ExtraUpdate
+  - 520 PlateauSettings
+  - 537 EditorUpgradeTerrain
+  - 546 BreakUp
+  - 551 OnDisable
+  - 576 IgniteNearViewer
+  - 583 IgniteAround
+  - 598 SpawnRainNearViewer
+  - 601 SpawnThunderstormNearViewer
+  - 604 SpawnDryThunderstormNearViewer
+  - 607 SpawnWeatherNearViewer
+  - 613 SpawnWeather
+  - 627 OnDestroy
 
 ## `Assets/Scripts/EntitySystem/Economy/WorldEconomy.cs`
 
@@ -1890,6 +1890,35 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 610 CommitGeneration
   - 615 Dispose
   - 45–49 struct WearMark
+
+## `Assets/Scripts/ObjectSystem/Particles/ParticlePool.cs`
+
+- 10–30 struct EmitterOverrides
+- 32–340 class ParticlePool
+  - 81 ParticlePool
+  - 104 AllocateEmitters
+  - 122 GrowEmitters
+  - 141 ResizeCopy
+  - 149 ResizeCopyFill
+  - 158 RegisterEmitter
+  - 192 UnregisterEmitter
+  - 213 SetEmitterTransform
+  - 220 SetEmitterEmission
+  - 227 SetEmitterOverrides
+  - 233 Step
+  - 278 StepNaiveReference
+  - 289 Clear
+  - 302 GetPosition
+  - 303 GetVelocity
+  - 304 GetAge
+  - 305 GetEmitterAlive
+  - 307 Dispose
+- 342–577 class ParticleStepMath
+  - 346 NextHash
+  - 354 Next01
+  - 357 Execute
+- 579–625 struct ParticleStepJob
+  - 616 Execute
 
 ## `Assets/Scripts/EntitySystem/Economy/CaravanTrade.cs`
 
@@ -2257,33 +2286,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 516 ExecuteIndexAssignAsync
 - 536–551 struct ExecutionResult
 - 553–560 enum ExecutionAction
-
-## `Assets/Scripts/ObjectSystem/Particles/ParticlePool.cs`
-
-- 10–305 class ParticlePool
-  - 58 ParticlePool
-  - 81 AllocateEmitters
-  - 98 GrowEmitters
-  - 116 ResizeCopy
-  - 124 ResizeCopyFill
-  - 133 RegisterEmitter
-  - 166 UnregisterEmitter
-  - 186 SetEmitterTransform
-  - 193 SetEmitterEmission
-  - 200 Step
-  - 244 StepNaiveReference
-  - 255 Clear
-  - 268 GetPosition
-  - 269 GetVelocity
-  - 270 GetAge
-  - 271 GetEmitterAlive
-  - 273 Dispose
-- 307–506 class ParticleStepMath
-  - 311 NextHash
-  - 319 Next01
-  - 322 Execute
-- 508–553 struct ParticleStepJob
-  - 544 Execute
 
 ## `Assets/Tests/EditMode/SoilGroundTests.cs`
 

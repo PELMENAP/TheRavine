@@ -163,6 +163,12 @@ namespace TheRavine.Generator
             _channels[channelKey].Pool.SetEmitterTransform(handle, position, boxSize);
         }
 
+        public void UpdateEmitterOverrides(int channelKey, int handle, in EmitterOverrides overrides)
+        {
+            if (_disposed || handle < 0 || (uint)channelKey >= (uint)_channels.Count) return;
+            _channels[channelKey].Pool.SetEmitterOverrides(handle, in overrides);
+        }
+
         private Channel CreateChannel(ParticlePreset preset)
         {
             ParticleSimParams sim = preset != null ? preset.ToSimParams() : ParticleSimParams.DefaultLeaves();

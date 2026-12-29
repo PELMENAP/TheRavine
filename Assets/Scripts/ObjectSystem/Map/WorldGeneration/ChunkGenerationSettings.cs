@@ -136,6 +136,19 @@ namespace TheRavine.Generator
         [Min(1)] public int farRebuildIntervalFrames = 30;
         [Min(1)] public int farContentRebuildIntervalFrames = 300;
 
+        [Header("Fallen Leaves")]
+        public bool fallenLeavesEnabled = true;
+        [Range(0, 4)] public int fallenLeavesChunkRadius = 2;
+        [Range(1, 32)] public int fallenLeavesPerTree = 12;
+        [Min(0.5f)] public float fallenLeavesSpreadRadius = 5.5f;
+        [Min(0.05f)] public float fallenLeavesMinSize = 0.22f;
+        [Min(0.05f)] public float fallenLeavesMaxSize = 0.42f;
+        [Min(0.005f)] public float fallenLeavesSurfaceOffset = 0.03f;
+        [Range(0f, 1f)] public float fallenLeavesMinSlopeNormalY = 0.72f;
+        [Min(64)] public int fallenLeavesMaxCount = 8192;
+        [Min(1f)] public float fallenLeavesFadeStart = 45f;
+        [Min(1f)] public float fallenLeavesFadeEnd = 85f;
+
         // Highest relief above the ravine elevation, in shares of maxTerrainHeight.
         public float ReliefCeiling => 1f + math.max(massifHeight, 0f) * MassifReach;
 
