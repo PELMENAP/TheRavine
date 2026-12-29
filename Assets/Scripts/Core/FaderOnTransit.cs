@@ -35,11 +35,14 @@ public class FaderOnTransit : MonoBehaviour
     }
     private Label loadingText, tipText;
     [SerializeField, Min(0.01f)] private float fadeSeconds = 2f;
+    [SerializeField, Min(0.5f)] private float tipCycleSeconds = 5f;
     [SerializeField] private Camera _camera;
     [SerializeField] private HintList hintList;
 
     private static FaderOnTransit _instance;
     private TweenHandle _currentMotionHandle;
+    private IVisualElementScheduledItem tipCycle;
+    private string lastTip;
 
     public static FaderOnTransit Instance
     {
@@ -76,6 +79,7 @@ public class FaderOnTransit : MonoBehaviour
 
     private void OnDestroy()
     {
+        StopTipCycle();
         _currentMotionHandle.TryCancel();
         UiFocus.Set(this, false);
         layer?.Dispose();
@@ -89,8 +93,17 @@ public class FaderOnTransit : MonoBehaviour
         if (IsFading) return;
         IsFading = true;
         UiFocus.Set(this, true);
-        if (entering) Stage(0);
-        SetRandomTip();
+        if (entering)
+        {
+            Stage(0);
+            SetRandomTip();
+            StartTipCycle();
+        }
+        else
+        {
+            StopTipCycle();
+            if (string.IsNullOrEmpty(lastTip)) SetRandomTip();
+        }
         UiKit.Show(curtain, true);
         _currentMotionHandle = RavineTween.Create(entering ? 0f : 1f, entering ? 1f : 0f, fadeSeconds)
             .WithEase(TweenEase.Linear)
@@ -105,6 +118,19 @@ public class FaderOnTransit : MonoBehaviour
             .Bind(curtain, static (alpha, element) => element.style.opacity = alpha);
     }
 
+    private void StartTipCycle()
+    {
+        StopTipCycle();
+        long intervalMs = Mathf.Max(500L, (long)(tipCycleSeconds * 1000f));
+        tipCycle = curtain.schedule.Execute(SetRandomTip).StartingIn(intervalMs).Every(intervalMs);
+    }
+
+    private void StopTipCycle()
+    {
+        tipCycle?.Pause();
+        tipCycle = null;
+    }
+
     public void SetLogs(string text)
     {
         if (loadingText != null)
@@ -113,7 +139,14 @@ public class FaderOnTransit : MonoBehaviour
 
     private void SetRandomTip()
     {
-        var par = hintList.GetRandom();
+        if (hintList == null) return;
+        HintList.HintResult par = default;
+        for (int attempt = 0; attempt < 4; attempt++)
+        {
+            par = hintList.GetRandom();
+            if (string.IsNullOrEmpty(par.Text) || par.Text != lastTip) break;
+        }
+        lastTip = par.Text;
         SetTip(par.Text);
         SetTipImage(par.Icon);
     }

@@ -20,7 +20,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/Virology/VirologyComponent.cs` | 859 |
 | `Assets/Tests/EditMode/CellTests.cs` | 859 |
 | `Assets/Tests/EditMode/PlayerLineageTests.cs` | 848 |
-| `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 845 |
+| `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 846 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereSystem.cs` | 842 |
 | `Assets/Tests/EditMode/BiosphereBatchTests.cs` | 802 |
 | `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs` | 796 |
@@ -54,11 +54,11 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/SFX/Audio/AudioService.cs` | 565 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 564 |
 | `Assets/Scripts/Terminal/Rive/Core/RiveExecutor.cs` | 561 |
+| `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | 553 |
 | `Assets/Tests/EditMode/SoilGroundTests.cs` | 551 |
 | `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Economy.cs` | 549 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/EndlessTerrain.cs` | 549 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 546 |
-| `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | 545 |
 | `Assets/Scripts/Core/Settings/WorldRegistry.cs` | 544 |
 | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreValidator.cs` | 539 |
 | `Assets/Scripts/EntitySystem/AI/Colony/ColonyState.cs` | 530 |
@@ -980,7 +980,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs`
 
-- 10–844 class PlayerEntity
+- 10–845 class PlayerEntity
   - 51 AddComponentsToEntity
   - 64 AddCreatureComponents
   - 104 AddWorldComponents
@@ -1010,47 +1010,47 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 425 CaptureProfileBody
   - 427 RestoreProfileBody
   - 443 TryCourt
-  - 465 TrySenseFood
-  - 479 TrySenseFuel
-  - 490 AtMarketTerminal
-  - 498 TryFindSlotMachine
-  - 514 TryReadNeeds
-  - 522 RequestBoardWatch
-  - 524 RequestChronicleWatch
-  - 526 TryRead
-  - 574 ReportBirth
-  - 580 AdoptGenes
-  - 598 ApplySuccession
-  - 651 BurnDamage
-  - 669 WindDamage
-  - 685 LightningDamage
-  - 701 TornadoDamage
-  - 714 OnDied
-  - 728 Teleport
-  - 736 RequestEat
-  - 738 RequestMarketOrder
-  - 740 RequestMarketCancel
-  - 741 RequestMarketQuote
-  - 742 RequestMarketWatch
-  - 743 RequestCasino
-  - 745 RequestDeal
-  - 746 RequestDealView
-  - 747 RequestLobby
-  - 750 TryEat
-  - 763 TryForage
-  - 782 SoundHarm
-  - 790 TakeHarmSounded
-  - 800 RaidCaravan
-  - 807 RequestPlace
-  - 808 RequestPickUp
-  - 809 RequestCraft
-  - 810 RequestTakeApart
-  - 811 RequestInventoryLayout
-  - 812 IsInventoryLayoutAcknowledged
-  - 814 RestoreProfileVitals
-  - 822 ApplyServerVitals
-  - 830 SetControlMode
-  - 840 DeepClean
+  - 466 TrySenseFood
+  - 480 TrySenseFuel
+  - 491 AtMarketTerminal
+  - 499 TryFindSlotMachine
+  - 515 TryReadNeeds
+  - 523 RequestBoardWatch
+  - 525 RequestChronicleWatch
+  - 527 TryRead
+  - 575 ReportBirth
+  - 581 AdoptGenes
+  - 599 ApplySuccession
+  - 652 BurnDamage
+  - 670 WindDamage
+  - 686 LightningDamage
+  - 702 TornadoDamage
+  - 715 OnDied
+  - 729 Teleport
+  - 737 RequestEat
+  - 739 RequestMarketOrder
+  - 741 RequestMarketCancel
+  - 742 RequestMarketQuote
+  - 743 RequestMarketWatch
+  - 744 RequestCasino
+  - 746 RequestDeal
+  - 747 RequestDealView
+  - 748 RequestLobby
+  - 751 TryEat
+  - 764 TryForage
+  - 783 SoundHarm
+  - 791 TakeHarmSounded
+  - 801 RaidCaravan
+  - 808 RequestPlace
+  - 809 RequestPickUp
+  - 810 RequestCraft
+  - 811 RequestTakeApart
+  - 812 RequestInventoryLayout
+  - 813 IsInventoryLayoutAcknowledged
+  - 815 RestoreProfileVitals
+  - 823 ApplyServerVitals
+  - 831 SetControlMode
+  - 841 DeepClean
 
 ## `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereSystem.cs`
 
@@ -2318,6 +2318,26 @@ Line numbers are those of the last generation; after local edits treat them as a
 - 536–551 struct ExecutionResult
 - 553–560 enum ExecutionAction
 
+## `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs`
+
+- 22–552 class PlayerController
+  - 188 OnNetworkSpawn
+  - 197 SetInitialValues
+  - 222 SetUp
+  - 307 BindCamera
+  - 315 SettingsChanged
+  - 320 ApplyControlType
+  - 353 SavePlayerPosition
+  - 361 DelayedInit
+  - 396 GetPlayerComponents
+  - 413 AttachViewOrientation
+  - 427 ProcessInput
+  - 435 ApplyControlMode
+  - 449 CancelInput
+  - 465 ResetAim
+  - 482 OnNetworkDespawn
+  - 527 OnDisable
+
 ## `Assets/Tests/EditMode/SoilGroundTests.cs`
 
 - 14–551 class SoilGroundTests
@@ -2467,26 +2487,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 508 MirrorCommand
   - 514 ApplyAdd
   - 529 Spread
-
-## `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs`
-
-- 22–544 class PlayerController
-  - 182 OnNetworkSpawn
-  - 191 SetInitialValues
-  - 216 SetUp
-  - 301 BindCamera
-  - 309 SettingsChanged
-  - 314 ApplyControlType
-  - 347 SavePlayerPosition
-  - 355 DelayedInit
-  - 388 GetPlayerComponents
-  - 405 AttachViewOrientation
-  - 419 ProcessInput
-  - 427 ApplyControlMode
-  - 441 CancelInput
-  - 457 ResetAim
-  - 474 OnNetworkDespawn
-  - 519 OnDisable
 
 ## `Assets/Scripts/Core/Settings/WorldRegistry.cs`
 

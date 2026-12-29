@@ -460,6 +460,7 @@ namespace TheRavine.EntityControl
         }
 
         public float StaminaRatio => playerController != null ? playerController.StaminaRatio : 0f;
+        public bool HasStartedFallingOrLanded => playerController != null && playerController.HasStartedFallingOrLanded;
 
         // The nearest food within the detection radius of the body, by the same search agents use.
         public bool TrySenseFood(out float2 at, out float distance)

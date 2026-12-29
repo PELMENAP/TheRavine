@@ -9,7 +9,7 @@ Files and lines of `.cs` directly in the folder.
 
 | Folder | Files | Lines |
 |---|---|---|
-| `Assets/Scripts/Core` | 33 | 3336 |
+| `Assets/Scripts/Core` | 33 | 3369 |
 | `Assets/Scripts/Core/Interface` | 1 | 173 |
 | `Assets/Scripts/Core/Lighting` | 4 | 447 |
 | `Assets/Scripts/Core/Menu` | 5 | 834 |
@@ -60,7 +60,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/Entities` | 1 | 152 |
 | `Assets/Scripts/EntitySystem/Entities/Mimic/Scripts` | 10 | 1007 |
 | `Assets/Scripts/EntitySystem/Entities/Mob` | 4 | 382 |
-| `Assets/Scripts/EntitySystem/Entities/Player` | 37 | 6847 |
+| `Assets/Scripts/EntitySystem/Entities/Player` | 37 | 6856 |
 | `Assets/Scripts/EntitySystem/Entities/Player/Components` | 32 | 3244 |
 | `Assets/Scripts/EntitySystem/Entities/Player/JoystickPack` | 2 | 144 |
 | `Assets/Scripts/EntitySystem/Entities/Player/Mind` | 6 | 198 |
@@ -71,7 +71,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/GameSceneManagerSystem` | 10 | 1653 |
 | `Assets/Scripts/GameSceneManagerSystem/MainSceneManagerSystem` | 2 | 408 |
 | `Assets/Scripts/GameSceneManagerSystem/Menu` | 3 | 1068 |
-| `Assets/Scripts/GameSceneManagerSystem/StateMachine` | 2 | 305 |
+| `Assets/Scripts/GameSceneManagerSystem/StateMachine` | 2 | 342 |
 | `Assets/Scripts/Model/ActionsEvents` | 3 | 85 |
 | `Assets/Scripts/Model/BehavioursMap` | 6 | 215 |
 | `Assets/Scripts/Model/BehavioursMap/Aim` | 2 | 35 |

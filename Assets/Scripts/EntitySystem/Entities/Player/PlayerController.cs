@@ -23,6 +23,7 @@ namespace TheRavine.EntityControl
     public partial class PlayerController : NetworkBehaviour, IBodyRequests
     {
         private const float SpawnHeightY = 200f;
+        private const float FallingVelocityThreshold = -0.05f;
         private const float JumpMaxChargeTime = 1f;
 
         [SerializeField] private int placeObjectDelay;
@@ -178,6 +179,11 @@ namespace TheRavine.EntityControl
         public bool ProfileInventoryReady { get; private set; }
         public SerializableInventorySlot[] ProfileInventory { get; private set; }
         public bool ProfileHasInventoryLayout { get; private set; }
+        private bool spawnHoldReleased;
+        public bool HasStartedFallingOrLanded =>
+            spawnHoldReleased &&
+            ((playerRigidbody != null && playerRigidbody.linearVelocity.y < FallingVelocityThreshold) ||
+             (terrainResolver != null && terrainResolver.IsGrounded));
 
         public override void OnNetworkSpawn()
         {
@@ -355,6 +361,7 @@ namespace TheRavine.EntityControl
         private async UniTaskVoid DelayedInit(WorldRegistry worldRegistry)
         {
             var spawningPlayer = playerEntity;
+            spawnHoldReleased = false;
             playerRigidbody.useGravity = false;
             terrainResolver.SetActive(false);
 
@@ -383,6 +390,7 @@ namespace TheRavine.EntityControl
             if (!IsSpawned || !ReferenceEquals(playerEntity, spawningPlayer) || spawningPlayer.IsDisposed) return;
             playerRigidbody.useGravity = true;
             terrainResolver.SetActive(true);
+            spawnHoldReleased = true;
         }
 
         private void GetPlayerComponents()
