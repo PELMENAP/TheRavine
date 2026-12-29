@@ -38,6 +38,7 @@ namespace TheRavine.EntitySystem.Biosphere
         private bool[] _groupWasProjCulled;
         private CameraFrustumState _frustum;
         private Camera _cachedCamera;
+        private GlobalSettingsController _settingsCtrl;
         private int _seen = -1;
         private Vector3 _builtAt;
         public static CellRenderer Create(BiosphereSystem system, CellLook look)
@@ -174,8 +175,9 @@ namespace TheRavine.EntitySystem.Biosphere
             if (_cachedCamera != null)
             {
                 float scale = 1f;
-                if (ServiceLocator.Services.TryGet(out GlobalSettingsController ctrl) && ctrl.Graphics != null)
-                    scale = ctrl.Graphics.Current;
+                if (_settingsCtrl == null) ServiceLocator.Services.TryGet(out _settingsCtrl);
+                if (_settingsCtrl != null && _settingsCtrl.Graphics != null)
+                    scale = _settingsCtrl.Graphics.Current;
                 _frustum.Update(_cachedCamera, scale);
             }
 

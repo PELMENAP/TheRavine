@@ -15,8 +15,13 @@ public sealed class AgentSnapshotStream
 
     private readonly byte[] _buffer = new byte[AgentSnapshotCodec.MaxMessageSize];
     private readonly int[]  _candidates;
-    private readonly int[] _nextInCell;
-    private readonly Dictionary<int2, int> _cellHeads;
+    private readonly int[]  _nextInCell;
+    private readonly int[]  _cellHeads;
+    private readonly int[]  _cellKeysX;
+    private readonly int[]  _cellKeysZ;
+    private readonly int[]  _cellEpoch;
+    private readonly int    _cellMask;
+    private int _epoch;
 
     private ulong[] _clients = new ulong[InitialClients];
     private int[]   _cursors = new int[InitialClients];
@@ -31,9 +36,15 @@ public sealed class AgentSnapshotStream
 
     public AgentSnapshotStream(int capacity)
     {
-        _candidates = new int[math.max(capacity, 1)];
-        _nextInCell = new int[_candidates.Length];
-        _cellHeads = new Dictionary<int2, int>(_candidates.Length);
+        int cap = math.max(capacity, 1);
+        int tableSize = math.ceilpow2(cap * 2);
+        _candidates = new int[cap];
+        _nextInCell = new int[cap];
+        _cellHeads  = new int[tableSize];
+        _cellKeysX  = new int[tableSize];
+        _cellKeysZ  = new int[tableSize];
+        _cellEpoch  = new int[tableSize];
+        _cellMask   = tableSize - 1;
     }
 
     public void Tick(double now, MotionSystem motion, List<EntityModel> entities, float interval, float radius, int budget)
@@ -48,6 +59,7 @@ public sealed class AgentSnapshotStream
         if (count == 0 || !positions.IsCreated) return;
 
         radius = math.clamp(radius, 1f, AgentSnapshotCodec.MaxOffset * 0.95f);
+        float invRadius = 1f / radius;
         budget = math.clamp(budget, 1, 4096);
         _tick++;
 
@@ -70,10 +82,10 @@ public sealed class AgentSnapshotStream
 
             if (!indexed)
             {
-                IndexPositions(positions, count, radius);
+                IndexPositions(positions, count, invRadius);
                 indexed = true;
             }
-            SendTo(network, clientId, center, positions, motion, entities, radius, budget, interval);
+            SendTo(network, clientId, center, positions, motion, entities, radius, invRadius, budget, interval);
         }
     }
 
@@ -87,28 +99,65 @@ public sealed class AgentSnapshotStream
         _cursors[slot] = _cursors[_clientCount];
     }
 
-    private void IndexPositions(NativeArray<float3> positions, int count, float radius)
+    private int BucketOf(int cx, int cz) => ((cx * 73856093) ^ (cz * 19349663)) & _cellMask;
+
+    private void IndexPositions(NativeArray<float3> positions, int count, float invRadius)
     {
-        _cellHeads.Clear();
+        if (++_epoch == 0)
+        {
+            System.Array.Clear(_cellEpoch, 0, _cellEpoch.Length);
+            _epoch = 1;
+        }
+        int epoch = _epoch;
+        int mask = _cellMask;
         for (int i = count - 1; i >= 0; i--)
         {
-            int2 cell = (int2)math.floor(positions[i].xz / radius);
-            _nextInCell[i] = _cellHeads.TryGetValue(cell, out int head) ? head : -1;
-            _cellHeads[cell] = i;
+            float3 p = positions[i];
+            int cx = (int)math.floor(p.x * invRadius);
+            int cz = (int)math.floor(p.z * invRadius);
+            int slot = BucketOf(cx, cz);
+            while (_cellEpoch[slot] == epoch && (_cellKeysX[slot] != cx || _cellKeysZ[slot] != cz))
+                slot = (slot + 1) & mask;
+
+            if (_cellEpoch[slot] != epoch)
+            {
+                _cellEpoch[slot] = epoch;
+                _cellKeysX[slot] = cx;
+                _cellKeysZ[slot] = cz;
+                _nextInCell[i] = -1;
+            }
+            else
+            {
+                _nextInCell[i] = _cellHeads[slot];
+            }
+            _cellHeads[slot] = i;
         }
     }
 
+    private int FindCellHead(int cx, int cz)
+    {
+        int epoch = _epoch;
+        int mask = _cellMask;
+        int slot = BucketOf(cx, cz);
+        while (_cellEpoch[slot] == epoch)
+        {
+            if (_cellKeysX[slot] == cx && _cellKeysZ[slot] == cz) return _cellHeads[slot];
+            slot = (slot + 1) & mask;
+        }
+        return -1;
+    }
+
     private void SendTo(NetworkManager network, ulong clientId, float3 center, NativeArray<float3> positions,
-        MotionSystem motion, List<EntityModel> entities, float radius, int budget, float interval)
+        MotionSystem motion, List<EntityModel> entities, float radius, float invRadius, int budget, float interval)
     {
         float r2 = radius * radius;
         int found = 0;
-        int2 origin = (int2)math.floor(center.xz / radius);
+        int ox = (int)math.floor(center.x * invRadius);
+        int oz = (int)math.floor(center.z * invRadius);
         for (int dz = -1; dz <= 1; dz++)
         for (int dx = -1; dx <= 1; dx++)
         {
-            if (!_cellHeads.TryGetValue(origin + new int2(dx, dz), out int head)) continue;
-            for (int i = head; i >= 0; i = _nextInCell[i])
+            for (int i = FindCellHead(ox + dx, oz + dz); i >= 0; i = _nextInCell[i])
                 if (math.distancesq(positions[i].xz, center.xz) <= r2) _candidates[found++] = i;
         }
         if (found == 0) return;
@@ -122,23 +171,31 @@ public sealed class AgentSnapshotStream
         int ttlMs  = (int)System.Math.Min(int.MaxValue, System.Math.Ceiling(math.max(interval, 0.02f) * 1000d * (cycles + 2d)));
 
         int filled = 0;
-        for (int k = 0; k < toSend; k++)
-        {
-            int idx = _candidates[(start + k) % found];
-            EntityModel e = entities[idx];
-            if (e == null || e.IsDisposed || e.IsDeathPending) continue;
+        int firstEnd = math.min(found, start + toSend);
+        for (int k = start; k < firstEnd; k++)
+            WriteCandidate(_candidates[k], network, clientId, center, positions, motion, entities, ttlMs, ref filled);
 
-            float2 v = motion.VelocityBySlot(idx);
-            AgentSnapshotCodec.WriteEntry(_buffer, filled, e.EntityId, center, positions[idx],
-                AgentSnapshotCodec.QuantizeYaw(v), (byte)math.min(e.ColonyId, 255));
-            if (++filled == AgentSnapshotCodec.MaxEntries)
-            {
-                Flush(network, clientId, filled, ttlMs, center);
-                filled = 0;
-            }
-        }
+        int wrapCount = toSend - (firstEnd - start);
+        for (int k = 0; k < wrapCount; k++)
+            WriteCandidate(_candidates[k], network, clientId, center, positions, motion, entities, ttlMs, ref filled);
 
         if (filled > 0) Flush(network, clientId, filled, ttlMs, center);
+    }
+
+    private void WriteCandidate(int idx, NetworkManager network, ulong clientId, float3 center, NativeArray<float3> positions,
+        MotionSystem motion, List<EntityModel> entities, int ttlMs, ref int filled)
+    {
+        EntityModel e = entities[idx];
+        if (e == null || e.IsDisposed || e.IsDeathPending) return;
+
+        float2 v = motion.VelocityBySlot(idx);
+        AgentSnapshotCodec.WriteEntry(_buffer, filled, e.EntityId, center, positions[idx],
+            AgentSnapshotCodec.QuantizeYaw(v), (byte)math.min(e.ColonyId, 255));
+        if (++filled == AgentSnapshotCodec.MaxEntries)
+        {
+            Flush(network, clientId, filled, ttlMs, center);
+            filled = 0;
+        }
     }
 
     private void Flush(NetworkManager network, ulong clientId, int filled, int ttlMs, float3 center)

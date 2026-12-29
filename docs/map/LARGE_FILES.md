@@ -7,7 +7,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | File | Lines |
 |---|---|
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 2340 |
-| `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 2089 |
+| `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 2123 |
 | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1933 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/FarObjectRenderer.cs` | 1769 |
 | `Assets/Tests/EditMode/ItemDescriberTests.cs` | 1552 |
@@ -163,7 +163,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/AI/EntityManager.cs`
 
-- 19–2089 class EntityManager
+- 19–2123 class EntityManager
   - 133 RegisterEnergyConsumer
   - 134 UnregisterEnergyConsumer
   - 155 RaiseSpawned
@@ -182,81 +182,81 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 359 TickCaravanViews
   - 375 StampAndTreadAgents
   - 410 ApplyFireHeat
-  - 438 ApplyWildWind
-  - 463 OnLightningPresented
-  - 469 OnWeatherObjectDestroyed
-  - 475 TickEntropyViruses
-  - 488 CaptureEntropy
-  - 495 RaiseEntropyDebug
-  - 498 ApplyLightning
-  - 523 ApplyTornado
-  - 550 DecayWarmth
-  - 558 SampleEnergy
-  - 582 CollectObservers
-  - 593 ReportThreat
-  - 604 Awake
-  - 718 InitializePopulation
-  - 739 CreateCodex
-  - 760 CaptureCodex
-  - 769 CreateEconomy
-  - 801 SettleWallets
-  - 809 IsPlantFood
-  - 816 CaptureEconomy
-  - 829 StepCodex
-  - 837 CreateColonies
-  - 861 AddExtraColonies
-  - 896 RefreshNestScore
-  - 906 ApplyScenarioFood
-  - 914 AddColony
-  - 937 EnsureBrainPool
-  - 944 AddRuntimeColony
-  - 955 ViewerDistance
-  - 966 IsNearViewer
-  - 969 UpdateColonyLod
-  - 993 SaveBrain
-  - 996 LoadBrain
-  - 999 BrainModelName
-  - 1001 ColonyModelName
-  - 1004 SaveBrainsForWorldAsync
-  - 1011 SaveBestBrainAsync
-  - 1017 LoadBrainAsync
-  - 1027 Start
-  - 1041 StopStartupAsync
-  - 1048 InitializeSimulationAsync
-  - 1193 DelaySimulation
-  - 1204 TickAgents
-  - 1260 PromoteUrgent
-  - 1262 CloseTickWindow
-  - 1296 SweepSkills
-  - 1311 SolveSkills
-  - 1326 IsTickable
-  - 1328 RunTickBatch
-  - 1399 BeginColonyBatches
-  - 1404 RunColonyDecisions
-  - 1409 RunFlocking
-  - 1427 TickColonies
-  - 1484 UpdatePack
-  - 1500 ChooseCaste
-  - 1538 Stimulus
-  - 1545 TickNests
-  - 1601 SetEntityVisible
-  - 1612 SetEntityLabelNear
-  - 1622 SetEntitiesVisible
-  - 1628 RebuildTickSnapshot
-  - 1661 EnsureAgentCullBuffers
-  - 1673 UpdateVisibility
-  - 1716 UpdateVisibility3D
-  - 1859 UpdateVisibilityByCamera
-  - 1925 CreateNestViews
-  - 1931 CreateNestView
-  - 1939 DropCarriedObjects
-  - 1949 ReleaseServices
-  - 1955 UnregisterServices
-  - 1989 OnSplash
-  - 1998 WorldFeatures
-  - 2006 ResolveRules
-  - 2022 OnDestroy
-  - 2029 DisposeSimulation
+  - 443 ApplyWildWind
+  - 468 OnLightningPresented
+  - 474 OnWeatherObjectDestroyed
+  - 480 TickEntropyViruses
+  - 493 CaptureEntropy
+  - 500 RaiseEntropyDebug
+  - 503 ApplyLightning
+  - 533 ApplyTornado
+  - 560 DecayWarmth
+  - 568 SampleEnergy
+  - 592 CollectObservers
+  - 603 ReportThreat
+  - 614 Awake
+  - 728 InitializePopulation
+  - 749 CreateCodex
+  - 770 CaptureCodex
+  - 779 CreateEconomy
+  - 811 SettleWallets
+  - 819 IsPlantFood
+  - 826 CaptureEconomy
+  - 839 StepCodex
+  - 847 CreateColonies
+  - 871 AddExtraColonies
+  - 906 RefreshNestScore
+  - 916 ApplyScenarioFood
+  - 924 AddColony
+  - 947 EnsureBrainPool
+  - 954 AddRuntimeColony
+  - 965 ViewerDistance
+  - 976 IsNearViewer
+  - 979 UpdateColonyLod
+  - 1003 SaveBrain
+  - 1006 LoadBrain
+  - 1009 BrainModelName
+  - 1011 ColonyModelName
+  - 1014 SaveBrainsForWorldAsync
+  - 1021 SaveBestBrainAsync
+  - 1027 LoadBrainAsync
+  - 1037 Start
+  - 1051 StopStartupAsync
+  - 1058 InitializeSimulationAsync
+  - 1203 DelaySimulation
+  - 1214 TickAgents
+  - 1270 PromoteUrgent
+  - 1272 CloseTickWindow
+  - 1306 SweepSkills
+  - 1321 SolveSkills
+  - 1336 IsTickable
+  - 1338 RunTickBatch
+  - 1409 BeginColonyBatches
+  - 1414 RunColonyDecisions
+  - 1419 RunFlocking
+  - 1437 TickColonies
+  - 1494 UpdatePack
+  - 1510 ChooseCaste
+  - 1548 Stimulus
+  - 1555 TickNests
+  - 1611 SetEntityVisible
+  - 1622 SetEntityLabelNear
+  - 1632 SetEntitiesVisible
+  - 1638 RebuildTickSnapshot
+  - 1671 EnsureAgentCullBuffers
+  - 1683 UpdateVisibility
+  - 1726 UpdateVisibility3D
+  - 1893 UpdateVisibilityByCamera
+  - 1959 CreateNestViews
+  - 1965 CreateNestView
+  - 1973 DropCarriedObjects
+  - 1983 ReleaseServices
+  - 1989 UnregisterServices
+  - 2023 OnSplash
+  - 2032 WorldFeatures
+  - 2040 ResolveRules
+  - 2056 OnDestroy
+  - 2063 DisposeSimulation
 
 ## `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs`
 

@@ -26,8 +26,8 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Editor` | 49 | 9479 |
 | `Assets/Scripts/Editor/Menu` | 6 | 2148 |
 | `Assets/Scripts/EntitySystem` | 10 | 1425 |
-| `Assets/Scripts/EntitySystem/AI` | 19 | 4347 |
-| `Assets/Scripts/EntitySystem/AI/Biosphere` | 19 | 3780 |
+| `Assets/Scripts/EntitySystem/AI` | 19 | 4381 |
+| `Assets/Scripts/EntitySystem/AI/Biosphere` | 19 | 3782 |
 | `Assets/Scripts/EntitySystem/AI/Buildings` | 9 | 899 |
 | `Assets/Scripts/EntitySystem/AI/Caste` | 1 | 39 |
 | `Assets/Scripts/EntitySystem/AI/Codex` | 10 | 1054 |
@@ -47,7 +47,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/Nest` | 4 | 538 |
 | `Assets/Scripts/EntitySystem/AI/Perception` | 26 | 5820 |
 | `Assets/Scripts/EntitySystem/AI/Plans` | 3 | 814 |
-| `Assets/Scripts/EntitySystem/AI/Population` | 20 | 2998 |
+| `Assets/Scripts/EntitySystem/AI/Population` | 20 | 3055 |
 | `Assets/Scripts/EntitySystem/AI/Rules` | 30 | 6733 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI` | 27 | 4126 |
 | `Assets/Scripts/EntitySystem/AI/Skills` | 24 | 2824 |
@@ -94,9 +94,9 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkJobs` | 10 | 1286 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Collision` | 7 | 397 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator` | 7 | 1330 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless` | 8 | 2164 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless` | 8 | 2170 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ObjectGenerator` | 4 | 418 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering` | 5 | 2525 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering` | 5 | 2526 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/RippleSystem` | 3 | 575 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/StructGenerator` | 8 | 946 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Ticks` | 5 | 505 |
@@ -617,7 +617,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | NalStats | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/NAL_PC.cs` | 10 |
 | NalTickHandler | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/NAL_PC.cs` | 27 |
 | NearChunksJob | struct | `Assets/Scripts/EntitySystem/AI/Critters/NearChunks.cs` | 56 |
-| NearObjectVisibility | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/EndlessObjects.cs` | 391 |
+| NearObjectVisibility | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/EndlessObjects.cs` | 397 |
 | NegativePoint | struct | `Assets/Scripts/EntitySystem/AI/Entity/Components/PointsOfInterestComponent.cs` | 11 |
 | NestZoneCueSettings | struct | `Assets/Scripts/UI/Body/NestZoneCueRule.cs` | 4 |
 | NestZoneCueState | struct | `Assets/Scripts/UI/Body/NestZoneCueRule.cs` | 19 |

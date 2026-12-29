@@ -258,7 +258,7 @@ public sealed class MovePlanner : IDisposable
             owner.PlanSlot = -1;
 
             var r = _results[i];
-            float y = owner.Motor.Position().y;
+            float y = _motion.PositionOf(owner.ManagerIndex).y;
             if (owner.Motor is EntityViewModel view)
             {
                 view.Surface.Penalty = owner.Practice.SlopePenalty;

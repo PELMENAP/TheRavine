@@ -414,6 +414,10 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         _fireStepSeen = fire.StepIndex;
         if (fire.BurningCount == 0) return;
 
+        NativeArray<float3> positions = _motion.Positions;
+        if (!positions.IsCreated) return;
+        int posLen = positions.Length;
+
         float step = fire.LastStep;
         float4 bounds = fire.HeatBounds;
         int senseCells = SimulationRules.Frame.FireSenseRadius;
@@ -421,10 +425,11 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         float4 reach = new float4(bounds.x - sense, bounds.y - sense, bounds.z + sense, bounds.w + sense);
         for (int i = 0; i < _entities.Count; i++)
         {
+            if ((uint)i >= (uint)posLen) continue;
             EntityModel e = _entities[i];
             if (e.IsDisposed || e.IsDeathPending) continue;
 
-            float2 p = e.Position2D;
+            float2 p = positions[i].xz;
             if (p.x < reach.x || p.y < reach.y || p.x > reach.z || p.y > reach.w) continue;
             if (sense > 0f && fire.TryFindNearestBurning(p, senseCells, out float2 source, out float distance))
                 e.ReportHazard(source, 1f - distance / sense);
@@ -502,15 +507,20 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         _weatherStepSeen = weather.StepIndex;
         if (weather.StepGroundStrikes == 0) return;
 
+        NativeArray<float3> positions = _motion.Positions;
+        if (!positions.IsCreated) return;
+        int posLen = positions.Length;
+
         float sense = SimulationRules.Frame.FireSenseRadius * MapGenerator.TerrainScale;
         float4 bounds = weather.StrikeBounds;
         float4 reach = new float4(bounds.x - sense, bounds.y - sense, bounds.z + sense, bounds.w + sense);
         for (int i = 0; i < _entities.Count; i++)
         {
+            if ((uint)i >= (uint)posLen) continue;
             EntityModel e = _entities[i];
             if (e.IsDisposed || e.IsDeathPending) continue;
 
-            float2 p = e.Position2D;
+            float2 p = positions[i].xz;
             if (p.x < reach.x || p.y < reach.y || p.x > reach.z || p.y > reach.w) continue;
             if (sense > 0f && weather.TryFindNearestStrike(p, sense, out float2 source, out float distance))
                 e.ReportHazard(source, 1f - distance / sense);
@@ -1794,16 +1804,40 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
 
             int slot = e.ManagerIndex;
             float3 pos = (uint)slot < (uint)posLen ? positions[slot] : (float3)e.Motor.Position();
-            float3 boxMin = new(pos.x - radius, pos.y - foot, pos.z - radius);
-            float3 boxMax = new(pos.x + radius, pos.y + height, pos.z + radius);
+            float3 boxMin = default;
+            float3 boxMax = default;
+            byte state;
+            bool hasBox;
 
-            byte state = parallel
-                ? _agentCullResults[i]
-                : AgentVisibilityCuller.ClassifyAgent(pos, radius, foot, height, in _agentFrustum.Frustum,
+            if (parallel)
+            {
+                state = _agentCullResults[i];
+                hasBox = false;
+            }
+            else
+            {
+                state = AgentVisibilityCuller.ClassifyAgent(pos, radius, foot, height, in _agentFrustum.Frustum,
                     camPos, maxDistSq, effHysteresis, culling.IsVisible, out boxMin, out boxMax);
+                hasBox = true;
+            }
 
-            if (state == AgentVisibilityCuller.FlagVisible && hasHorizon && horizon.IsOccluded(boxMin, boxMax, cfg.AnimationMargin * 0.5f))
-                state = AgentVisibilityCuller.FlagOccluded;
+            if (state == AgentVisibilityCuller.FlagVisible && hasHorizon)
+            {
+                if (!hasBox)
+                {
+                    boxMin = new float3(pos.x - radius, pos.y - foot, pos.z - radius);
+                    boxMax = new float3(pos.x + radius, pos.y + height, pos.z + radius);
+                    hasBox = true;
+                }
+                if (horizon.IsOccluded(boxMin, boxMax, cfg.AnimationMargin * 0.5f))
+                    state = AgentVisibilityCuller.FlagOccluded;
+            }
+
+            if (debugVis && !hasBox)
+            {
+                boxMin = new float3(pos.x - radius, pos.y - foot, pos.z - radius);
+                boxMax = new float3(pos.x + radius, pos.y + height, pos.z + radius);
+            }
 
             if (state == AgentVisibilityCuller.FlagVisible)
             {
