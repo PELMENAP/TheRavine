@@ -110,9 +110,10 @@ namespace TheRavine.Inventory
             // The server needs slot layout rules, but has no local HUD or input.
             if (!GraphicsDeviceAvailability.HasDevice) return UniTask.CompletedTask;
             BuildView();
-            feedback = new WorldEditFeedback(generator, hud.Root);
+            var worldCues = UiFocus.GameplayLayer(hud.Root);
+            feedback = new WorldEditFeedback(generator, worldCues);
             damageFlash = new DamageFlash(hud.Root);
-            mineBar = new MineBar(in mineBarStyle, hud.Root);
+            mineBar = new MineBar(in mineBarStyle, worldCues);
             EventJournal.Clear();
             hudMessage = new HudMessage(hud.Root);
             coldHint = new ColdHintPresenter(hudMessage, hintSeconds);
@@ -439,6 +440,7 @@ namespace TheRavine.Inventory
 
         private void OnOwnerDamaged(AEntity entity, OwnerDamagedEvent e)
         {
+            ChargePanel.Combat(messageSeconds);
             damageFlash?.Show();
             EventJournal.Add(HudText.Hurt);
         }
@@ -447,7 +449,8 @@ namespace TheRavine.Inventory
         {
             ageMilestone?.Reset();
             colonyCue?.Reset();
-            hudMessage?.Show(HudText.Succession(e.Heir, e.Cause), messageSeconds);
+            wheel?.Succession();
+            hudMessage?.Show(HudText.Succession(e.Heir, e.Cause), messageSeconds, rank: HudMessage.Priority.Danger);
         }
 
         private void PlayEditSound(SoundCue cue, long position, byte level, SoundSurface material)
@@ -488,6 +491,23 @@ namespace TheRavine.Inventory
             InventorySlot slot = pending.Cell.slot;
             if (slot != null && slot.Holds(id, quality)) eventDrivenInventoryProxy.ConsumeFromSlot(this, slot, 1);
             else InventoryMirror.Consume(eventDrivenInventoryProxy, this, id, 1, quality);
+        }
+
+        public int AvailableSound(int objectId)
+        {
+            if (objectSystem == null || eventDrivenInventoryProxy == null) return -1;
+            string id = ItemIdOf(objectId);
+            if (id == null) return -1;
+            int held = eventDrivenInventoryProxy.GetItemAmount(id);
+            int sound = ItemStocks.CountOf(eventDrivenInventoryProxy, id, ItemQuality.Sound);
+            int low = 0, high = sound;
+            while (low < high)
+            {
+                int middle = high - (high - low) / 2;
+                if (spendReservation.FitsSound(id, middle, held, sound)) low = middle;
+                else high = middle - 1;
+            }
+            return low;
         }
 
         public bool TryReserveObjects(ReadOnlySpan<int> objectIds, ReadOnlySpan<int> counts, bool sound = false)

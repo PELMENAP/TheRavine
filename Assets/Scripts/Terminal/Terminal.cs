@@ -15,24 +15,7 @@ namespace TheRavine.Base
         // The physical key left of 1: the grave accent in the English layout, "ё" in the Russian one.
         private const string ToggleBinding = "<Keyboard>/backquote";
         private TextField inputField;
-        private Label outputWindow, previewText;
-        private VisualElement preview;
-        private float previewUntil;
-        [SerializeField, Min(0f)] private float previewSeconds = 6f;
-
-        private void PreviewOutput(string message)
-        {
-            if (preview == null) return;
-            if (string.IsNullOrWhiteSpace(message))
-            {
-                previewUntil = 0f;
-                UiKit.Show(preview, false);
-                return;
-            }
-            previewText.text = UiKit.Limit(message.Trim(), 220);
-            previewUntil = Time.unscaledTime + previewSeconds;
-            UiKit.Show(preview, !opened && previewSeconds > 0f);
-        }
+        private Label outputWindow;
         private UiLayer layer;
         private VisualElement backdrop, console;
         private bool opened;
@@ -59,27 +42,13 @@ namespace TheRavine.Base
         private void Build()
         {
             layer = new UiLayer("Terminal", 120, transform);
-            var touch = UiKit.Press(layer.Root, ">_", SetActiveTerminal);
+            var touchLayer = UiFocus.GameplayLayer(layer.Root);
+            var touch = UiKit.Press(touchLayer, ">_", SetActiveTerminal);
             touch.AddToClassList("terminal-touch");
             touchSettings = ServiceLocator.GetService<GlobalSettingsController>();
             _showTouch = s => UiKit.Show(touch, s.controlType == ControlType.Mobile);
             touchSettings.Settings.Changed += _showTouch;
             _showTouch(touchSettings.Settings.CurrentValue);
-            preview = UiKit.Box(layer.Root, "terminal-preview");
-            preview.pickingMode = PickingMode.Ignore;
-            preview.style.position = Position.Absolute;
-            preview.style.left = 12;
-            preview.style.bottom = 100;
-            preview.style.maxWidth = Length.Percent(45);
-            preview.style.maxHeight = 130;
-            preview.style.overflow = Overflow.Hidden;
-            preview.style.backgroundColor = new Color(0.03f, 0.04f, 0.06f, 0.86f);
-            preview.style.paddingLeft = preview.style.paddingRight = 8;
-            UiKit.TextKey(preview, "terminal.title", "section-title");
-            previewText = UiKit.Text(preview, "");
-            previewText.enableRichText = false;
-            previewText.style.whiteSpace = WhiteSpace.Normal;
-            UiKit.Show(preview, false);
             backdrop = UiKit.Box(layer.Root, "window-backdrop");
             console = UiKit.Window(backdrop, "terminal");
             var header = UiKit.Box(console, "ui-row");
@@ -90,6 +59,7 @@ namespace TheRavine.Base
             scriptEditor.Build(console, EditorChanged);
             var output = UiKit.Scroll(console);
             output.AddToClassList("terminal-log");
+            UiKit.PressKey(header, "terminal.title", () => UiKit.Show(output, output.style.display.value == DisplayStyle.None));
             outputWindow = UiKit.Text(output, "", "terminal-output");
             outputWindow.style.flexShrink = 0;
             outputWindow.style.whiteSpace = WhiteSpace.Normal;
@@ -101,11 +71,21 @@ namespace TheRavine.Base
             escape = new InputAction("Close console", InputActionType.Button, "<Keyboard>/escape", "press(behavior=1)");
             escape.performed += OnEscape;
             UiKit.Show(backdrop, false);
+            UiFocus.ConsoleOwner = this;
+            UiFocus.Changed += RestoreFocus;
+        }
+
+        private void RestoreFocus()
+        {
+            if (!opened) return;
+            bool top = UiFocus.Owns(this);
+            UiKit.Show(backdrop, top);
+            if (top) AlwaysFocusedInput.Focus(scriptEditor.IsEditorActive() ? scriptEditor.Source : inputField);
         }
 
         private void OnEscape(InputAction.CallbackContext context)
         {
-            if (!opened) return;
+            if (!opened || !UiFocus.ClaimEscape(this, Time.frameCount)) return;
             if (scriptEditor.IsEditorActive()) scriptEditor.SetEditorActive(false);
             else SetActiveTerminal();
         }
@@ -119,10 +99,16 @@ namespace TheRavine.Base
 
         public void SetActiveTerminal()
         {
-            if (_context == null || !opened && !actionMapController.IsGameplayActive) return;
+            if (_context == null || !opened && (!UiFocus.Free || !actionMapController.IsGameplayActive)) return;
+            if (opened && !UiFocus.Owns(this)) return;
+            if (opened && scriptEditor.IsEditorActive())
+            {
+                scriptEditor.SetEditorActive(false);
+                return;
+            }
             opened = !opened;
             UiKit.Show(backdrop, opened);
-            UiKit.Show(preview, !opened && Time.unscaledTime < previewUntil);
+            UiFocus.Set(this, opened);
             if (opened)
             {
                 typing = PlayerUiInput.BeginTyping(actionMapController);
@@ -168,13 +154,7 @@ namespace TheRavine.Base
         {
             if (_context == null) return;
             _worldEvents?.Tick();
-            if (opened && WindowPanel.AnyOpen) SetActiveTerminal();
             if (opened) _context.Flush();
-            if (previewUntil > 0f && Time.unscaledTime >= previewUntil)
-            {
-                previewUntil = 0f;
-                UiKit.Show(preview, false);
-            }
         }
 
         private void EditLine(KeyDownEvent e)
@@ -289,7 +269,7 @@ namespace TheRavine.Base
             }
 #endif
 
-            _context = new CommandContext(outputWindow, CommandManager, scriptEditor, interpreter) { Preview = PreviewOutput };
+            _context = new CommandContext(outputWindow, CommandManager, scriptEditor, interpreter);
 
             if (scriptEditor != null)
             {
@@ -377,6 +357,7 @@ namespace TheRavine.Base
             typing = null;
             escape.Disable();
             opened = false;
+            UiFocus.Set(this, false);
             scriptEditor.SetEditorActive(false);
             UiKit.Show(backdrop, false);
         }
@@ -460,6 +441,9 @@ namespace TheRavine.Base
                 escape.Dispose();
             }
             if (touchSettings != null) touchSettings.Settings.Changed -= _showTouch;
+            UiFocus.Changed -= RestoreFocus;
+            if (UiFocus.Owns(this) || ReferenceEquals(UiFocus.ConsoleOwner, this)) UiFocus.ConsoleOwner = null;
+            UiFocus.Set(this, false);
             layer?.Dispose();
         }
 

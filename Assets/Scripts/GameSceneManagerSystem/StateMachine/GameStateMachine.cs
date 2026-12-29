@@ -21,14 +21,19 @@ namespace TheRavine.Base
                 BeginGame();
         }
 
-        private static void Report(string message)
+        private int stage;
+
+        private void Report(string message)
         {
-            if (GraphicsDeviceAvailability.HasDevice) FaderOnTransit.Instance.SetLogs(message);
+            if (!GraphicsDeviceAvailability.HasDevice) return;
+            FaderOnTransit.Instance.Stage(++stage);
+            FaderOnTransit.Instance.SetLogs(message);
         }
 
         private void BeginGame()
         {
             if (!GraphicsDeviceAvailability.HasDevice) return;
+            FaderOnTransit.Instance.Stage(3);
             FaderOnTransit.Instance.FadeOut(null);
         }
 

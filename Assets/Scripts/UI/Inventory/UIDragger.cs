@@ -174,6 +174,13 @@ namespace TheRavine.Inventory
             inspected = null;
         }
 
+        public bool DismissChild()
+        {
+            if (pointer < 0 && !contextMenu.IsOpen) return false;
+            Cancel();
+            return true;
+        }
+
         public void Cancel()
         {
             SetDestination(null);

@@ -53,7 +53,24 @@ namespace TheRavine.Base
             difficulty((int)config.difficulty);
             var scale = UiKit.Input(Row(parent, "worlds.time_scale"), 16);
             scale.value = Loc.Format("worlds.speed", config.timeScale);
-            var count = UiKit.Input(Row(parent, "worlds.creature_limit"), 12);
+            var speed = UiKit.Add(parent, new Slider(WorldConfiguration.MinTimeScale, WorldConfiguration.MaxTimeScale), "menu-volume");
+            speed.SetValueWithoutNotify(config.timeScale);
+            speed.RegisterValueChangedCallback(e => scale.SetValueWithoutNotify(Loc.Format("worlds.speed", e.newValue)));
+            scale.RegisterValueChangedCallback(e =>
+            {
+                if (float.TryParse(e.newValue.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out float value)
+                    && float.IsFinite(value)) speed.SetValueWithoutNotify(value);
+            });
+            var population = Row(parent, "worlds.creature_limit");
+            var count = UiKit.Input(population, 12);
+            void Step(int delta)
+            {
+                if (!int.TryParse(count.value, out int limit)) { note(Loc.Get("worlds.enter_numbers_for_speed_and_population")); return; }
+                count.value = Math.Clamp((long)limit + delta, WorldConfiguration.MinEntityCount, WorldConfiguration.MaxEntityCount)
+                    .ToString(CultureInfo.InvariantCulture);
+            }
+            UiKit.Press(population, "−", () => Step(-1));
+            UiKit.Press(population, "+", () => Step(1));
             count.value = Loc.Format("worlds.limit", config.maxEntityCount);
             UiKit.PressKey(parent, "worlds.apply_speed_and_population", () =>
             {

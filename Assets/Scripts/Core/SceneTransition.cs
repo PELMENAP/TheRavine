@@ -6,9 +6,6 @@ using UnityEngine.SceneManagement;
 public static class SceneLoader
 {
     private const float FadeTimeoutSeconds = 4f;
-#if UNITY_EDITOR
-    private const string TestScenePath = "Assets/Scenes/TestScene/FreeScene.unity";
-#endif
     private static UniTaskCompletionSource transition;
     public static bool IsLoading => transition != null;
     public static UniTask WhenIdle => transition == null ? UniTask.CompletedTask : transition.Task;
@@ -16,14 +13,10 @@ public static class SceneLoader
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void Reset() => transition = null;
 
-    public static async UniTask<bool> LoadScene(int index, Func<UniTask> beforeLoad = null, Func<bool> cancelled = null, bool test = false)
+    public static async UniTask<bool> LoadScene(int index, Func<UniTask> beforeLoad = null, Func<bool> cancelled = null)
     {
         if (IsLoading) return false;
         bool available = index >= 0 && index < SceneManager.sceneCountInBuildSettings;
-#if UNITY_EDITOR
-        if (!available && test && index >= 0)
-            available = UnityEditor.AssetDatabase.LoadAssetAtPath<UnityEditor.SceneAsset>(TestScenePath) != null;
-#endif
         if (!available)
         {
             Debug.LogWarning($"Scene {index} is unavailable");
@@ -33,6 +26,7 @@ public static class SceneLoader
         var done = transition = new UniTaskCompletionSource();
         try
         {
+            UiFocus.Set(done, true);
             if (TheRavine.Base.GraphicsDeviceAvailability.HasDevice) await FadeInAsync();
             if (cancelled?.Invoke() == true)
             {
@@ -43,7 +37,7 @@ public static class SceneLoader
             try { if (beforeLoad != null) await beforeLoad(); }
             catch (Exception ex) { Debug.LogError($"SceneLoader: beforeLoad failed: {ex}"); }
 
-            AsyncOperation operation = BeginLoad(index, test);
+            AsyncOperation operation = SceneManager.LoadSceneAsync(index);
             if (operation == null) throw new InvalidOperationException($"Scene {index} could not be loaded");
             await Awaitable.FromAsyncOperation(operation);
             return true;
@@ -57,17 +51,8 @@ public static class SceneLoader
         {
             if (ReferenceEquals(transition, done)) transition = null;
             done.TrySetResult();
+            UiFocus.Set(done, false);
         }
-    }
-
-    private static AsyncOperation BeginLoad(int index, bool test)
-    {
-#if UNITY_EDITOR
-        if (test && index >= SceneManager.sceneCountInBuildSettings)
-            return UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(
-                TestScenePath, new LoadSceneParameters(LoadSceneMode.Single));
-#endif
-        return SceneManager.LoadSceneAsync(index);
     }
 
     private static async UniTask FadeInAsync()

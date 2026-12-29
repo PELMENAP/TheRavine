@@ -21,8 +21,8 @@ public sealed class NetworkConnectionManager
 
     public NetworkConnectionManager(int targetSceneIndex) => this.targetSceneIndex = targetSceneIndex;
 
-    public static UniTask<bool> LaunchLocalAsync(int index, bool test) =>
-        new NetworkConnectionManager(index).StartNetworkModeAsync(test ? LaunchKind.Test : LaunchKind.Host, StartLocalHost);
+    public static UniTask<bool> LaunchLocalAsync(int index) =>
+        new NetworkConnectionManager(index).StartNetworkModeAsync(LaunchKind.Host, StartLocalHost);
 
     private static bool StartLocalHost() => NetworkManager.Singleton.StartHost();
 
@@ -282,7 +282,7 @@ public sealed class NetworkConnectionManager
         bool activated = false;
         try
         {
-            activated = await SceneLoader.LoadScene(targetSceneIndex, cancelled: () => attempt.Cancelled, test: kind == LaunchKind.Test);
+            activated = await SceneLoader.LoadScene(targetSceneIndex, cancelled: () => attempt.Cancelled);
             if (!activated || !ReferenceEquals(attempt, LaunchGate.Current)) return false;
 
             var bootstrap = UnityEngine.Object.FindAnyObjectByType<Bootstrap>();

@@ -8,6 +8,7 @@ namespace TheRavine.Inventory
     public sealed partial class UIInventory
     {
         private UiLayer view, hud;
+        private SeasonWheel wheel;
         private VisualElement backdrop, figure;
         private Label load;
         private SlotMask worn;
@@ -18,6 +19,7 @@ namespace TheRavine.Inventory
         {
             view = new UiLayer("Inventory", 50);
             hud = new UiLayer("Overlay", 480);
+            hud.Root.Add(wheel = new SeasonWheel());
             var root = view.Root;
             var sheet = Resources.Load<StyleSheet>("UI/Craft");
             if (sheet != null) root.styleSheets.Add(sheet);
@@ -108,6 +110,7 @@ namespace TheRavine.Inventory
 
             uIDragger.Build(root, detail, this);
             craftService.Build(readout, actions, returns, uiSlots);
+            inventoryInputHandler.DismissChild = uIDragger.DismissChild;
             inventoryInputHandler.ShownChanged += ShowInventory;
             inventoryInputHandler.OnActiveCellChanged += SelectCell;
             ShowInventory(false);
@@ -151,6 +154,7 @@ namespace TheRavine.Inventory
         private void ShowInventory(bool open)
         {
             IsOpen = open;
+            if (hudMessage != null) hudMessage.InventoryOwner = open ? inventoryInputHandler : null;
             Show(backdrop, open);
             if (!open) uIDragger.HideInspection();
             craftService.Show(open);
@@ -246,6 +250,7 @@ namespace TheRavine.Inventory
         private void ReleaseView()
         {
             if (view == null) return;
+            inventoryInputHandler.DismissChild = null;
             inventoryInputHandler.ShownChanged -= ShowInventory;
             inventoryInputHandler.OnActiveCellChanged -= SelectCell;
             view?.Dispose();

@@ -9,10 +9,10 @@ Files and lines of `.cs` directly in the folder.
 
 | Folder | Files | Lines |
 |---|---|---|
-| `Assets/Scripts/Core` | 32 | 3164 |
+| `Assets/Scripts/Core` | 33 | 3336 |
 | `Assets/Scripts/Core/Interface` | 1 | 173 |
 | `Assets/Scripts/Core/Lighting` | 4 | 447 |
-| `Assets/Scripts/Core/Menu` | 5 | 835 |
+| `Assets/Scripts/Core/Menu` | 5 | 834 |
 | `Assets/Scripts/Core/NewInputSystem` | 2 | 2128 |
 | `Assets/Scripts/Core/Rendering` | 6 | 1816 |
 | `Assets/Scripts/Core/ServiceLocator` | 3 | 361 |
@@ -69,9 +69,9 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/Job` | 9 | 3402 |
 | `Assets/Scripts/EntitySystem/Virology` | 17 | 2572 |
 | `Assets/Scripts/GameSceneManagerSystem` | 10 | 1653 |
-| `Assets/Scripts/GameSceneManagerSystem/MainSceneManagerSystem` | 2 | 417 |
-| `Assets/Scripts/GameSceneManagerSystem/Menu` | 3 | 1059 |
-| `Assets/Scripts/GameSceneManagerSystem/StateMachine` | 2 | 300 |
+| `Assets/Scripts/GameSceneManagerSystem/MainSceneManagerSystem` | 2 | 408 |
+| `Assets/Scripts/GameSceneManagerSystem/Menu` | 3 | 1068 |
+| `Assets/Scripts/GameSceneManagerSystem/StateMachine` | 2 | 305 |
 | `Assets/Scripts/Model/ActionsEvents` | 3 | 85 |
 | `Assets/Scripts/Model/BehavioursMap` | 6 | 215 |
 | `Assets/Scripts/Model/BehavioursMap/Aim` | 2 | 35 |
@@ -114,29 +114,29 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/ScriptableData/Item` | 5 | 161 |
 | `Assets/Scripts/ScriptableData/Item/Description` | 2 | 123 |
 | `Assets/Scripts/ScriptableData/Item/Description/Lore` | 8 | 1460 |
-| `Assets/Scripts/Terminal` | 17 | 2853 |
-| `Assets/Scripts/Terminal/PDollar/Scripts` | 8 | 973 |
-| `Assets/Scripts/Terminal/Rive` | 9 | 1380 |
-| `Assets/Scripts/Terminal/Rive/Core` | 12 | 2684 |
+| `Assets/Scripts/Terminal` | 17 | 2833 |
+| `Assets/Scripts/Terminal/PDollar/Scripts` | 8 | 979 |
+| `Assets/Scripts/Terminal/Rive` | 10 | 1702 |
+| `Assets/Scripts/Terminal/Rive/Core` | 13 | 2701 |
 | `Assets/Scripts/UI` | 2 | 315 |
-| `Assets/Scripts/UI/Body` | 10 | 1216 |
-| `Assets/Scripts/UI/Chronicle` | 3 | 192 |
-| `Assets/Scripts/UI/Colony` | 9 | 1017 |
+| `Assets/Scripts/UI/Body` | 10 | 1265 |
+| `Assets/Scripts/UI/Chronicle` | 3 | 196 |
+| `Assets/Scripts/UI/Colony` | 9 | 1025 |
 | `Assets/Scripts/UI/Console` | 1 | 19 |
 | `Assets/Scripts/UI/Craft` | 2 | 372 |
-| `Assets/Scripts/UI/Fight` | 5 | 663 |
+| `Assets/Scripts/UI/Fight` | 5 | 702 |
 | `Assets/Scripts/UI/Guide` | 10 | 929 |
-| `Assets/Scripts/UI/Hints` | 6 | 853 |
-| `Assets/Scripts/UI/Inventory` | 21 | 2813 |
-| `Assets/Scripts/UI/Log` | 3 | 153 |
-| `Assets/Scripts/UI/Market` | 8 | 1142 |
+| `Assets/Scripts/UI/Hints` | 6 | 854 |
+| `Assets/Scripts/UI/Inventory` | 22 | 2998 |
+| `Assets/Scripts/UI/Log` | 3 | 168 |
+| `Assets/Scripts/UI/Market` | 8 | 1273 |
 | `Assets/Scripts/UI/Overlay` | 2 | 188 |
-| `Assets/Scripts/UI/Settings` | 5 | 602 |
-| `Assets/Scripts/UI/SkillGraph` | 9 | 1279 |
+| `Assets/Scripts/UI/Settings` | 5 | 724 |
+| `Assets/Scripts/UI/SkillGraph` | 9 | 1295 |
 | `Assets/Scripts/UI/Slot` | 5 | 857 |
-| `Assets/Scripts/UI/View` | 3 | 233 |
-| `Assets/Scripts/UI/Windows` | 2 | 323 |
-| `Assets/Tests/EditMode` | 276 | 60521 |
+| `Assets/Scripts/UI/View` | 4 | 319 |
+| `Assets/Scripts/UI/Windows` | 2 | 357 |
+| `Assets/Tests/EditMode` | 277 | 60637 |
 | `Assets/Tests/EditMode/Menu` | 1 | 112 |
 | `Assets/Tests/Performance` | 1 | 56 |
 
@@ -284,7 +284,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | ChunkTickSource | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Ticks/RandomTickJob.cs` | 10 |
 | CircularBuffer | class | `Assets/Scripts/Core/Utilities/PriorityQueue.cs` | 96 |
 | ClearCommand | class | `Assets/Scripts/Terminal/BaseCommands.cs` | 29 |
-| CloseScriptCommand | class | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 476 |
+| CloseScriptCommand | class | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 467 |
 | CloudBend | struct | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/CloudField.cs` | 22 |
 | CloudFieldInput | struct | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/CloudField.cs` | 55 |
 | CloudInstance | struct | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/CloudField.cs` | 9 |
@@ -623,7 +623,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | NestZoneCueState | struct | `Assets/Scripts/UI/Body/NestZoneCueRule.cs` | 19 |
 | NetWeights | struct | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralJobs.cs` | 21 |
 | NewsCommand | class | `Assets/Scripts/Terminal/DealCommand.cs` | 183 |
-| NewScriptCommand | class | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 437 |
+| NewScriptCommand | class | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 428 |
 | NewsKind | enum | `Assets/Scripts/EntitySystem/Economy/NewsMarket.cs` | 4 |
 | NewsOffer | struct | `Assets/Scripts/EntitySystem/Economy/NewsMarket.cs` | 14 |
 | NewsSale | struct | `Assets/Scripts/EntitySystem/Economy/NewsMarket.cs` | 24 |
@@ -729,7 +729,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | RuntimeProbeSetTests | class | `Assets/Tests/EditMode/LightingModeTests.cs` | 85 |
 | RussianUiTests | class | `Assets/Tests/EditMode/LocTests.cs` | 6 |
 | SalvagePart | struct | `Assets/Scripts/ObjectSystem/ObjectInfo/CraftAttractor.cs` | 50 |
-| SaveScriptCommand | class | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 392 |
+| SaveScriptCommand | class | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 382 |
 | ScaleChoice | enum | `Assets/Scripts/Core/Settings/GraphicsOptions.cs` | 35 |
 | ScenarioColony | class | `Assets/Scripts/EntitySystem/AI/Population/ExperimentScenario.cs` | 6 |
 | SceneLoader | class | `Assets/Scripts/Core/SceneTransition.cs` | 6 |

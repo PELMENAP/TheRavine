@@ -85,7 +85,7 @@ namespace TheRavine.Tests.EditMode
         }
 
         [Test]
-        public void SafeArea_ProtectsCenterTitleAndLowerRightExitAcrossAspects()
+        public void SafeArea_ProtectsCenterTitleAndExitAcrossAspects()
         {
             foreach (float aspect in new[] { 4f / 3f, 16f / 9f, 21f / 9f })
             {
@@ -95,7 +95,7 @@ namespace TheRavine.Tests.EditMode
                 Assert.IsTrue(MenuSafeArea.OverlapsProtectedEntranceZone(exit.center, aspect));
                 Assert.IsFalse(MenuSafeArea.OverlapsProtectedEntranceZone(new Vector2(0.08f, 0.88f), aspect));
                 Assert.Greater(exit.xMin, 0.7f);
-                Assert.Less(exit.yMax, 0.15f);
+                Assert.Greater(exit.yMin, 0.85f);
             }
         }
 

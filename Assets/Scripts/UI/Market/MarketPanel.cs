@@ -16,7 +16,13 @@ public sealed class MarketPanel : WindowPanel
     private readonly List<Button> _goods = new();
     private readonly List<Label> _goodPrices = new();
     private MarketChart _chart;
-    private Label _title;
+    private Label _title, _quotes, _age, _range;
+    private VisualElement _details;
+    private bool _expanded, _recent;
+    private int _pending = -1;
+    private float _received;
+    [UnityEngine.SerializeField, UnityEngine.Min(1)] private float quoteLifetime = 10;
+
     private Label _scarcity;
     private Label _reason;
     private Label _quantityLabel;
@@ -77,6 +83,11 @@ public sealed class MarketPanel : WindowPanel
             if (!_deals.HasPacket) Player.RequestDealView(_tab, true);
         }
         else if (_packet == null) Player.RequestMarketWatch(_good);
+        else
+        {
+            ShowForm();
+            if (Stale) Player.RequestMarketWatch(_good);
+        }
     }
 
     // Only the open tab is watched.
@@ -144,6 +155,9 @@ public sealed class MarketPanel : WindowPanel
         for (int i = 0; i < _goods.Count; i++) _goods[i].EnableInClassList(SelectedClass, rules.GoodAt(i).objectId == good);
         _title.text = GoodName(good);
         _chart.Show(null);
+        _quotes.text = _age.text = "";
+        _own.Clear();
+        Show(_ownTitle, false);
         _scarcity.text = string.Empty;
         _status.text = string.Empty;
         _bids.Clear();
@@ -162,14 +176,21 @@ public sealed class MarketPanel : WindowPanel
     private void OnView(AEntity entity, MarketViewEvent e)
     {
         MarketPacket packet = e.Packet;
-        if (packet == null) return;
+        if (packet == null || _tab >= 0 || packet.Good != _good) return;
         for (int i = 0; i < _goodPrices.Count && i < packet.References.Length; i++) Set(_goodPrices[i], MarketView.Price(packet.References[i]));
         SetNote(MarketView.Balance(packet.Balance));
         ShowOwn(packet);
-        if (packet.Good != _good) return;
 
         _packet = packet;
-        _chart.Show(packet.History);
+        _received = UnityEngine.Time.unscaledTime;
+        ShowHistory();
+        int index = SimulationRules.Active.EconomyGoodIndex(_good);
+        long bid = packet.Bids.Length == 0 ? 0 : packet.Bids[0].Price;
+        long ask = packet.Asks.Length == 0 ? 0 : packet.Asks[0].Price;
+        long trade = MarketView.LastTrade(packet.History);
+        _quotes.text = Loc.Get("ui.reference") + "  " + MarketView.Price(packet.References[index]) +
+            "    " + Loc.Get("ui.last") + "  " + MarketView.Price(trade) + "\n" +
+            Loc.Get("market.demand") + "  " + MarketView.Price(bid) + "    " + Loc.Get("market.supply") + "  " + MarketView.Price(ask);
         _scarcity.text = MarketView.Scarcity(packet.Density, packet.Average);
         long scale = System.Math.Max(MarketView.Total(packet.Bids), MarketView.Total(packet.Asks));
         ShowDepth(_bids, packet.Bids, scale);
@@ -187,7 +208,9 @@ public sealed class MarketPanel : WindowPanel
             _ => false,
         };
         string text = MarketView.Refusal(result);
-        _status.text = text;
+        if ((MarketAction)e.Action == MarketAction.Order && e.ObjectId == _pending) _pending = -1;
+        _status.text = GoodName(e.ObjectId) + " · " + text + (e.Filled > 0 ? " × " + e.Filled : "");
+        ShowForm();
         if (!refused)
         {
             if (result == MarketResult.Filled) UISoundSystem.Instance?.PlayCoin();
@@ -217,7 +240,7 @@ public sealed class MarketPanel : WindowPanel
     private void ShowOwn(MarketPacket packet)
     {
         _own.Clear();
-        Show(_ownTitle, packet.Own.Length > 0);
+        Show(_ownTitle, packet.Own.Length > 0 && _expanded);
         bool open = packet.Trade == MarketResult.Resting;
         foreach (OwnLot lot in packet.Own)
         {
@@ -230,6 +253,17 @@ public sealed class MarketPanel : WindowPanel
             row.Add(cancel);
             _own.Add(row);
         }
+    }
+
+    private bool Stale => UnityEngine.Time.unscaledTime - _received > quoteLifetime;
+
+    private void ShowHistory()
+    {
+        if (_packet == null) return;
+        var history = _packet.History;
+        if (_recent && history.Length > 1) history = history[(history.Length / 2)..];
+        _chart.Show(history);
+        _range.text = Loc.Get("ui.buckets") + "  " + history.Length + " · ▥ " + Loc.Get("market.volume");
     }
 
     private void ShowForm()
@@ -248,13 +282,43 @@ public sealed class MarketPanel : WindowPanel
         _total.text = MarketView.Total(_side, _quantity, _price, _packet != null ? _packet.Fee : 0f);
         _reason.text = _packet != null ? MarketView.ReadOnlyReason(state) : string.Empty;
         Show(_form, state == MarketResult.Resting);
+        if (_packet != null)
+        {
+            bool buy = _side == OrderSide.Buy;
+            var inventory = ServiceLocator.Services.TryGet(out IInventoryDrain drain) ? drain as UIInventory : null;
+            int stock = inventory != null ? inventory.AvailableSound(_good) : -1;
+            long depth = MarketView.VisibleVolume(_side, _price, buy ? _packet.Asks : _packet.Bids);
+            _age.text = Loc.Get("ui.stock") + "  " + (stock < 0 ? "—" : stock.ToString()) + " · " +
+                Loc.Get("ui.age") + "  " + (int)(UnityEngine.Time.unscaledTime - _received);
+            bool valid = MarketView.Estimate(_side, _quantity, _price, _packet.Fee, out long amount, out _);
+            var reason = PlayerMarket.CheckOrder(true, true, true, true, (byte)_side, (int)_quantity, _price,
+                stock < 0 ? int.MaxValue : stock, _packet.Balance, !buy || inventory == null || inventory.HasRoomFor(_good, (int)_quantity), SimulationRules.Active);
+            if (!valid) reason = MarketResult.BadPrice;
+            else if (buy && amount > _packet.Balance) reason = MarketResult.NoMoney;
+            if (state == MarketResult.Resting)
+            {
+                _total.text = "≈ " + _total.text + "\n" + Loc.Get("ui.liquidity") + "  " + System.Math.Min(depth, _quantity) + "/" + _quantity;
+                if (valid) _total.text += "\n≈ " + Loc.Get("market.balance") + ((decimal)_packet.Balance + (buy ? -amount : amount));
+                if (reason != MarketResult.Resting) _reason.text = MarketView.Refusal(reason);
+                if (Stale) _reason.text = MarketView.Refusal(MarketResult.NotReady);
+                if (_pending >= 0) _reason.text = Loc.Get("ui.pending");
+            }
+            _place.SetEnabled(!Stale && _pending < 0 && state == MarketResult.Resting && reason == MarketResult.Resting);
+        }
         _place.text = _side == OrderSide.Buy ? Loc.Get("market.buy_order") : Loc.Get("market.sell_order");
     }
 
     private void Place()
     {
+        ShowForm();
+        if (_packet == null || !_place.enabledSelf) return;
+        _pending = _good;
+        _status.text = "";
+        _place.SetEnabled(false);
         if (!Player.RequestMarketOrder(_good, _side, (int)_quantity, _price))
         {
+            _pending = -1;
+            ShowForm();
             string text = MarketView.Refusal(_side == OrderSide.Sell ? MarketResult.NoStock : MarketResult.NotReady);
             _status.text = text;
             UISoundSystem.Instance?.PlayDeny();
@@ -274,9 +338,10 @@ public sealed class MarketPanel : WindowPanel
         Show(tabs, _tabs.Count > 1);
 
         _exchange = Box("market__columns", content);
-        BuildGoods(Box("market__list", _exchange));
-        BuildGood(Box("market__middle", _exchange));
-        BuildOrder(Box("market__side", _exchange));
+        BuildGoods(Scroll("market__list", _exchange).contentContainer);
+        BuildGood(Scroll("market__middle", _exchange).contentContainer);
+        BuildOrder(Scroll("market__side", _exchange).contentContainer);
+        _exchange.RegisterCallback<GeometryChangedEvent>(e => _exchange.EnableInClassList("market--narrow", e.newRect.width < 800));
 
         _deals = new DealsPane(request => Player.RequestDeal(in request));
         Show(_deals.Root, false);
@@ -286,6 +351,13 @@ public sealed class MarketPanel : WindowPanel
     private void BuildGoods(VisualElement list)
     {
         list.Add(TextKey("market.goods", "section-title"));
+        var search = UiKit.Input(list, 80);
+        search.tooltip = Loc.Get("ui.find");
+        search.RegisterValueChangedCallback(e =>
+        {
+            foreach (var row in _goods)
+                Show(row, row.Q<Label>(className: "market__good-name").text.IndexOf(e.newValue.Trim(), System.StringComparison.OrdinalIgnoreCase) >= 0);
+        });
         var rules = SimulationRules.Active;
         for (int i = 0; i < rules.EconomyGoodCount; i++)
         {
@@ -295,6 +367,11 @@ public sealed class MarketPanel : WindowPanel
             var name = Text(GoodName(good), "market__good-name");
             var price = Text(string.Empty, "market__good-price");
             name.pickingMode = price.pickingMode = PickingMode.Ignore;
+            if (ServiceLocator.Services.TryGet(out ObjectSystem objects))
+            {
+                var icon = objects.GetInfo(good)?.InventoryItemInfo?.spriteIcon;
+                if (icon != null) UiKit.Add(row, new Image { sprite = icon, pickingMode = PickingMode.Ignore }, "market-icon");
+            }
             row.Add(name);
             row.Add(price);
             _goods.Add(row);
@@ -310,9 +387,27 @@ public sealed class MarketPanel : WindowPanel
         head.Add(_title);
         _scarcity = Text(string.Empty, "market__note");
         head.Add(_scarcity);
+        _quotes = Sentence("", "reading");
+        middle.Add(_quotes);
+        _age = Sentence("", "reading");
+        middle.Add(_age);
         _chart = new MarketChart();
+        _chart.style.height = 84;
         middle.Add(_chart);
-        var depth = Box("market-depth", middle);
+        middle.Add(PressKey("ui.details", () =>
+        {
+            _expanded = !_expanded;
+            Show(_details, _expanded);
+            _chart.style.height = _expanded ? 224 : 84;
+            Show(_own, _expanded);
+            Show(_ownTitle, _expanded && _own.childCount > 0);
+        }));
+        _details = Box("market-details", middle);
+        Show(_details, false);
+        _range = Sentence("", "reading");
+        _details.Add(_range);
+        _details.Add(PressKey("ui.buckets", () => { _recent = !_recent; ShowHistory(); }));
+        var depth = Box("market-depth", _details);
         _bids = DepthColumn(depth, "market.demand");
         _asks = DepthColumn(depth, "market.supply");
     }
@@ -341,11 +436,12 @@ public sealed class MarketPanel : WindowPanel
         sides.Add(_sell);
         _quantityLabel = Stepper("market.volume", (direction, coarse) =>
             _quantity = MarketView.Step(_quantity, direction, coarse, 1, SimulationRules.Active.MaxOrderQuantity));
-        _priceLabel = Stepper("market.price", (direction, coarse) =>
+        _priceLabel = Stepper("ui.limit", (direction, coarse) =>
             _price = MarketView.Step(_price, direction, coarse, 1, SimulationRules.Active.MaxOrderPrice));
         _total = Text(string.Empty, "market-form__total");
         _form.Add(_total);
         _place = Press(string.Empty, Place);
+        UiKit.MarkAction(_place);
         _form.Add(_place);
         _status = Sentence(string.Empty, "reading");
         _status.AddToClassList("market__status");
@@ -354,6 +450,7 @@ public sealed class MarketPanel : WindowPanel
         Show(_ownTitle, false);
         side.Add(_ownTitle);
         _own = Box("market-own", side);
+        Show(_own, false);
     }
 
     private void AddTab(VisualElement row, int tab, string name)

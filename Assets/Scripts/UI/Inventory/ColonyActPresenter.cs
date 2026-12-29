@@ -37,7 +37,7 @@ namespace TheRavine.Inventory
         // A birth is rare and ends a wait, so it is shown on screen without the denial tone.
         public void OnBirth(byte outcome)
         {
-            if (outcome == BirthOutcome.Born) message?.Show(HudText.Birth(outcome), seconds);
+            if (outcome == BirthOutcome.Born) message?.Show(HudText.Birth(outcome), seconds, rank: HudMessage.Priority.World);
             else if (outcome != BirthOutcome.None) Show(HudText.Birth(outcome), false);
         }
 

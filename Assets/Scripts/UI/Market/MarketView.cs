@@ -52,7 +52,12 @@ public static class MarketView
     }
 
     public static long Step(long value, int direction, bool coarse, long min, long max)
-        => math.clamp(value + direction * (coarse ? CoarseStep : 1), min, max);
+    {
+        long delta = (long)direction * (coarse ? CoarseStep : 1);
+        if (delta > 0 && value > long.MaxValue - delta) return max;
+        if (delta < 0 && value < long.MinValue - delta) return min;
+        return math.clamp(value + delta, min, max);
+    }
 
     // The price an order form opens with: the best offer it would meet, otherwise the reference.
     public static long StartPrice(OrderSide side, DepthLevel[] bids, DepthLevel[] asks, long reference)
@@ -63,12 +68,41 @@ public static class MarketView
 
     public static string Price(long price) => price > 0 ? price.ToString(System.Globalization.CultureInfo.InvariantCulture) : "—";
 
-    // What a buy takes and a sell gives at this limit, with the fee of the place.
+    // A weighted mean cannot identify the last fill when the interval spans different prices.
+    public static long LastTrade(PriceBucket[] history)
+    {
+        if (history == null || history.Length == 0) return 0;
+        var last = history[^1];
+        return last.Volume == 0 || last.Min == last.Max ? last.Price : 0;
+    }
+
+    public static bool Estimate(OrderSide side, long quantity, long price, float fee, out long total, out long paid)
+    {
+        total = paid = 0;
+        if (quantity <= 0 || price <= 0 || price > long.MaxValue / quantity || !float.IsFinite(fee) || fee < 0 || fee > 1) return false;
+        long value = quantity * price;
+        paid = MoneyAccounts.Share(value, fee);
+        if (side == OrderSide.Buy && value > long.MaxValue - paid) return false;
+        total = side == OrderSide.Buy ? value + paid : value - paid;
+        return true;
+    }
+
+    public static long VisibleVolume(OrderSide side, long limit, DepthLevel[] levels)
+    {
+        long volume = 0;
+        if (levels != null)
+            foreach (var level in levels)
+            {
+                if (side == OrderSide.Buy ? level.Price > limit : level.Price < limit) break;
+                volume += level.Quantity;
+            }
+        return volume;
+    }
+
     public static string Total(OrderSide side, long quantity, long price, float fee)
     {
-        long value = price * quantity;
-        long paid = MoneyAccounts.Share(value, fee);
-        return string.Concat(side == OrderSide.Buy ? Loc.Get("market.to_pay") : Loc.Get("market.to_receive"), (side == OrderSide.Buy ? value + paid : value - paid).ToString(System.Globalization.CultureInfo.InvariantCulture),
+        if (!Estimate(side, quantity, price, fee, out long total, out long paid)) return "—";
+        return string.Concat(side == OrderSide.Buy ? Loc.Get("market.to_pay") : Loc.Get("market.to_receive"), total.ToString(System.Globalization.CultureInfo.InvariantCulture),
             Loc.Get("market.fee"), paid.ToString(System.Globalization.CultureInfo.InvariantCulture));
     }
 

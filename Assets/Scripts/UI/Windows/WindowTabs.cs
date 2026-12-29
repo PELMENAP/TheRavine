@@ -41,6 +41,5 @@ public readonly struct WindowTab
         new(HintAction.Slot, UiElement.SlotWindow, Loc.Get("view.slot_machine"), SlotLauncher.ToggleLocal, static () => SlotPanel.Exists),
         new(HintAction.Chronicle, UiElement.ChronicleWindow, Loc.Get("view.chronicle"), ChroniclePanel.ToggleLocal),
         new(HintAction.EventLog, UiElement.EventsWindow, Loc.Get("view.events"), EventLogPanel.ToggleLocal),
-        new(HintAction.View, UiElement.Count, Loc.Get("window.view"), ViewPanel.ToggleLocal),
     });
 }

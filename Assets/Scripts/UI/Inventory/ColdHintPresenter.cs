@@ -52,7 +52,7 @@ namespace TheRavine.Inventory
             if (!ColdHintRule.ShouldShow(night, inNest, drain, shown)) return;
 
             shown = true;
-            message.Show(HudText.ColdAtNight, seconds);
+            message.Show(HudText.ColdAtNight, seconds, rank: HudMessage.Priority.Hint);
             revision = message.Revision;
         }
 

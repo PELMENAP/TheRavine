@@ -1024,3 +1024,25 @@ hint.meta.8	There are no scripts here. Everything that went wrong grew on its ow
 hint.meta.9	The world grows with you — so don't expect it to just get tired.
 hint.meta.10	Every time you think you understand the economy, another caravan is born somewhere.
 hint.meta.11	The simulation won't wait while you finish writing a clever thought.
+
+hud.minimal	Minimal
+hud.standard	Standard
+hud.detailed	Detailed
+hud.custom	Custom
+hud.apply	Apply
+hud.motion	Reduce motion
+ui.find	Search
+ui.details	Details
+ui.discard	Discard changes
+ui.help	Help
+ui.errors	Errors
+ui.output	Output
+ui.ring	Ring colour — talent · arc — level progress
+ui.reference	Reference
+ui.last	Last trade
+ui.limit	Limit per unit
+ui.stock	In stock
+ui.pending	Awaiting reply
+ui.liquidity	At this limit
+ui.age	Quote age (s)
+ui.buckets	Intervals

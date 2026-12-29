@@ -37,27 +37,26 @@ namespace TheRavine.Base
     public static class MenuSafeArea
     {
         // From Menu.uss:
-        // .menu-entrance: bottom 12%, width 76% (logo 360x176 + title 32px + action buttons 56px)
-        // .menu-exit: bottom 20px, right 20px
-        // .menu-ribbon: top 20%, bottom 20%, width 40px, inset 24px
+        // .menu-entrance: bottom 14%, max-height 72%, width 76% (logo 360x176 + title 30px + action buttons 56px)
+        // .menu-exit: top 20px, right 20px
+        // .menu-ribbon: bottom 12px, width 18%, height 64px, left/right 16px
         // .menu: centered 840x560
         public static Rect TitleAndActionsViewport(float aspect)
         {
             float halfW = Mathf.Clamp(Mathf.Min(0.38f, 420f / (1080f * Mathf.Max(aspect, 0.5f))), 0.16f, 0.42f);
-            return new Rect(0.5f - halfW, 0.10f, halfW * 2f, 0.34f);
+            return new Rect(0.5f - halfW, 0.12f, halfW * 2f, 0.36f);
         }
 
         public static Rect ExitButtonViewport(float aspect)
         {
             float width = Mathf.Clamp(160f / (1080f * Mathf.Max(aspect, 0.5f)), 0.06f, 0.16f);
-            return new Rect(0.985f - width, 0.015f, width, 0.075f);
+            return new Rect(0.985f - width, 0.91f, width, 0.075f);
         }
 
         public static Rect LeftRibbonViewport(float aspect)
         {
-            float x = 24f / (1080f * Mathf.Max(aspect, 0.5f));
-            float w = 40f / (1080f * Mathf.Max(aspect, 0.5f));
-            return new Rect(x, 0.20f, Mathf.Clamp(w, 0.015f, 0.05f), 0.60f);
+            float x = 16f / (1080f * Mathf.Max(aspect, 0.5f));
+            return new Rect(x, 0.01f, 0.18f, 0.065f);
         }
 
         public static Rect RightRibbonViewport(float aspect)

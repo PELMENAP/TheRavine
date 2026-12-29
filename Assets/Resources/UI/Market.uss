@@ -216,3 +216,15 @@
 .market-deals__confirm {
     margin-bottom: 8px;
 }
+
+.market__tabs { flex-wrap: wrap; }
+.market__columns { flex-basis: 0; min-height: 0; }
+.market__columns .market__middle { flex-basis: 0; }
+.market--narrow { flex-direction: column; }
+.market--narrow > .market__side, .market--narrow > .market__list, .market--narrow > .market__middle { width: 100%; flex-grow: 1; flex-basis: 0; }
+.market-icon { width: 24px; height: 24px; margin-right: 4px; }
+.market__good-name, .market__note, .market-form__name, .market-form__total, .market__title { white-space: normal; }
+.market-form__row { flex-wrap: wrap; height: auto; min-height: 44px; }
+.market-form__row .button { min-width: 40px; min-height: 40px; }
+.market-form__name { width: 100%; }
+.market-details { flex-shrink: 0; }

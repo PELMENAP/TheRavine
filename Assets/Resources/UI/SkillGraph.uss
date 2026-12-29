@@ -197,8 +197,8 @@
 }
 
 .skill-node__badge--decay {
-    left: -4px;
-    bottom: -4px;
+    left: -6px;
+    top: -4px;
     color: var(--ravine-graph-badge-decay);
 }
 

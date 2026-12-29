@@ -23,7 +23,21 @@ public sealed class EventLogPanel : WindowPanel
 
     protected override void OnOpened() => Opened?.Invoke();
 
-    protected override void Build(VisualElement body) => _list = Scroll("log-list", body);
+    private string _filter = "";
+
+    protected override void Build(VisualElement body)
+    {
+        body.style.flexDirection = FlexDirection.Column;
+        var tools = Box("ui-row", body);
+        tools.Add(TextKey("ui.find", "section-title"));
+        UiKit.Input(tools, 128).RegisterValueChangedCallback(e =>
+        {
+            _filter = e.newValue.Trim();
+            _revision = -1;
+            Refresh();
+        });
+        _list = Scroll("log-list", body);
+    }
 
     protected override void Refresh()
     {
@@ -41,6 +55,7 @@ public sealed class EventLogPanel : WindowPanel
             if (i >= count) continue;
             ref readonly var entry = ref EventJournal.At(i);
             Set(_texts[i], EventJournal.Line(in entry));
+            Show(_rows[i], _texts[i].text.IndexOf(_filter, StringComparison.OrdinalIgnoreCase) >= 0);
             _texts[i].EnableInClassList(UrgentClass, entry.Urgent);
         }
     }

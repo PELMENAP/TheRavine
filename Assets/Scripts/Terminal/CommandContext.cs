@@ -18,7 +18,6 @@ namespace TheRavine.Base
         }
 
         private const int MaxLines = 256;
-        public Action<string> Preview;
         private bool _scrollToTop;
         private int _totalLines;
         public void BeginReply() => _scrollToTop = true;
@@ -84,7 +83,6 @@ namespace TheRavine.Base
                 _entries.RemoveAt(0);
             }
             _dirty = true;
-            Preview?.Invoke(message);
         }
 
         public void DisplayPlain(string message) => Display(UiKit.Limit(message, MaxPlainLength));
@@ -129,7 +127,6 @@ namespace TheRavine.Base
             _entries.Clear();
             _totalLines = 0;
             _scrollToTop = false;
-            Preview?.Invoke(string.Empty);
             _sb.Clear();
             _dirty = false;
             OutputWindow.text = string.Empty;
@@ -147,7 +144,6 @@ namespace TheRavine.Base
             if (!_disposed)
             {
                 _sb.Clear();
-                Preview = null;
                 _disposed = true;
             }
         }

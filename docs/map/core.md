@@ -31,7 +31,7 @@ Tests: `Assets/Tests/EditMode/ServiceContainerTests.cs`, `Assets/Tests/EditMode/
 
 1. `GameInitializer.Awake` registers storage and `RavineLogger`, `ActionMapController`, `GlobalSettingsController`, `WorldRegistry`, `AutosaveCoordinator`, `WorldSettingsController`.
 2. Main menu: `Assets/Scripts/GameSceneManagerSystem/MainSceneManagerSystem/MenuMainScript.cs`; world list UI in `Assets/Scripts/UI/Settings/`.
-3. `SceneLaunchService` delegates local and test requests to `NetworkConnectionManager`. All launches and returns share one `SceneLoader` in `Assets/Scripts/Core/SceneTransition.cs`.
+3. `SceneLaunchService` delegates local game requests to `NetworkConnectionManager`. All launches and returns share one `SceneLoader` in `Assets/Scripts/Core/SceneTransition.cs`.
 4. `Bootstrap` starts the selected transport and waits for the local player or first dedicated server player. Tests start their lists immediately.
 5. The three arrays on `GameStateMachine` run in serialized order. Main: `ObjectSystem`, `MapGenerator`, `EntitySystem` → `DayCycle`, `UIInventory` → `PauseUI`.
 6. `AmbientSystem` starts with its GameObject. `EntityManager` owns the simulation warmup and the ambient probe. Mob services run where included in a scene list.
@@ -97,6 +97,8 @@ Tests: `Assets/Tests/EditMode/ServiceContainerTests.cs`, `Assets/Tests/EditMode/
 
 ## Input
 
+- `Assets/Scripts/Core/UiFocus.cs` tracks interaction owners, Escape consumption and gameplay-only layers. The fader owns input until removal.
+
 - `UiLayer` owns the document and panel assets. `UiKit` builds controls. `Assets/Scripts/Core/UiStyle.cs` supplies styles and checks pointer hits on attached panels for `CameraInputController`.
 - Tools/Ravine/UI/Migrate to UI Toolkit (`Assets/Scripts/Editor/UiToolkitMigration.cs`) moves controllers, reconnects services and removes unused UI prefabs.
 - `MenuMainScript` builds the world list, global settings and `NetworkUIController`. Only a loaded world can start a server.
@@ -132,7 +134,7 @@ Tests: `Assets/Tests/EditMode/ServiceContainerTests.cs`, `Assets/Tests/EditMode/
 - `Bootstrap.OnDisable` joins shutdown before releasing its launch. Application services survive. Gameplay input and world autosave start after setup.
 - `BreakUp` never frees memory that an `Update` of a still-loaded scene object can reach; it stops work and unsubscribes.
 - Shutdown cancels and joins setup before synchronous `BreakUp` in registration order, including a partially started service. A failure is logged and cleanup continues.
-- `SceneLoader` checks scene availability before fading and cancellation before activation. In the Editor, an unlisted test scene loads from `Assets/Scenes/TestScene/FreeScene.unity`.
+- `SceneLoader` checks scene availability before fading and cancellation before activation. The menu launches the configured game index only.
 
 ## Hot paths
 

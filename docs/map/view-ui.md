@@ -22,7 +22,8 @@ Root: `Assets/Scripts/Core/Interface/`, `Assets/Scripts/UI/View/`, `Assets/Scrip
 - An element is on when the player shows it and it is available. `UiElementState.SetAvailable` is the entrance for whatever grants an element; everything is available until it is withheld.
   Availability is not saved, and the choice of the player is kept while an element is withheld.
 - A window that is off has no tab, no row in the `F1` list and no guide lesson; its key and the terminal command do not open it. An open one closes at its next refresh.
-- `ViewPanel` is no element: it cannot be switched off.
+- `ViewPanel` has no tab. F2 and display settings mount `Assets/Scripts/UI/View/HudEditor.cs` with a temporary draft. Apply writes only available elements.
+- `Assets/Scripts/UI/Inventory/SeasonWheel.cs` samples the bound season provider and animates only an adjacent transition or succession.
 - Views compare `UiElementState.Revision` and apply a changed look once.
 - A recovery shows on the screen, as a ring at the feet (`FightView.ShowRecovery`), or both. The default is both for the strike and the screen for the block and the dodge.
 - The charge of a blow or jump shows above the hotbar; a press shorter than `showAfter` shows nothing. `ChargePanel` holds one `ChargeGraph` per element, side by side.

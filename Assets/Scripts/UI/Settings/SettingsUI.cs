@@ -29,6 +29,9 @@ namespace TheRavine.Base
             var pages = gameObject.AddComponent<SettingsCarousel>().Build(parent, "settings.graphics", "settings.display_and_controls", "settings.sound");
             var graphics = pages[0];
             var display = pages[1];
+            var edit = UiKit.PressKey(display, "window.view", () => HudEditor.Open(parent));
+            edit.AddToClassList("menu-setting");
+            edit.name = "edit-hud";
             var language = Choice(display, "settings.language", Loc.Available.Length, i => Loc.Names[i], i =>
             {
                 string code = Loc.Available[i];
@@ -93,7 +96,7 @@ namespace TheRavine.Base
 
         private Slider Volume(VisualElement parent, string title, Action<GlobalSettings, float> setter)
         {
-            var slider = UiKit.Add(Row(parent, title), new Slider(0, 1), "menu-volume");
+            var slider = UiKit.Add(Row(parent, title), new Slider(0, 1) { showInputField = true }, "menu-volume");
             slider.RegisterValueChangedCallback(change =>
             {
                 float value = change.newValue;

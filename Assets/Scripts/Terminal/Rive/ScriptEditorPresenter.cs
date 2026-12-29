@@ -7,11 +7,12 @@ using Cysharp.Threading.Tasks;
 
 namespace TheRavine.Base
 {
-    public class ScriptEditorPresenter : MonoBehaviour
+    public partial class ScriptEditorPresenter : MonoBehaviour
     {
         private VisualElement editorPanel;
         private ScrollView files;
         private TextField editorInputField, nameInput;
+        public TextField Source => editorInputField;
         private Label numbers, status;
         private Action<bool> changed;
         private bool active;
@@ -31,17 +32,28 @@ namespace TheRavine.Base
                 if (currentFileName.Length > 0) DeleteFile(currentFileName).Forget();
             });
 
+            BuildTools(toolbar);
             var body = UiKit.Box(editorPanel, "rive-body");
             files = UiKit.Scroll(body);
             files.AddToClassList("rive-files");
-            var source = UiKit.Scroll(body, "rive-scroll", ScrollViewMode.VerticalAndHorizontal);
+            source = UiKit.Scroll(body, "rive-scroll", ScrollViewMode.VerticalAndHorizontal);
             var code = UiKit.Box(source, "rive-code");
             numbers = UiKit.Text(code, "", "rive-numbers");
             editorInputField = UiKit.Input(code, RiveParser.MaxSourceLength, true);
             editorInputField.AddToClassList("rive-source");
-            editorInputField.RegisterValueChangedCallback(e => NumberLines(e.newValue));
+            editorInputField.generateVisualContent += DrawLines;
+            editorInputField.RegisterValueChangedCallback(Edited);
+            editorPanel.RegisterCallback<KeyDownEvent>(Keys, TrickleDown.TrickleDown);
+            editorInputField.RegisterCallback<KeyUpEvent>(_ => Highlight());
+            editorInputField.RegisterCallback<PointerUpEvent>(_ => Highlight());
+            numbers.enableRichText = true;
+            var output = UiKit.Box(editorPanel, "ui-row");
+            UiKit.PressKey(output, "ui.output", () => ShowOutput(resultText));
+            UiKit.PressKey(output, "ui.errors", () => { ShowOutput(errorText); GoToError(); });
+            UiKit.PressKey(output, "ui.help", () => ShowOutput("Ctrl + S · Ctrl + Enter · Ctrl + F · Ctrl + Z / Y · Tab"));
+            UiKit.Press(output, "− / +", () => UiKit.Show(status, status.style.display.value == DisplayStyle.None));
             status = UiKit.Text(editorPanel, "", "rive-status");
-            NumberLines("");
+            SetSource("", 0);
             UiKit.Show(editorPanel, false);
         }
 
@@ -58,6 +70,7 @@ namespace TheRavine.Base
 
         private void Report(string message, bool error = true)
         {
+            UiKit.Show(status, true);
             UiKit.Set(status, message, 512);
             status.EnableInClassList("ui-note", error);
         }
@@ -65,12 +78,16 @@ namespace TheRavine.Base
         private async UniTask Run()
         {
             if (currentFileName.Length == 0) { Report(Loc.Get("editor.open")); return; }
+            int run = ++runId;
+            resultText = errorText = "";
             string file = currentFileName;
             string error = interpreter.LoadFile(file, editorInputField.value);
-            if (error != null) { Report(error); return; }
+            if (error != null) { errorText = error; Report(error); GoToError(); return; }
             Report(Loc.Get("editor.running"), false);
             var result = await ExecuteScriptAsync(file);
-            if (this == null || file != currentFileName) return;
+            if (this == null || file != currentFileName || run != runId) return;
+            if (result.Success) resultText = Loc.Format("editor.result", result.ReturnValue);
+            else errorText = result.ErrorMessage;
             Report(result.Success ? Loc.Format("editor.result", result.ReturnValue) : result.ErrorMessage, !result.Success);
         }
 
@@ -87,6 +104,12 @@ namespace TheRavine.Base
         }
 
         public async UniTaskVoid CreateNewFile(string fileName)
+        {
+            if (busy || Guard(() => CreateNewFile(fileName).Forget())) return;
+            await Perform(() => CreateNewFileCore(fileName));
+        }
+
+        private async UniTask CreateNewFileCore(string fileName)
         {
             if (string.IsNullOrWhiteSpace(fileName) || fileName.Length > 128)
             {
@@ -108,9 +131,7 @@ namespace TheRavine.Base
                 return;
             }
 
-            currentFileName = fileName;
-            nameInput.value = fileName;
-            editorInputField.value = "";
+            Replace(fileName, "", true);
             Report(Loc.Get("editor.created") + fileName, false);
             RefreshFilesList().Forget();
 
@@ -118,6 +139,12 @@ namespace TheRavine.Base
         }
 
         public async UniTaskVoid LoadFile(string fileName)
+        {
+            if (busy || Guard(() => LoadFile(fileName).Forget())) return;
+            await Perform(() => LoadFileCore(fileName));
+        }
+
+        private async UniTask LoadFileCore(string fileName)
         {
             if (RiveBuiltInFunctions.IsReserved(fileName))
             {
@@ -138,9 +165,7 @@ namespace TheRavine.Base
                 Report(Loc.Get("editor.unavailable"));
                 return;
             }
-            currentFileName = fileName;
-            nameInput.value = fileName;
-            editorInputField.value = content;
+            Replace(fileName, content, false);
             string error = interpreter.LoadFile(fileName, content);
             Report(error ?? fileName, error != null);
             RefreshFilesList().Forget();
@@ -150,7 +175,9 @@ namespace TheRavine.Base
 
         public void SaveCurrentFile() => Save().Forget();
 
-        private async UniTask Save()
+        private UniTask Save() => Perform(SaveCore);
+
+        private async UniTask SaveCore()
         {
             if (string.IsNullOrEmpty(currentFileName))
             {
@@ -169,7 +196,8 @@ namespace TheRavine.Base
             try
             {
                 await scriptFileManager.SaveAsync(file, content);
-                if (this == null) return;
+                if (this == null || file != currentFileName) return;
+                Saved(file, content);
                 string error = interpreter.LoadFile(file, content);
                 RefreshFilesList().Forget();
                 Report(error ?? Loc.Get("editor.saved") + file, error != null);
@@ -179,6 +207,13 @@ namespace TheRavine.Base
 
         public async UniTaskVoid DeleteFile(string fileName)
         {
+            if (busy || prompt != null) return;
+            Ask(fileName, () => Perform(() => DeleteFileCore(fileName)).Forget());
+            await UniTask.CompletedTask;
+        }
+
+        private async UniTask DeleteFileCore(string fileName)
+        {
             if (RiveBuiltInFunctions.IsReserved(fileName))
             {
                 Report(Loc.Format("editor.cannot_delete", fileName));
@@ -187,10 +222,13 @@ namespace TheRavine.Base
 
             await scriptFileManager.DeleteAsync(fileName);
             interpreter.UnloadFile(fileName);
+            interpreter.StopSchedule(fileName);
+            if (interpreter.RemoveHandlers(null, fileName) > 0)
+                await scriptFileManager.SaveHandlersAsync(interpreter.Handlers);
 
             if (currentFileName == fileName)
             {
-                ClearEditor();
+                Replace("", "", false);
             }
 
             RefreshFilesList().Forget();
@@ -199,9 +237,8 @@ namespace TheRavine.Base
 
         public void ClearEditor()
         {
-            editorInputField.value = "";
-            currentFileName = "";
-            nameInput.value = "";
+            if (Guard(ClearEditor)) return;
+            Replace("", "", false);
             Report("", false);
         }
 
@@ -221,6 +258,8 @@ namespace TheRavine.Base
         public void SetEditorActive(bool visible)
         {
             if (active == visible || editorPanel == null) return;
+            if (!visible && CancelPrompt()) return;
+            if (!visible && Guard(() => SetEditorActive(false))) return;
             active = visible;
             UiKit.Show(editorPanel, active);
             changed(active);
