@@ -38,6 +38,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/AI/Biosphere/CellTickJob.cs` | 657 |
 | `Assets/Tests/EditMode/SparseSchedulingTests.cs` | 653 |
 | `Assets/Tests/EditMode/WillTests.cs` | 637 |
+| `Assets/Scripts/Editor/Menu/MenuEnvironmentMeshBuilder.cs` | 633 |
 | `Assets/Tests/EditMode/SkillGraphTests.cs` | 633 |
 | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 632 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 632 |
@@ -61,6 +62,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/Core/Settings/WorldRegistry.cs` | 544 |
 | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreValidator.cs` | 539 |
 | `Assets/Scripts/EntitySystem/AI/Colony/ColonyState.cs` | 530 |
+| `Assets/Scripts/GameSceneManagerSystem/Menu/BoidsMenuBackground.cs` | 527 |
 | `Assets/Scripts/Editor/StructurePresetsMenu.cs` | 522 |
 | `Assets/Tests/EditMode/ChunkStoreTests.cs` | 519 |
 | `Assets/Scripts/Core/Settings/WorldData/PopulationRepository.cs` | 517 |
@@ -71,6 +73,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralKernels.cs` | 510 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI/SharedHierarchicalBrain.Decide.cs` | 509 |
 | `Assets/Tests/EditMode/SkillGraphAgentTests.cs` | 509 |
+| `Assets/Scripts/Editor/Menu/MenuLandscapeCaptureWindow.cs` | 504 |
 | `Assets/Tests/EditMode/CritterInteractionTests.cs` | 504 |
 | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 503 |
 | `Assets/Tests/EditMode/FoodWebTests.cs` | 501 |
@@ -1753,6 +1756,33 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 604 TheWillFollowsWhatHoldingBrings
   - 623 AWarmContestDoesNotAllocate
 
+## `Assets/Scripts/Editor/Menu/MenuEnvironmentMeshBuilder.cs`
+
+- 13–631 class MenuEnvironmentMeshBuilder
+  - 67 BuildShorelinePatch
+  - 126 BuildErodedBank
+  - 165 BuildExposedRoot
+  - 203 BuildStratifiedStone
+  - 256 BuildGrassTussock
+  - 295 BuildReedCluster
+  - 335 BuildShoreShrub
+  - 356 BuildMossCushion
+  - 385 BuildFallenLeavesPatch
+  - 414 BuildSupportPole
+  - 435 BuildOverheadWireMesh
+  - 472 BuildWheelSoilMound
+  - 504 BuildWaterPatch
+  - 533 BuildBakedPlateQuad
+  - 555 AddLeafCard
+  - 573 AddTaperedBox
+  - 594 AddBox
+  - 629 Range
+  - 18–61 class Surface
+    - 26 Add
+    - 35 Tri
+    - 42 Quad
+    - 48 ToMesh
+
 ## `Assets/Tests/EditMode/SkillGraphTests.cs`
 
 - 6–633 class SkillGraphTests
@@ -2559,6 +2589,28 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 516 RemapMember
   - 521 Dispose
 
+## `Assets/Scripts/GameSceneManagerSystem/Menu/BoidsMenuBackground.cs`
+
+- 8–527 class BoidsMenuBackground
+  - 126 ResetStatic
+  - 129 ApplySeasonPresentation
+  - 146 OnEnable
+  - 185 InitGpuFlock
+  - 219 InitCpuFallback
+  - 251 ApplyVisualProperties
+  - 262 UpdateUiSafeRects
+  - 272 Update
+  - 323 UpdateCpuFallback
+  - 355 WindVelocity
+  - 367 UpdateCursorRay
+  - 375 UpdateCursor
+  - 403 SetCursorGoal
+  - 416 StartShock
+  - 428 OnDisable
+  - 448 SeedGpu
+  - 474 BuildMenuBirdMesh
+  - 83–89 struct CpuBird
+
 ## `Assets/Scripts/Editor/StructurePresetsMenu.cs`
 
 - 8–522 class StructurePresetsMenu
@@ -2836,6 +2888,23 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 503–508 class TopologyHandle
     - 506 TopologyHandle
     - 507 Dispose
+
+## `Assets/Scripts/Editor/Menu/MenuLandscapeCaptureWindow.cs`
+
+- 20–491 class MenuLandscapeCaptureWindow
+  - 42 Open
+  - 45 OnGUI
+  - 85 RunValidation
+  - 110 ExecuteCapture
+  - 263 RenderCameraIsolated
+  - 283 PersistRenderTexture
+  - 346 SaveMetadataAsset
+  - 436 CompareAgainstActiveCamera
+  - 453 InspectRendererFeatures
+  - 478 ResolveSourceCamera
+  - 485 SetReport
+- 493–502 class ListStringExtensions
+  - 495 Combine
 
 ## `Assets/Tests/EditMode/CritterInteractionTests.cs`
 

@@ -12,6 +12,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Core` | 32 | 3164 |
 | `Assets/Scripts/Core/Interface` | 1 | 173 |
 | `Assets/Scripts/Core/Lighting` | 4 | 447 |
+| `Assets/Scripts/Core/Menu` | 5 | 835 |
 | `Assets/Scripts/Core/NewInputSystem` | 2 | 2128 |
 | `Assets/Scripts/Core/Rendering` | 6 | 1816 |
 | `Assets/Scripts/Core/ServiceLocator` | 3 | 361 |
@@ -23,6 +24,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Core/Utilities` | 10 | 973 |
 | `Assets/Scripts/DialogueSystem` | 2 | 38 |
 | `Assets/Scripts/Editor` | 48 | 9240 |
+| `Assets/Scripts/Editor/Menu` | 6 | 2148 |
 | `Assets/Scripts/EntitySystem` | 10 | 1425 |
 | `Assets/Scripts/EntitySystem/AI` | 19 | 4339 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere` | 19 | 3780 |
@@ -67,8 +69,8 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/Job` | 9 | 3402 |
 | `Assets/Scripts/EntitySystem/Virology` | 17 | 2572 |
 | `Assets/Scripts/GameSceneManagerSystem` | 10 | 1653 |
-| `Assets/Scripts/GameSceneManagerSystem/MainSceneManagerSystem` | 2 | 318 |
-| `Assets/Scripts/GameSceneManagerSystem/Menu` | 2 | 415 |
+| `Assets/Scripts/GameSceneManagerSystem/MainSceneManagerSystem` | 2 | 417 |
+| `Assets/Scripts/GameSceneManagerSystem/Menu` | 3 | 1059 |
 | `Assets/Scripts/GameSceneManagerSystem/StateMachine` | 2 | 300 |
 | `Assets/Scripts/Model/ActionsEvents` | 3 | 85 |
 | `Assets/Scripts/Model/BehavioursMap` | 6 | 215 |
@@ -135,6 +137,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/View` | 3 | 233 |
 | `Assets/Scripts/UI/Windows` | 2 | 323 |
 | `Assets/Tests/EditMode` | 276 | 60521 |
+| `Assets/Tests/EditMode/Menu` | 1 | 112 |
 | `Assets/Tests/Performance` | 1 | 56 |
 
 ## Assemblies
@@ -558,6 +561,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | LightingStatus | struct | `Assets/Scripts/Core/Lighting/LightingMode.cs` | 33 |
 | LightningViewSettings | class | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/LightningView.cs` | 11 |
 | LineageRecord | struct | `Assets/Scripts/EntitySystem/AI/Lineage/LineageStore.cs` | 4 |
+| ListStringExtensions | class | `Assets/Scripts/Editor/Menu/MenuLandscapeCaptureWindow.cs` | 493 |
 | LiteralNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 17 |
 | Loan | class | `Assets/Scripts/EntitySystem/Economy/LoanBook.cs` | 7 |
 | LoanCommand | class | `Assets/Scripts/Terminal/DealCommand.cs` | 259 |
@@ -583,6 +587,15 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | MarketViewEvent | struct | `Assets/Scripts/EntitySystem/Economy/MarketPacket.cs` | 245 |
 | MarkResultEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 17 |
 | MaterialAxis | enum | `Assets/Scripts/ObjectSystem/ObjectInfo/MaterialVector.cs` | 4 |
+| MenuAssetProvenance | class | `Assets/Scripts/Core/Menu/MenuBakedLandscapeData.cs` | 102 |
+| MenuCropRect | struct | `Assets/Scripts/Core/Menu/MenuProjectionMath.cs` | 6 |
+| MenuQualityTier | enum | `Assets/Scripts/Core/Menu/MenuSeasonKind.cs` | 14 |
+| MenuSafeRect | struct | `Assets/Scripts/Core/Menu/MenuSafeArea.cs` | 14 |
+| MenuSafeZoneKind | enum | `Assets/Scripts/Core/Menu/MenuSafeArea.cs` | 5 |
+| MenuSeasonLighting | struct | `Assets/Scripts/Core/Menu/MenuSeasonKind.cs` | 58 |
+| MenuSeasonPlateEntry | class | `Assets/Scripts/Core/Menu/MenuBakedLandscapeData.cs` | 6 |
+| MenuSeasonPreset | class | `Assets/Scripts/Core/Menu/MenuSeasonKind.cs` | 149 |
+| MenuSeasonResolver | class | `Assets/Scripts/Core/Menu/MenuSeasonKind.cs` | 20 |
 | MimicWork | struct | `Assets/Scripts/EntitySystem/Entities/Mimic/Scripts/MimicLegJob.cs` | 6 |
 | MineBarStyle | struct | `Assets/Scripts/UI/Inventory/MineBar.cs` | 8 |
 | MineEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 5 |
