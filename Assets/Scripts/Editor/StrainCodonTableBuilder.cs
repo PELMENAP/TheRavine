@@ -4,7 +4,7 @@ using TheRavine.EntityControl.Virology;
 
 public static class StrainCodonTableBuilder
 {
-    private const string AssetPath = "Assets/Resources/StrainCodonTable.asset";
+    private const string AssetPath = "Assets/Scripts/EntitySystem/AI/StrainCodonTable.asset";
 
     [MenuItem("Tools/Ravine/Rebuild Strain Codon Table")]
     public static void Rebuild()
