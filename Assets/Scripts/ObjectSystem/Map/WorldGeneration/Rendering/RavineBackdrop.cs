@@ -156,7 +156,8 @@ namespace TheRavine.Generator.EndlessGenerators
             far.Tick();
 
             if (cachedCamera == null) cachedCamera = Camera.main;
-            float x = cachedCamera != null ? cachedCamera.transform.position.x : centerX;
+            Camera camera = cachedCamera;
+            float x = camera != null ? camera.transform.position.x : centerX;
             // Vertices keep their places in the world and lie on the texels of the explored land.
             float snapped = (math.floor(x / cell) + 0.5f) * cell;
             if (snapped != originX)
