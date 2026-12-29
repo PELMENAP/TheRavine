@@ -877,6 +877,7 @@ view.events	События
 view.everywhere	Везде
 view.hidden_elements_can_be_restored_at	Скрытые элементы можно вернуть в любой момент
 view.hunger_cold_wounds	Голод, холод, раны
+view.jump_charge	Заряд прыжка
 view.large	Крупный
 view.mining_time	Время добычи
 view.music_when_thriving	Музыка при благополучии
@@ -888,6 +889,7 @@ view.reset_all	Сбросить всё
 view.slot_machine	Автомат
 view.small	Малый
 view.sound	ЗВУК
+view.sprint_stamina	Выносливость бега
 view.strike_lines	Линии ударов
 view.strike_readiness	Готовность удара
 window.close	Закрыть

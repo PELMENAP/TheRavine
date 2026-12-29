@@ -415,8 +415,8 @@ namespace TheRavine.EntityControl
             for (int i = 0; i < texts.Length; i++)
                 ViewOrientedTransform.Attach(texts[i].gameObject, ViewOrientMode.Yaw);
 
-            if (jumpIndicator != null) ViewOrientedTransform.Attach(jumpIndicator.gameObject, ViewOrientMode.Yaw);
-            if (staminaFill != null) ViewOrientedTransform.Attach(staminaFill.gameObject, ViewOrientMode.Yaw);
+            if (jumpIndicator != null) jumpIndicator.gameObject.SetActive(false);
+            if (staminaFill != null) staminaFill.gameObject.SetActive(false);
         }
 
         internal void ProcessInput()
@@ -448,9 +448,8 @@ namespace TheRavine.EntityControl
             strikeClicks.Cancel();
             waitingBlow.Clear();
             EndCharge(-1f);
-            jumpCharge.Cancel();
+            EndJumpCharge(-1f);
             forwardTap.Reset();
-            if (jumpIndicator != null) jumpIndicator.gameObject.SetActive(false);
             ResetAim();
             entityEventBus?.Invoke(playerEntity, new AimAddition { Position = Vector2.zero });
             if (playerAnimator != null) playerAnimator.Animate(movementDirection, 0);

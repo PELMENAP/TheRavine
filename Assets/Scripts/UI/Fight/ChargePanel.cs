@@ -66,6 +66,13 @@ public sealed class ChargePanel : MonoBehaviour
         _step.Resume();
     }
 
+    public void BeginJump(UiElement element, JumpChargeReader read)
+    {
+        if (!IsOpen || read == null || !UiElements.State.IsOn(element)) return;
+        GraphOf(element).BeginJump(element, read);
+        _step.Resume();
+    }
+
     // A negative time: nothing came of the hold.
     public void End(UiElement element, float held)
     {
@@ -79,8 +86,7 @@ public sealed class ChargePanel : MonoBehaviour
                 graph.Hide();
                 return;
             }
-            var rules = SimulationRules.Active;
-            string number = ChargeGraph.MulText(Mathf.Lerp(rules.ChargeMinMul, rules.ChargeMaxMul, graph.Curve.ShareAfter(held)));
+            string number = ChargeGraph.MulText(graph.ReleaseMul(held));
             graph.End(held, number, Time.unscaledTime + staySeconds);
             return;
         }

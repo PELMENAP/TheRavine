@@ -877,6 +877,7 @@ view.events	Events
 view.everywhere	Everywhere
 view.hidden_elements_can_be_restored_at	Hidden elements can be restored at any time
 view.hunger_cold_wounds	Hunger, cold, wounds
+view.jump_charge	Jump charge
 view.large	Large
 view.mining_time	Mining time
 view.music_when_thriving	Music when thriving
@@ -888,6 +889,7 @@ view.reset_all	Reset all
 view.slot_machine	Slot machine
 view.small	Small
 view.sound	SOUND
+view.sprint_stamina	Sprint stamina
 view.strike_lines	Strike lines
 view.strike_readiness	Strike readiness
 window.close	Close

@@ -8,12 +8,14 @@ using TheRavine.EntityControl;
 public sealed class BodyStackPanel : MonoBehaviour
 {
     private const int RefreshMs = 250;
+    private const int StaminaRefreshMs = 100;
     private const int PanelSortingOrder = 10;
     private const float FadeSeconds = 0.12f;
 
     public static string HealthName => Loc.Get("body.health");
     public static string EnergyName => Loc.Get("body.energy");
     public static string ThermalName => Loc.Get("body.cold");
+    public static string StaminaName => Loc.Get("hints.run");
 
     [SerializeField] private PanelSettings panelSettings;
 
@@ -22,14 +24,18 @@ public sealed class BodyStackPanel : MonoBehaviour
     private UIDocument _document;
     private VisualElement _stack;
     private readonly StackRow[] _rows = new StackRow[BodyStackOutput.RowCount];
+    private StackRow _staminaRow;
     private IVisualElementScheduledItem _refresh;
+    private IVisualElementScheduledItem _staminaRefresh;
 
     private readonly BodyReading _reading = new();
     private BodyStackState _state;
+    private BodyScalarState _staminaState;
     private BodyStackSettings _settings;
     private PlayerEntity _player;
     private int _stackShown = -1;
     private int _revision = -1;
+    private int _staminaRevision = -1;
 
     public bool IsOpen { get; private set; }
 
@@ -54,7 +60,9 @@ public sealed class BodyStackPanel : MonoBehaviour
 
         IsOpen = true;
         Refresh();
+        RefreshStamina();
         _refresh = _stack.schedule.Execute(Refresh).Every(RefreshMs);
+        _staminaRefresh = _stack.schedule.Execute(RefreshStamina).Every(StaminaRefreshMs);
     }
 
     public void Close()
@@ -62,7 +70,9 @@ public sealed class BodyStackPanel : MonoBehaviour
         if (!IsOpen) return;
         IsOpen = false;
         _refresh?.Pause();
+        _staminaRefresh?.Pause();
         for (int i = 0; i < _rows.Length; i++) _rows[i]?.Cancel();
+        _staminaRow?.Cancel();
         gameObject.SetActive(false);
         Destroy(gameObject);
     }
@@ -86,6 +96,8 @@ public sealed class BodyStackPanel : MonoBehaviour
         _rows[(int)BodyStackRow.Energy] = new StackRow("body.energy", "stack-fill--energy", ReasonQuantity.Fraction, OnRowGone);
         _rows[(int)BodyStackRow.Thermal] = new StackRow("body.cold", "stack-fill--thermal", ReasonQuantity.Factor, OnRowGone);
         for (int i = 0; i < _rows.Length; i++) _stack.Add(_rows[i].Root);
+        _staminaRow = new StackRow("hints.run", "stack-fill--stamina", ReasonQuantity.Fraction, OnRowGone);
+        _stack.Add(_staminaRow.Root);
     }
 
     private static VisualElement NewBox(string className)
@@ -124,6 +136,27 @@ public sealed class BodyStackPanel : MonoBehaviour
         ApplyStack();
     }
 
+    private void RefreshStamina()
+    {
+        if (_player == null || _player.IsDisposed || _staminaRow == null) return;
+
+        UiElementState state = UiElements.State;
+        if (_staminaRevision != state.Revision)
+        {
+            _staminaRevision = state.Revision;
+            _staminaRow.SetLook(state.Look(UiElement.SprintStamina));
+        }
+        bool shown = false;
+        float value = 0f;
+        if (_reading.Status == BodyReadStatus.Ok)
+            shown = BodyStackRule.EvaluateScalar(_player.StaminaRatio, _settings.StaminaBelow, ref _staminaState, Time.unscaledTimeAsDouble, in _settings, out value);
+        else
+            _staminaState = default;
+
+        _staminaRow.Apply(shown && state.IsOn(UiElement.SprintStamina), value, value);
+        ApplyStack();
+    }
+
     private static UiElement ElementOf(BodyStackRow row) => row switch
     {
         BodyStackRow.Health => UiElement.HealthLine,
@@ -135,12 +168,11 @@ public sealed class BodyStackPanel : MonoBehaviour
 
     private void ApplyStack()
     {
-        int shown = 0;
-        for (int i = 0; i < _rows.Length; i++)
+        int shown = _staminaRow != null && _staminaRow.IsPresent ? 1 : 0;
+        for (int i = 0; i < _rows.Length && shown == 0; i++)
         {
             if (!_rows[i].IsPresent) continue;
             shown = 1;
-            break;
         }
         if (shown == _stackShown) return;
         _stackShown = shown;

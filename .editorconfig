@@ -2,3 +2,6 @@
 
 # IDE0022: Use block body for method
 csharp_style_expression_bodied_methods = false
+
+[Assets/Resources/Localization/*.txt]
+trim_trailing_whitespace = false

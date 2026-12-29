@@ -32,6 +32,8 @@ public struct ViewPress : IGameEvent { public bool OverUi; }
 public struct ViewPressLost : IGameEvent { }
 // The local player began to hold a blow, or ended it: Held is negative when no blow came of it.
 public struct StrikeChargeEvent : IGameEvent { public bool Active; public float Held; }
+// The local player began to hold a jump, or ended it: Held is negative when no jump came of it.
+public struct JumpChargeEvent : IGameEvent { public bool Active; public float Held; }
 public struct ViewClick : IGameEvent { public Vector2 Position; public bool OverUi; }
 public struct OwnerDamagedEvent : IGameEvent { }
 public struct BodyChangedEvent : IGameEvent { public bool Heir; public byte Cause; }

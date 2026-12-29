@@ -29,6 +29,8 @@ namespace TheRavine.Base
         RadioSound,
         BraamSound,
         SlotWindow,
+        JumpCharge,
+        SprintStamina,
         Count,
     }
 

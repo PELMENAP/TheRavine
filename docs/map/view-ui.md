@@ -25,8 +25,8 @@ Root: `Assets/Scripts/Core/Interface/`, `Assets/Scripts/UI/View/`, `Assets/Scrip
 - `ViewPanel` is no element: it cannot be switched off.
 - Views compare `UiElementState.Revision` and apply a changed look once.
 - A recovery shows on the screen, as a ring at the feet (`FightView.ShowRecovery`), or both. The default is both for the strike and the screen for the block and the dodge.
-- The charge of a blow shows above the hotbar; a press shorter than `showAfter` shows nothing. `ChargePanel` holds one `ChargeGraph` per element, side by side:
-  another charge is `Begin(element, reader)` and `End(element, seconds)` with a `UiElement` of its own.
+- The charge of a blow or jump shows above the hotbar; a press shorter than `showAfter` shows nothing. `ChargePanel` holds one `ChargeGraph` per element, side by side.
+- `ChargePanel` accepts `Begin(element, reader)` for `StrikeCharge` and `BeginJump(element, reader)` for `JumpCharge`, ending with `End(element, seconds)`.
 - A blow let go before the last one is over renames its recovery row to "Next strike" (`BlowWaitsEvent`).
 - The block and the dodge share one cooldown: the row belongs to the act that was asked for.
 - The group Sound switches music, radio and braams; they have a strength, which is their loudness, and no size (`ViewText.HasSize`).

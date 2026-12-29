@@ -15,6 +15,7 @@ public struct BodyStackSettings
 {
     public float HealthBelow;
     public float EnergyBelow;
+    public float StaminaBelow;
     public float HoldSeconds;
     public float ChangeEpsilon;
     public float Hysteresis;
@@ -24,11 +25,20 @@ public struct BodyStackSettings
     {
         HealthBelow = 0.95f,
         EnergyBelow = 0.85f,
+        StaminaBelow = 0.98f,
         HoldSeconds = 1.5f,
         ChangeEpsilon = 0.01f,
         Hysteresis = 0.03f,
         ThermalFullDrain = 3f,
     };
+}
+
+public struct BodyScalarState
+{
+    public bool Primed;
+    public bool Low;
+    public float Anchor;
+    public double HoldUntil;
 }
 
 public struct BodyStackState
@@ -111,6 +121,21 @@ public static class BodyStackRule
             output.ThermalLine = math.saturate(output.Thermal / math.max(settings.ThermalFullDrain, 0.01f));
         }
         return output;
+    }
+
+    public static bool EvaluateScalar(float rawValue, float below, ref BodyScalarState state, double now, in BodyStackSettings settings, out float value)
+    {
+        value = Sanitize(rawValue);
+        if (!state.Primed)
+        {
+            state = new BodyScalarState
+            {
+                Primed = true,
+                Anchor = value,
+                Low = value < below,
+            };
+        }
+        return Step(value, below, ref state.Low, ref state.Anchor, ref state.HoldUntil, now, in settings);
     }
 
     private static bool Step(float value, float below, ref bool low, ref float anchor, ref double holdUntil, double now, in BodyStackSettings settings)

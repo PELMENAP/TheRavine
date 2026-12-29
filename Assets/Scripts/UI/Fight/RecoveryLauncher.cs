@@ -10,6 +10,7 @@ public sealed class RecoveryLauncher : MonoBehaviour
     private RecoveryPanel _panel;
     private ChargePanel _charge;
     private ChargeReader _readCharge;
+    private JumpChargeReader _readJumpCharge;
     private PlayerEntity _player;
     private EventBus _bus;
 
@@ -48,12 +49,14 @@ public sealed class RecoveryLauncher : MonoBehaviour
         _bus?.Subscribe<FightResultEvent>(OnFight);
         _bus?.Subscribe<BodyChangedEvent>(OnBodyChanged);
         _bus?.Subscribe<StrikeChargeEvent>(OnCharge);
+        _bus?.Subscribe<JumpChargeEvent>(OnJumpCharge);
         _bus?.Subscribe<BlowWaitsEvent>(OnBlowWaits);
         _panel = RecoveryPanel.Create();
         _panel.Open();
         _charge = ChargePanel.Create();
         _charge.Open();
         _readCharge = _player.TryReadCharge;
+        _readJumpCharge = _player.TryReadJumpCharge;
     }
 
     private void OnPlayerUnregistered(AEntity unregistered)
@@ -66,6 +69,7 @@ public sealed class RecoveryLauncher : MonoBehaviour
         _bus?.Unsubscribe<FightResultEvent>(OnFight);
         _bus?.Unsubscribe<BodyChangedEvent>(OnBodyChanged);
         _bus?.Unsubscribe<StrikeChargeEvent>(OnCharge);
+        _bus?.Unsubscribe<JumpChargeEvent>(OnJumpCharge);
         _bus?.Unsubscribe<BlowWaitsEvent>(OnBlowWaits);
         _bus = null;
         if (_panel != null) _panel.Close();
@@ -73,6 +77,7 @@ public sealed class RecoveryLauncher : MonoBehaviour
         if (_charge != null) _charge.Close();
         _charge = null;
         _readCharge = null;
+        _readJumpCharge = null;
         _player = null;
     }
 
@@ -93,8 +98,20 @@ public sealed class RecoveryLauncher : MonoBehaviour
         else _charge.End(UiElement.StrikeCharge, e.Held);
     }
 
+    private void OnJumpCharge(AEntity sender, JumpChargeEvent e)
+    {
+        if (_charge == null) return;
+        if (e.Active) _charge.BeginJump(UiElement.JumpCharge, _readJumpCharge);
+        else _charge.End(UiElement.JumpCharge, e.Held);
+    }
+
     private void OnBodyChanged(AEntity sender, BodyChangedEvent e)
     {
         if (_panel != null) _panel.Clear();
+        if (_charge != null)
+        {
+            _charge.End(UiElement.StrikeCharge, -1f);
+            _charge.End(UiElement.JumpCharge, -1f);
+        }
     }
 }

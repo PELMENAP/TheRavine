@@ -53,6 +53,18 @@ public class LocTests
     }
 
     [Test]
+    public void MissingTrailingSpacesAreRestoredFromReference()
+    {
+        var reference = Loc.Parse("a\tWith one \nb\tWith two  \nc\tPlain\nd\tAlready ");
+        var table = Loc.Parse("a\tОдна\nb\tДве\nc\tБез\nd\tЕсть ");
+        Loc.RestoreTrailingSpaces(table, reference);
+        Assert.AreEqual("Одна ", table["a"]);
+        Assert.AreEqual("Две  ", table["b"]);
+        Assert.AreEqual("Без", table["c"]);
+        Assert.AreEqual("Есть ", table["d"]);
+    }
+
+    [Test]
     public void FirstAvailableTranslationWins()
     {
         var overlay = Loc.Parse("a\t++");

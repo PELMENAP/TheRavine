@@ -205,4 +205,17 @@ public class BodyStackRuleTests
         Assert.AreEqual(0f, output.Health);
         Assert.AreEqual(0f, output.Energy);
     }
+
+    [Test]
+    public void StaminaScalarVanishesAtRestAndHoldsAfterChange()
+    {
+        BodyScalarState scalar = default;
+        for (int i = 0; i < 10; i++)
+            Assert.IsFalse(BodyStackRule.EvaluateScalar(1f, _settings.StaminaBelow, ref scalar, i * 0.1, in _settings, out _));
+
+        Assert.IsTrue(BodyStackRule.EvaluateScalar(0.75f, _settings.StaminaBelow, ref scalar, 1.0, in _settings, out float value));
+        Assert.AreEqual(0.75f, value, 1e-5f);
+        Assert.IsTrue(BodyStackRule.EvaluateScalar(1f, _settings.StaminaBelow, ref scalar, 2.0, in _settings, out _));
+        Assert.IsFalse(BodyStackRule.EvaluateScalar(1f, _settings.StaminaBelow, ref scalar, 4.0, in _settings, out _));
+    }
 }

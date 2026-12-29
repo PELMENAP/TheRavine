@@ -187,6 +187,13 @@ namespace TheRavine.EntityControl
             return playerController != null && playerController.TryReadCharge(out charge);
         }
 
+        // The jump the local player holds now.
+        public bool TryReadJumpCharge(out JumpCharge charge)
+        {
+            charge = default;
+            return playerController != null && playerController.TryReadJumpCharge(out charge);
+        }
+
         public bool RequestFight(FightAct act) => playerController != null && playerController.RequestFight(act);
     }
 }

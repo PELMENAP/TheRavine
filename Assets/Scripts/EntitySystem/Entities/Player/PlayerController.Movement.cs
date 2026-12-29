@@ -119,12 +119,6 @@ namespace TheRavine.EntityControl
 
             UpdateHeldRequest();
             UpdateOwnerFeedback();
-            UpdateJumpIndicator();
-            if (staminaFill != null)
-            {
-                staminaFill.localScale = new Vector3(staminaRatio.Value, jumpIndicatorWidth, jumpIndicatorWidth);
-                staminaFill.localPosition = ViewOrientation.YawRotation * new Vector3(staminaIndicatorXOffset - staminaRatio.Value * 0.5f, staminaIndicatorYOffset, 0f);
-            }
         }
 
         private static int _nextBreathSource;
@@ -213,18 +207,20 @@ namespace TheRavine.EntityControl
             return built;
         }
 
-        private void UpdateJumpIndicator()
+        public bool TryReadJumpCharge(out JumpCharge charge)
         {
-            if (!jumpCharge.IsCharging)
-            {
-                if (jumpIndicator != null) jumpIndicator.gameObject.SetActive(false);
-                return;
-            }
+            charge = default;
+            if (!jumpCharge.IsCharging || jumpForceCurve == null) return false;
+            charge = new JumpCharge(jumpForceCurve, JumpMaxChargeTime, jumpCharge.LiveChargeNormalized * JumpMaxChargeTime);
+            return true;
+        }
 
-            float height = jumpForceCurve.Evaluate(jumpCharge.LiveChargeNormalized) * jumpIndicatorHeight;
-            jumpIndicator.gameObject.SetActive(true);
-            jumpIndicator.localScale = new Vector3(jumpIndicatorWidth, height, jumpIndicatorWidth);
-            jumpIndicator.localPosition = ViewOrientation.YawRotation * new Vector3(jumpIndicatorXOffset, jumpIndicatorYOffset + height * 0.5f, 0f);
+        private void EndJumpCharge(float held)
+        {
+            if (!jumpCharge.IsCharging) return;
+            if (held < 0f) jumpCharge.Cancel();
+            else jumpCharge.Release();
+            entityEventBus?.Invoke(playerEntity, new JumpChargeEvent { Held = held });
         }
 
         private static bool IsSprintHeld() => Keyboard.current != null && Keyboard.current.leftCtrlKey.isPressed;
@@ -414,13 +410,15 @@ namespace TheRavine.EntityControl
         }
         private void OnJumpStarted(InputAction.CallbackContext ctx)
         {
-            if (!CanControl) return;
+            if (!CanControl || jumpCharge.IsCharging) return;
             jumpCharge.StartCharge();
+            entityEventBus?.Invoke(playerEntity, new JumpChargeEvent { Active = true });
         }
 
         private void OnJumpCanceled(InputAction.CallbackContext ctx)
         {
-            if (CanControl) jumpCharge.Release();
+            if (!CanControl || !jumpCharge.IsCharging) return;
+            EndJumpCharge(jumpCharge.LiveChargeNormalized * JumpMaxChargeTime);
         }
 
         private void TryJump()

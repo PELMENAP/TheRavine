@@ -55,8 +55,8 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/ObjectSystem/Particles/ParticlePool.cs` | 554 |
 | `Assets/Tests/EditMode/SoilGroundTests.cs` | 551 |
 | `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Economy.cs` | 549 |
-| `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | 549 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/EndlessTerrain.cs` | 549 |
+| `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | 548 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 546 |
 | `Assets/Scripts/Core/Settings/WorldRegistry.cs` | 544 |
 | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreValidator.cs` | 539 |
@@ -2348,26 +2348,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 513 ValidateSlot
   - 537 HasSlotRoles
 
-## `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs`
-
-- 22–548 class PlayerController
-  - 185 OnNetworkSpawn
-  - 194 SetInitialValues
-  - 219 SetUp
-  - 304 BindCamera
-  - 312 SettingsChanged
-  - 317 ApplyControlType
-  - 350 SavePlayerPosition
-  - 358 DelayedInit
-  - 391 GetPlayerComponents
-  - 408 AttachViewOrientation
-  - 422 ProcessInput
-  - 430 ApplyControlMode
-  - 444 CancelInput
-  - 461 ResetAim
-  - 478 OnNetworkDespawn
-  - 523 OnDisable
-
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/EndlessTerrain.cs`
 
 - 14–547 class EndlessTerrain
@@ -2398,6 +2378,26 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 537 Dispose
   - 22–30 class MeshLevel
   - 32–45 class MeshTarget
+
+## `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs`
+
+- 22–547 class PlayerController
+  - 185 OnNetworkSpawn
+  - 194 SetInitialValues
+  - 219 SetUp
+  - 304 BindCamera
+  - 312 SettingsChanged
+  - 317 ApplyControlType
+  - 350 SavePlayerPosition
+  - 358 DelayedInit
+  - 391 GetPlayerComponents
+  - 408 AttachViewOrientation
+  - 422 ProcessInput
+  - 430 ApplyControlMode
+  - 444 CancelInput
+  - 460 ResetAim
+  - 477 OnNetworkDespawn
+  - 522 OnDisable
 
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs`
 

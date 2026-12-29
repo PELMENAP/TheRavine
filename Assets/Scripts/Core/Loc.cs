@@ -58,8 +58,16 @@ public static class Loc
         if (code == Current && english != null && (code == "en" || russian != null) &&
             (code != "ru++" || dialect != null)) return;
         english ??= Load("en");
-        if (code != "en") russian ??= Load("ru");
-        if (code == "ru++") dialect ??= Load("ru++");
+        if (code != "en" && russian == null)
+        {
+            russian = Load("ru");
+            RestoreTrailingSpaces(russian, english);
+        }
+        if (code == "ru++" && dialect == null)
+        {
+            dialect = Load("ru++");
+            RestoreTrailingSpaces(dialect, english);
+        }
         Current = code;
         revision++;
         Changed?.Invoke();
@@ -105,6 +113,31 @@ public static class Loc
             table.Add(line.Substring(0, tab), value.ToString());
         }
         return table;
+    }
+
+    // Restores trailing spaces stripped by editors on save, matching the reference table.
+    public static void RestoreTrailingSpaces(Dictionary<string, string> table, Dictionary<string, string> reference)
+    {
+        if (table == null || reference == null) return;
+        List<KeyValuePair<string, string>> updates = null;
+        foreach (var pair in table)
+        {
+            if (!reference.TryGetValue(pair.Key, out var refValue) || refValue.Length == 0 || refValue[refValue.Length - 1] != ' ') continue;
+            int refTrailing = TrailingSpaces(refValue);
+            int curTrailing = TrailingSpaces(pair.Value);
+            if (curTrailing >= refTrailing) continue;
+            updates ??= new List<KeyValuePair<string, string>>();
+            updates.Add(new KeyValuePair<string, string>(pair.Key, pair.Value + new string(' ', refTrailing - curTrailing)));
+        }
+        if (updates == null) return;
+        for (int i = 0; i < updates.Count; i++) table[updates[i].Key] = updates[i].Value;
+    }
+
+    private static int TrailingSpaces(string text)
+    {
+        int count = 0;
+        for (int i = text.Length - 1; i >= 0 && text[i] == ' '; i--) count++;
+        return count;
     }
 
     public static string Get(string key) =>
