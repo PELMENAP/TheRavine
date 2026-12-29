@@ -142,4 +142,51 @@ public class LocTests
         Assert.IsFalse(defaults.Equals(selected));
         Assert.AreEqual("ru++", selected.Clone().language);
     }
+
+    [TestCase(HintList.HintCategory.Irony, 5)]
+    [TestCase(HintList.HintCategory.Philosophy, 4)]
+    [TestCase(HintList.HintCategory.Mechanics, 4)]
+    [TestCase(HintList.HintCategory.Meta, 8)]
+    public void HintCategoryKeysAreContiguousInBothLanguages(HintList.HintCategory category, int expectedCount)
+    {
+        string prefix = HintList.GetCategoryPrefix(category);
+        Assert.IsNotNull(prefix);
+        foreach (var code in new[] { "en", "ru" })
+        {
+            Loc.Set(code);
+            for (int i = 0; i < expectedCount; i++)
+                Assert.IsTrue(Loc.Contains(prefix + i), $"Missing {prefix}{i} in {code}");
+            Assert.IsFalse(Loc.Contains(prefix + expectedCount), $"Unexpected {prefix}{expectedCount} in {code}");
+        }
+    }
+
+    [Test]
+    public void HintListResolvesTextFromActiveLanguage()
+    {
+        var list = UnityEngine.ScriptableObject.CreateInstance<HintList>();
+        try
+        {
+            var groupsField = typeof(HintList).GetField("groups",
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            var groupType = typeof(HintList).GetNestedType("HintGroup", System.Reflection.BindingFlags.NonPublic);
+            var array = Array.CreateInstance(groupType, 1);
+            object group = Activator.CreateInstance(groupType);
+            groupType.GetField("category").SetValue(group, HintList.HintCategory.Meta);
+            array.SetValue(group, 0);
+            groupsField.SetValue(list, array);
+
+            Loc.Set("en");
+            string enText = list.GetRandom(HintList.HintCategory.Meta).Text;
+            Assert.IsNotEmpty(enText);
+
+            Loc.Set("ru");
+            string ruText = list.GetRandom(HintList.HintCategory.Meta).Text;
+            Assert.IsNotEmpty(ruText);
+            Assert.AreNotEqual(enText, ruText);
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(list);
+        }
+    }
 }

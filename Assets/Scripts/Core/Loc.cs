@@ -143,6 +143,18 @@ public static class Loc
     public static string Get(string key) =>
         Resolve(key, Current == "ru++" ? dialect : null, Current == "en" ? null : russian, english);
 
+    public static bool Contains(string key) =>
+        Contains(key, Current == "ru++" ? dialect : null, Current == "en" ? null : russian, english);
+
+    public static bool Contains(string key, Dictionary<string, string> overlay,
+        Dictionary<string, string> primary, Dictionary<string, string> fallback)
+    {
+        if (key == null) return false;
+        return overlay != null && overlay.ContainsKey(key) ||
+               primary != null && primary.ContainsKey(key) ||
+               fallback != null && fallback.ContainsKey(key);
+    }
+
     public static string Resolve(string key, Dictionary<string, string> overlay,
         Dictionary<string, string> primary, Dictionary<string, string> fallback)
     {

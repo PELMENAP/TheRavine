@@ -987,3 +987,24 @@ market.status.threshold	Threshold {0:P1}. Price signals require a majority of go
 market.status.debt	Debt stress at or above {0:F2}
 market.status.spread	{0} spread {1}
 market.status.lack	#{0} last distant shortage — food {1:F1}, fuel {2:F1}
+hint.irony.0	Any problem can be solved… if you run fast enough
+hint.irony.1	Losing in style is a strategy too
+hint.irony.2	If everything is going according to plan, you missed something
+hint.irony.3	If you gaze long into the abyss of textures, the abyss begins to stream LODs.
+hint.irony.4	Heroism is the art of hiding behind cover until your health bar regenerates.
+hint.philosophy.0	You aren't lost. You're just misplaced
+hint.philosophy.1	Don't chase fame and money; chase popularity and wealth
+hint.philosophy.2	Coincidence is just a pattern you haven't understood yet
+hint.philosophy.3	"What doesn't kill us makes us stronger." And also grants a bit of XP for leveling.
+hint.mechanics.0	If a boss gets its head stuck in a wall, show some empathy
+hint.mechanics.1	Our NPCs use cutting-edge fluid AI architectures. If they run around chaotically in circles, their neural network may have just... leaked a little.
+hint.mechanics.2	Your backpack violates every known law of topology and Euclidean geometry
+hint.mechanics.3	Fast travel saves time, but robs you of the unique opportunity to get lost along the way
+hint.meta.0	Press Alt + F4 to optimize. Go outside and touch grass for spiritual enlightenment
+hint.meta.1	If you stay awake long enough, you can develop The Ravine
+hint.meta.2	Sometimes the best build is the newer version
+hint.meta.3	Don't forget to save. Otherwise the C# garbage collector will remove not just orphaned objects, but also your last three hours of a flawless run.
+hint.meta.4	If you are seeing this text, our much-praised asset preloading algorithm failed again
+hint.meta.5	No animals were harmed in the making of this game, only a couple of keyboards
+hint.meta.6	We wanted to put a Shakespeare quote here, but figured a joke about bugs would be more relatable
+hint.meta.7	We use cutting-edge AI architectures. So if the boss wins, it's not scripted — you just suck

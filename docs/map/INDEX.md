@@ -9,7 +9,7 @@ Files and lines of `.cs` directly in the folder.
 
 | Folder | Files | Lines |
 |---|---|---|
-| `Assets/Scripts/Core` | 32 | 3105 |
+| `Assets/Scripts/Core` | 32 | 3164 |
 | `Assets/Scripts/Core/Interface` | 1 | 173 |
 | `Assets/Scripts/Core/Lighting` | 4 | 447 |
 | `Assets/Scripts/Core/NewInputSystem` | 2 | 2128 |
@@ -134,7 +134,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Slot` | 5 | 857 |
 | `Assets/Scripts/UI/View` | 3 | 233 |
 | `Assets/Scripts/UI/Windows` | 2 | 323 |
-| `Assets/Tests/EditMode` | 276 | 60474 |
+| `Assets/Tests/EditMode` | 276 | 60521 |
 | `Assets/Tests/Performance` | 1 | 56 |
 
 ## Assemblies
