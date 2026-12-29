@@ -15,24 +15,50 @@ namespace TheRavine.Tests.EditMode
         public void InventoryAtlasContainsSlotAndDragSpritesOnce()
         {
             const string path = "Assets/Sprites/UI/InventoryIcons.spriteatlasv2";
+            const string litPath = "Assets/Sprites/UI/InventoryIconsLit.spriteatlasv2";
             var atlas = AssetDatabase.LoadAssetAtPath<SpriteAtlas>(path);
             Assert.IsNotNull(atlas, path);
-            var importer = (SpriteAtlasImporter)AssetImporter.GetAtPath(path);
-            Assert.IsTrue(importer.includeInBuild);
-            Assert.IsFalse(importer.packingSettings.enableRotation);
-            Assert.IsFalse(importer.packingSettings.enableTightPacking);
-            Assert.AreEqual(FilterMode.Point, importer.textureSettings.filterMode);
-            Assert.IsFalse(importer.textureSettings.generateMipMaps);
+            var litAtlas = AssetDatabase.LoadAssetAtPath<SpriteAtlas>(litPath);
+            AssertAtlasSettings(path);
+            if (litAtlas != null) AssertAtlasSettings(litPath);
+
+            Object[] plainSprites = atlas.GetPackables();
+            Object[] litSprites = litAtlas != null ? litAtlas.GetPackables() : System.Array.Empty<Object>();
+            var all = new System.Collections.Generic.List<Object>(plainSprites.Length + litSprites.Length);
+            all.AddRange(plainSprites);
+            all.AddRange(litSprites);
+            CollectionAssert.AllItemsAreUnique(all);
+
+            foreach (Object sprite in plainSprites)
+                Assert.IsFalse(HasSecondaryTextures(sprite), $"{sprite.name} has secondary textures in {path}");
+            foreach (Object sprite in litSprites)
+                Assert.IsTrue(HasSecondaryTextures(sprite), $"{sprite.name} lacks secondary textures in {litPath}");
 
             var database = AssetDatabase.LoadAssetAtPath<DataItems>("Assets/Scripts/ScriptableData/Item/BaseData.asset");
             Assert.IsNotNull(database);
-            Object[] sprites = atlas.GetPackables();
-            CollectionAssert.AllItemsAreUnique(sprites);
             foreach (InventoryItemInfo item in database.data)
             {
-                if (item.spriteIcon != null) CollectionAssert.Contains(sprites, item.spriteIcon, item.id);
-                if (item.infoSprite != null) CollectionAssert.Contains(sprites, item.infoSprite, item.id);
+                if (item.spriteIcon != null) CollectionAssert.Contains(all, item.spriteIcon, item.id);
+                if (item.infoSprite != null) CollectionAssert.Contains(all, item.infoSprite, item.id);
             }
+        }
+
+        private static void AssertAtlasSettings(string path)
+        {
+            var importer = (SpriteAtlasImporter)AssetImporter.GetAtPath(path);
+            Assert.IsTrue(importer.includeInBuild, path);
+            Assert.IsFalse(importer.packingSettings.enableRotation, path);
+            Assert.IsFalse(importer.packingSettings.enableTightPacking, path);
+            Assert.AreEqual(FilterMode.Point, importer.textureSettings.filterMode, path);
+            Assert.IsFalse(importer.textureSettings.generateMipMaps, path);
+        }
+
+        private static bool HasSecondaryTextures(Object sprite)
+        {
+            string assetPath = AssetDatabase.GetAssetPath(sprite);
+            if (AssetImporter.GetAtPath(assetPath) is not TextureImporter importer) return false;
+            SecondarySpriteTexture[] secondary = importer.secondarySpriteTextures;
+            return secondary != null && secondary.Length > 0;
         }
 
         [TestCase("Branch", 2)]
