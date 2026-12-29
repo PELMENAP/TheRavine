@@ -5,6 +5,16 @@ using TheRavine.Generator.EndlessGenerators;
 
 public class FarBatchMathTests
 {
+    [Test]
+    public void TriangleRangesStayWithinTheirOwnSubmesh()
+    {
+        Assert.IsTrue(FarBatchMath.ValidTriangleRange(120, 60, 150, 30));
+        Assert.IsFalse(FarBatchMath.ValidTriangleRange(120, 60, 30, 30));
+        Assert.IsFalse(FarBatchMath.ValidTriangleRange(120, 60, 151, 3));
+        Assert.IsFalse(FarBatchMath.ValidTriangleRange(120, 60, 150, 33));
+        Assert.IsFalse(FarBatchMath.ValidTriangleRange(120, 60, uint.MaxValue, 6));
+    }
+
     private static readonly float2 Center = new float2(100f, 100f);
     private const float DistanceSq = 50f * 50f;
 

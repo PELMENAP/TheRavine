@@ -13,7 +13,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Core/Interface` | 1 | 171 |
 | `Assets/Scripts/Core/Lighting` | 4 | 447 |
 | `Assets/Scripts/Core/NewInputSystem` | 2 | 2128 |
-| `Assets/Scripts/Core/Rendering` | 6 | 1781 |
+| `Assets/Scripts/Core/Rendering` | 6 | 1806 |
 | `Assets/Scripts/Core/ServiceLocator` | 3 | 361 |
 | `Assets/Scripts/Core/Settings` | 8 | 1344 |
 | `Assets/Scripts/Core/Settings/GameSettings` | 2 | 146 |
@@ -88,13 +88,13 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather` | 16 | 4050 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Wind` | 5 | 833 |
 | `Assets/Scripts/ObjectSystem/Map/Tools` | 3 | 3139 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration` | 34 | 7520 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration` | 34 | 7508 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkJobs` | 10 | 1286 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Collision` | 7 | 397 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator` | 7 | 1328 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless` | 7 | 1705 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ObjectGenerator` | 4 | 418 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering` | 5 | 2370 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering` | 5 | 2437 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/RippleSystem` | 3 | 575 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/StructGenerator` | 8 | 946 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Ticks` | 5 | 505 |
@@ -134,7 +134,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Slot` | 5 | 857 |
 | `Assets/Scripts/UI/View` | 3 | 231 |
 | `Assets/Scripts/UI/Windows` | 2 | 323 |
-| `Assets/Tests/EditMode` | 276 | 59799 |
+| `Assets/Tests/EditMode` | 276 | 59880 |
 | `Assets/Tests/Performance` | 1 | 56 |
 
 ## Assemblies
@@ -398,7 +398,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | Extension | class | `Assets/Scripts/Core/Utilities/Extentions.cs` | 7 |
 | Facet | class | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreData.cs` | 29 |
 | FamiliarityMath | class | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Social.cs` | 342 |
-| FarBatchMath | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/FarObjectRenderer.cs` | 1615 |
+| FarBatchMath | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/FarObjectRenderer.cs` | 1678 |
 | FarMode | enum | `Assets/Scripts/ObjectSystem/ObjectInfo/ObjectInfo.cs` | 250 |
 | FeedingLatchTests | class | `Assets/Tests/EditMode/StartleTests.cs` | 82 |
 | FightAct | enum | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerFight.cs` | 7 |

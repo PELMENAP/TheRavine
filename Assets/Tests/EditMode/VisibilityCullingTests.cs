@@ -89,6 +89,77 @@ public class VisibilityCullingTests
     }
 
     [Test]
+    public void DepthDoesNotShrinkObjectsAtTheEdgeOfTheFrame()
+    {
+        var camera = new CameraFrustumState { Forward = new float3(0, 0, 1), FovDegrees = 60f,
+            PixelHeight = 1080, RenderScale = 1f, NearClip = 0.1f };
+        float center = ProjectedSizeMath.ProjectedPixels(1f, new float3(0, 0, 100), float3.zero, in camera);
+        float edge = ProjectedSizeMath.ProjectedPixels(1f, new float3(90, 0, 100), float3.zero, in camera);
+        Assert.AreEqual(center, edge, 1e-4f);
+        camera.Forward = new float3(-1, 0, 0);
+        Assert.AreEqual(90f, ProjectedSizeMath.NearestDepth(in camera,
+            new float3(-100, 0, 10), new float3(-90, 1, 20)));
+    }
+
+    [Test]
+    public void CachedHorizonOpensWhenCameraMovesTowardsAGap()
+    {
+        var horizon = new TerrainHorizonOcclusion();
+        var ridge = new SyntheticSampler { Fn = (x, z) => (true,
+            z > 38f && z < 62f && math.abs(x) < 4f ? 60f : 0f) };
+        float3 eye = new(0, 10, 0);
+        Assert.IsTrue(horizon.Rebuild(ref ridge, eye, 180, 6, 20f, 180f, 2f, 2f, 2048));
+        float3 min = new(-1, 0, 110);
+        float3 max = new(1, 20, 120);
+        Assert.IsTrue(horizon.IsOccluded(min, max));
+        horizon.SetViewPosition(eye + new float3(3, 0, 0));
+        Assert.IsFalse(horizon.IsOccluded(min, max));
+    }
+
+    [Test]
+    public void FarCullUpdatesOnlyInstanceCountsAcrossSubmeshes()
+    {
+        if (!GraphicsDeviceAvailability.CanCompute || GraphicsBuffer.IndirectDrawIndexedArgs.size != 20)
+            Assert.Inconclusive("Requires a graphics device with compute support.");
+
+        var shader = Resources.Load<ComputeShader>("Rendering/FarCull");
+        Assert.IsNotNull(shader);
+        int kernel = shader.FindKernel("CommitArgs");
+        uint[] words = { 12, 0, 6, 2, 0, 30, 0, 18, 3, 0, 9, 8, 48, 4, 0 };
+        using var args = new GraphicsBuffer(GraphicsBuffer.Target.Raw | GraphicsBuffer.Target.CopySource, words.Length, 4);
+        using var draw = new GraphicsBuffer(GraphicsBuffer.Target.IndirectArguments | GraphicsBuffer.Target.CopyDestination,
+            3, GraphicsBuffer.IndirectDrawIndexedArgs.size);
+        using var ids = new GraphicsBuffer(GraphicsBuffer.Target.Structured, 3, 4);
+        using var counts = new GraphicsBuffer(GraphicsBuffer.Target.Structured, 2, 4);
+        using var meta = new GraphicsBuffer(GraphicsBuffer.Target.Structured, 2, 32);
+        var metadata = new uint4x2[2];
+        metadata[0].c1.w = 4;
+        metadata[1].c1.w = 10;
+        meta.SetData(metadata);
+        args.SetData(words);
+        ids.SetData(new uint[] { 0, 0, 1 });
+        counts.SetData(new uint[] { 7, 0 });
+        shader.SetInt("_BatchCount", 2);
+        shader.SetInt("_CommandCount", 3);
+        shader.SetBuffer(kernel, "_CommandBatchIds", ids);
+        shader.SetBuffer(kernel, "_BatchCounts", counts);
+        shader.SetBuffer(kernel, "_BatchMeta", meta);
+        shader.SetBuffer(kernel, "_IndirectArgs", args);
+        shader.Dispatch(kernel, 1, 1, 1);
+        Graphics.CopyBuffer(args, draw);
+        var actual = new GraphicsBuffer.IndirectDrawIndexedArgs[3];
+        draw.GetData(actual);
+        for (int i = 0; i < actual.Length; i++)
+        {
+            Assert.AreEqual(words[5 * i], actual[i].indexCountPerInstance);
+            Assert.AreEqual(i == 2 ? 0u : 4u, actual[i].instanceCount);
+            Assert.AreEqual(words[5 * i + 2], actual[i].startIndex);
+            Assert.AreEqual(words[5 * i + 3], actual[i].baseVertexIndex);
+            Assert.AreEqual(0u, actual[i].startInstance);
+        }
+    }
+
+    [Test]
     public void HorizonOccludesBehindContinuousRidgeKeepsTallTreeAndHandlesGapsSpikesAndMissing()
     {
         var horizon = new TerrainHorizonOcclusion();

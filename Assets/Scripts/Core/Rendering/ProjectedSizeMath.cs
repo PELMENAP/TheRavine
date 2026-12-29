@@ -34,7 +34,7 @@ namespace TheRavine.Base
             in CameraFrustumState camera)
         {
             float ppm = PixelsPerMeterAtUnitDepth(camera.IsOrthographic, camera.FovDegrees, camera.OrthoSize, camera.EffectivePixelHeight);
-            float dist = math.distance(objectCenter, cameraPosition);
+            float dist = math.dot(objectCenter - cameraPosition, camera.Forward);
             return ProjectedPixels(worldSize, dist, ppm, camera.IsOrthographic, camera.NearClip);
         }
 
@@ -57,7 +57,15 @@ namespace TheRavine.Base
             return ShouldCull(pixels, minPixels, hysteresis, wasCulled);
         }
 
-        // Distance from camera to nearest corner of an AABB; 0 when camera is inside.
+        // The support point opposite the view direction gives the smallest view-space depth.
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float NearestDepth(in CameraFrustumState camera, float3 min, float3 max)
+        {
+            float3 nearest = math.select(max, min, camera.Forward >= 0f);
+            return math.max(0f, math.dot(nearest - camera.Position, camera.Forward));
+        }
+
+        // Euclidean distance to the closest point of an AABB.
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float DistanceToAabb(float3 point, float3 min, float3 max)
         {

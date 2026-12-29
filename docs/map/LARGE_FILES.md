@@ -9,7 +9,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 2340 |
 | `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 2100 |
 | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1914 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/FarObjectRenderer.cs` | 1635 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/FarObjectRenderer.cs` | 1702 |
 | `Assets/Tests/EditMode/ItemDescriberTests.cs` | 1552 |
 | `Assets/Scripts/EntitySystem/AI/Critters/CritterSystem.cs` | 1026 |
 | `Assets/Tests/EditMode/PopulationCheckpointTests.cs` | 899 |
@@ -32,7 +32,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs` | 695 |
 | `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs` | 694 |
 | `Assets/Tests/EditMode/RiveInterpreterSecurityTests.cs` | 690 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs` | 664 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs` | 667 |
 | `Assets/Tests/EditMode/SparseSchedulingTests.cs` | 653 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere/CellTickJob.cs` | 650 |
 | `Assets/Tests/EditMode/PlayerSkillGraphTests.cs` | 637 |
@@ -384,45 +384,46 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/FarObjectRenderer.cs`
 
-- 19–1613 class FarObjectRenderer
-  - 216 FarObjectRenderer
-  - 435 ClassifyCategory
-  - 443 ComputeTypeBounds
-  - 491 RefreshBatchMetaThresholds
-  - 519 BindBufferToProps
-  - 528 EnsureGpuResources
-  - 582 ReleaseGpuResources
-  - 616 CreateQuad
-  - 629 UpdateChunk
-  - 637 SetSector
-  - 645 SetSunReach
-  - 652 OnChunkDirty
-  - 661 Tick
-  - 780 UpdateCommandShadowModes
-  - 790 CollectSources
-  - 843 CollectBlock
-  - 890 RebuildChunkCache
-  - 944 DefaultWorldBounds
-  - 955 RebuildBaseline
-  - 1014 RebuildSpatialCpu
-  - 1129 RebuildGpuSource
-  - 1193 EvaluateClustersAndDispatchGpu
-  - 1322 ClassifyCluster
-  - 1398 RecordDebugEntriesOnly
-  - 1411 CountShadowTotals
-  - 1430 Render
-  - 1487 Dispose
-  - 56–63 struct ChunkSource
-  - 65–77 struct TypeInfo
-  - 79–88 struct BatchCullMeta
+- 19–1676 class FarObjectRenderer
+  - 222 FarObjectRenderer
+  - 458 ClassifyCategory
+  - 466 ComputeTypeBounds
+  - 514 RefreshBatchMetaThresholds
+  - 541 BindBufferToProps
+  - 550 EnsureGpuResources
+  - 626 ReleaseGpuResources
+  - 662 CreateQuad
+  - 675 UpdateChunk
+  - 683 SetSector
+  - 691 SetSunReach
+  - 698 OnChunkDirty
+  - 707 Tick
+  - 820 UpdateCommandShadowModes
+  - 830 CollectSources
+  - 886 CollectBlock
+  - 935 RebuildChunkCache
+  - 992 DefaultWorldBounds
+  - 1003 RebuildBaseline
+  - 1060 RebuildSpatialCpu
+  - 1181 RebuildGpuSource
+  - 1243 EvaluateClustersAndDispatchGpu
+  - 1376 ClassifyCluster
+  - 1452 RecordDebugEntriesOnly
+  - 1465 CountShadowTotals
+  - 1484 Render
+  - 1541 Dispose
+  - 57–64 struct ChunkSource
+  - 66–78 struct TypeInfo
+  - 80–88 struct BatchCullMeta
   - 90–106 class Command
-  - 108–124 class CachedChunk
-  - 1520–1612 struct CollectJob
-    - 1540 BatchOf
-    - 1562 Execute
-- 1615–1634 class FarBatchMath
-  - 1621 ShadowOnlyBatchIndex
-  - 1628 BatchIndex
+  - 108–127 class CachedChunk
+  - 1576–1675 struct CollectJob
+    - 1599 BatchOf
+    - 1624 Execute
+- 1678–1701 class FarBatchMath
+  - 1684 ValidTriangleRange
+  - 1688 ShadowOnlyBatchIndex
+  - 1695 BatchIndex
 
 ## `Assets/Tests/EditMode/ItemDescriberTests.cs`
 
@@ -1503,40 +1504,40 @@ Line numbers are those of the last generation; after local edits treat them as a
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs`
 
 - 23–23 enum WeatherKind
-- 25–663 class MapGenerator
+- 25–666 class MapGenerator
   - 64 SetTestStore
   - 65 SetTestSettings
   - 66 SetTestObservers
   - 67 NotifyTestChunksChanged
-  - 193 TryGetTerrainHorizon
-  - 240 InvalidateTerrainHorizon
-  - 246 SetUpAsync
-  - 327 SetupEndless
-  - 349 CreateBackdrop
-  - 369 CreateExplored
-  - 376 BindFirstPlayer
-  - 386 BindPlayer
-  - 401 UnbindPlayer
-  - 410 OnSectorChanged
-  - 425 UpdateSunReach
-  - 444 TryGetViewerPosition
-  - 455 TryGetViewerChunk
-  - 462 ApplyImmediate
-  - 465 ApplyWorldCommands
-  - 481 Update
-  - 513 ExtraUpdate
-  - 515 PlateauSettings
-  - 532 EditorUpgradeTerrain
-  - 541 BreakUp
-  - 546 OnDisable
-  - 571 IgniteNearViewer
-  - 578 IgniteAround
-  - 593 SpawnRainNearViewer
-  - 596 SpawnThunderstormNearViewer
-  - 599 SpawnDryThunderstormNearViewer
-  - 602 SpawnWeatherNearViewer
-  - 608 SpawnWeather
-  - 622 OnDestroy
+  - 194 TryGetTerrainHorizon
+  - 243 InvalidateTerrainHorizon
+  - 249 SetUpAsync
+  - 330 SetupEndless
+  - 352 CreateBackdrop
+  - 372 CreateExplored
+  - 379 BindFirstPlayer
+  - 389 BindPlayer
+  - 404 UnbindPlayer
+  - 413 OnSectorChanged
+  - 428 UpdateSunReach
+  - 447 TryGetViewerPosition
+  - 458 TryGetViewerChunk
+  - 465 ApplyImmediate
+  - 468 ApplyWorldCommands
+  - 484 Update
+  - 516 ExtraUpdate
+  - 518 PlateauSettings
+  - 535 EditorUpgradeTerrain
+  - 544 BreakUp
+  - 549 OnDisable
+  - 574 IgniteNearViewer
+  - 581 IgniteAround
+  - 596 SpawnRainNearViewer
+  - 599 SpawnThunderstormNearViewer
+  - 602 SpawnDryThunderstormNearViewer
+  - 605 SpawnWeatherNearViewer
+  - 611 SpawnWeather
+  - 625 OnDestroy
 
 ## `Assets/Tests/EditMode/SparseSchedulingTests.cs`
 

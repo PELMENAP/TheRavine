@@ -4,8 +4,7 @@
 
 struct BatchCullMeta
 {
-    float3 localCenter;
-    float  boundingRadius;
+    float4 sphere;
     float  projectedSize;
     float  minPixels;
     uint   dstOffset;
@@ -19,18 +18,9 @@ StructuredBuffer<uint> _ClusterStates;
 StructuredBuffer<BatchCullMeta> _BatchMeta;
 StructuredBuffer<uint> _CommandBatchIds;
 
-struct DrawIndexedArgs
-{
-    uint indexCountPerInstance;
-    uint instanceCount;
-    uint startIndex;
-    uint baseVertexIndex;
-    uint startInstance;
-};
-
 RWStructuredBuffer<float4> _VisibleInstances;
 RWStructuredBuffer<uint> _BatchCounts;
-RWStructuredBuffer<DrawIndexedArgs> _IndirectArgs;
+RWByteAddressBuffer _IndirectArgs;
 
 uint _TotalInstances;
 uint _BatchCount;
@@ -38,6 +28,7 @@ uint _CommandCount;
 
 float4 _CullPlanes[6];
 float3 _CamPos;
+float3 _CamForward;
 float _PixelsPerMeter;
 float _NearClip;
 float _IsOrtho;
@@ -49,11 +40,6 @@ void ClearArgs(uint3 id : SV_DispatchThreadID)
     if (id.x < _BatchCount)
     {
         _BatchCounts[id.x] = 0u;
-    }
-
-    if (id.x < _CommandCount)
-    {
-        _IndirectArgs[id.x].instanceCount = 0u;
     }
 }
 
@@ -73,7 +59,7 @@ bool SphereInFrustum(float3 center, float radius)
 
 bool PassesProjectedSize(float3 center, float scale, float worldSize, float minPixels)
 {
-    if (minPixels <= 0.0) return true;
+    if (minPixels <= 0.0 || _PixelsPerMeter <= 0.0) return true;
 
     float scaledSize = worldSize * scale;
     float threshold = minPixels * max(1.0 - _ProjHysteresis * 0.5, 0.25);
@@ -83,7 +69,7 @@ bool PassesProjectedSize(float3 center, float scale, float worldSize, float minP
         return scaledSize * _PixelsPerMeter >= threshold;
     }
 
-    float dist = length(center - _CamPos);
+    float dist = dot(center - _CamPos, _CamForward);
     if (dist <= _NearClip + scaledSize * 0.5) return true;
     return (scaledSize * _PixelsPerMeter / dist) >= threshold;
 }
@@ -105,11 +91,11 @@ void CullInstances(uint3 id : SV_DispatchThreadID)
     BatchCullMeta meta = _BatchMeta[batchIdx];
     float4 inst = _SourceInstances[idx];
     float scale = inst.w;
-    float3 center = inst.xyz + meta.localCenter * scale;
+    float3 center = inst.xyz + meta.sphere.xyz * scale;
 
     if (state == 1u)
     {
-        if (!SphereInFrustum(center, meta.boundingRadius * scale)) return;
+        if (!SphereInFrustum(center, meta.sphere.w * scale)) return;
     }
 
     if (!PassesProjectedSize(center, scale, meta.projectedSize, meta.minPixels)) return;
@@ -128,12 +114,10 @@ void CommitArgs(uint3 id : SV_DispatchThreadID)
     if (id.x >= _CommandCount) return;
 
     uint batchIdx = _CommandBatchIds[id.x];
-    if (batchIdx >= _BatchCount)
-    {
-        _IndirectArgs[id.x].instanceCount = 0u;
-        return;
-    }
+    uint count = 0u;
+    if (batchIdx < _BatchCount)
+        count = min(_BatchCounts[batchIdx], _BatchMeta[batchIdx].maxCount);
 
-    uint count = min(_BatchCounts[batchIdx], _BatchMeta[batchIdx].maxCount);
-    _IndirectArgs[id.x].instanceCount = count;
+    // indexCount, instanceCount, startIndex, baseVertex, startInstance.
+    _IndirectArgs.Store(id.x * 20u + 4u, count);
 }

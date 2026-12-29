@@ -18,10 +18,14 @@ Tests: `Assets/Tests/EditMode/` — `GrassLodBandsTests`.
   `HierarchicalBounds`, `CameraFrustumState`, `ProjectedSizeMath`, `TerrainHorizonOcclusion`, `VisibilityDiagnostics`, `VisibilityDebugOverlay`.
 - `MapGenerator.TryGetTerrainHorizon` builds a conservative opaque-terrain horizon buffer
   (`ConservativeTerrainSampler`, invalidated on move, edit, load and unload).
+  Only full-resolution terrain supplies occluders. Orthographic cameras bypass the radial horizon.
+  The cached horizon expands angular and height uncertainty as the viewpoint moves.
 - `EndlessTerrain` keeps active `ViewWedge` meshes and `SunReach` shadow-only blocks, prioritizing frustum-visible builds and reporting diagnostics.
 - `FarObjectRenderer` caches per-chunk tight bounds (`CachedChunk`) and classifies block→chunk frustum, horizon and projected size.
   GPU culling runs `Assets/Resources/Rendering/FarCull.compute`: visual draws use `Off` + visible buffer, shadow companions read source buffer with `ShadowsOnly`.
-  CPU spatial and baseline paths stay available as fallbacks.
+  The compute pass updates count words in a raw staging buffer before copying indexed commands to the draw buffer.
+  The CPU path refreshes chunk pointers before each synchronous collection job. When source candidates exceed capacity,
+  CPU visibility filtering runs before packing, with visible instances ahead of shadow-only casters.
 - `GrassSystem` ring 0 passes six frustum planes to `PlaceGrass.compute` and checks ortho/near/far/dimension changes.
   `GrassSystem.Far` retains cached block buffers and filters builds and draws by frustum, horizon and projected size.
 - `EntityManager` runs `AgentVisibilityCuller` (3D frustum, optional horizon, label hysteresis, optional `SetShadowOnly`) when `HasDevice`;

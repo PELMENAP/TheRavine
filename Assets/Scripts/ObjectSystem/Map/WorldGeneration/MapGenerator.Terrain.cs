@@ -223,32 +223,17 @@ namespace TheRavine.Generator
                 minConservativeHeight = 0f;
                 if (map == null) return false;
 
-                int x0 = (int)math.floor(worldX * InvTerrainScale);
-                int z0 = (int)math.floor(worldZ * InvTerrainScale);
-                if (!TryReadCell(x0, z0, out float h00, out int lod0) ||
-                    !TryReadCell(x0 + 1, z0, out float h10, out int lod1) ||
-                    !TryReadCell(x0, z0 + 1, out float h01, out int lod2) ||
-                    !TryReadCell(x0 + 1, z0 + 1, out float h11, out int lod3))
-                    return false;
-
-                float minH = math.min(math.min(h00, h10), math.min(h01, h11));
-                int maxLod = math.max(math.max(lod0, lod1), math.max(lod2, lod3));
-                if (maxLod > 0)
+                // Adjacent arc samples are at most one terrain cell apart. Cover half
+                // a cell on each side so every point between them has a lower bound.
+                int cx = (int)math.round(worldX * InvTerrainScale);
+                int cz = (int)math.round(worldZ * InvTerrainScale);
+                float minH = float.PositiveInfinity;
+                for (int z = cz - 1; z <= cz + 1; z++)
+                for (int x = cx - 1; x <= cx + 1; x++)
                 {
-                    var settings = map.Settings;
-                    int[] steps = settings != null ? settings.lodSteps : null;
-                    int step = steps != null && maxLod - 1 < steps.Length ? math.max(1, steps[maxLod - 1]) : 1;
-                    if (step > 1)
-                    {
-                        int bx = (int)math.floor((float)x0 / step) * step;
-                        int bz = (int)math.floor((float)z0 / step) * step;
-                        if (!TryReadCell(bx, bz, out float c00, out _) ||
-                            !TryReadCell(bx + step, bz, out float c10, out _) ||
-                            !TryReadCell(bx, bz + step, out float c01, out _) ||
-                            !TryReadCell(bx + step, bz + step, out float c11, out _))
-                            return false;
-                        minH = math.min(minH, math.min(math.min(c00, c10), math.min(c01, c11)));
-                    }
+                    // A coarse mesh can interpolate from vertices beyond this footprint.
+                    if (!TryReadCell(x, z, out float height, out int lod) || lod != 0) return false;
+                    minH = math.min(minH, height);
                 }
 
                 minConservativeHeight = minH;

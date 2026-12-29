@@ -49,6 +49,7 @@ namespace TheRavine.Generator.EndlessGenerators
         private static readonly int CullPlanesId = Shader.PropertyToID("_CullPlanes");
         private static readonly int CamPosId = Shader.PropertyToID("_CamPos");
         private static readonly int PixelsPerMeterId = Shader.PropertyToID("_PixelsPerMeter");
+        private static readonly int CamForwardId = Shader.PropertyToID("_CamForward");
         private static readonly int NearClipId = Shader.PropertyToID("_NearClip");
         private static readonly int IsOrthoId = Shader.PropertyToID("_IsOrtho");
         private static readonly int ProjHysteresisId = Shader.PropertyToID("_ProjHysteresis");
@@ -79,8 +80,7 @@ namespace TheRavine.Generator.EndlessGenerators
         [StructLayout(LayoutKind.Sequential)]
         private struct BatchCullMeta
         {
-            public float3 LocalCenter;
-            public float BoundingRadius;
+            public float4 Sphere;
             public float ProjectedSize;
             public float MinPixels;
             public uint DstOffset;
@@ -108,7 +108,10 @@ namespace TheRavine.Generator.EndlessGenerators
         private sealed class CachedChunk
         {
             public long Key;
+            public bool Active;
+            public ChunkData Owner;
             public int Version = -1;
+            public float Margin;
             public byte DetailLevel = ChunkData.NotGenerated;
             public int Ring;
             public int BlockIndex;
@@ -142,6 +145,7 @@ namespace TheRavine.Generator.EndlessGenerators
         private NativeArray<int> offsets;
         private NativeArray<int> cursors;
         private NativeArray<float4> instances;
+        private NativeArray<uint> unusedBatchId, unusedClusterId;
         private NativeArray<uint> instanceBatchIds;
         private NativeArray<uint> instanceClusterIds;
         private NativeArray<uint> clusterStates;
@@ -163,6 +167,7 @@ namespace TheRavine.Generator.EndlessGenerators
         private GraphicsBuffer batchCountBuffer;
         private GraphicsBuffer commandBatchBuffer;
         private GraphicsBuffer gpuCommandBuffer;
+        private GraphicsBuffer gpuCommandWords;
         private GraphicsBuffer shadowCommandBuffer;
 
         private ComputeShader cullShader;
@@ -193,7 +198,8 @@ namespace TheRavine.Generator.EndlessGenerators
         private bool cpuVisibilityDirty;
         private int framesSinceBuild;
         private int lastBlockCount;
-        private int lastSourceCount;
+        private bool waitingForChunks;
+        private bool overBudget;
         private int lastUploadedInstances;
         private int lastCandidateInstances;
         private int lastShadowCastingInstances;
@@ -353,7 +359,21 @@ namespace TheRavine.Generator.EndlessGenerators
                             Material material = set.GetMaterial(slotRings[s], sub);
                             if (material == null) continue;
 
+                            uint first = mesh.GetIndexStart(sub);
+                            uint length = mesh.GetIndexCount(sub);
+                            // The baked ranges are absolute. Native LOD ranges are submesh-relative.
                             set.GetIndexRange(v, slotKeys[s], sub, out uint start, out uint count);
+                            int lod = slotKeys[s];
+                            if (mesh.lodCount > 1 && lod >= 0)
+                            {
+                                var range = mesh.GetLod(sub, math.min(lod, mesh.lodCount - 1));
+                                if (FarBatchMath.ValidTriangleRange(0, length, range.indexStart, range.indexCount))
+                                {
+                                    start = first + range.indexStart;
+                                    count = range.indexCount;
+                                }
+                            }
+                            if (!FarBatchMath.ValidTriangleRange(first, length, start, count)) continue;
                             commandList.Add(new Command
                             {
                                 Mesh = mesh,
@@ -387,6 +407,9 @@ namespace TheRavine.Generator.EndlessGenerators
             counts = new NativeArray<int>(math.max(batchCount, 1), Allocator.Persistent);
             offsets = new NativeArray<int>(math.max(batchCount, 1), Allocator.Persistent);
             cursors = new NativeArray<int>(math.max(batchCount, 1), Allocator.Persistent);
+            // Job safety validation requires created containers even when WriteIds is zero.
+            unusedBatchId = new NativeArray<uint>(1, Allocator.Persistent);
+            unusedClusterId = new NativeArray<uint>(1, Allocator.Persistent);
             instances = new NativeArray<float4>(capacity, Allocator.Persistent);
             batchMeta = new NativeArray<BatchCullMeta>(math.max(batchCount, 1), Allocator.Persistent);
             total = new NativeReference<int>(0, Allocator.Persistent);
@@ -504,8 +527,7 @@ namespace TheRavine.Generator.EndlessGenerators
                     if ((uint)b >= (uint)batchMeta.Length) continue;
                     batchMeta[b] = new BatchCullMeta
                     {
-                        LocalCenter = t.LocalCenter,
-                        BoundingRadius = t.BoundingRadius + pad,
+                        Sphere = new float4(t.LocalCenter, t.BoundingRadius + pad),
                         ProjectedSize = t.ProjectedSize,
                         MinPixels = pass == FarBatchMath.ShadowOnlyPass ? 0f : minPx,
                         DstOffset = (uint)offsets[b],
@@ -528,7 +550,17 @@ namespace TheRavine.Generator.EndlessGenerators
         private bool EnsureGpuResources()
         {
             if (gpuResourcesReady) return true;
-            if (cullShaderMissing || !GraphicsDeviceAvailability.CanCompute) return false;
+            if (cullShaderMissing || !GraphicsDeviceAvailability.CanCompute ||
+                GraphicsBuffer.IndirectDrawIndexedArgs.size != 5 * sizeof(uint)) return false;
+
+            // Unity can expose platform-specific command layouts. Check the word the kernel writes.
+            var probe = gpuArgs[0];
+            probe.instanceCount = uint.MaxValue;
+            gpuArgs[0] = probe;
+            bool countAtWordOne = gpuArgs.Reinterpret<uint>(GraphicsBuffer.IndirectDrawIndexedArgs.size)[1] == uint.MaxValue;
+            probe.instanceCount = 0;
+            gpuArgs[0] = probe;
+            if (!countAtWordOne) return false;
 
             if (cullShader == null)
             {
@@ -538,10 +570,18 @@ namespace TheRavine.Generator.EndlessGenerators
                     cullShaderMissing = true;
                     return false;
                 }
+                if (!cullShader.HasKernel("ClearArgs") || !cullShader.HasKernel("CullInstances") ||
+                    !cullShader.HasKernel("CommitArgs"))
+                {
+                    cullShaderMissing = true;
+                    return false;
+                }
                 kernelClearArgs = cullShader.FindKernel("ClearArgs");
                 kernelCullInstances = cullShader.FindKernel("CullInstances");
                 kernelCommitArgs = cullShader.FindKernel("CommitArgs");
-                if (kernelClearArgs < 0 || kernelCullInstances < 0 || kernelCommitArgs < 0)
+                if (kernelClearArgs < 0 || kernelCullInstances < 0 || kernelCommitArgs < 0 ||
+                    !cullShader.IsSupported(kernelClearArgs) || !cullShader.IsSupported(kernelCullInstances) ||
+                    !cullShader.IsSupported(kernelCommitArgs))
                 {
                     cullShaderMissing = true;
                     return false;
@@ -563,10 +603,14 @@ namespace TheRavine.Generator.EndlessGenerators
             commandBatchBuffer.SetData(commandBatchIds);
 
             gpuCommandBuffer ??= new GraphicsBuffer(
-                GraphicsBuffer.Target.IndirectArguments | GraphicsBuffer.Target.Structured,
+                GraphicsBuffer.Target.IndirectArguments | GraphicsBuffer.Target.CopyDestination,
                 math.max(visualCommandCount, 1),
                 GraphicsBuffer.IndirectDrawIndexedArgs.size);
-            gpuCommandBuffer.SetData(gpuArgs);
+            // Never bind the indirect draw buffer as a structured UAV. Only the count word
+            // in each five-word indexed command may change during compaction.
+            gpuCommandWords ??= new GraphicsBuffer(GraphicsBuffer.Target.Raw | GraphicsBuffer.Target.CopySource,
+                gpuArgs.Length * 5, sizeof(uint));
+            gpuCommandWords.SetData(gpuArgs.Reinterpret<uint>(GraphicsBuffer.IndirectDrawIndexedArgs.size));
 
             shadowCommandBuffer ??= new GraphicsBuffer(
                 GraphicsBuffer.Target.IndirectArguments,
@@ -589,6 +633,7 @@ namespace TheRavine.Generator.EndlessGenerators
             batchCountBuffer?.Release();
             commandBatchBuffer?.Release();
             gpuCommandBuffer?.Release();
+            gpuCommandWords?.Release();
             shadowCommandBuffer?.Release();
             visibleInstanceBuffer = null;
             instanceBatchBuffer = null;
@@ -598,6 +643,7 @@ namespace TheRavine.Generator.EndlessGenerators
             batchCountBuffer = null;
             commandBatchBuffer = null;
             gpuCommandBuffer = null;
+            gpuCommandWords = null;
             shadowCommandBuffer = null;
 
             if (instanceBatchIds.IsCreated) instanceBatchIds.Dispose();
@@ -682,16 +728,7 @@ namespace TheRavine.Generator.EndlessGenerators
             }
 
             bool wantGpu = eff.GpuInstanceCulling && visualCommandCount > 0;
-            bool useGpu = wantGpu && EnsureGpuResources();
-            if (useGpu != lastGpuMode)
-            {
-                lastGpuMode = useGpu;
-                UpdateCommandShadowModes(useGpu);
-                BindBufferToProps(useGpu ? visibleInstanceBuffer : instanceBuffer);
-                if (!useGpu && !wantGpu) ReleaseGpuResources();
-                dirty = true;
-                cpuVisibilityDirty = true;
-            }
+            bool useGpu = lastGpuMode;
 
             if (cachedCamera == null) cachedCamera = Camera.main;
             float renderScale = 1f;
@@ -706,44 +743,47 @@ namespace TheRavine.Generator.EndlessGenerators
             }
 
             framesSinceBuild++;
-            if (contentChanged && framesSinceBuild >= settings.farContentRebuildIntervalFrames)
-            {
-                contentChanged = false;
+            if ((contentChanged && framesSinceBuild >= settings.farContentRebuildIntervalFrames) ||
+                (waitingForChunks && framesSinceBuild >= settings.farRebuildIntervalFrames))
                 dirty = true;
-            }
 
             using (VisibilityDiagnostics.FarCullMarker.Auto())
             {
-                if (dirty)
+                // Raw NativeList pointers are valid only for this synchronous collection and job.
+                // A camera-only CPU rebuild also refreshes the source snapshot.
+                if (dirty || (!useGpu && (eff.SpatialGrouping || overBudget) && cpuVisibilityDirty))
                 {
-                    int missing = CollectSources(out int sourceCount, out int blockCount);
-                    if (missing == 0 || framesSinceBuild >= settings.farRebuildIntervalFrames)
+                    waitingForChunks = CollectSources(out int sourceCount, out int blockCount) > 0;
+                    framesSinceBuild = 0;
+                    dirty = contentChanged = false;
+
+                    long candidates = 0;
+                    for (int i = 0; i < activeClusters.Count; i++)
+                        candidates += activeClusters[i].CandidateCount;
+                    overBudget = candidates > capacity;
+                    useGpu = wantGpu && !overBudget && EnsureGpuResources();
+                    if (useGpu != lastGpuMode)
                     {
-                        if (useGpu)
-                        {
-                            RebuildGpuSource(sourceCount, in cfg, eff.ProjectedSizeCulling);
-                            EvaluateClustersAndDispatchGpu(blockCount, in cfg, in eff);
-                        }
-                        else if (eff.SpatialGrouping)
-                        {
-                            RebuildSpatialCpu(sourceCount, blockCount, in cfg, in eff);
-                        }
-                        else
-                        {
-                            RebuildBaseline(sourceCount);
-                        }
-                        dirty = missing > 0;
-                        cpuVisibilityDirty = false;
+                        lastGpuMode = useGpu;
+                        UpdateCommandShadowModes(useGpu);
+                        BindBufferToProps(useGpu ? visibleInstanceBuffer : instanceBuffer);
                     }
+                    if (!wantGpu && gpuResourcesReady) ReleaseGpuResources();
+
+                    if (useGpu)
+                    {
+                        RebuildGpuSource(sourceCount, in cfg, eff.ProjectedSizeCulling);
+                        EvaluateClustersAndDispatchGpu(blockCount, in cfg, in eff);
+                    }
+                    else if (eff.SpatialGrouping || overBudget)
+                        RebuildSpatialCpu(sourceCount, blockCount, in cfg, in eff);
+                    else
+                        RebuildBaseline(sourceCount);
+                    cpuVisibilityDirty = false;
                 }
                 else if (useGpu && (cpuVisibilityDirty || debugVis))
                 {
                     EvaluateClustersAndDispatchGpu(lastBlockCount, in cfg, in eff);
-                    cpuVisibilityDirty = false;
-                }
-                else if (!useGpu && eff.SpatialGrouping && cpuVisibilityDirty)
-                {
-                    RebuildSpatialCpu(lastSourceCount, lastBlockCount, in cfg, in eff);
                     cpuVisibilityDirty = false;
                 }
                 else if (debugVis && activeClusters.Count > 0)
@@ -793,10 +833,10 @@ namespace TheRavine.Generator.EndlessGenerators
             int missing = 0;
             int rings = math.min(generator.LodRingCount, ObjectInfo.MaxVisibleRings);
             int visible = rings > 0 ? ViewWedge.Collect(sector, rings, wanted) : 0;
-            int blocks = sunReach.Append(sector, rings, wanted, visible);
+            int blocks = VisibilityRuntime.Effective.ShadowPassPreserveOffCamera
+                ? sunReach.Append(sector, rings, wanted, visible) : visible;
 
             staleKeys.Clear();
-            foreach (var kv in chunkCache) staleKeys.Add(kv.Key);
             activeClusters.Clear();
 
             ref readonly var cfg = ref VisibilityRuntime.Config;
@@ -816,8 +856,11 @@ namespace TheRavine.Generator.EndlessGenerators
                 blockHasData[i] = anyInBlock;
             }
 
-            for (int i = 0; i < activeClusters.Count; i++)
-                staleKeys.Remove(activeClusters[i].Key);
+            foreach (var kv in chunkCache)
+            {
+                if (!kv.Value.Active) staleKeys.Add(kv.Key);
+                kv.Value.Active = false;
+            }
 
             for (int i = 0; i < staleKeys.Count; i++)
             {
@@ -825,6 +868,7 @@ namespace TheRavine.Generator.EndlessGenerators
                 if (chunkCache.TryGetValue(k, out CachedChunk old))
                 {
                     chunkCache.Remove(k);
+                    old.Owner = null;
                     old.Version = -1;
                     old.DetailLevel = ChunkData.NotGenerated;
                     old.HasObjects = false;
@@ -834,7 +878,6 @@ namespace TheRavine.Generator.EndlessGenerators
             }
 
             sourceCount = n;
-            lastSourceCount = n;
             blockCount = blocks;
             lastBlockCount = blocks;
             return missing;
@@ -861,9 +904,11 @@ namespace TheRavine.Generator.EndlessGenerators
                     chunkCache[key] = cached;
                 }
 
-                if (cached.Version != cd.Version || cached.DetailLevel != cd.DetailLevel || cached.Ring != ring)
+                if (cached.Owner != cd || cached.Version != cd.Version || cached.DetailLevel != cd.DetailLevel ||
+                    cached.Ring != ring || cached.Margin != margin)
                     RebuildChunkCache(cached, cd, ring, margin);
 
+                cached.Active = true;
                 cached.BlockIndex = blockIndex;
                 cached.ShadowOnly = shadowOnly;
                 int clusterIdx = activeClusters.Count;
@@ -889,6 +934,9 @@ namespace TheRavine.Generator.EndlessGenerators
 
         private void RebuildChunkCache(CachedChunk cached, ChunkData cd, int ring, float margin)
         {
+            cached.Owner = cd;
+            cached.Margin = margin;
+            cached.WasProjCulled = false;
             cached.Version = cd.Version;
             cached.DetailLevel = cd.DetailLevel;
             cached.Ring = ring;
@@ -954,8 +1002,6 @@ namespace TheRavine.Generator.EndlessGenerators
 
         private void RebuildBaseline(int sourceCount)
         {
-            framesSinceBuild = 0;
-
             Vector3 origin = MapGenerator.WindowOriginWorld(center);
             Vector3 mid = origin + new Vector3(MapGenerator.generationSize * 0.5f, 0f, MapGenerator.generationSize * 0.5f);
 
@@ -972,8 +1018,8 @@ namespace TheRavine.Generator.EndlessGenerators
                 Offsets = offsets,
                 Cursors = cursors,
                 Instances = instances,
-                BatchIds = default,
-                ClusterIds = default,
+                BatchIds = unusedBatchId,
+                ClusterIds = unusedClusterId,
                 WriteIds = 0,
                 Total = total,
                 BatchCount = batchCount
@@ -1013,8 +1059,6 @@ namespace TheRavine.Generator.EndlessGenerators
 
         private void RebuildSpatialCpu(int sourceCount, int blockCount, in VisibilityConfig cfg, in VisibilityEffective eff)
         {
-            framesSinceBuild = 0;
-
             bool hasFrustum = eff.HierarchicalFrustum && frustumState.Valid;
             TerrainHorizonOcclusion horizon = null;
             bool hasHorizon = eff.TerrainHorizonOcclusion && cachedCamera != null && generator.TryGetTerrainHorizon(cachedCamera, out horizon);
@@ -1030,6 +1074,7 @@ namespace TheRavine.Generator.EndlessGenerators
             int uncertain = 0;
             int candidateInstances = 0;
             int filteredCount = 0;
+            int shadowStart = sourceCount;
 
             float3 visMin = new(float.PositiveInfinity);
             float3 visMax = new(float.NegativeInfinity);
@@ -1044,26 +1089,30 @@ namespace TheRavine.Generator.EndlessGenerators
 
                 candidateInstances += c.CandidateCount;
 
-                if (c.ShadowOnly)
+                uint state = c.ShadowOnly ? ClusterShadowOnly :
+                    ClassifyCluster(c, blockMin[c.BlockIndex], blockMax[c.BlockIndex], blockHasData[c.BlockIndex],
+                        hasFrustum, in cfg, in eff, horizon, hasHorizon, ppm,
+                        ref visibleClusters, ref intersecting, ref frustumRej, ref occluded, ref projRej, ref uncertain);
+
+                if (state == ClusterShadowOnly || state == ClusterCulled)
                 {
                     if (!eff.ShadowPassPreserveOffCamera) continue;
-                    filteredSources[filteredCount++] = src;
+                    src.ShadowOnly = true;
+                    filteredSources[--shadowStart] = src;
                     shMin = math.min(shMin, c.Min);
                     shMax = math.max(shMax, c.Max);
                     VisibilityDebugOverlay.Record(c.Min, c.Max, VisibilityCullReason.ShadowOnly, c.DominantCategory, c.CandidateCount);
                     continue;
                 }
 
-                uint state = ClassifyCluster(c, blockMin[c.BlockIndex], blockMax[c.BlockIndex], blockHasData[c.BlockIndex],
-                    hasFrustum, in cfg, in eff, horizon, hasHorizon, ppm,
-                    ref visibleClusters, ref intersecting, ref frustumRej, ref occluded, ref projRej, ref uncertain);
-
-                if (state == ClusterCulled) continue;
-
                 filteredSources[filteredCount++] = src;
                 visMin = math.min(visMin, c.Min);
                 visMax = math.max(visMax, c.Max);
             }
+
+            // Spend the instance budget on visual sources before off-camera casters.
+            for (int i = shadowStart; i < sourceCount; i++)
+                filteredSources[filteredCount++] = filteredSources[i];
 
             Vector3 origin = MapGenerator.WindowOriginWorld(center);
             Vector3 mid = origin + new Vector3(MapGenerator.generationSize * 0.5f, 0f, MapGenerator.generationSize * 0.5f);
@@ -1072,6 +1121,9 @@ namespace TheRavine.Generator.EndlessGenerators
             {
                 ShadowCenter = new float2(mid.x, mid.z),
                 ShadowDistanceSq = settings.farShadowDistance * settings.farShadowDistance,
+                CullIndividual = overBudget && hasFrustum,
+                Frustum = frustumState.Frustum,
+                Padding = cfg.BoundsMargin + cfg.AnimationMargin,
                 Sources = filteredSources,
                 SourceCount = filteredCount,
                 DenseById = denseById,
@@ -1081,8 +1133,8 @@ namespace TheRavine.Generator.EndlessGenerators
                 Offsets = offsets,
                 Cursors = cursors,
                 Instances = instances,
-                BatchIds = default,
-                ClusterIds = default,
+                BatchIds = unusedBatchId,
+                ClusterIds = unusedClusterId,
                 WriteIds = 0,
                 Total = total,
                 BatchCount = batchCount
@@ -1128,8 +1180,6 @@ namespace TheRavine.Generator.EndlessGenerators
 
         private void RebuildGpuSource(int sourceCount, in VisibilityConfig cfg, bool projEnabled)
         {
-            framesSinceBuild = 0;
-
             Vector3 origin = MapGenerator.WindowOriginWorld(center);
             Vector3 mid = origin + new Vector3(MapGenerator.generationSize * 0.5f, 0f, MapGenerator.generationSize * 0.5f);
 
@@ -1242,7 +1292,7 @@ namespace TheRavine.Generator.EndlessGenerators
                 }
             }
 
-            hasVisibleGpuClusters = anyVisible;
+            hasVisibleGpuClusters = anyVisible && lastUploadedInstances > 0;
             lastCpuVisibleClusters = visibleClusters;
             lastIntersecting = intersecting;
             lastFrustumRejected = frustumRej;
@@ -1257,11 +1307,12 @@ namespace TheRavine.Generator.EndlessGenerators
                 ? new Bounds(0.5f * (shMin + shMax), math.max(shMax - shMin, new float3(1f)))
                 : DefaultWorldBounds();
 
+            Bounds casterBounds = DefaultWorldBounds();
             for (int i = 0; i < commands.Length; i++)
             {
                 Command c = commands[i];
                 c.Params.worldBounds = uploadedVisualBounds;
-                c.ShadowParams.worldBounds = c.PassKind == FarBatchMath.ShadowOnlyPass ? uploadedShadowBounds : DefaultWorldBounds();
+                c.ShadowParams.worldBounds = c.PassKind == FarBatchMath.ShadowOnlyPass ? uploadedShadowBounds : casterBounds;
             }
 
             if (clusterCount > 0)
@@ -1275,7 +1326,7 @@ namespace TheRavine.Generator.EndlessGenerators
 
             using (VisibilityDiagnostics.FarGpuCullMarker.Auto())
             {
-                int clearCount = math.max(batchCount, visualCommandCount);
+                int clearCount = batchCount;
                 int clearGroups = (clearCount + CullThreads - 1) / CullThreads;
 
                 cullShader.SetInt(TotalInstancesId, lastUploadedInstances);
@@ -1283,7 +1334,6 @@ namespace TheRavine.Generator.EndlessGenerators
                 cullShader.SetInt(CommandCountId, visualCommandCount);
 
                 cullShader.SetBuffer(kernelClearArgs, BatchCountsId, batchCountBuffer);
-                cullShader.SetBuffer(kernelClearArgs, IndirectArgsId, gpuCommandBuffer);
                 if (clearGroups > 0)
                     cullShader.Dispatch(kernelClearArgs, clearGroups, 1, 1);
 
@@ -1292,6 +1342,7 @@ namespace TheRavine.Generator.EndlessGenerators
                 frustumState.Frustum.WriteTo(planeVectors);
                 cullShader.SetVectorArray(CullPlanesId, planeVectors);
                 cullShader.SetVector(CamPosId, frustumState.Valid ? (Vector3)frustumState.Position : Vector3.zero);
+                cullShader.SetVector(CamForwardId, (Vector3)frustumState.Forward);
                 cullShader.SetFloat(PixelsPerMeterId, ppm);
                 cullShader.SetFloat(NearClipId, frustumState.Valid ? math.max(frustumState.NearClip, 1e-4f) : 0.1f);
                 cullShader.SetFloat(IsOrthoId, frustumState.Valid && frustumState.IsOrthographic ? 1f : 0f);
@@ -1311,11 +1362,14 @@ namespace TheRavine.Generator.EndlessGenerators
                 cullShader.SetBuffer(kernelCommitArgs, CommandBatchIdsId, commandBatchBuffer);
                 cullShader.SetBuffer(kernelCommitArgs, BatchCountsId, batchCountBuffer);
                 cullShader.SetBuffer(kernelCommitArgs, BatchMetaId, batchMetaBuffer);
-                cullShader.SetBuffer(kernelCommitArgs, IndirectArgsId, gpuCommandBuffer);
+                cullShader.SetBuffer(kernelCommitArgs, IndirectArgsId, gpuCommandWords);
 
                 int commitGroups = (visualCommandCount + CullThreads - 1) / CullThreads;
                 if (commitGroups > 0)
+                {
                     cullShader.Dispatch(kernelCommitArgs, commitGroups, 1, 1);
+                    Graphics.CopyBuffer(gpuCommandWords, gpuCommandBuffer);
+                }
             }
         }
 
@@ -1362,7 +1416,7 @@ namespace TheRavine.Generator.EndlessGenerators
             if (eff.ProjectedSizeCulling && frustumState.Valid)
             {
                 float minPx = cfg.MinPixelsFor(c.DominantCategory);
-                float nearDist = ProjectedSizeMath.DistanceToAabb(frustumState.Position, c.Min, c.Max);
+                float nearDist = ProjectedSizeMath.NearestDepth(in frustumState, c.Min, c.Max);
                 float boost = c.DominantCategory == VisibilityCategory.Foliage ? 1.5f : 1.0f;
                 if (ProjectedSizeMath.ShouldCullGroup(c.MaxObjectSize, nearDist, ppm, frustumState.IsOrthographic,
                     frustumState.NearClip, minPx, cfg.Hysteresis, c.WasProjCulled, boost))
@@ -1499,6 +1553,8 @@ namespace TheRavine.Generator.EndlessGenerators
             if (counts.IsCreated) counts.Dispose();
             if (offsets.IsCreated) offsets.Dispose();
             if (cursors.IsCreated) cursors.Dispose();
+            if (unusedBatchId.IsCreated) unusedBatchId.Dispose();
+            if (unusedClusterId.IsCreated) unusedClusterId.Dispose();
             if (instances.IsCreated) instances.Dispose();
             if (batchMeta.IsCreated) batchMeta.Dispose();
             if (sources.IsCreated) sources.Dispose();
@@ -1536,6 +1592,9 @@ namespace TheRavine.Generator.EndlessGenerators
             public int BatchCount;
             public float2 ShadowCenter;
             public float ShadowDistanceSq;
+            public bool CullIndividual;
+            public Frustum6 Frustum;
+            public float Padding;
 
             private int BatchOf(in ObjectInstInfo info, int ring, bool shadowOnly)
             {
@@ -1550,6 +1609,9 @@ namespace TheRavine.Generator.EndlessGenerators
 
                 TypeInfo t = Types[dense];
                 float3 p = info.Position;
+                if (CullIndividual && !shadowOnly &&
+                    Frustum.TestSphere(p + t.LocalCenter, t.BoundingRadius + Padding) == FrustumTestResult.Outside)
+                    return -1;
                 int seed = (int)(math.hash(p) & 0x7FFFFFFFu);
                 int variant = seed % t.VariantCount;
                 return shadowOnly
@@ -1561,24 +1623,25 @@ namespace TheRavine.Generator.EndlessGenerators
 
             public void Execute()
             {
+                int remaining = Instances.Length;
                 for (int b = 0; b < BatchCount; b++) Counts[b] = 0;
 
                 for (int s = 0; s < SourceCount; s++)
                 {
                     ChunkSource src = Sources[s];
-                    for (int i = 0; i < src.Count; i++)
+                    for (int i = 0; i < src.Count && remaining > 0; i++)
                     {
                         int b = BatchOf(src.Objects[i], src.Ring, src.ShadowOnly);
-                        if (b >= 0) Counts[b]++;
+                        if (b < 0) continue;
+                        Counts[b]++;
+                        remaining--;
                     }
                 }
 
-                int capacity = Instances.Length;
                 int running = 0;
                 for (int b = 0; b < BatchCount; b++)
                 {
-                    int count = math.min(Counts[b], capacity - running);
-                    Counts[b] = count;
+                    int count = Counts[b];
                     Offsets[b] = running;
                     Cursors[b] = running;
                     running += count;
@@ -1617,6 +1680,10 @@ namespace TheRavine.Generator.EndlessGenerators
         // Batches of a casting type: drawn with a shadow, drawn beyond the shadow distance, only the shadow.
         public const int CasterStride = 3;
         public const int ShadowOnlyPass = 2;
+
+        public static bool ValidTriangleRange(uint first, uint length, uint start, uint count) =>
+            start >= first && count > 0 && count <= length && start - first <= length - count &&
+            (start - first) % 3 == 0 && count % 3 == 0;
 
         public static int ShadowOnlyBatchIndex(int batchBase, int variant, int slotsPerVariant, int slot, int stride,
             float2 position, float2 shadowCenter, float shadowDistanceSq)

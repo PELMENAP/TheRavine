@@ -29,6 +29,9 @@ namespace TheRavine.Base
         private int _ringCount;
         private float3 _builtCamPos;
         private float _builtHeightMargin;
+        private float _anglePadding;
+        private float _horizontalShift;
+        private float _verticalShift;
         private float _maxDistance;
         private float _minDistance;
         private float _cellStep;
@@ -76,6 +79,15 @@ namespace TheRavine.Base
             return moveSq > moveThreshold * moveThreshold || vert > math.max(0.5f, heightMargin * 0.5f);
         }
 
+        // A ray from the current camera can cross a cached ring to either side of the
+        // original ray. Bound its angular and height displacement at the closest ring.
+        public void SetViewPosition(float3 position)
+        {
+            _horizontalShift = math.distance(position.xz, _builtCamPos.xz);
+            _verticalShift = math.abs(position.y - _builtCamPos.y);
+            _anglePadding = math.asin(math.saturate(_horizontalShift / math.max(_minDistance, 1f)));
+        }
+
         public bool Rebuild<TSampler>(ref TSampler sampler, float3 camPos, int binCount, int ringCount,
             float minDistance, float maxDistance, float cellStep, float heightMargin, int maxSamples)
             where TSampler : struct, ITerrainHeightSampler
@@ -91,6 +103,7 @@ namespace TheRavine.Base
             EnsureStorage(binCount, ringCount);
 
             _builtCamPos = camPos;
+            _horizontalShift = _verticalShift = _anglePadding = 0f;
             _builtHeightMargin = heightMargin;
             _minDistance = minDistance;
             _maxDistance = maxDistance;
@@ -117,7 +130,7 @@ namespace TheRavine.Base
                 int innerSteps = math.clamp((int)math.ceil(arc / cellStep) - 1, 0, 3);
                 // If one angular bin spans wider than our bounded inner sampling can guarantee against a narrow gap,
                 // mark that ring conservative-open (copy previous ring slopes without raising them).
-                bool spanTooWide = arc > cellStep * (innerSteps + 2.5f);
+                bool spanTooWide = arc > cellStep * (innerSteps + 1);
                 int rowOffset = r * binCount;
                 int prevRowOffset = (r - 1) * binCount;
 
@@ -201,7 +214,7 @@ namespace TheRavine.Base
         // in front of its nearest horizontal corner. Uncertain or missing data always returns false (visible).
         public bool IsOccluded(float3 min, float3 max, float extraTopMargin = 0f)
         {
-            if (!_valid || _ringCount <= 0 || _binCount <= 0) return false;
+            if (!_valid || _horizontalShift >= _minDistance || _ringCount <= 0 || _binCount <= 0) return false;
 
             float camX = _builtCamPos.x;
             float camY = _builtCamPos.y;
@@ -246,6 +259,9 @@ namespace TheRavine.Base
             ExtendSpan(a0, a2, ref minDelta, ref maxDelta);
             ExtendSpan(a0, a3, ref minDelta, ref maxDelta);
 
+            minDelta -= _anglePadding;
+            maxDelta += _anglePadding;
+
             // Wide or ambiguous angular span -> keep visible conservatively.
             if (maxDelta - minDelta >= math.PI * 0.99f) return false;
 
@@ -259,7 +275,8 @@ namespace TheRavine.Base
             if (span >= _binCount) return false;
 
             int rowOffset = ring * _binCount;
-            float requiredSlope = objSlope + SlopeEpsilon;
+            float requiredSlope = objSlope + SlopeEpsilon +
+                (_verticalShift + math.abs(objSlope) * _horizontalShift) / _minDistance;
             for (int k = 0; k < span; k++)
             {
                 int b = (firstBin + k) % _binCount;

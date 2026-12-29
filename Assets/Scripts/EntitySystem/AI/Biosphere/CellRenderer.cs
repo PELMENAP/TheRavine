@@ -226,7 +226,7 @@ namespace TheRavine.EntitySystem.Biosphere
             if (eff.ProjectedSizeCulling && _frustum.Valid)
             {
                 float ppm = ProjectedSizeMath.PixelsPerMeterAtUnitDepth(_frustum.IsOrthographic, _frustum.FovDegrees, _frustum.OrthoSize, _frustum.EffectivePixelHeight);
-                float nearDist = ProjectedSizeMath.DistanceToAabb(_frustum.Position, min, max);
+                float nearDist = ProjectedSizeMath.NearestDepth(in _frustum, min, max);
                 float cellSize = math.max(_look.CellSize * _look.TypeScale[g % _look.TypeCount], 0.1f);
                 bool wasCulled = _groupWasProjCulled != null && g < _groupWasProjCulled.Length && _groupWasProjCulled[g];
                 if (ProjectedSizeMath.ShouldCullGroup(cellSize, nearDist, ppm, _frustum.IsOrthographic,

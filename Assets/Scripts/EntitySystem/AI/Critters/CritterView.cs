@@ -98,7 +98,7 @@ namespace TheRavine.EntitySystem.Critters
 
                         if (eff.ProjectedSizeCulling && _frustum.Valid)
                         {
-                            float nearDist = ProjectedSizeMath.DistanceToAabb(_frustum.Position, min, max);
+                            float nearDist = ProjectedSizeMath.NearestDepth(in _frustum, min, max);
                             float size = math.max(_look.BaseSize * _look.SpeciesScale[g], 0.1f);
                             bool wasCulled = _groupWasProjCulled != null && g < _groupWasProjCulled.Length && _groupWasProjCulled[g];
                             if (ProjectedSizeMath.ShouldCullGroup(size, nearDist, ppm, _frustum.IsOrthographic,

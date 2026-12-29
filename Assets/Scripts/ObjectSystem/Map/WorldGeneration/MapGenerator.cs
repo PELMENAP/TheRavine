@@ -184,6 +184,7 @@ namespace TheRavine.Generator
         private IEndless[] endless;
         private TerrainHorizonOcclusion terrainHorizon;
         private int horizonLastFrame = -1;
+        private Camera horizonOwner;
         private CameraFrustumState horizonCamera;
 
         public TerrainHorizonOcclusion TerrainHorizon => terrainHorizon;
@@ -193,18 +194,19 @@ namespace TheRavine.Generator
         public bool TryGetTerrainHorizon(Camera cam, out TerrainHorizonOcclusion horizon)
         {
             horizon = null;
-            if (!GraphicsDeviceAvailability.HasDevice || cam == null || !hasWindow) return false;
+            if (!GraphicsDeviceAvailability.HasDevice || cam == null || cam.orthographic || !hasWindow) return false;
             ref readonly var eff = ref VisibilityRuntime.Effective;
             if (!eff.TerrainHorizonOcclusion) return false;
 
             terrainHorizon ??= new TerrainHorizonOcclusion();
             int currentFrame = Time.frameCount;
-            if (horizonLastFrame == currentFrame)
+            if (horizonLastFrame == currentFrame && horizonOwner == cam)
             {
                 horizon = terrainHorizon.IsValid ? terrainHorizon : null;
                 return horizon != null;
             }
             horizonLastFrame = currentFrame;
+            horizonOwner = cam;
 
             ref readonly var cfg = ref VisibilityRuntime.Config;
             float maxDist = math.max(WindowSide * chunkSize, (math.max(lodRingCount, 1) * WindowSide + 0.5f) * chunkSize);
@@ -220,7 +222,7 @@ namespace TheRavine.Generator
                 {
                     var sampler = new ConservativeTerrainSampler(this);
                     // Opaque terrain ridges sampled at a conservative cell stride matching LOD steps.
-                    float cellStep = math.max(TerrainScale * 4f, 8f);
+                    float cellStep = TerrainScale;
                     terrainHorizon.Rebuild(ref sampler, camPos, cfg.HorizonAzimuthBins, cfg.HorizonRings,
                         minDist, maxDist, cellStep, cfg.HorizonHeightMargin, cfg.HorizonMaxSamplesPerRebuild);
                 }
@@ -233,6 +235,7 @@ namespace TheRavine.Generator
             }
 
             if (!terrainHorizon.IsValid) return false;
+            terrainHorizon.SetViewPosition(camPos);
             horizon = terrainHorizon;
             return true;
         }

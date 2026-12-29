@@ -239,7 +239,7 @@ public partial class GrassSystem
             if (eff.ProjectedSizeCulling && grassFrustum.Valid)
             {
                 float minPx = cfg.MinPixelsGrass;
-                float nearDist = ProjectedSizeMath.DistanceToAabb(grassFrustum.Position, min, max);
+                float nearDist = ProjectedSizeMath.NearestDepth(in grassFrustum, min, max);
                 // Conservative group boost keeps distant grass carpets coherent without flickering.
                 float bladeHeight = math.max(scaleMax, 1f) * slot.WidthScale;
                 if (ProjectedSizeMath.ShouldCullGroup(bladeHeight, nearDist, ppm, grassFrustum.IsOrthographic,
