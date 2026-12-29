@@ -19,7 +19,7 @@ Driver: `EntityManager.Update` in `Assets/Scripts/EntitySystem/AI/EntityManager.
 11. At the end of a window, `CloseTickWindow`: deaths, extinctions, predators, `ApplyPendingGradients`, nests, castes, `SweepSkills`, `SolveSkills`, visibility.
 12. Every frame after the tick: `EntityManager.ApplyFireHeat` (once per fire step), `EntityManager.ApplyWildWind` (once per wind step while active),
     `EntityManager.ApplyLightning` (once per weather step with ground strikes), `EntityManager.ApplyTornado` (once per weather step with a tornado),
-    `SpeechBus.Flush`, `MovePlanner.Flush`, `MotionSystem.Step`, `StampAgents`, `AgentSnapshotStream.Tick`.
+    `SpeechBus.Flush`, `MovePlanner.Flush`, `MotionSystem.Step`, `StampAndTreadAgents`, `AgentSnapshotStream.Tick`.
 
 | Area | File | Hot methods |
 |---|---|---|
@@ -129,7 +129,7 @@ Allocation tests: `CellTests.SchedulingTheChunkTickAllocatesNothing`, `CellViewT
 `FarObjectRenderer`, `GrassSystem`, `EndlessTerrain`, `EndlessLiquids`, `RavineBackdrop`, `ExploredRelief`, `FarLand`, `ParticleService`, `Frustum6`, `AgentVisibilityCuller`: zero-alloc per frame.
 `GrassSystem.Update` also runs `ApplySector` and `BuildFar` (at most `lodBlocksPerFrame` far blocks per frame) and `DispatchNear` when the camera moved: no allocation.
 `EntityView.Render` (per visible agent): `CreatureTint.Apply` writes its `MaterialPropertyBlock` only when the packed tint key changes; the label only when `LabelKey` changes.
-`StampCreature`, `EntityManager.StampAgents` and `TreadAgents`, `ChunkFoodIndex.Tread`, `SoilShaderFeed.Publish`: no allocation; tests `GrassTrampleFieldTests`, `SoilGroundTests`.
+`StampCreature`, `EntityManager.StampAndTreadAgents`, `ChunkFoodIndex.Tread`, `SoilShaderFeed.Publish`: no allocation; tests `GrassTrampleFieldTests`, `SoilGroundTests`.
 
 ## Replication
 

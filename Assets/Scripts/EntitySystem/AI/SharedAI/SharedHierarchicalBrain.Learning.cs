@@ -71,7 +71,9 @@ public partial class SharedHierarchicalBrain
             executors[g].CompleteTraining();
     }
 
-    public void ApplyPendingGradients()
+    private PlasticitySettings _pendingPlasticity;
+
+    internal JobHandle SchedulePendingGradients()
     {
         CompletePending();
         var   rules = SimulationRules.Active;
@@ -81,13 +83,28 @@ public partial class SharedHierarchicalBrain
 
         if (ConflictCycle()) MeasureConflict();
 
-        var plasticity = PlasticitySettings.From(rules, ColonyDebugSettings.Active.SimulationLogEnabled, _recycleNeurons);
-        coordinator.ApplyAccumulatedGradients(lr, decay, GlobalDiagnostics, in plasticity);
+        _pendingPlasticity = PlasticitySettings.From(rules, ColonyDebugSettings.Active.SimulationLogEnabled, _recycleNeurons);
+        JobHandle handle = coordinator.ScheduleApply(lr, decay, in _pendingPlasticity);
         for (int i = 0; i < GoalCount; i++)
-            executors[i].ApplyAccumulatedGradients(lr, decay, GlobalDiagnostics, in plasticity);
+            handle = JobHandle.CombineDependencies(handle, executors[i].ScheduleApply(lr, decay, in _pendingPlasticity));
+        return handle;
+    }
+
+    internal void FinishPendingGradients()
+    {
+        coordinator.FinishApply(GlobalDiagnostics, in _pendingPlasticity);
+        for (int i = 0; i < GoalCount; i++)
+            executors[i].FinishApply(GlobalDiagnostics, in _pendingPlasticity);
 
         _rnd.TrainSweep();
         GlobalTrainingSteps++;
+    }
+
+    public void ApplyPendingGradients()
+    {
+        JobHandle handle = SchedulePendingGradients();
+        handle.Complete();
+        FinishPendingGradients();
     }
 
     public float DormantShare

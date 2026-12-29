@@ -26,7 +26,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Editor` | 49 | 9479 |
 | `Assets/Scripts/Editor/Menu` | 6 | 2148 |
 | `Assets/Scripts/EntitySystem` | 10 | 1425 |
-| `Assets/Scripts/EntitySystem/AI` | 19 | 4339 |
+| `Assets/Scripts/EntitySystem/AI` | 19 | 4347 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere` | 19 | 3780 |
 | `Assets/Scripts/EntitySystem/AI/Buildings` | 9 | 899 |
 | `Assets/Scripts/EntitySystem/AI/Caste` | 1 | 39 |
@@ -35,7 +35,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/Craft` | 9 | 814 |
 | `Assets/Scripts/EntitySystem/AI/Critters` | 16 | 3896 |
 | `Assets/Scripts/EntitySystem/AI/Debug` | 26 | 5969 |
-| `Assets/Scripts/EntitySystem/AI/DelayedPerceptron` | 5 | 1163 |
+| `Assets/Scripts/EntitySystem/AI/DelayedPerceptron` | 5 | 1180 |
 | `Assets/Scripts/EntitySystem/AI/Entity` | 38 | 5724 |
 | `Assets/Scripts/EntitySystem/AI/Entity/Commands` | 16 | 2254 |
 | `Assets/Scripts/EntitySystem/AI/Entity/Components` | 9 | 796 |
@@ -45,11 +45,11 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/LSTM` | 2 | 257 |
 | `Assets/Scripts/EntitySystem/AI/Lineage` | 3 | 239 |
 | `Assets/Scripts/EntitySystem/AI/Nest` | 4 | 538 |
-| `Assets/Scripts/EntitySystem/AI/Perception` | 26 | 5802 |
+| `Assets/Scripts/EntitySystem/AI/Perception` | 26 | 5820 |
 | `Assets/Scripts/EntitySystem/AI/Plans` | 3 | 814 |
 | `Assets/Scripts/EntitySystem/AI/Population` | 20 | 2998 |
 | `Assets/Scripts/EntitySystem/AI/Rules` | 30 | 6733 |
-| `Assets/Scripts/EntitySystem/AI/SharedAI` | 27 | 4098 |
+| `Assets/Scripts/EntitySystem/AI/SharedAI` | 27 | 4126 |
 | `Assets/Scripts/EntitySystem/AI/Skills` | 24 | 2824 |
 | `Assets/Scripts/EntitySystem/AI/Social` | 2 | 302 |
 | `Assets/Scripts/EntitySystem/AI/Speech` | 8 | 1736 |
@@ -59,14 +59,14 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/Economy` | 30 | 5959 |
 | `Assets/Scripts/EntitySystem/Entities` | 1 | 152 |
 | `Assets/Scripts/EntitySystem/Entities/Mimic/Scripts` | 10 | 1007 |
-| `Assets/Scripts/EntitySystem/Entities/Mob` | 4 | 380 |
+| `Assets/Scripts/EntitySystem/Entities/Mob` | 4 | 382 |
 | `Assets/Scripts/EntitySystem/Entities/Player` | 37 | 6847 |
 | `Assets/Scripts/EntitySystem/Entities/Player/Components` | 32 | 3244 |
 | `Assets/Scripts/EntitySystem/Entities/Player/JoystickPack` | 2 | 144 |
 | `Assets/Scripts/EntitySystem/Entities/Player/Mind` | 6 | 198 |
 | `Assets/Scripts/EntitySystem/Info` | 1 | 24 |
 | `Assets/Scripts/EntitySystem/Info/InteractionComponent` | 1 | 8 |
-| `Assets/Scripts/EntitySystem/Job` | 9 | 3402 |
+| `Assets/Scripts/EntitySystem/Job` | 9 | 3400 |
 | `Assets/Scripts/EntitySystem/Virology` | 17 | 2572 |
 | `Assets/Scripts/GameSceneManagerSystem` | 10 | 1653 |
 | `Assets/Scripts/GameSceneManagerSystem/MainSceneManagerSystem` | 2 | 408 |
@@ -93,10 +93,10 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration` | 34 | 7524 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkJobs` | 10 | 1286 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Collision` | 7 | 397 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator` | 7 | 1328 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator` | 7 | 1330 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless` | 8 | 2164 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ObjectGenerator` | 4 | 418 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering` | 5 | 2523 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering` | 5 | 2525 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/RippleSystem` | 3 | 575 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/StructGenerator` | 8 | 946 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Ticks` | 5 | 505 |
@@ -136,7 +136,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Slot` | 5 | 857 |
 | `Assets/Scripts/UI/View` | 4 | 322 |
 | `Assets/Scripts/UI/Windows` | 2 | 357 |
-| `Assets/Tests/EditMode` | 277 | 60685 |
+| `Assets/Tests/EditMode` | 277 | 60764 |
 | `Assets/Tests/EditMode/Menu` | 1 | 112 |
 | `Assets/Tests/Performance` | 1 | 56 |
 
@@ -403,7 +403,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | Extension | class | `Assets/Scripts/Core/Utilities/Extentions.cs` | 7 |
 | Facet | class | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreData.cs` | 29 |
 | FamiliarityMath | class | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Social.cs` | 342 |
-| FarBatchMath | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/FarObjectRenderer.cs` | 1717 |
+| FarBatchMath | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/FarObjectRenderer.cs` | 1719 |
 | FarMode | enum | `Assets/Scripts/ObjectSystem/ObjectInfo/ObjectInfo.cs` | 250 |
 | FeedingLatchTests | class | `Assets/Tests/EditMode/StartleTests.cs` | 82 |
 | FightAct | enum | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerFight.cs` | 7 |
@@ -447,7 +447,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | GetInputNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 47 |
 | GiveCommand | class | `Assets/Scripts/Terminal/DebugWorldCommands.cs` | 37 |
 | GraphicsPreset | enum | `Assets/Scripts/Core/Settings/GraphicsOptions.cs` | 33 |
-| GrassCullMath | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 566 |
+| GrassCullMath | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 568 |
 | GrassTrampleSettings | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassTrampleField.cs` | 8 |
 | GrazeRequest | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/Graze.cs` | 6 |
 | GrazeResult | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/Graze.cs` | 12 |

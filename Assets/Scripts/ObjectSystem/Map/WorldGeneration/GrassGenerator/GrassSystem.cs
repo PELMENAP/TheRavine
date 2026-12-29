@@ -114,6 +114,7 @@ public partial class GrassSystem : MonoBehaviour
     private float reliefHeight = MapGenerator.maxTerrainHeight;
 
     private Camera viewCamera;
+    private GlobalSettingsController settingsCtrl;
     private readonly Plane[] frustumPlanes = new Plane[6];
     private readonly Vector4[] cullPlaneVectors = new Vector4[6];
     private CameraFrustumState grassFrustum;
@@ -167,8 +168,9 @@ public partial class GrassSystem : MonoBehaviour
         if (cam != null)
         {
             float scale = 1f;
-            if (ServiceLocator.Services.TryGet(out GlobalSettingsController ctrl) && ctrl.Graphics != null)
-                scale = ctrl.Graphics.Current;
+            if (settingsCtrl == null) ServiceLocator.Services.TryGet(out settingsCtrl);
+            if (settingsCtrl != null && settingsCtrl.Graphics != null)
+                scale = settingsCtrl.Graphics.Current;
             grassFrustum.Update(cam, scale);
         }
 

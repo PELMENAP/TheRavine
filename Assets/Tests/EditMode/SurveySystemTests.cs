@@ -131,6 +131,85 @@ public class SurveySystemTests
     }
 
     [Test]
+    public void WeightedForeignSelectionMatchesManagedSurveyWithVariedMultipliers()
+    {
+        for (int seed = 1; seed <= 5; seed++)
+        {
+            const int n = 64;
+            var registry  = new ColonyRegistry();
+            var grid      = new EntitySpatialGrid();
+            var system    = new SurveySystem(n);
+            var positions = new NativeArray<float3>(n, Allocator.Persistent);
+            var models    = new EntityModel[n];
+            try
+            {
+                var home   = registry.Add(new float2(0f, 0f), null, n);
+                var rivalA = registry.Add(new float2(10f, 0f), null, n);
+                var rivalB = registry.Add(new float2(20f, 0f), null, n);
+                var rng    = new System.Random(seed * 7919);
+
+                for (int i = 0; i < n; i++)
+                {
+                    positions[i] = new float3((float)rng.NextDouble() * 40f, (float)rng.NextDouble() * 4f, (float)rng.NextDouble() * 40f);
+                    models[i] = new EntityModel { ManagerIndex = i };
+                    EntitySpatialGridSurveyTests.SetColony(models[i], i == 0 ? home : (i % 2 == 0 ? rivalA : rivalB));
+                    float hp = i % 5 == 0 ? 0f : i % 5 == 1 ? 100f : 1f + (float)rng.NextDouble() * 98f;
+                    SetStats(models[i], hp, 100f);
+                }
+                grid.Rebuild(models, n, 100f, positions);
+
+                float[] stickChoices    = { 0.15f, 0.5f, 1f, 1.8f, 3.5f };
+                float[] lowHpChoices    = { 0.05f, 0.4f, 1f, 2.2f };
+                float[] familiarChoices = { 0.2f, 0.7f, 1f, 2.5f };
+
+                var self      = models[0];
+                var victims   = new EntityModel[n];
+                var familiars = new EntityModel[n];
+                var sticks    = new float[n];
+                var lowHps    = new float[n];
+                var fams      = new float[n];
+
+                for (int i = 0; i < n; i++)
+                {
+                    victims[i]   = models[1 + rng.Next(n - 1)];
+                    familiars[i] = models[1 + rng.Next(n - 1)];
+                    sticks[i]    = stickChoices[rng.Next(stickChoices.Length)];
+                    lowHps[i]    = lowHpChoices[rng.Next(lowHpChoices.Length)];
+                    fams[i]      = familiarChoices[rng.Next(familiarChoices.Length)];
+                    system.Write(i, Query(self, positions, 60f, 15f, 4096,
+                        victims[i], sticks[i], lowHps[i], familiars[i], fams[i]));
+                }
+
+                system.Schedule(grid, 0, n).Complete();
+
+                for (int i = 0; i < n; i++)
+                {
+                    var o = system.Output(i);
+                    var nearest = grid.Survey((Vector3)positions[0], self, self.Colony, 60f, 15f, 4096,
+                        out float nearestDistance, out int crowd, out int kin, out var foreign, out float foreignDistance,
+                        victims[i], sticks[i], lowHps[i], familiars[i].Stats, fams[i]);
+
+                    string what = $"seed {seed} case {i} stick={sticks[i]} lowHp={lowHps[i]} fam={fams[i]}";
+                    Assert.AreSame(nearest, grid.ModelAt(o.NearestSlot), what);
+                    Assert.AreSame(foreign, grid.ModelAt(o.ForeignSlot), what);
+                    Assert.AreEqual(nearestDistance, o.NearestDistance, 1e-3f, what);
+                    Assert.AreEqual(foreignDistance, o.ForeignDistance, 1e-3f, what);
+                    Assert.AreEqual(crowd, o.Crowd, what);
+                    Assert.AreEqual(kin, o.Kin, what);
+                }
+            }
+            finally
+            {
+                for (int i = 0; i < n; i++) models[i]?.Dispose();
+                positions.Dispose();
+                system.Dispose();
+                grid.Dispose();
+                registry.Dispose();
+            }
+        }
+    }
+
+    [Test]
     public void KinNearCountsSameColonyWithinItsOwnRadius()
     {
         const int n = 80;

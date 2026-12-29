@@ -85,7 +85,7 @@ public struct SurveyJob : IJobFor
         var result = SurveyOutput.None;
         float minSqr = float.MaxValue;
         float minForeignSqr = float.MaxValue;
-        float minForeignScore = float.MaxValue;
+        float minForeignScoreSq = float.MaxValue;
 
         for (int dz = -ring; dz <= ring; dz++)
         for (int dx = -ring; dx <= ring; dx++)
@@ -134,12 +134,14 @@ public struct SurveyJob : IJobFor
                 }
                 if (asForeign)
                 {
-                    float score = math.sqrt(sqr) * (n == q.VictimSlot ? q.StickMul : 1f) * math.lerp(q.LowHpMul, 1f, Hp[n])
-                                * (n == q.FamiliarSlot ? q.FamiliarMul : 1f);
-                    if (score < minForeignScore)
+                    float mul = (n == q.VictimSlot ? q.StickMul : 1f) * math.lerp(q.LowHpMul, 1f, Hp[n])
+                              * (n == q.FamiliarSlot ? q.FamiliarMul : 1f);
+                    if (mul < 0f) mul = 0f;
+                    float scoreSq = sqr * mul * mul;
+                    if (scoreSq < minForeignScoreSq)
                     {
-                        minForeignScore = score;
-                        minForeignSqr   = sqr;
+                        minForeignScoreSq = scoreSq;
+                        minForeignSqr     = sqr;
                         result.ForeignSlot = n;
                     }
                 }

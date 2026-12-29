@@ -14,7 +14,7 @@ Tests: `Assets/Tests/EditMode/` — `SoilGroundTests`, `ChunkEcologyRecoveryTest
 | `SoilShaderFeed` | `Assets/Scripts/EntitySystem/AI/Perception/SoilShaderFeed.cs` | Fills `_SoilBuffer` and `_SoilGridBuffer` of `GrassSoilBuffer`, uploads only what changed |
 
 ## Data flow
-1. Every creature treads the same way: `EntityManager.TreadAgents` and `PlayerController.TreadSoil` call `ChunkFoodIndex.Tread`, critters `TreadBatch` (one `Compaction.TreadAmount`).
+1. Every creature treads the same way: `EntityManager.StampAndTreadAgents` and `PlayerController.TreadSoil` call `ChunkFoodIndex.Tread`, critters `TreadBatch` (one `Compaction.TreadAmount`).
 2. `Tread` adds `CompactionPerSecond` scaled by body and walk to the sub-cell and returns `GroundSpeed`: `EntityModel.GroundSpeedMul` in `SpeedMul`, `groundSpeedMul` in the player speed.
 3. `TickEcologySlice` (a round-robin slice per frame, at most `ecologyMaxChunksPerFrame` unless a full cycle would pass `ecologyMaxStep`)
    relaxes `Compaction` by `CompactionHalfLife`; `ChunkFoodIndex.GrowPlants` (from `ColonyFood.Tick`, each ecology step) adds plants at

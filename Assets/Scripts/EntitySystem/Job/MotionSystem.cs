@@ -339,6 +339,7 @@ public sealed unsafe class MotionSystem : IDisposable
     private TransformAccessArray             _transforms;
     private NativeParallelHashMap<long, int> _atlasIndex;
     private NativeList<HeightChunk>          _atlasChunks;
+    private NativeList<long>                 _atlasKeys;
     private NativeArray<CollisionShape>      _noShapes;
 
     private SurfaceMotor[] _motors;
@@ -381,6 +382,7 @@ public sealed unsafe class MotionSystem : IDisposable
         _transforms  = new TransformAccessArray(capacity);
         _atlasIndex  = new NativeParallelHashMap<long, int>(capacity, Allocator.Persistent);
         _atlasChunks = new NativeList<HeightChunk>(capacity, Allocator.Persistent);
+        _atlasKeys   = new NativeList<long>(capacity, Allocator.Persistent);
         _noShapes    = new NativeArray<CollisionShape>(1, Allocator.Persistent);
         _motors      = new SurfaceMotor[capacity];
         _windows     = new int4[capacity];
@@ -684,6 +686,7 @@ public sealed unsafe class MotionSystem : IDisposable
             }
 
             _atlasIndex.Add(key, _atlasChunks.Length);
+            _atlasKeys.Add(key);
             _atlasChunks.Add(new HeightChunk
             {
                 Heights   = (float*)chunk.HeightRaw.GetUnsafeReadOnlyPtr(),
@@ -715,6 +718,7 @@ public sealed unsafe class MotionSystem : IDisposable
                 _atlasStamp = stamp;
                 _atlasIndex.Clear();
                 _atlasChunks.Clear();
+                _atlasKeys.Clear();
                 for (int i = 0; i < _count; i++) _windows[i] = Unwindowed;
             }
 
@@ -733,14 +737,7 @@ public sealed unsafe class MotionSystem : IDisposable
         int frame = Time.frameCount;
         if (frame - _lastTouchFrame < _map.EvictionTouchInterval) return;
         _lastTouchFrame = frame;
-        for (int i = 0; i < _count; i++) TouchWindow(_windows[i]);
-    }
-
-    private void TouchWindow(int4 w)
-    {
-        for (int cz = w.y; cz <= w.w; cz++)
-        for (int cx = w.x; cx <= w.z; cx++)
-            _map.TouchChunk(Position2Int.Pack(cx, cz));
+        for (int i = 0; i < _atlasKeys.Length; i++) _map.TouchChunk(_atlasKeys[i]);
     }
 
     private void Finish(int idx)
@@ -783,6 +780,7 @@ public sealed unsafe class MotionSystem : IDisposable
         if (_transforms.isCreated)   _transforms.Dispose();
         if (_atlasIndex.IsCreated)   _atlasIndex.Dispose();
         if (_atlasChunks.IsCreated)  _atlasChunks.Dispose();
+        if (_atlasKeys.IsCreated)    _atlasKeys.Dispose();
         if (_noShapes.IsCreated)     _noShapes.Dispose();
     }
 }

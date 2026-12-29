@@ -319,13 +319,29 @@ public sealed partial class ChunkFoodIndex : ISeedSite
 
     public float Tread(float2 position, float2 velocity, float maxEnergy, float dt)
     {
+        long runKey = long.MinValue;
+        ChunkData runChunk = null;
+        return Tread(position, velocity, maxEnergy, dt, ref runKey, ref runChunk);
+    }
+
+    internal float Tread(float2 position, float2 velocity, float maxEnergy, float dt, ref long runKey, ref ChunkData runChunk)
+    {
         if (_map == null) return 1f;
+        float speedSq = math.lengthsq(velocity);
+        if (!(speedSq > 0f)) return 1f;
+
         ref readonly var r = ref SimulationRules.Frame;
-        if (!_map.TryGetChunk(SoilGrid.ChunkOfWorld(position.x, position.y), out ChunkData cd) || cd == null) return 1f;
+        long key = SoilGrid.ChunkOfWorld(position.x, position.y);
+        if (key != runKey)
+        {
+            runKey = key;
+            runChunk = _map.TryGetChunk(key, out ChunkData found) ? found : null;
+        }
+        if (runChunk == null) return 1f;
 
         int sub = SoilGrid.OfWorld(position.x, position.y);
-        cd.AddCompaction(sub, Compaction.TreadAmount(maxEnergy, math.length(velocity), dt, in r));
-        return GroundSpeed(cd.Compaction[sub], in r);
+        runChunk.AddCompaction(sub, Compaction.TreadAmount(maxEnergy, math.sqrt(speedSq), dt, in r));
+        return GroundSpeed(runChunk.Compaction[sub], in r);
     }
 
     public void TreadBatch(NativeArray<int2> cells, NativeArray<float> speed, NativeArray<float> maxEnergy, NativeArray<float> seconds, int count,

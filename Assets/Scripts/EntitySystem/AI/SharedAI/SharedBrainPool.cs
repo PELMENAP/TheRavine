@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
+using Unity.Jobs;
 using Unity.Mathematics;
 
 // Fixed pool of shared neural brains distributed round-robin across colonies of a world.
@@ -75,8 +76,18 @@ internal sealed class SharedBrainPool : IDisposable
 
     public void ApplyPendingGradients()
     {
+        JobHandle combined = default;
+        bool any = false;
         for (int i = 0; i < _brains.Length; i++)
-            if (_configured[i]) _brains[i].ApplyPendingGradients();
+        {
+            if (!_configured[i]) continue;
+            combined = JobHandle.CombineDependencies(combined, _brains[i].SchedulePendingGradients());
+            any = true;
+        }
+        if (!any) return;
+        combined.Complete();
+        for (int i = 0; i < _brains.Length; i++)
+            if (_configured[i]) _brains[i].FinishPendingGradients();
     }
 
     public void CompletePending()

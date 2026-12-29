@@ -31,6 +31,7 @@ namespace TheRavine.EntityControl
         private float2[] atlasPoints = Array.Empty<float2>();
         private Dictionary<AEntity, int> mobIndex;
         private int updateFrame;
+        private MotionSystem cachedMotion;
         private bool motionMissingReported;
 
         private MoveMobsJob moveMobsJob;
@@ -170,7 +171,8 @@ namespace TheRavine.EntityControl
                 velocities[i] = movement != null ? movement.GetEntityVelocity() * accumulated : float2.zero;
             }
 
-            if (!ServiceLocator.Services.TryGet(out MotionSystem motion) || !motion.IsAlive)
+            if ((cachedMotion == null || !cachedMotion.IsAlive) &&
+                (!ServiceLocator.Services.TryGet(out cachedMotion) || !cachedMotion.IsAlive))
             {
                 if (!motionMissingReported)
                 {
@@ -189,8 +191,8 @@ namespace TheRavine.EntityControl
                 Velocities = velocities,
                 Bodies = mobBodies.AsArray(),
                 Positions = mobPositions.AsArray(),
-                Atlas = motion.PrepareAtlas(atlasPoints, count, AtlasMargin),
-                Obstacles = motion.Obstacles,
+                Atlas = cachedMotion.PrepareAtlas(atlasPoints, count, AtlasMargin),
+                Obstacles = cachedMotion.Obstacles,
                 DeltaTime = 1f,
                 StepUp = SimulationRules.Frame.AgentStepUp
             };

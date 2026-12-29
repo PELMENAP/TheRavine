@@ -79,6 +79,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
     [SerializeField, Min(0f)] private float agentFootMargin = 0.5f;
     [SerializeField, Min(16)] private int parallelCullThreshold = 64;
     private Camera _cullCamera;
+    private GlobalSettingsController _settingsCtrl;
     private TheRavine.Base.CameraFrustumState _agentFrustum;
     private NativeArray<int> _agentCullSlots;
     private NativeArray<byte> _agentCullPrev;
@@ -330,8 +331,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         _speech.Flush(_grid, SimulationClock.TimeD);
         _planner.Flush();
         _motion.Step(agentAudioStride);
-        StampAgents(SimulationClock.DeltaTime);
-        TreadAgents(SimulationClock.DeltaTime);
+        StampAndTreadAgents(SimulationClock.DeltaTime);
         if (GraphicsDeviceAvailability.HasDevice) UpdateVisibility();
         TickSnapshots();
         TickCaravanViews();
@@ -372,41 +372,38 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         _caravanViews?.Tick(SimulationClock.TimeD, SimulationClock.DeltaTime, puppetSmoothing);
     }
 
-    private void StampAgents(float dt)
+    private void StampAndTreadAgents(float dt)
     {
         int count = _entities.Count;
         if (dt <= 0f || count == 0) return;
-        if ((_trample == null || _trample.IsDisposed) && !ServiceLocator.Services.TryGet(out _trample)) return;
 
         NativeArray<float3> positions = _motion.Positions;
         if (!positions.IsCreated) return;
+        int posLen = positions.Length;
 
-        float4 bounds = _trample.StampBounds;
-        for (int i = 0; i < count; i++)
-        {
-            float3 p = positions[i];
-            if (p.x < bounds.x || p.z < bounds.y || p.x > bounds.z || p.z > bounds.w) continue;
-
-            var e = _entities[i];
-            if (e == null || e.IsDisposed || e.IsDeathPending) continue;
-            _trample.StampCreature(p.xz, _motion.VelocityBySlot(i), e.Stats.MaxEnergy, dt);
-        }
-    }
-
-    private void TreadAgents(float dt)
-    {
-        int count = _entities.Count;
         var food = FoodIndex;
-        if (food == null || dt <= 0f || count == 0) return;
+        bool hasTrample = (_trample != null && !_trample.IsDisposed) || ServiceLocator.Services.TryGet(out _trample);
+        if (!hasTrample && food == null) return;
 
-        NativeArray<float3> positions = _motion.Positions;
-        if (!positions.IsCreated) return;
+        float4 bounds = hasTrample ? _trample.StampBounds : default;
+        long runKey = long.MinValue;
+        ChunkData runChunk = null;
 
         for (int i = 0; i < count; i++)
         {
+            if ((uint)i >= (uint)posLen) continue;
             var e = _entities[i];
             if (e == null || e.IsDisposed || e.IsDeathPending) continue;
-            e.GroundSpeedMul = food.Tread(positions[i].xz, _motion.VelocityBySlot(i), e.Stats.MaxEnergy, dt);
+
+            float3 p = positions[i];
+            float2 vel = _motion.VelocityBySlot(i);
+            float maxEnergy = e.Stats.MaxEnergy;
+
+            if (hasTrample && p.x >= bounds.x && p.z >= bounds.y && p.x <= bounds.z && p.z <= bounds.w)
+                _trample.StampCreature(p.xz, vel, maxEnergy, dt);
+
+            if (food != null && math.lengthsq(vel) > 0f)
+                e.GroundSpeedMul = food.Tread(p.xz, vel, maxEnergy, dt, ref runKey, ref runChunk);
         }
     }
 
@@ -444,13 +441,18 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         if (wind == null || wind.IsDisposed || !wind.Active || wind.StepIndex == _windStepSeen) return;
         _windStepSeen = wind.StepIndex;
 
+        NativeArray<float3> positions = _motion.Positions;
+        if (!positions.IsCreated) return;
+        int posLen = positions.Length;
+
         float step = wind.LastStep;
         for (int i = 0; i < _entities.Count; i++)
         {
+            if ((uint)i >= (uint)posLen) continue;
             EntityModel e = _entities[i];
             if (e.IsDisposed || e.IsDeathPending) continue;
 
-            float3 p = e.Motor.Position();
+            float3 p = positions[i];
             if (!wind.InBand(p.y)) continue;
             wind.ReportCreature(p);
             float damage = wind.DamageAt(p) * step;
@@ -525,13 +527,18 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         _tornadoStepSeen = weather.StepIndex;
         if (weather.TornadoCount == 0) return;
 
+        NativeArray<float3> positions = _motion.Positions;
+        if (!positions.IsCreated) return;
+        int posLen = positions.Length;
+
         float sense = weather.Rules.tornadoSenseRadius;
         for (int i = 0; i < _entities.Count; i++)
         {
+            if ((uint)i >= (uint)posLen) continue;
             EntityModel e = _entities[i];
             if (e.IsDisposed || e.IsDeathPending) continue;
 
-            float3 p = e.Motor.Position();
+            float3 p = positions[i];
             if (weather.TryFindNearestTornado(p.xz, sense, out float2 source, out float distance))
                 e.ReportHazard(source, 1f - distance / sense);
 
@@ -1716,8 +1723,9 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         ref readonly var eff = ref TheRavine.Base.VisibilityRuntime.Effective;
 
         float renderScale = 1f;
-        if (ServiceLocator.Services.TryGet(out GlobalSettingsController settingsCtrl) && settingsCtrl.Graphics != null)
-            renderScale = settingsCtrl.Graphics.Current;
+        if (_settingsCtrl == null) ServiceLocator.Services.TryGet(out _settingsCtrl);
+        if (_settingsCtrl != null && _settingsCtrl.Graphics != null)
+            renderScale = _settingsCtrl.Graphics.Current;
         _agentFrustum.Update(cam, renderScale);
         if (!_agentFrustum.Valid)
         {

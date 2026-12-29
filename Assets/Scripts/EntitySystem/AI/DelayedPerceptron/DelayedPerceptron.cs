@@ -55,6 +55,7 @@ public unsafe partial class DelayedPerceptron : IDisposable
     private NativeArray<byte>  _scratchTouched;
     private NativeArray<int>   _contrib;
     private NativeArray<int>   _applyNonFinite;
+    private int                _pendingApplyNeurons;
     private NativeArray<float> _groupAccum;
     private NativeArray<byte>  _groupTouched;
     private NativeArray<int>   _groupContrib;
@@ -621,19 +622,20 @@ public unsafe partial class DelayedPerceptron : IDisposable
         _tickets.Clear();
     }
 
-    public void ApplyAccumulatedGradients(float lr, float weightDecay, BrainDiagnostics diag, in PlasticitySettings plasticity = default)
+    internal JobHandle ScheduleApply(float lr, float weightDecay, in PlasticitySettings plasticity)
     {
-        if (!_contrib.IsCreated) return;
+        if (!_contrib.IsCreated) return default;
 
         int contributions = 0;
         for (int th = 0; th < _threads; th++) contributions += _contrib[th];
-        if (contributions == 0) return;
+        if (contributions == 0) return default;
 
         EnsureNative();
         var k = KernelPtr;
         int neurons = k->NeuronTotal;
+        _pendingApplyNeurons = neurons;
 
-        new PerceptronApplyJob
+        return new PerceptronApplyJob
         {
             Layout       = k,
             W            = WeightsPtr,
@@ -648,7 +650,14 @@ public unsafe partial class DelayedPerceptron : IDisposable
             WeightDecay  = weightDecay,
             GradMag      = plasticity.Track ? GradientMagnitudes(neurons) : null,
             InvCount     = 1f / contributions,
-        }.Schedule(neurons, 8).Complete();
+        }.Schedule(neurons, 8);
+    }
+
+    internal void FinishApply(BrainDiagnostics diag, in PlasticitySettings plasticity)
+    {
+        int neurons = _pendingApplyNeurons;
+        if (neurons == 0) return;
+        _pendingApplyNeurons = 0;
 
         int nonFinite = 0;
         for (int i = 0; i < neurons; i++) nonFinite += _applyNonFinite[i];
@@ -660,6 +669,14 @@ public unsafe partial class DelayedPerceptron : IDisposable
         _managedStale = true;
 
         if (plasticity.Track) StepPlasticity(in plasticity);
+    }
+
+    public void ApplyAccumulatedGradients(float lr, float weightDecay, BrainDiagnostics diag, in PlasticitySettings plasticity = default)
+    {
+        JobHandle handle = ScheduleApply(lr, weightDecay, in plasticity);
+        if (_pendingApplyNeurons == 0) return;
+        handle.Complete();
+        FinishApply(diag, in plasticity);
     }
 
     private int RouletteWheelSelection(ReadOnlySpan<float> probs, int count)

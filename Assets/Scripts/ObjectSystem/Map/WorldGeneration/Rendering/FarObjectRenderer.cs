@@ -215,6 +215,7 @@ namespace TheRavine.Generator.EndlessGenerators
         private int seenCameraRevision = -1;
         private int seenHorizonRevision = -1;
         private Camera cachedCamera;
+        private GlobalSettingsController cachedSettings;
         private CameraFrustumState frustumState;
         private Bounds uploadedBounds;
         private Bounds uploadedVisualBounds;
@@ -757,10 +758,11 @@ namespace TheRavine.Generator.EndlessGenerators
             bool wantGpu = eff.GpuInstanceCulling && visualCommandCount > 0;
             bool useGpu = lastGpuMode;
 
-            cachedCamera = Camera.main;
+            if (cachedCamera == null) cachedCamera = Camera.main;
             float renderScale = 1f;
-            if (ServiceLocator.Services.TryGet(out GlobalSettingsController settingsCtrl) && settingsCtrl.Graphics != null)
-                renderScale = settingsCtrl.Graphics.Current;
+            if (cachedSettings == null) ServiceLocator.Services.TryGet(out cachedSettings);
+            if (cachedSettings != null && cachedSettings.Graphics != null)
+                renderScale = cachedSettings.Graphics.Current;
 
             bool camChanged = frustumState.Update(cachedCamera, renderScale);
             int horizonRevision = eff.TerrainHorizonOcclusion && cachedCamera != null &&
