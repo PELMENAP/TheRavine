@@ -11,13 +11,20 @@ namespace TheRavine.Base
 {
     public class CommandContext : IDisposable
     {
+        private struct Entry
+        {
+            public string Text;
+            public int Lines;
+        }
+
         private const int MaxLines = 256;
         public Action<string> Preview;
-        private bool _startOfReply;
-        private int _removedLines, _renderedLines;
-        public void BeginReply() => _startOfReply = true;
+        private bool _scrollToTop;
+        private int _totalLines;
+        public void BeginReply() => _scrollToTop = true;
+        public void ScrollToTop() => _scrollToTop = true;
         private const int MaxPlainLength = 512;
-        private readonly Queue<string> _lines = new(MaxLines);
+        private readonly List<Entry> _entries = new(MaxLines);
         private readonly StringBuilder _sb = new();
         private bool _disposed = false;
         private bool _dirty;
@@ -50,14 +57,31 @@ namespace TheRavine.Base
         public void Display(string message)
         {
             if (_disposed || message == null) return;
-            foreach (string line in UiKit.Limit(message, MaxLines * MaxPlainLength).Split('\n'))
+            string[] lines = UiKit.Limit(message, MaxLines * MaxPlainLength).Split('\n');
+            int start = Mathf.Max(0, lines.Length - MaxLines);
+            int count = lines.Length - start;
+            string text;
+            if (count == 1)
             {
-                if (_lines.Count == MaxLines)
+                text = UiKit.Limit(lines[start], MaxPlainLength);
+            }
+            else
+            {
+                _sb.Clear();
+                for (int i = start; i < lines.Length; i++)
                 {
-                    _lines.Dequeue();
-                    _removedLines++;
+                    if (i > start) _sb.Append('\n');
+                    _sb.Append(UiKit.Limit(lines[i], MaxPlainLength));
                 }
-                _lines.Enqueue(UiKit.Limit(line, MaxPlainLength));
+                text = _sb.ToString();
+            }
+
+            _entries.Add(new Entry { Text = text, Lines = count });
+            _totalLines += count;
+            while (_totalLines > MaxLines && _entries.Count > 0)
+            {
+                _totalLines -= _entries[0].Lines;
+                _entries.RemoveAt(0);
             }
             _dirty = true;
             Preview?.Invoke(message);
@@ -65,36 +89,35 @@ namespace TheRavine.Base
 
         public void DisplayPlain(string message) => Display(UiKit.Limit(message, MaxPlainLength));
 
-        // Many lines of one frame build the text once.
+        // Many lines of one frame build the text once. Newest entries appear at the top; scrolling down reads older ones.
         public void Flush()
         {
-            if (_disposed || !_dirty) return;
-            _dirty = false;
-
-            _sb.Clear();
-            foreach (var line in _lines)
-                _sb.AppendLine(line);
-
-            string text = _sb.ToString();
-            int removed = _removedLines;
-            _removedLines = 0;
-            if (OutputWindow.text == text && !_startOfReply) return;
+            if (_disposed || (!_dirty && !_scrollToTop)) return;
             var scroll = OutputWindow.GetFirstAncestorOfType<ScrollView>();
-            bool follow = scroll != null && scroll.verticalScroller.value >= scroll.verticalScroller.highValue - 1f;
-            float previousHeight = OutputWindow.layout.height;
-            if (removed > 0 && _renderedLines > 0)
-                previousHeight *= Mathf.Max(0, _renderedLines - removed) / (float)_renderedLines;
-            _renderedLines = _lines.Count;
-            bool start = _startOfReply;
-            _startOfReply = false;
-            OutputWindow.text = text;
-            if (scroll != null && (start || follow))
+            bool resetScroll = _scrollToTop;
+            _scrollToTop = false;
+
+            if (_dirty)
             {
+                _dirty = false;
+                _sb.Clear();
+                for (int i = _entries.Count - 1; i >= 0; i--)
+                    _sb.AppendLine(_entries[i].Text);
+
+                string text = _sb.ToString();
+                if (OutputWindow.text != text)
+                    OutputWindow.text = text;
+            }
+
+            if (scroll != null && resetScroll)
+            {
+                scroll.scrollOffset = Vector2.zero;
+                scroll.verticalScroller.value = 0f;
                 scroll.schedule.Execute(() =>
                 {
                     if (_disposed) return;
-                    float end = Mathf.Max(0f, scroll.verticalScroller.highValue);
-                    scroll.verticalScroller.value = start ? Mathf.Clamp(float.IsFinite(previousHeight) ? previousHeight : 0f, 0f, end) : end;
+                    scroll.scrollOffset = Vector2.zero;
+                    scroll.verticalScroller.value = 0f;
                 });
             }
         }
@@ -103,13 +126,19 @@ namespace TheRavine.Base
         {
             if (_disposed) return;
 
-            _lines.Clear();
-            _removedLines = _renderedLines = 0;
-            _startOfReply = false;
+            _entries.Clear();
+            _totalLines = 0;
+            _scrollToTop = false;
             Preview?.Invoke(string.Empty);
             _sb.Clear();
             _dirty = false;
             OutputWindow.text = string.Empty;
+            var scroll = OutputWindow.GetFirstAncestorOfType<ScrollView>();
+            if (scroll != null)
+            {
+                scroll.scrollOffset = Vector2.zero;
+                scroll.verticalScroller.value = 0f;
+            }
         }
 
 

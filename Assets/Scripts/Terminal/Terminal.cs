@@ -127,6 +127,8 @@ namespace TheRavine.Base
             {
                 typing = PlayerUiInput.BeginTyping(actionMapController);
                 escape.Enable();
+                _context.ScrollToTop();
+                _context.Flush();
                 if (!scriptEditor.IsEditorActive()) AlwaysFocusedInput.Focus(inputField);
                 ControlHintsLauncher.MarkUsed(HintAction.Console);
                 UISoundSystem.Instance?.PlayOpen();

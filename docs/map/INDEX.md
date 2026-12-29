@@ -9,7 +9,7 @@ Files and lines of `.cs` directly in the folder.
 
 | Folder | Files | Lines |
 |---|---|---|
-| `Assets/Scripts/Core` | 32 | 3092 |
+| `Assets/Scripts/Core` | 32 | 3095 |
 | `Assets/Scripts/Core/Interface` | 1 | 173 |
 | `Assets/Scripts/Core/Lighting` | 4 | 447 |
 | `Assets/Scripts/Core/NewInputSystem` | 2 | 2128 |
@@ -88,7 +88,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather` | 16 | 4050 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Wind` | 5 | 833 |
 | `Assets/Scripts/ObjectSystem/Map/Tools` | 3 | 3139 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration` | 34 | 7508 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration` | 34 | 7509 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkJobs` | 10 | 1286 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Collision` | 7 | 397 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator` | 7 | 1328 |
@@ -112,7 +112,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/ScriptableData/Item` | 5 | 161 |
 | `Assets/Scripts/ScriptableData/Item/Description` | 2 | 123 |
 | `Assets/Scripts/ScriptableData/Item/Description/Lore` | 8 | 1460 |
-| `Assets/Scripts/Terminal` | 17 | 2822 |
+| `Assets/Scripts/Terminal` | 17 | 2853 |
 | `Assets/Scripts/Terminal/PDollar/Scripts` | 8 | 973 |
 | `Assets/Scripts/Terminal/Rive` | 9 | 1380 |
 | `Assets/Scripts/Terminal/Rive/Core` | 12 | 2684 |

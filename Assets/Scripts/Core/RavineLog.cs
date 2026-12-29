@@ -31,9 +31,9 @@ public static class RavineLog
         else UnityEngine.Debug.LogWarning(message);
     }
 
-    public static void Info(string message)
+    public static void Info(string message, bool showInTerminal = true)
     {
-        _logger?.LogInfo(message);
+        _logger?.LogInfo(message, showInTerminal);
     }
 
     public static void Critical(string message)

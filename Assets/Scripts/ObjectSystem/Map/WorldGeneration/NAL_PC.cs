@@ -401,7 +401,8 @@ namespace TheRavine.Generator
                 $"ticks={s.Ticks} tps={s.TicksPerSecond:F2} events={s.Events} eventsDropped={s.EventsDropped} " +
                 $"catchUp[epochs={s.CatchUpEpochs} closedForm={s.CatchUpClosedFormObjects} budgetHits={s.CatchUpBudgetHits} ticksSim={s.CatchUpTicksSimulated}] " +
                 $"regionChunks={s.RegionChunks} clock={s.ClockTime:F2} " +
-                $"cmdQ={s.CommandQueueLength}/{s.CommandQueueMax} batchMs={s.BatchMs}/{s.BatchMsMax} jobMs={s.JobMs:F3} dispatchMs={s.DispatchMs:F3}");
+                $"cmdQ={s.CommandQueueLength}/{s.CommandQueueMax} batchMs={s.BatchMs}/{s.BatchMsMax} jobMs={s.JobMs:F3} dispatchMs={s.DispatchMs:F3}",
+                showInTerminal: false);
         }
     }
 }

@@ -101,7 +101,9 @@ public class RavineLogger : IDisposable
         DisplayInGameConsole(logMessage);
     }
 
-    public void LogInfo(string message)
+    public void LogInfo(string message) => LogInfo(message, true);
+
+    public void LogInfo(string message, bool showInTerminal)
     {
         string logMessage = InfoPrefix + message;
         
@@ -111,7 +113,8 @@ public class RavineLogger : IDisposable
         }
         
         WriteToFile(logMessage);
-        DisplayInGameConsole(logMessage);
+        if (showInTerminal)
+            DisplayInGameConsole(logMessage);
     }
 
     public void LogCritical(string message)

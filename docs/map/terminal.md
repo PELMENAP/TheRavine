@@ -35,7 +35,7 @@ Read `docs/SECURITY.md` section 8 before changing the interpreter.
 - The key left of `1` (`<Keyboard>/backquote`, "ё" in the Russian layout) opens the console while the Gameplay map is active and closes it from any map.
 - Shift types `~`. `Terminal.EditLine` consumes the opening press, Up/Down, Tab and Enter. Escape closes the editor first, then the console.
 - `Terminal` and `ScriptEditorPresenter` share a UI Toolkit document and `Assets/Resources/UI/Terminal.uss`. Only the UI map is enabled while typing.
-- `CommandContext` buffers 256 lines of 512 characters with markup disabled. Replies start at the top. Only the bottom follows new lines. A closed console previews output on the HUD.
+- `CommandContext` buffers 256 lines of 512 characters with markup disabled. Newest entries appear at the top; scroll down for history. A closed console previews output on the HUD.
 - `RiveInputUI` submits integers for waiting readers. The editor numbers source lines up to `RiveParser.MaxSourceLength` and shows parser or runtime errors.
 
 ## Commands
