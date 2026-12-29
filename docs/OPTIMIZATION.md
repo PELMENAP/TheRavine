@@ -48,6 +48,8 @@ A data structure is defined by how it is traversed, not by how it is thought abo
 - Neural networks: weights in one contiguous buffer per layer, no per-neuron objects; batch many agents' ForwardPass into one job.
 - Group by key with a counting sort (e.g. agents by grid cell) instead of a hash map of lists.
 - A hash lookup is paid per query, not per sample: resolve the chunk or bucket once and index into it for the neighbouring cells.
+- For consecutive samples in one chunk, keep the last key and lookup result (including a miss) within the pass. Measure key changes per sample before sorting. Preserve write order when later samples read earlier updates.
+- For a sparse grid rebuilt each batch, `AgentSnapshotStream.IndexPositions` uses epoch tags and linear probing. It reserves at least two slots per possible entry, compares both coordinates on collisions and clears tags on epoch wrap. Test colliding keys, negative coordinates and a smaller second batch.
 
 ## 4. Do Not Recompute What Did Not Change
 
@@ -59,6 +61,9 @@ The world changes locally. Recomputation must be just as local.
 - Rarely changing data is computed rarely: heavy decisions are spread across frames (time-slicing); some agents think this frame, others the next.
 - Hysteresis on state switches (two thresholds instead of one) so agents do not thrash between states every frame.
 - A lookup structure rebuilt every frame from the same inputs (index of loaded chunks, atlas of heights) is rebuilt only when a key enters or leaves it.
+- Deduplicate chunk touches over the current consumers. A persistent atlas can contain older entries. Test moving from A to B while the atlas stays valid and check that A can expire after the idle interval.
+- When merging passes, keep separate conditions for reads and writes. A stationary creature can skip adding compaction and still need the current ground speed. Compare moving, stopping and restarting after the ground changes.
+- A cached camera must still be the active main camera. Test a handoff with the previous camera disabled and still alive.
 - A view (label, mesh, material property) is rewritten only when its state key changed: pack what the view shows into an integer key and compare before building.
 
 ---
@@ -119,6 +124,7 @@ Rules:
 
 - Burst attributes follow the existing jobs: `[BurstCompile(FloatPrecision.Low, FloatMode.Fast)]` for steering and instincts, `FloatPrecision.Standard` where positions accumulate.
 - Schedule everything for the batch, combine the handles, call `Complete` once. `Complete` inside a per-agent loop is a defect.
+- For independent gradient buffers, follow `SharedBrainPool.ApplyPendingGradients`. Schedule each brain's apply jobs, combine their handles, then run diagnostics and bookkeeping after completion. Compare empty, mixed and full batches with the serial path.
 - A job that outlives the method stores its handle, and every reader completes it first (as `SharedHierarchicalBrain.CompletePending`).
   The life systems do the same (`BiosphereSystem`, `CritterSystem`, rule `lifeJobsDeferred`): a view may skip a rebuild while the tick is open instead of completing it.
 - Allocators: `Persistent` for system buffers sized from capacity; `TempJob` only for scratch disposed in the same method; nothing is allocated per tick.
