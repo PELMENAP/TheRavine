@@ -207,5 +207,5 @@ public sealed class SlotSpin
 
     // The drawn reel: every symbol once, falling by one row a turn. It says nothing about the outcome.
     private static byte Strip(int row, int reel, long turn)
-        => (byte)((((row - turn) * 3 + reel * 5) % SlotLaw.Symbols + SlotLaw.Symbols) % SlotLaw.Symbols);
+        => (byte)(((row - turn + reel * 2) % SlotLaw.Symbols + SlotLaw.Symbols) % SlotLaw.Symbols);
 }

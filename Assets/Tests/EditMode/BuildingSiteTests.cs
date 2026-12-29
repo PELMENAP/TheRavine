@@ -275,8 +275,10 @@ public class BuildingSiteTests : BuildingWorldFixture
         ref readonly var r = ref SimulationRules.Frame;
         var first = PlayerBuilding.Try(ref budget, 0d, 1f, 1f, body, null, new Stock(0), Map, Registry, new EnergyLedger(), Self, 20f, in r);
         var second = PlayerBuilding.Try(ref budget, 0d, 1f, 1f, body, null, new Stock(0), Map, Registry, new EnergyLedger(), Self, 20f, in r);
+        var third = PlayerBuilding.Try(ref budget, 0d, 1f, 1f, body, null, new Stock(0), Map, Registry, new EnergyLedger(), Self, 20f, in r);
         Assert.AreNotEqual(PlayerBuildResult.Rate, first);
-        Assert.AreEqual(PlayerBuildResult.Rate, second);
+        Assert.AreNotEqual(PlayerBuildResult.Rate, second);
+        Assert.AreEqual(PlayerBuildResult.Rate, third);
     }
 
     [Test]

@@ -137,6 +137,6 @@ public class CultureReseedTests
     {
         Assert.AreEqual(0, _rules.ExtraCivilColonies);
         Assert.AreEqual(ReseedMode.CloneBest, _rules.ReseedMode);
-        Assert.IsFalse(_rules.FissionEnabled);
+        Assert.IsTrue(_rules.FissionEnabled);
     }
 }

@@ -33,8 +33,8 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs` | 694 |
 | `Assets/Tests/EditMode/RiveInterpreterSecurityTests.cs` | 690 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs` | 667 |
+| `Assets/Scripts/EntitySystem/AI/Biosphere/CellTickJob.cs` | 657 |
 | `Assets/Tests/EditMode/SparseSchedulingTests.cs` | 653 |
-| `Assets/Scripts/EntitySystem/AI/Biosphere/CellTickJob.cs` | 650 |
 | `Assets/Tests/EditMode/PlayerSkillGraphTests.cs` | 637 |
 | `Assets/Tests/EditMode/WillTests.cs` | 637 |
 | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 632 |
@@ -1544,6 +1544,36 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 611 SpawnWeather
   - 625 OnDestroy
 
+## `Assets/Scripts/EntitySystem/AI/Biosphere/CellTickJob.cs`
+
+- 5–13 struct SeedRequest
+- 17–25 struct EmigrantRequest
+- 27–33 struct FruitRequest
+- 36–49 class CellBond
+  - 40 Pack
+  - 47 Between
+- 51–78 class CellTally
+- 80–656 struct CellTickJob
+  - 134 Bind
+  - 161 ResetTick
+  - 182 Execute
+  - 201 ApplyKills
+  - 217 FieldOffsetOf
+  - 220 ApplySeeds
+  - 260 ApplyGrazes
+  - 292 Step
+  - 401 BondedShare
+  - 412 ShareWithBonded
+  - 441 TryBonded
+  - 454 ContentDose
+  - 461 Credit
+  - 471 TryFindFree
+  - 504 Mutate
+  - 516 Emigrate
+  - 546 Divide
+  - 582 Remove
+  - 619 Finish
+
 ## `Assets/Tests/EditMode/SparseSchedulingTests.cs`
 
 - 6–653 class SparseSchedulingTests
@@ -1581,36 +1611,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 564 ManagerIndexChangeAfterSwapBackFollowsTheAgent
   - 613 SparseSchedulingAllocatesNothing
   - 630 PromotionAndBatchMapAllocateNothing
-
-## `Assets/Scripts/EntitySystem/AI/Biosphere/CellTickJob.cs`
-
-- 5–13 struct SeedRequest
-- 17–25 struct EmigrantRequest
-- 27–33 struct FruitRequest
-- 36–49 class CellBond
-  - 40 Pack
-  - 47 Between
-- 51–78 class CellTally
-- 80–649 struct CellTickJob
-  - 134 Bind
-  - 161 ResetTick
-  - 180 Execute
-  - 198 ApplyKills
-  - 214 FieldOffsetOf
-  - 217 ApplySeeds
-  - 257 ApplyGrazes
-  - 289 Step
-  - 400 BondedShare
-  - 411 ShareWithBonded
-  - 440 TryBonded
-  - 453 ContentDose
-  - 460 Credit
-  - 470 TryFindFree
-  - 503 Mutate
-  - 515 Emigrate
-  - 545 Divide
-  - 581 Remove
-  - 612 Finish
 
 ## `Assets/Tests/EditMode/PlayerSkillGraphTests.cs`
 

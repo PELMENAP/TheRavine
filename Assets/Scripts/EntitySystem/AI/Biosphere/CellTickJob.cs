@@ -177,6 +177,8 @@ namespace TheRavine.EntitySystem.Biosphere
             Sums[CellTally.EmigrantReturn] = 0f;
         }
 
+        private int _existing;
+
         public void Execute()
         {
             ResetTick();
@@ -186,8 +188,9 @@ namespace TheRavine.EntitySystem.Biosphere
             ApplyGrazes();
 
             float soil = SoilBudget;
+            _existing = Counters[CellTally.Count];
             int i = 0;
-            while (i < Counters[CellTally.Count])
+            while (i < _existing)
             {
                 if (Step(i, ref soil, ref rng)) i++;
             }
@@ -337,8 +340,7 @@ namespace TheRavine.EntitySystem.Biosphere
             Sums[CellTally.Basal] += paid;
             if (!(Energy[i] > 0f))
             {
-                Remove(i, fo);
-                return false;
+                return Remove(i, fo);
             }
 
             float excrete = math.saturate(P.ExcretionRate * Dt);
@@ -377,8 +379,7 @@ namespace TheRavine.EntitySystem.Biosphere
 
             if (d.Apoptosis)
             {
-                Remove(i, fo);
-                return false;
+                return Remove(i, fo);
             }
 
             if (d.Spore > 0f && Energy[i] >= P.SporeEnergy && Counters[CellTally.Spores] < SporeCapacity && Counters[CellTally.Emigrants] < OutboxCapacity)
@@ -578,7 +579,7 @@ namespace TheRavine.EntitySystem.Biosphere
             Counters[CellTally.Births]++;
         }
 
-        private void Remove(int i, int fo)
+        private bool Remove(int i, int fo)
         {
             int S = Chem.Substances;
             int genome = CellProgram.GenomeSize;
@@ -607,6 +608,12 @@ namespace TheRavine.EntitySystem.Biosphere
 
             Counters[CellTally.Count] = last;
             Counters[CellTally.Deaths]++;
+            if (i < _existing)
+            {
+                if (last < _existing) { _existing = last; return false; }
+                return true;
+            }
+            return false;
         }
 
         private void Finish()

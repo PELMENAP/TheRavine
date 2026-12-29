@@ -25,7 +25,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Editor` | 48 | 9223 |
 | `Assets/Scripts/EntitySystem` | 10 | 1390 |
 | `Assets/Scripts/EntitySystem/AI` | 18 | 4173 |
-| `Assets/Scripts/EntitySystem/AI/Biosphere` | 19 | 3773 |
+| `Assets/Scripts/EntitySystem/AI/Biosphere` | 19 | 3780 |
 | `Assets/Scripts/EntitySystem/AI/Buildings` | 9 | 899 |
 | `Assets/Scripts/EntitySystem/AI/Caste` | 1 | 39 |
 | `Assets/Scripts/EntitySystem/AI/Codex` | 10 | 1054 |
@@ -59,7 +59,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/Entities/Mimic/Scripts` | 10 | 993 |
 | `Assets/Scripts/EntitySystem/Entities/Mob` | 4 | 380 |
 | `Assets/Scripts/EntitySystem/Entities/Player` | 37 | 6755 |
-| `Assets/Scripts/EntitySystem/Entities/Player/Components` | 32 | 3163 |
+| `Assets/Scripts/EntitySystem/Entities/Player/Components` | 32 | 3164 |
 | `Assets/Scripts/EntitySystem/Entities/Player/JoystickPack` | 2 | 144 |
 | `Assets/Scripts/EntitySystem/Entities/Player/Mind` | 6 | 198 |
 | `Assets/Scripts/EntitySystem/Info` | 1 | 24 |
@@ -134,7 +134,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Slot` | 5 | 857 |
 | `Assets/Scripts/UI/View` | 3 | 231 |
 | `Assets/Scripts/UI/Windows` | 2 | 323 |
-| `Assets/Tests/EditMode` | 276 | 59984 |
+| `Assets/Tests/EditMode` | 276 | 59988 |
 | `Assets/Tests/Performance` | 1 | 56 |
 
 ## Assemblies

@@ -8,6 +8,7 @@ namespace TheRavine.EntityControl
     public sealed class TerrainPhysicsResolver
     {
         private const float GroundedDistance = 0.15f;
+        private const float ContactEpsilon   = 1e-4f;
         private const float RisingVelocity   = 0.1f;
         private const float GroundOffset     = 1f;
 
@@ -219,7 +220,7 @@ namespace TheRavine.EntityControl
 
             float penetration = ground - feet;
             bool rising = velocity.y > RisingVelocity;
-            bool contact = penetration >= 0f;
+            bool contact = penetration >= -ContactEpsilon;
             float reach = GroundedDistance;
             if (HugsGround && hasPrevious)
                 reach += math.distance(new float2(position.x, position.z), new float2(previous.x, previous.z)) * MaxWalkableGradient;

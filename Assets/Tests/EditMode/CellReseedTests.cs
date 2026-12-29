@@ -108,6 +108,7 @@ public class CellReseedTests
         var totals = new[] { 500, 0, 0, 0, 0, 0, 0, 0 };
         int fromCommon = 0, all = 0;
 
+        _p.ReseedRareBias = 0.05f;
         for (int round = 0; round < 80; round++)
         {
             CellReseeder.EffectiveWeights(_weights, totals, 4, _p.ReseedRareBias, effective);
@@ -197,7 +198,7 @@ public class CellReseedTests
         _p.MutationChance = 1f;
         _p.DivideEnergy = 7f;
         _founder[0] = new CellGene { sensor = GeneSensor.Always, action = GeneAction.Divide, threshold = 0.1f, rate = 2f };
-        _chunk.QueueSeed(100, 9f);
+        _chunk.QueueSeed(32 * 64 + 32, 9f);
         Run();
         Assert.AreEqual(2, _chunk.CellCount);
         CellGene child = _chunk.GeneAt(1, 0);

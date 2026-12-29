@@ -283,6 +283,7 @@ public class StructureGeneratorTests
         ObjectInfo stone = Info(9, false), post = Info(5, true);
         GenerationSettingsSO field = Preset(20, 20, Tile(10, stone));
         TileRuleSO pillar = Tile(0, post);
+        pillar.fillCell = false;
         GenerationSettingsSO hub = Preset(5, 5, pillar, Tile(10));
         hub.initialTile = pillar;
         hub.standsWhole = true;
