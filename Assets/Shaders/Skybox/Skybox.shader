@@ -172,7 +172,7 @@
 
                 float cosTheta = dot(sunDir, ray);
                 SkyParams sky = SkyOfMaterial();
-                SkyAir air = SkyAirAt(sky, ray, sunDir, _MainLightColor.rgb);
+                SkyAir air = SkyAirAt(sky, ray, sunDir, SkySunLightColor());
 
                 half xSun = pow(
 					saturate(cosTheta),

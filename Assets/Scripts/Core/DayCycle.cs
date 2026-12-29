@@ -26,6 +26,7 @@ namespace TheRavine.Base
         private static readonly int nightBlendId = Shader.PropertyToID("_NightBlend");
         private static readonly int MoonDirectionId = Shader.PropertyToID("_MoonDirection");
         private static readonly int SunDirectionId = Shader.PropertyToID("_SunDirection");
+        private static readonly int SunLightColorId = Shader.PropertyToID("_SunLightColor");
         private static readonly int LightningFlashId = Shader.PropertyToID("_LightningFlash");
         private const float FlashCutoff = 0.01f;
         [SerializeField] private int awakeDelay = 1000;
@@ -84,6 +85,7 @@ namespace TheRavine.Base
             {
                 Shader.SetGlobalFloat(WorldNightBlendId, 0f);
                 Shader.SetGlobalVector(SunDirectionId, Vector4.zero);
+                Shader.SetGlobalVector(SunLightColorId, Vector4.zero);
             }
 
             serverTime?.Dispose();
@@ -171,6 +173,8 @@ namespace TheRavine.Base
             skyboxMaterial.SetFloat(nightBlendId, nightBlend);
             skyboxMaterial.SetVector(MoonDirectionId, new Vector4(moonDir.x, moonDir.y, moonDir.z, 0f));
             Shader.SetGlobalVector(SunDirectionId, new Vector4(sunDir.x, sunDir.y, sunDir.z, 1f));
+            Color sunLinear = sun.color.linear;
+            Shader.SetGlobalVector(SunLightColorId, new Vector4(sunLinear.r, sunLinear.g, sunLinear.b, 1f));
             Shader.SetGlobalFloat(WorldNightBlendId, nightBlend);
 
             // A flash caught by the update would light every shadow until the next one.

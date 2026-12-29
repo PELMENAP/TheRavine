@@ -295,7 +295,7 @@ Shader "The Ravine/Terrain/RavineBackdrop"
             float3 SkyBehind(float3 dirWS)
             {
                 SkyParams params = SkyOfGlobals();
-                SkyAir air = SkyAirAt(params, normalize(float3(dirWS.x, max(dirWS.y, 0.02), dirWS.z)), SkySunDirection(), _MainLightColor.rgb);
+                SkyAir air = SkyAirAt(params, normalize(float3(dirWS.x, max(dirWS.y, 0.02), dirWS.z)), SkySunDirection(), SkySunLightColor());
                 float3 sky = SkyFinish(params, air, air.color, _LightningFlash);
                 return lerp(sky, Luminance(sky) * 0.6, saturate(_WaterReflection.y));
             }

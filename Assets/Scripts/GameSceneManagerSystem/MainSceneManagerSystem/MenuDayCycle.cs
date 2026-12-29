@@ -31,6 +31,7 @@ namespace TheRavine.Base
         private static readonly int nightBlendId = Shader.PropertyToID("_NightBlend");
         private static readonly int MoonDirectionId = Shader.PropertyToID("_MoonDirection");
         private static readonly int SunDirectionId = Shader.PropertyToID("_SunDirection");
+        private static readonly int SunLightColorId = Shader.PropertyToID("_SunLightColor");
         private static readonly int SkyExposureId = Shader.PropertyToID("_Exposure");
         private static readonly int SkyTintId = Shader.PropertyToID("_SkyTint");
         private static readonly int SkyTintUpwardId = Shader.PropertyToID("_SkyTintUpward");
@@ -131,6 +132,11 @@ namespace TheRavine.Base
                 if (runtimeSkybox.HasProperty(SkyFogColorId)) runtimeSkybox.SetColor(SkyFogColorId, lighting.skyFogColor);
             }
             Shader.SetGlobalVector(SunDirectionId, new Vector4(sunDir.x, sunDir.y, sunDir.z, 1f));
+            if (sun != null)
+            {
+                Color sunLinear = sun.color.linear;
+                Shader.SetGlobalVector(SunLightColorId, new Vector4(sunLinear.r, sunLinear.g, sunLinear.b, 1f));
+            }
             isDay.Value = lighting.nightBlend < 0.5f;
         }
 
@@ -178,6 +184,11 @@ namespace TheRavine.Base
                 runtimeSkybox.SetVector(MoonDirectionId, new Vector4(moonDir.x, moonDir.y, moonDir.z, 0f));
             }
             Shader.SetGlobalVector(SunDirectionId, new Vector4(sunDir.x, sunDir.y, sunDir.z, 1f));
+            if (sun != null)
+            {
+                Color sunLinear = sun.color.linear;
+                Shader.SetGlobalVector(SunLightColorId, new Vector4(sunLinear.r, sunLinear.g, sunLinear.b, 1f));
+            }
 
             if (Time.unscaledTime >= nextEnvironmentUpdate)
             {
@@ -191,7 +202,11 @@ namespace TheRavine.Base
             isDay?.Dispose();
             normalizedTime?.Dispose();
 
-            if (GraphicsDeviceAvailability.HasDevice) Shader.SetGlobalVector(SunDirectionId, Vector4.zero);
+            if (GraphicsDeviceAvailability.HasDevice)
+            {
+                Shader.SetGlobalVector(SunDirectionId, Vector4.zero);
+                Shader.SetGlobalVector(SunLightColorId, Vector4.zero);
+            }
             if (restoreGlobalLightingOnDestroy && capturedGlobals)
             {
                 RenderSettings.fog = prevFog;

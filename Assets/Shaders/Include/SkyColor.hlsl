@@ -52,10 +52,17 @@ float MiePhase(float mu, float g)
 }
 
 float4 _SunDirection;
+float4 _SunLightColor;
 
 float3 SkySunDirection()
 {
     return _SunDirection.w > 0.5 ? normalize(_SunDirection.xyz) : SafeNormalize(_MainLightPosition.xyz);
+}
+
+// Keep sky colour tied to the sun light, not to SecondSun when URP swaps _MainLightColor at night.
+float3 SkySunLightColor()
+{
+    return _SunLightColor.w > 0.5 ? _SunLightColor.rgb : _MainLightColor.rgb;
 }
 
 // Sky without the disc of the sun, the moon and the stars, before SkyFinish.
