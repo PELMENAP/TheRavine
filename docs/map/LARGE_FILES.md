@@ -56,8 +56,8 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Tests/EditMode/SoilGroundTests.cs` | 551 |
 | `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Economy.cs` | 549 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/EndlessTerrain.cs` | 549 |
-| `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | 548 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 546 |
+| `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | 545 |
 | `Assets/Scripts/Core/Settings/WorldRegistry.cs` | 544 |
 | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreValidator.cs` | 539 |
 | `Assets/Scripts/EntitySystem/AI/Colony/ColonyState.cs` | 530 |
@@ -2379,26 +2379,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 22–30 class MeshLevel
   - 32–45 class MeshTarget
 
-## `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs`
-
-- 22–547 class PlayerController
-  - 185 OnNetworkSpawn
-  - 194 SetInitialValues
-  - 219 SetUp
-  - 304 BindCamera
-  - 312 SettingsChanged
-  - 317 ApplyControlType
-  - 350 SavePlayerPosition
-  - 358 DelayedInit
-  - 391 GetPlayerComponents
-  - 408 AttachViewOrientation
-  - 422 ProcessInput
-  - 430 ApplyControlMode
-  - 444 CancelInput
-  - 460 ResetAim
-  - 477 OnNetworkDespawn
-  - 522 OnDisable
-
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs`
 
 - 11–27 struct WorldCommand
@@ -2453,6 +2433,26 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 508 MirrorCommand
   - 514 ApplyAdd
   - 529 Spread
+
+## `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs`
+
+- 22–544 class PlayerController
+  - 182 OnNetworkSpawn
+  - 191 SetInitialValues
+  - 216 SetUp
+  - 301 BindCamera
+  - 309 SettingsChanged
+  - 314 ApplyControlType
+  - 347 SavePlayerPosition
+  - 355 DelayedInit
+  - 388 GetPlayerComponents
+  - 405 AttachViewOrientation
+  - 419 ProcessInput
+  - 427 ApplyControlMode
+  - 441 CancelInput
+  - 457 ResetAim
+  - 474 OnNetworkDespawn
+  - 519 OnDisable
 
 ## `Assets/Scripts/Core/Settings/WorldRegistry.cs`
 

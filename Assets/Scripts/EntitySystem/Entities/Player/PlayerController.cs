@@ -52,8 +52,6 @@ namespace TheRavine.EntityControl
         [SerializeField, Min(0f)] private float coyoteTime = 0.1f;
         [SerializeField] private AnimationCurve jumpForceCurve;
         [SerializeField] private Transform jumpIndicator;
-        [SerializeField] private float jumpIndicatorHeight = 1.5f, jumpIndicatorWidth = 0.15f;
-        [SerializeField] private float jumpIndicatorXOffset = 2f, jumpIndicatorYOffset = 2f;
 
         [Header("Sprint")]
         [SerializeField] private float sprintMultiplier = 1.6f;
@@ -67,7 +65,6 @@ namespace TheRavine.EntityControl
         [SerializeField] private float staminaDrainFraction = 0.2f, staminaRegenFraction = 0.15f;
         [SerializeField] private float staminaRecoveryDelay = 1f, energyPerStamina = 0.2f;
         [SerializeField] private Transform staminaFill;
-        [SerializeField] private float staminaIndicatorXOffset = 2f, staminaIndicatorYOffset = 2f;
 
         [SerializeField] private float characterHalfHeight = 1f;
         [SerializeField] private float bodyRadius = 0.4f;
