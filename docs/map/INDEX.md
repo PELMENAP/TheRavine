@@ -129,14 +129,14 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Hints` | 6 | 854 |
 | `Assets/Scripts/UI/Inventory` | 22 | 2998 |
 | `Assets/Scripts/UI/Log` | 3 | 168 |
-| `Assets/Scripts/UI/Market` | 8 | 1273 |
+| `Assets/Scripts/UI/Market` | 8 | 1262 |
 | `Assets/Scripts/UI/Overlay` | 2 | 188 |
-| `Assets/Scripts/UI/Settings` | 5 | 724 |
+| `Assets/Scripts/UI/Settings` | 5 | 752 |
 | `Assets/Scripts/UI/SkillGraph` | 9 | 1295 |
 | `Assets/Scripts/UI/Slot` | 5 | 857 |
-| `Assets/Scripts/UI/View` | 4 | 319 |
+| `Assets/Scripts/UI/View` | 4 | 322 |
 | `Assets/Scripts/UI/Windows` | 2 | 357 |
-| `Assets/Tests/EditMode` | 277 | 60662 |
+| `Assets/Tests/EditMode` | 277 | 60685 |
 | `Assets/Tests/EditMode/Menu` | 1 | 112 |
 | `Assets/Tests/Performance` | 1 | 56 |
 

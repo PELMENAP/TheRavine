@@ -80,10 +80,29 @@
 .button.menu-delete:hover, .button.menu-delete:focus { border-color: var(--ravine-signal-refusal); }
 .menu-world { flex-grow: 1; flex-shrink: 1; min-width: 100px; }
 .menu-meta { color: var(--ravine-ink-secondary); margin: 4px; font-size: 12px; }
-.menu-volume { width: 220px; height: 32px; justify-content: center; }
-.menu-volume .unity-base-slider__tracker { height: 4px; background-color: var(--ravine-border-frame); top: 12px; }
-.menu-volume .unity-base-slider__dragger { width: 12px; height: 24px; background-color: var(--ravine-reticle-bracket); top: 4px; }
-.menu-volume .unity-base-slider__drag-container { flex-grow: 1; height: 28px; }
+.menu-volume { width: 220px; height: 40px; justify-content: center; }
+.menu-volume .unity-base-field__input { flex-grow: 1; align-self: stretch; }
+.menu-volume .unity-base-slider__drag-container { flex-grow: 1; align-self: stretch; min-height: 36px; }
+.menu-volume .unity-base-slider__tracker {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    margin-top: -2px;
+    height: 4px;
+    background-color: var(--ravine-control-edge);
+}
+.menu-volume .unity-base-slider__dragger {
+    position: absolute;
+    top: 50%;
+    margin-top: -12px;
+    width: 16px;
+    height: 24px;
+    background-color: var(--ravine-reticle-bracket);
+}
+.menu-volume:focus .unity-base-slider__dragger, .menu-volume:hover .unity-base-slider__dragger {
+    background-color: var(--ravine-amulet-gold);
+}
 
 .menu-row { flex-wrap: wrap; }
 .menu-row .menu-setting { min-height: 40px; }
@@ -93,8 +112,15 @@
 .menu-page .reading { white-space: normal; margin-bottom: 12px; }
 .menu-page .menu-delete { align-self: flex-end; margin-top: 20px; }
 
-.menu-setting .unity-base-popup-field__input { min-height: 40px; padding: 8px; border-width: 1px; border-color: var(--ravine-control-edge); flex-direction: row; align-items: center; background-color: var(--ravine-surface-slot); }
-.menu-setting .unity-base-popup-field__text { white-space: normal; color: var(--ravine-ink-primary); flex-grow: 1; }
-.menu-setting:focus .unity-base-popup-field__input { border-color: var(--ravine-reticle-active); }
-.menu-setting .unity-base-popup-field__arrow { width: 8px; height: 8px; rotate: 45deg; border-right-width: 2px; border-bottom-width: 2px; border-color: var(--ravine-amulet-gold); }
-.menu-volume .unity-base-slider__text-field { width: 68px; min-height: 32px; border-width: 1px; border-color: var(--ravine-control-edge); }
+.menu-options {
+    align-self: center;
+    width: 100%;
+    max-width: 520px;
+    flex-shrink: 0;
+    background-color: var(--ravine-surface-canvas);
+    border-width: 1px;
+    border-color: var(--ravine-control-edge);
+    padding: 4px;
+}
+.menu-options .button { margin: 2px; color: var(--ravine-ink-primary); }
+.menu-options .button--selected { color: var(--ravine-amulet-gold); }

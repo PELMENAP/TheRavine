@@ -8,3 +8,6 @@
 .hud-zone .button { max-width: 98%; }
 .hud-inspector { padding: 8px; }
 .hud-inspector .button { white-space: nowrap; min-width: 152px; }
+.hud-actions .button { flex-shrink: 0; white-space: nowrap; }
+.hud-actions .button--primary { min-width: 156px; align-items: center; justify-content: center; }
+.hud-apply-label { white-space: nowrap; flex-shrink: 0; }

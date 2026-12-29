@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using NUnit.Framework;
+using UnityEngine.UIElements;
 
 using TheRavine.Base;
 
@@ -12,6 +13,28 @@ public class UiElementsTests : RussianUiTests
         public int Load(string key, int fallback) => Values.TryGetValue(key, out int packed) ? packed : fallback;
 
         public void Save(string key, int packed) => Values[key] = packed;
+    }
+
+    [Test]
+    public void AutosaveListReflectsTheSavedChoiceWithoutWritingOnRefresh()
+    {
+        var root = new VisualElement();
+        int writes = 0;
+        var labels = new[] { "worlds.disabled", "worlds.s_2", "worlds.s", "worlds.min_3", "worlds.min_2", "worlds.min" };
+        var show = SettingsCarousel.Choice(root, "worlds.autosave", labels.Length,
+            i => Loc.Get(labels[i]), _ => writes++);
+        var options = root.Q<VisualElement>(className: "menu-options");
+        var field = root.Q<Button>(className: "menu-setting");
+        Assert.AreEqual(DisplayStyle.None, options.style.display.value);
+        Assert.AreEqual(labels.Length, options.childCount);
+        for (int i = 0; i < labels.Length; i++)
+        {
+            show(i);
+            StringAssert.StartsWith(Loc.Get(labels[i]), field.text);
+            for (int j = 0; j < labels.Length; j++)
+                Assert.AreEqual(i == j, options[j].ClassListContains("button--selected"));
+        }
+        Assert.AreEqual(0, writes);
     }
 
     [Test]

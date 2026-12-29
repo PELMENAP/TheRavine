@@ -72,9 +72,10 @@ public sealed class HudEditor : VisualElement
         preview = UiKit.Box(right, "hud-preview");
         inspector = UiKit.Box(right, "hud-inspector");
         var footer = UiKit.Box(this, "ui-row");
+        footer.AddToClassList("hud-actions");
         UiKit.PressKey(footer, "view.reset_all", () => { Profile(1); timing = 2; reduced = false; Render(); });
         UiKit.PressKey(footer, "menu.cancel", close);
-        UiKit.MarkAction(UiKit.PressKey(footer, "hud.apply", () =>
+        var apply = UiKit.Press(footer, "", () =>
         {
             for (var e = (UiElement)0; e < UiElement.Count; e++)
                 if (UiElements.State.IsAvailable(e)) UiElements.State.Choose(e, draft.Look(e));
@@ -82,7 +83,9 @@ public sealed class HudEditor : VisualElement
             PlayerPrefs.SetInt("ravine.reducedMotion", reduced ? 1 : 0);
             PlayerPrefs.Save();
             close();
-        }));
+        });
+        UiKit.MarkAction(apply);
+        UiKit.TextKey(apply, "hud.apply", "hud-apply-label");
         for (int i = 0; i < items.Length; i++) custom[i] = UiElements.State.Look((UiElement)i);
         Profile(3);
     }

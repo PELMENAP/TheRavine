@@ -96,7 +96,7 @@ namespace TheRavine.Base
 
         private Slider Volume(VisualElement parent, string title, Action<GlobalSettings, float> setter)
         {
-            var slider = UiKit.Add(Row(parent, title), new Slider(0, 1) { showInputField = true }, "menu-volume");
+            var slider = UiKit.Add(Row(parent, title), new Slider(0, 1), "menu-volume");
             slider.RegisterValueChangedCallback(change =>
             {
                 float value = change.newValue;

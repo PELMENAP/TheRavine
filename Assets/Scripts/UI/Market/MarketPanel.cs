@@ -17,8 +17,7 @@ public sealed class MarketPanel : WindowPanel
     private readonly List<Label> _goodPrices = new();
     private MarketChart _chart;
     private Label _title, _quotes, _age, _range;
-    private VisualElement _details;
-    private bool _expanded, _recent;
+    private bool _recent;
     private int _pending = -1;
     private float _received;
     [UnityEngine.SerializeField, UnityEngine.Min(1)] private float quoteLifetime = 10;
@@ -155,6 +154,7 @@ public sealed class MarketPanel : WindowPanel
         for (int i = 0; i < _goods.Count; i++) _goods[i].EnableInClassList(SelectedClass, rules.GoodAt(i).objectId == good);
         _title.text = GoodName(good);
         _chart.Show(null);
+        _range.text = string.Empty;
         _quotes.text = _age.text = "";
         _own.Clear();
         Show(_ownTitle, false);
@@ -240,7 +240,7 @@ public sealed class MarketPanel : WindowPanel
     private void ShowOwn(MarketPacket packet)
     {
         _own.Clear();
-        Show(_ownTitle, packet.Own.Length > 0 && _expanded);
+        Show(_ownTitle, packet.Own.Length > 0);
         bool open = packet.Trade == MarketResult.Resting;
         foreach (OwnLot lot in packet.Own)
         {
@@ -392,22 +392,12 @@ public sealed class MarketPanel : WindowPanel
         _age = Sentence("", "reading");
         middle.Add(_age);
         _chart = new MarketChart();
-        _chart.style.height = 84;
         middle.Add(_chart);
-        middle.Add(PressKey("ui.details", () =>
-        {
-            _expanded = !_expanded;
-            Show(_details, _expanded);
-            _chart.style.height = _expanded ? 224 : 84;
-            Show(_own, _expanded);
-            Show(_ownTitle, _expanded && _own.childCount > 0);
-        }));
-        _details = Box("market-details", middle);
-        Show(_details, false);
+        var details = Box("market-details", middle);
         _range = Sentence("", "reading");
-        _details.Add(_range);
-        _details.Add(PressKey("ui.buckets", () => { _recent = !_recent; ShowHistory(); }));
-        var depth = Box("market-depth", _details);
+        details.Add(_range);
+        details.Add(PressKey("ui.buckets", () => { _recent = !_recent; ShowHistory(); }));
+        var depth = Box("market-depth", details);
         _bids = DepthColumn(depth, "market.demand");
         _asks = DepthColumn(depth, "market.supply");
     }
@@ -450,7 +440,6 @@ public sealed class MarketPanel : WindowPanel
         Show(_ownTitle, false);
         side.Add(_ownTitle);
         _own = Box("market-own", side);
-        Show(_own, false);
     }
 
     private void AddTab(VisualElement row, int tab, string name)
