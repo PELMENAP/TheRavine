@@ -121,7 +121,7 @@ namespace TheRavine.Base
 
         private static bool TryChoice<T>(string text, out T value) where T : struct, Enum =>
             Enum.TryParse(text, true, out value) && Enum.IsDefined(typeof(T), value) &&
-            string.Equals(text, value.ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparison.OrdinalIgnoreCase);
+            string.Equals(text, value.ToString(), StringComparison.OrdinalIgnoreCase);
 
         public bool SameAs(in GraphicsOptions other) =>
             Preset == other.Preset && Scale == other.Scale && Tone == other.Tone &&
