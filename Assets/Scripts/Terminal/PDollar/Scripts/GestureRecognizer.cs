@@ -23,7 +23,7 @@ namespace TheRavine.Extensions
         private GesturePreview pad;
         private Label messageText;
         private TextField nameInput;
-        private InputAction closeLibrary;
+        private InputAction closeLibrary, dismiss, closePad;
         private ActionMapController actions;
         private IVisualElementScheduledItem capture;
         private bool editing, visible;
@@ -77,13 +77,13 @@ namespace TheRavine.Extensions
             capture = pad.schedule.Execute(HandleDrawingInput).Every(captureIntervalMs);
             capture.Pause();
             UiKit.Show(backdrop, false);
-            backdrop.RegisterCallback<KeyDownEvent>(e =>
-            {
-                if (e.keyCode == KeyCode.Escape && editing) Close();
-            }, TrickleDown.TrickleDown);
+            dismiss = new InputAction("Close gestures", InputActionType.Button, "<Keyboard>/escape", "press(behavior=1)");
+            dismiss.performed += _ => { if (UiFocus.ClaimEscape(this, Time.frameCount)) Close(); };
             gestureAreaEnable.action.performed += ToggleDrawArea;
             gestureRecognizeEnable.action.performed += TapAlt;
             // Editing disables Gameplay. Keep only the same tap binding available to close the library.
+            closePad = gestureAreaEnable.action.Clone();
+            closePad.performed += ToggleDrawArea;
             closeLibrary = gestureRecognizeEnable.action.Clone();
             closeLibrary.performed += TapAlt;
             ServiceLocator.Players.PlayerRegistered += BindCamera;
@@ -125,6 +125,9 @@ namespace TheRavine.Extensions
             gestureRecognizeEnable.action.performed -= TapAlt;
             closeLibrary.performed -= TapAlt;
             closeLibrary.Dispose();
+            closePad.Dispose();
+            dismiss.Dispose();
+            UiFocus.Set(this, false);
             layer.Dispose();
         }
 
@@ -150,13 +153,14 @@ namespace TheRavine.Extensions
         {
             if (!isInitialized || !actions.IsGameplayActive || WindowPanel.AnyOpen ||
                 cameraOwner is not PlayerEntity player || player.IsDisposed || player.ControlMode != PlayerControlMode.Active) return;
+            if (!UiFocus.Free) return;
+            UiFocus.Set(this, true);
             visible = true;
             editing = settings;
-            if (editing)
-            {
-                typing = PlayerUiInput.BeginTyping(actions);
-                closeLibrary.Enable();
-            }
+            typing = PlayerUiInput.BeginTyping(actions);
+            closeLibrary.Enable();
+            if (!editing) closePad.Enable();
+            dismiss.Enable();
             UiKit.Show(sidebar, editing);
             UiKit.Show(backdrop, true);
             if (editing) nameInput.Focus();
@@ -168,11 +172,14 @@ namespace TheRavine.Extensions
         {
             if (!visible) return;
             visible = false;
+            UiFocus.Set(this, false);
             closeLibrary.Disable();
+            closePad.Disable();
+            dismiss.Disable();
             capture.Pause();
             DestroyCurrentGesture();
             UiKit.Show(backdrop, false);
-            if (editing && !WindowPanel.AnyOpen)
+            if (UiFocus.Free)
             {
                 actions.SwitchToGameplay();
                 PlayerUiInput.EndTyping(ref typing);
@@ -200,11 +207,11 @@ namespace TheRavine.Extensions
 
         private void HandleDrawingInput()
         {
-            if (!visible || WindowPanel.AnyOpen || !editing && !actions.IsGameplayActive) { Close(); return; }
+            if (!visible || !UiFocus.Owns(this)) { Close(); return; }
             var pointer = UnityEngine.InputSystem.Pointer.current;
-            if (editing && pointer == null) return;
-            pointerPos = editing ? pointer.position.ReadValue() : pointerPosition.action.ReadValue<Vector2>();
-            bool isPressed = editing ? pointer.press.isPressed : pointerContact.action.IsPressed();
+            if (pointer == null) return;
+            pointerPos = pointer.position.ReadValue();
+            bool isPressed = pointer.press.isPressed;
             var position = RuntimePanelUtils.ScreenToPanel(pad.panel, new Vector2(pointerPos.x, Screen.height - pointerPos.y));
             bool insideArea = pad.worldBound.Contains(position);
 
@@ -292,9 +299,8 @@ namespace TheRavine.Extensions
                 ? Loc.Format("gestures.command", gestureName, gestureResult.Score)
                 : $"{gestureName} {gestureResult.Score:F2}");
 
+            Close();
             GestureCommandBus.Dispatch(gestureName);
-
-            DestroyCurrentGesture();
         }
 
         private bool IsLargeEnough()

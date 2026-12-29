@@ -113,3 +113,12 @@
 .body-fill--energy {
     background-color: var(--ravine-stat-energy);
 }
+
+.body-figure { height: 100px; background-color: var(--ravine-surface-canvas); }
+
+.body-stacked { flex-direction: column; }
+.body-stacked .body-vitals, .body-stacked .body-side { flex-grow: 1; flex-basis: 0; width: 100%; padding: 4px; }
+.body-stacked .body-row { flex-wrap: wrap; }
+.body-stacked .body-row__label { flex-basis: 100%; }
+.body-stacked .body-row__source { width: 100%; margin-left: 0; }
+.body-row__source, .body-row__state, .body-row__limit { white-space: normal; font-size: 13px; }

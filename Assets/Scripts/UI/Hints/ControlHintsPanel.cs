@@ -103,6 +103,7 @@ public sealed class ControlHintsPanel : MonoBehaviour
 
     private void BuildTree(VisualElement root)
     {
+        UiFocus.GameplayOnly(root);
         UiStyle.Apply(root, "ControlHints");
         root.pickingMode = PickingMode.Ignore;
 

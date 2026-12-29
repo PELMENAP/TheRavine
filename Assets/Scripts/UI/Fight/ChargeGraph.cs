@@ -38,7 +38,8 @@ public sealed class ChargeGraph : VisualElement
 
     private ChargeReader _read;
     private JumpChargeReader _readJump;
-    private float _stayUntil;
+    private float _stayUntil, _released, _opacity;
+    private int _detail;
 
     public ChargeGraph()
     {
@@ -75,7 +76,11 @@ public sealed class ChargeGraph : VisualElement
     {
         if (!Held)
         {
-            if (Drawn && now < _stayUntil) return true;
+            if (Drawn && now < _stayUntil)
+            {
+                style.opacity = _opacity * math.saturate((_stayUntil - now) / (_stayUntil - _released));
+                return true;
+            }
             Hide();
             return false;
         }
@@ -122,6 +127,7 @@ public sealed class ChargeGraph : VisualElement
         Move(held);
         _number.text = number;
         _stayUntil = stayUntil;
+        _released = Time.unscaledTime;
     }
 
     public void Hide()
@@ -139,7 +145,9 @@ public sealed class ChargeGraph : VisualElement
     private void ShowBox()
     {
         UiLook look = UiElements.State.Look(Element);
-        style.opacity = look.Opacity;
+        _detail = HudEditor.Timing;
+        _opacity = look.Opacity;
+        style.opacity = _opacity;
         UiStyle.Resize(this, look.Scale, Width, Height, 50f, Gap);
         style.display = DisplayStyle.Flex;
         Drawn = true;
@@ -172,22 +180,46 @@ public sealed class ChargeGraph : VisualElement
     private void Move(float held)
     {
         float x = _duration > 0f ? math.saturate(held / _duration) : 0f;
+        if (_detail == 0)
+        {
+            _mark.style.translate = new Translate(Width / 2f, 0f);
+            _mark.style.backgroundColor = Share(x) >= 0.9f ? SlavicMotifs.Palette.Gold : CurveColor;
+            return;
+        }
+        _mark.style.backgroundColor = SlavicMotifs.Palette.Bone;
         _mark.style.translate = new Translate(Padding + x * (Width - Padding * 2f), 0f);
     }
 
     public static string MulText(float mul) => string.Concat("x", mul.ToString("0.00", CultureInfo.InvariantCulture));
 
+    private float Share(float x) => _jumpCurve != null ? math.saturate(_jumpCurve.Evaluate(x) / _jumpPeak) : _curve.Share(x);
+
     private void Draw(MeshGenerationContext context)
     {
         if (!(_duration > 0f)) return;
         Painter2D painter = context.painter2D;
+        if (_detail == 0) return;
+        if (_detail == 1)
+        {
+            painter.lineWidth = 6f;
+            for (int i = 0; i < Points; i++)
+            {
+                float dx = (Width - Padding * 2f) / Points;
+                painter.strokeColor = Share(i / (float)Points) >= 0.9f ? SlavicMotifs.Palette.Gold : CurveColor;
+                painter.BeginPath();
+                painter.MoveTo(new Vector2(Padding + i * dx, Height / 2));
+                painter.LineTo(new Vector2(Padding + (i + 1) * dx, Height / 2));
+                painter.Stroke();
+            }
+            return;
+        }
         painter.strokeColor = CurveColor;
         painter.lineWidth = 1f;
         painter.BeginPath();
         for (int i = 0; i <= Points; i++)
         {
             float x = i / (float)Points;
-            float share = _jumpCurve != null ? math.saturate(_jumpCurve.Evaluate(x) / _jumpPeak) : _curve.Share(x);
+            float share = Share(x);
             var point = new Vector2(Padding + x * (Width - Padding * 2f), Height - Padding - share * (Height - Padding * 2f));
             if (i == 0) painter.MoveTo(point);
             else painter.LineTo(point);

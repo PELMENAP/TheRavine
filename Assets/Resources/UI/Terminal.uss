@@ -16,3 +16,8 @@
 .rive-source .unity-text-field__input { white-space: nowrap; -unity-text-align: upper-left; }
 .rive-status { flex-shrink: 0; min-height: 24px; padding: 4px; white-space: normal; color: var(--ravine-ink-secondary); }
 .rive-status.ui-note { color: var(--ravine-signal-refusal); }
+
+.rive-numbers, .rive-source, .rive-source .unity-text-field__input { font-size: 14px; white-space: nowrap; }
+.rive-source .unity-text-field__input { margin: 0; padding: 0; border-width: 0; }
+.rive-files { max-width: 30%; }
+.rive-files .button { white-space: normal; }

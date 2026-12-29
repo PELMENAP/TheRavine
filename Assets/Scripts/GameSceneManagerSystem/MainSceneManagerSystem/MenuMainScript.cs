@@ -12,8 +12,7 @@ namespace TheRavine.Base
         [SerializeField] private UniversalAdditionalCameraData cameraData;
 
         [Header("Scene Loading")]
-        [SerializeField] private int gameSceneIndex = 2;
-        [SerializeField] private int testSceneIndex = 2;
+        [SerializeField] private int gameSceneIndex = 1;
 
         [Header("Entrance")]
         [SerializeField] private Sprite titleLogo;
@@ -80,7 +79,6 @@ namespace TheRavine.Base
         {
             sceneLaunch = new SceneLaunchService(
                 gameSceneIndex,
-                testSceneIndex,
                 NetworkConnectionManager.LaunchLocalAsync,
                 cameraData,
                 FaderOnTransit.Instance.GetFaderCamera()
@@ -94,8 +92,8 @@ namespace TheRavine.Base
             layer = new UiLayer("Menu", 80);
             var entranceLayer = UiKit.Box(layer.Root, "menu-entrance-layer");
             entranceLayer.pickingMode = PickingMode.Ignore;
-            UiKit.Emblem(entranceLayer, "menu-ribbon", SlavicMotifs.DrawRibbon).AddToClassList("menu-ribbon--left");
-            UiKit.Emblem(entranceLayer, "menu-ribbon", SlavicMotifs.DrawRibbon).AddToClassList("menu-ribbon--right");
+            UiKit.Emblem(entranceLayer, "menu-ribbon", SlavicMotifs.DrawGrowth).AddToClassList("menu-ribbon--left");
+            UiKit.Emblem(entranceLayer, "menu-ribbon", SlavicMotifs.DrawGrowth).AddToClassList("menu-ribbon--right");
             var entrance = UiKit.Box(entranceLayer, "menu-entrance");
             if (titleLogo != null)
                 UiKit.Add(entrance, new Image { sprite = titleLogo, scaleMode = ScaleMode.ScaleToFit, pickingMode = PickingMode.Ignore }, "menu-logo");
@@ -136,13 +134,6 @@ namespace TheRavine.Base
                 UiKit.Show(worlds, page == worlds);
                 UiKit.Show(settings, page == settings);
                 UiKit.Show(network, page == network);
-            }
-            if (Debug.isDebugBuild)
-            {
-                UiKit.PressKey(nav, "menu.test", () =>
-                {
-                    if (sceneLaunch.CanLaunch) sceneLaunch.LaunchTest().Forget();
-                });
             }
             UiKit.Box(nav, "ui-grow");
             UiKit.PressKey(nav, "menu.back", () => Enter(false));

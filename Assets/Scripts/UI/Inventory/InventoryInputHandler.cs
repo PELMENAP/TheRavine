@@ -10,6 +10,7 @@ namespace TheRavine.Inventory
     public class InventoryInputHandler : MonoBehaviour
     {
         public event Action<bool> ShownChanged;
+        public Func<bool> DismissChild { private get; set; }
         [SerializeField] private InputActionReference enterToggleAction, quitToggleAction, selectSlot;
         private PlayerEntity playerData;
         public int ActiveCellIndex {get; private set;}
@@ -39,6 +40,7 @@ namespace TheRavine.Inventory
 
         public void UnregisterInput()
         {
+            UiFocus.Set(this, false);
             if (isInventoryActive)
             {
                 isInventoryActive = false;
@@ -60,6 +62,7 @@ namespace TheRavine.Inventory
 
         private void ToggleInventory(InputAction.CallbackContext context)
         {
+            if (isInventoryActive && UiFocus.Owns(this) && DismissChild?.Invoke() == true) return;
             Toggle();
         }
 
@@ -67,7 +70,9 @@ namespace TheRavine.Inventory
         {
             if (playerData == null || playerData.IsDisposed) return;
             if (!isInventoryActive && (!actionMapController.IsGameplayActive || playerData.ControlMode != PlayerControlMode.Active)) return;
+            if (isInventoryActive ? !UiFocus.Owns(this) : !UiFocus.Free) return;
             isInventoryActive = !isInventoryActive;
+            UiFocus.Set(this, isInventoryActive);
             if (isInventoryActive)
             {
                 playerData.SetControlMode(PlayerControlMode.Suspended);

@@ -38,6 +38,8 @@ namespace TheRavine.Base
         {
             var row = UiKit.Box(parent, "menu-row");
             UiStyle.Reading(UiKit.TextKey(row, title));
+            row.RegisterCallback<GeometryChangedEvent>(e =>
+                row.EnableInClassList("menu-row--stack", e.newRect.width < 460));
             return row;
         }
 
@@ -46,11 +48,12 @@ namespace TheRavine.Base
             bool value = false;
             var button = UiKit.Press(Row(parent, title), "", () => write(!value));
             button.AddToClassList("menu-setting");
-            Loc.Watch(button, () => UiKit.Set(button, Loc.Get(value ? "settings.on" : "settings.off")));
+            string Caption() => value ? Loc.Get("settings.on") + "   ●" : "●   " + Loc.Get("settings.off");
+            Loc.Watch(button, () => UiKit.Set(button, Caption()));
             return state =>
             {
                 value = state;
-                UiKit.Set(button, state ? Loc.Get("settings.on") : Loc.Get("settings.off"));
+                UiKit.Set(button, Caption());
                 button.EnableInClassList("button--selected", state);
             };
         }
@@ -58,16 +61,46 @@ namespace TheRavine.Base
         public static Action<int> Choice(VisualElement parent, string title, int count, Func<int,string> label, Action<int> write)
         {
             var row = Row(parent, title);
+            if (count < 1) return _ => { };
             int index = 0;
-            UiKit.Press(row, "<", () => write((index + count - 1) % count));
-            var text = UiKit.Text(row, "", "menu-value");
-            UiKit.Press(row, ">", () => write((index + 1) % count));
-            Loc.Watch(text, () => UiKit.Set(text, label(index)));
-            return value =>
+            if (count <= 4)
+            {
+                var group = UiKit.Box(row, "ui-row");
+                group.style.flexShrink = 1;
+                group.style.maxWidth = Length.Percent(100);
+                var buttons = new Button[count];
+                void Select(int value)
+                {
+                    index = Mathf.Clamp(value, 0, count - 1);
+                    for (int i = 0; i < count; i++)
+                    {
+                        UiKit.Set(buttons[i], label(i));
+                        buttons[i].EnableInClassList("button--selected", index == i);
+                    }
+                }
+                for (int i = 0; i < count; i++)
+                {
+                    int item = i;
+                    buttons[i] = UiKit.Press(group, "", () => { Select(item); write(item); });
+                }
+                Loc.Watch(group, () => Select(index));
+                return Select;
+            }
+            var field = UiKit.Add(row, new DropdownField(), "menu-setting");
+            void UpdateField(int value)
             {
                 index = Mathf.Clamp(value, 0, count - 1);
-                UiKit.Set(text, label(index));
-            };
+                var choices = new System.Collections.Generic.List<string>(count);
+                for (int i = 0; i < count; i++) choices.Add(label(i));
+                field.choices = choices;
+                field.SetValueWithoutNotify(choices[index]);
+            }
+            field.RegisterValueChangedCallback(_ =>
+            {
+                if (field.index >= 0 && field.index != index) write(index = field.index);
+            });
+            Loc.Watch(field, () => UpdateField(index));
+            return UpdateField;
         }
     }
 }

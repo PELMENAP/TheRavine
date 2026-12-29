@@ -16,12 +16,12 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs` | 902 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 890 |
 | `Assets/Scripts/EntitySystem/AI/Population/ColonyPopulation.cs` | 887 |
+| `Assets/Scripts/UI/Inventory/UIInventory.cs` | 861 |
 | `Assets/Scripts/EntitySystem/Virology/VirologyComponent.cs` | 859 |
 | `Assets/Tests/EditMode/CellTests.cs` | 859 |
 | `Assets/Tests/EditMode/PlayerLineageTests.cs` | 848 |
 | `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 845 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereSystem.cs` | 842 |
-| `Assets/Scripts/UI/Inventory/UIInventory.cs` | 841 |
 | `Assets/Tests/EditMode/BiosphereBatchTests.cs` | 802 |
 | `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs` | 796 |
 | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 788 |
@@ -72,7 +72,6 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/AI/SharedAI/SharedHierarchicalBrain.Decide.cs` | 509 |
 | `Assets/Tests/EditMode/SkillGraphAgentTests.cs` | 509 |
 | `Assets/Tests/EditMode/CritterInteractionTests.cs` | 504 |
-| `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 503 |
 | `Assets/Tests/EditMode/FoodWebTests.cs` | 501 |
 
 ## `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs`
@@ -733,6 +732,72 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 856 TickPredators
   - 44–48 struct PendingJoin
 
+## `Assets/Scripts/UI/Inventory/UIInventory.cs`
+
+- 19–860 class UIInventory
+  - 65 FindItem
+  - 85 HasItem
+  - 90 SetUpAsync
+  - 135 OnPlayerRegistered
+  - 137 BindPlayerAsync
+  - 148 OnPlayerUnregistered
+  - 154 UnbindPlayer
+  - 200 DefaultSlotKinds
+  - 221 LoadInventoryDataAsync
+  - 292 GrantDevBlocks
+  - 308 TryGetActiveCell
+  - 321 HasPlaceableInActiveCell
+  - 324 GetActivePlaceableInfo
+  - 354 IndexOfSlot
+  - 373 GetActiveInfo
+  - 380 HasRoomFor
+  - 386 OnMine
+  - 417 PlaceObjectEvent
+  - 441 OnOwnerDamaged
+  - 448 OnBodyChanged
+  - 456 PlayEditSound
+  - 468 MaterialOf
+  - 473 OnPlaceResult
+  - 496 AvailableSound
+  - 513 TryReserveObjects
+  - 529 ReleaseObjects
+  - 535 ItemIdOf
+  - 537 OnDepositResult
+  - 547 OnMarketResult
+  - 557 OnMarketGoods
+  - 564 CanUse
+  - 566 TryUse
+  - 573 CanTakeApart
+  - 575 TryTakeApart
+  - 578 TryResolveProduct
+  - 585 TryResolveEdible
+  - 592 OnBuildResult
+  - 594 OnMarkResult
+  - 596 OnNothingHeld
+  - 598 OnRestResult
+  - 600 OnCourtResult
+  - 602 OnCourtOutcome
+  - 604 OnEatResult
+  - 614 OnCraftResult
+  - 631 OnThingBroke
+  - 639 OnTakenApart
+  - 662 OnCraftForeseen
+  - 670 OnCraftOutcome
+  - 678 OnForageResult
+  - 680 OnDeed
+  - 686 OnBlueprintResult
+  - 702 OnInventoryStateChanged
+  - 711 LateUpdate
+  - 725 PickUpEvent
+  - 750 OnPickUpResult
+  - 777 TryFindSlotRect
+  - 795 SaveInventory
+  - 811 TryGrant
+  - 819 DrainAll
+  - 828 BreakUp
+  - 71–75 struct PendingPickUp
+  - 77–83 struct PendingPlace
+
 ## `Assets/Scripts/EntitySystem/Virology/VirologyComponent.cs`
 
 - 6–858 class VirologyComponent
@@ -1026,71 +1091,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 823 Dispose
   - 51–51 struct Drop
   - 57–57 struct GrazeAsk
-
-## `Assets/Scripts/UI/Inventory/UIInventory.cs`
-
-- 19–840 class UIInventory
-  - 65 FindItem
-  - 85 HasItem
-  - 90 SetUpAsync
-  - 134 OnPlayerRegistered
-  - 136 BindPlayerAsync
-  - 147 OnPlayerUnregistered
-  - 153 UnbindPlayer
-  - 199 DefaultSlotKinds
-  - 220 LoadInventoryDataAsync
-  - 291 GrantDevBlocks
-  - 307 TryGetActiveCell
-  - 320 HasPlaceableInActiveCell
-  - 323 GetActivePlaceableInfo
-  - 353 IndexOfSlot
-  - 372 GetActiveInfo
-  - 379 HasRoomFor
-  - 385 OnMine
-  - 416 PlaceObjectEvent
-  - 440 OnOwnerDamaged
-  - 446 OnBodyChanged
-  - 453 PlayEditSound
-  - 465 MaterialOf
-  - 470 OnPlaceResult
-  - 493 TryReserveObjects
-  - 509 ReleaseObjects
-  - 515 ItemIdOf
-  - 517 OnDepositResult
-  - 527 OnMarketResult
-  - 537 OnMarketGoods
-  - 544 CanUse
-  - 546 TryUse
-  - 553 CanTakeApart
-  - 555 TryTakeApart
-  - 558 TryResolveProduct
-  - 565 TryResolveEdible
-  - 572 OnBuildResult
-  - 574 OnMarkResult
-  - 576 OnNothingHeld
-  - 578 OnRestResult
-  - 580 OnCourtResult
-  - 582 OnCourtOutcome
-  - 584 OnEatResult
-  - 594 OnCraftResult
-  - 611 OnThingBroke
-  - 619 OnTakenApart
-  - 642 OnCraftForeseen
-  - 650 OnCraftOutcome
-  - 658 OnForageResult
-  - 660 OnDeed
-  - 666 OnBlueprintResult
-  - 682 OnInventoryStateChanged
-  - 691 LateUpdate
-  - 705 PickUpEvent
-  - 730 OnPickUpResult
-  - 757 TryFindSlotRect
-  - 775 SaveInventory
-  - 791 TryGrant
-  - 799 DrainAll
-  - 808 BreakUp
-  - 71–75 struct PendingPickUp
-  - 77–83 struct PendingPlace
 
 ## `Assets/Tests/EditMode/BiosphereBatchTests.cs`
 
@@ -2868,29 +2868,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 424 AFleeingCritterAndAPanickingAgentLeaveTheSameMark
   - 456 ACrittersDangerSnapshotAndTheFlightMarksAllocateNothing
   - 480 ACritterSnapshotReadsTheStrongestDangerOfTheNestsThatCoverTheChunk
-
-## `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs`
-
-- 7–68 class ExecuteScriptCommand
-  - 13 ExecuteAsync
-- 70–110 class ScheduleScriptCommand
-  - 78 ExecuteAsync
-- 112–138 class StopScriptCommand
-  - 118 ExecuteAsync
-- 140–173 class EditorCommand
-  - 146 ExecuteAsync
-- 175–214 class EditFileCommand
-  - 181 ExecuteAsync
-- 216–335 class ScriptInfoCommand
-  - 222 ExecuteAsync
-- 337–390 class DeleteScriptCommand
-  - 343 ExecuteAsync
-- 392–435 class SaveScriptCommand
-  - 398 ExecuteAsync
-- 437–474 class NewScriptCommand
-  - 443 ExecuteAsync
-- 476–502 class CloseScriptCommand
-  - 482 ExecuteAsync
 
 ## `Assets/Tests/EditMode/FoodWebTests.cs`
 

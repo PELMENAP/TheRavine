@@ -27,6 +27,13 @@ public static class UiStyle
         return false;
     }
 
+    private static void RevealFocus(FocusInEvent evt)
+    {
+        if (evt.target is not Button button) return;
+        var scroll = button.GetFirstAncestorOfType<ScrollView>();
+        if (scroll != null && scroll.contentContainer.Contains(button)) scroll.ScrollTo(button);
+    }
+
     private static void Attach(AttachToPanelEvent evt) => Roots.Add((VisualElement)evt.currentTarget);
     private static void Detach(DetachFromPanelEvent evt) => Roots.Remove((VisualElement)evt.currentTarget);
 
@@ -47,6 +54,7 @@ public static class UiStyle
     // Stretches the root over the screen; the sheets are added after the tokens, in order.
     public static void Apply(VisualElement root, params string[] sheets)
     {
+        root.RegisterCallback<FocusInEvent>(RevealFocus);
         root.RegisterCallback<AttachToPanelEvent>(Attach);
         root.RegisterCallback<DetachFromPanelEvent>(Detach);
         if (root.panel != null) Roots.Add(root);

@@ -368,18 +368,8 @@ namespace TheRavine.Base
                         return;
                     }
 
-                    await context.scriptFileManager.DeleteAsync(fileName);
-                    context.ScriptInterpreter.UnloadFile(fileName);
-                    context.ScriptInterpreter.StopSchedule(fileName);
-                    if (context.ScriptInterpreter.RemoveHandlers(null, fileName) > 0)
-                        await context.scriptFileManager.SaveHandlersAsync(context.ScriptInterpreter.Handlers);
-
-                    if (context.ScriptEditor.GetCurrentFileName() == fileName)
-                    {
-                        context.ScriptEditor.ClearEditor();
-                    }
-
-                    context.Display($"Файл {fileName} удален");
+                    context.ScriptEditor.SetEditorActive(true);
+                    context.ScriptEditor.DeleteFile(fileName).Forget();
                     break;
 
                 default:
@@ -422,6 +412,7 @@ namespace TheRavine.Base
                 var content = context.ScriptEditor.GetCurrentContent();
 
                 await context.scriptFileManager.SaveAsync(fileName, content);
+                context.ScriptEditor.Saved(fileName, content);
                 string error = context.ScriptInterpreter.LoadFile(fileName, content);
                 context.DisplayPlain(error == null
                     ? "Файл сохранен успешно"
@@ -495,7 +486,7 @@ namespace TheRavine.Base
 
             var fileName = context.ScriptEditor.GetCurrentFileName();
             context.ScriptEditor.ClearEditor();
-            context.Display($"Файл {fileName} закрыт");
+            if (context.ScriptEditor.GetCurrentFileName().Length == 0) context.Display($"Файл {fileName} закрыт");
             
             return UniTask.CompletedTask;
         }

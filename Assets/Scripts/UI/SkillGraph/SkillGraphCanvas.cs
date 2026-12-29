@@ -172,8 +172,8 @@ public sealed class SkillGraphCanvas : VisualElement
             {
                 bool incident = _snapshot.EdgeFrom[e] == _focus || _snapshot.EdgeTo[e] == _focus;
                 bool faint = kind is SkillEdgeKind.Frame or SkillEdgeKind.IslandLink;
-                if (incident && !faint) painter.lineWidth += 0.5f;
-                ink.a = incident ? Mathf.Min(1f, ink.a * 1.15f) : ink.a * (faint ? 0.55f : 0.76f);
+                if (incident && !faint) painter.lineWidth += 1f;
+                ink.a = incident ? Mathf.Min(1f, ink.a * 1.15f) : ink.a * (faint ? 0.35f : 0.52f);
             }
             painter.strokeColor = ink;
             Vector2 a = SlotToScreen(from), b = SlotToScreen(to);

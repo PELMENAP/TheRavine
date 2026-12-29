@@ -54,6 +54,7 @@ public static class UiKit
     public static Button Press(VisualElement parent, string text, Action action)
     {
         var button = Add(parent, new Button(action) { text = Limit(text), enableRichText = false }, "button");
+        button.focusable = true;
         button.clicked += Sound;
         return button;
     }

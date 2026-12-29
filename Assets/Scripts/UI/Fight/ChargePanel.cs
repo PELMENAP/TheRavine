@@ -8,6 +8,10 @@ using TheRavine.Base;
 // After the release the strength stays for a moment.
 public sealed class ChargePanel : MonoBehaviour
 {
+    private static float quietAt;
+    public static bool InCombat => Time.unscaledTime < quietAt;
+    public static void Combat(float seconds) => quietAt = Mathf.Max(quietAt, Time.unscaledTime + seconds);
+
     private const int StepMs = 16;
     private const int PanelSortingOrder = 10;
 
@@ -40,6 +44,7 @@ public sealed class ChargePanel : MonoBehaviour
         gameObject.SetActive(true);
 
         VisualElement root = document.rootVisualElement;
+        UiFocus.GameplayOnly(root);
         UiStyle.Apply(root, "Recovery");
         root.pickingMode = PickingMode.Ignore;
         _row = new VisualElement { pickingMode = PickingMode.Ignore };
@@ -115,6 +120,7 @@ public sealed class ChargePanel : MonoBehaviour
         bool any = false;
         for (int i = 0; i < _graphs.Count; i++) any |= _graphs[i].Step(now, showAfter);
         if (!any) _step.Pause();
+        else Combat(staySeconds);
     }
 
     private void OnDestroy()

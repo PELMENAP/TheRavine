@@ -119,3 +119,7 @@
     font-size: 12px;
     white-space: normal;
 }
+
+.board-stacked { flex-direction: column; }
+.board-stacked .board-side { width: 100%; max-width: 100%; margin: 8px 0; flex-basis: 0; flex-grow: 1; }
+.board-row, .board-legend { font-size: 13px; }

@@ -1,4 +1,9 @@
 :root {
+    --ravine-control-edge: #887F6D;
+    --ravine-sprout: #91AF72;
+    --ravine-flower: #D9B458;
+    --ravine-grain: #C65D39;
+    --ravine-crystal: #91BBD0;
     --ravine-clear: rgba(0, 0, 0, 0);
     --ravine-menu-shade: rgba(8, 9, 8, 0.38);
     --ravine-bg-backdrop: rgba(8, 9, 8, 0.58);
@@ -25,7 +30,7 @@
 
     --ravine-ink-primary: #EFEAE0;
     --ravine-ink-secondary: #B2ADA0;
-    --ravine-ink-muted: #858277;
+    --ravine-ink-muted: #A39F92;
 
     --ravine-zone-equip: #CCA65D;
     --ravine-zone-pouch: #D37D68;

@@ -261,7 +261,7 @@ public class LaunchAttemptTests
         var manager = Type.GetType("NetworkConnectionManager, Assembly-CSharp", true);
         var launch = manager.GetMethod("LaunchLocalAsync");
         Assert.IsNotNull(launch);
-        var result = (Cysharp.Threading.Tasks.UniTask<bool>)launch.Invoke(null, new object[] { int.MaxValue, false });
+        var result = (Cysharp.Threading.Tasks.UniTask<bool>)launch.Invoke(null, new object[] { int.MaxValue });
         Assert.IsFalse(result.GetAwaiter().GetResult());
         Assert.IsFalse(SceneLoader.IsLoading);
         Assert.IsFalse(LaunchGate.Busy);

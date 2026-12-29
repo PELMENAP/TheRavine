@@ -19,7 +19,7 @@ public static class SkillGraphPalette
     public const float MenuWidth = 300f;
     public const float MenuHeightGuess = 240f;
 
-    public static readonly Color EdgeGrid = new(214/255f, 210/255f, 196/255f, 0.055f);
+    public static readonly Color EdgeGrid = new(214/255f, 210/255f, 196/255f, 0.028f);
     public static readonly Color EdgeRegistration = new(128/255f, 180/255f, 182/255f, 0.15f);
     public static readonly Color EdgeFrontier = new(225/255f, 196/255f, 134/255f, 0.96f);
     public static readonly Color EdgeIsland = new(156/255f, 139/255f, 166/255f, 0.31f);

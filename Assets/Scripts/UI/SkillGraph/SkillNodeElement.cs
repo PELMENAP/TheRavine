@@ -59,6 +59,7 @@ public sealed class SkillNodeElement : VisualElement
         RegisterCallback<FocusOutEvent>(_ => Unhovered?.Invoke(Skill));
 
         generateVisualContent += OnGenerate;
+        RegisterCallback<NavigationSubmitEvent>(e => { Clicked?.Invoke(Skill); e.StopPropagation(); });
         RegisterCallback<ClickEvent>(_ => Clicked?.Invoke(Skill));
         RegisterCallback<PointerEnterEvent>(_ => Hovered?.Invoke(Skill));
         RegisterCallback<PointerLeaveEvent>(_ => Unhovered?.Invoke(Skill));

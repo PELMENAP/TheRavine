@@ -80,6 +80,7 @@ public sealed class ColonyNeedsPanel : MonoBehaviour
 
     private void BuildTree(VisualElement root)
     {
+        UiFocus.GameplayOnly(root);
         UiStyle.Apply(root, "ColonyNeeds");
         root.pickingMode = PickingMode.Ignore;
 
@@ -114,7 +115,7 @@ public sealed class ColonyNeedsPanel : MonoBehaviour
             _box.style.scale = new Scale(new Vector3(look.Scale, look.Scale, 1f));
             SetOpacity(_opacity);
         }
-        if (!state.IsOn(UiElement.ColonyNeeds) || !_player.TryReadNeeds(out ColonyNeedsReading reading))
+        if (!UiFocus.Free || ChargePanel.InCombat || !state.IsOn(UiElement.ColonyNeeds) || !_player.TryReadNeeds(out ColonyNeedsReading reading))
         {
             Apply(default, false);
             return;

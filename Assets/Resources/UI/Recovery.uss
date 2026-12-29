@@ -55,9 +55,10 @@
 
 .charges {
     position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 152px;
+    left: 4%;
+    right: 54%;
+    bottom: 164px;
+    flex-wrap: wrap;
     flex-direction: row;
     align-items: flex-end;
     justify-content: center;

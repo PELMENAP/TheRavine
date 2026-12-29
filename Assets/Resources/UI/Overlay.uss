@@ -2,6 +2,7 @@
     position: absolute;
     left: 16px;
     bottom: 52px;
+    width: 40%;
     max-width: 440px;
     flex-direction: column;
     align-items: flex-start;
@@ -17,7 +18,7 @@
     -unity-text-align: middle-left;
     white-space: normal;
 }
-.hud-damage { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: var(--ravine-stat-vitality); }
+.hud-damage { position: absolute; top: 0; left: 0; right: 0; bottom: 0; border-width: 6px; border-color: var(--ravine-stat-vitality); }
 .hud-mine { position: absolute; translate: -50% -50%; padding: 1px; background-color: var(--ravine-surface-panel); }
 .hud-fill { height: 100%; background-color: var(--ravine-ink-primary); }
 .hud-flyer { position: absolute; width: 48px; height: 48px; translate: -50% -50%; }
@@ -37,3 +38,8 @@
 .speech-heard { position: absolute; top: 24%; align-self: center; background-color: var(--ravine-surface-panel); padding: 8px; }
 .payout { align-self: center; width: 480px; height: 80%; margin-top: 40px; }
 .payout-icon { width: 48px; height: 48px; margin-right: 12px; }
+
+.season-wheel { position: absolute; width: 272px; height: 204px; top: 0; left: 50%; margin-left: -136px; }
+.fade-screen { padding: 5%; }
+.fade-progress { height: 12px; width: 320px; max-width: 82%; flex-shrink: 0; }
+.fade-log { max-width: 86%; white-space: normal; font-size: 14px; -unity-text-align: middle-center; margin-top: 12px; }

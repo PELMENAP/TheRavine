@@ -61,8 +61,12 @@ public sealed class ChroniclePanel : WindowPanel
             var deed = (Deed)i;
             var row = _rows[i] = Box("chronicle-row", deeds);
             row.AddToClassList(OpenDeedClass);
-            row.Add(LocalText(() => ChronicleView.Of(deed).Name, "chronicle-row__name"));
-            row.Add(UiStyle.Reading(LocalText(() => ChronicleView.Of(deed).Way, "chronicle-row__way")));
+            var way = UiStyle.Reading(LocalText(() => ChronicleView.Of(deed).Way, "chronicle-row__way"));
+            Show(way, false);
+            var toggle = Press("", () => Show(way, way.style.display.value == DisplayStyle.None));
+            Loc.Watch(toggle, () => UiKit.Set(toggle, ChronicleView.Of(deed).Name));
+            row.Add(toggle);
+            row.Add(way);
         }
         Loc.Watch(body, () =>
         {

@@ -113,6 +113,7 @@ public sealed class SkillGraphPanel : WindowPanel
         _help = Box("skill-card", side);
         _help.Add(UiStyle.Reading(TextKey("skills.select_a_skill_or_link_to", "reading")));
         var legend = Box("skill-legend", _help);
+        _help.Add(TextKey("ui.ring", "reading"));
         Legend(legend, "skill-legend__mark--open", "skills.learned");
         Legend(legend, "skill-legend__mark--available", "skills.linked_grows_with_practice");
         Legend(legend, "skill-legend__mark--silhouette", "skills.link_required");
@@ -348,6 +349,7 @@ public sealed class SkillGraphPanel : WindowPanel
                 _pendingU = u;
                 _pendingV = v;
                 Show(_confirm, true);
+                _confirm.Query<Button>().Last()?.Focus();
             });
             if (!can) _menu.AddNote(Loc.Get("skills.cannot_prune_the_first_skill_s"));
         }
@@ -364,6 +366,19 @@ public sealed class SkillGraphPanel : WindowPanel
         if (_pendingU >= 0 && _commands.CanPrune(_pendingU, _pendingV)) _commands.Prune(_pendingU, _pendingV);
         _pendingU = _pendingV = -1;
         Refresh();
+    }
+
+    protected override bool DismissChild()
+    {
+        if (_confirm.style.display.value == DisplayStyle.None)
+        {
+            if (!_menu.IsShown) return false;
+            _menu.Hide();
+            return true;
+        }
+        CancelPrune();
+        _invest.Focus();
+        return true;
     }
 
     private void CancelPrune()

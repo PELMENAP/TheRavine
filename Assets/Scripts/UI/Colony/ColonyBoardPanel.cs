@@ -44,6 +44,7 @@ public sealed class ColonyBoardPanel : WindowPanel
 
     protected override void Build(VisualElement body)
     {
+        body.RegisterCallback<GeometryChangedEvent>(e => body.EnableInClassList("board-stacked", e.newRect.width < 680));
         var middle = Box("board-main", body);
         _map = new ColonyBoardMap();
         middle.Add(_map);
@@ -57,8 +58,14 @@ public sealed class ColonyBoardPanel : WindowPanel
 
     private static VisualElement Section(string name, ScrollView side)
     {
-        side.Add(TextKey(name, "section-title"));
-        return Box("board-rows", side.contentContainer);
+        bool expanded = name == "colony.tasks";
+        var rows = new VisualElement();
+        rows.AddToClassList("board-rows");
+        var toggle = PressKey(name, () => Show(rows, expanded = !expanded));
+        side.Add(toggle);
+        side.Add(rows);
+        Show(rows, expanded);
+        return rows;
     }
 
     private void OnBoard(AEntity entity, ColonyBoardEvent e)

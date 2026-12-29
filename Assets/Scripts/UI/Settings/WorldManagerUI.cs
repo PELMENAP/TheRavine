@@ -14,7 +14,10 @@ namespace TheRavine.Base
         private Label status, question;
         private TextField nameInput;
         private ScrollView list;
-        private Button resume, play;
+        private Button resume, play, selectedRow;
+        private VisualElement detail, createPage;
+        private string selection, resumeIdentity, deletingIdentity;
+        private int revision;
         private SceneLaunchService sceneLaunch;
         private int pendingRows;
         private string deleting, lastIdentity, resumeId;
@@ -32,11 +35,29 @@ namespace TheRavine.Base
             lastIdentity = PlayerPrefs.GetString(LastPlayed);
             page = parent;
             listPage = Box(page, "menu-page");
-            var creation = Box(listPage, "ui-row");
+            PressKey(listPage, "worlds.new_world", () => { Switch(createPage); nameInput.Focus(); });
+            createPage = Box(page, "menu-page");
+            var creation = Box(createPage, "ui-row");
             TextKey(creation, "worlds.new_world");
             nameInput = UiKit.Input(creation, WorldRegistry.MaxWorldNameLength);
             PressKey(creation, "menu.create", () => Run(Create));
-            list = Scroll(listPage);
+            PressKey(createPage, "menu.cancel", ReturnToList);
+            var browser = Box(listPage, "menu-page");
+            browser.RegisterCallback<GeometryChangedEvent>(e =>
+                browser.style.flexDirection = e.newRect.width < 580 ? FlexDirection.Column : FlexDirection.Row);
+            list = Scroll(browser);
+            list.style.flexBasis = 0;
+            detail = Scroll(browser);
+            detail.style.flexBasis = 0;
+            detail.style.flexGrow = 2;
+            detail.style.paddingLeft = 12;
+            page.RegisterCallback<KeyDownEvent>(e =>
+            {
+                if (busy || e.keyCode != KeyCode.Escape || listPage.style.display.value != DisplayStyle.None ||
+                    editPage.style.display.value != DisplayStyle.None) return;
+                e.StopPropagation();
+                ReturnToList();
+            });
             confirm = Box(page, "menu-page");
             question = UiStyle.Reading(Text(confirm, ""));
             PressKey(confirm, "menu.cancel", ReturnToList);
@@ -56,19 +77,58 @@ namespace TheRavine.Base
 
         private void Refresh()
         {
-            resumeId = null;
+            if (selection != null && !registry.AvailableWorlds.Contains(selection)) selection = null;
+            int version = ++revision;
+            selectedRow = null;
+            detail.Clear();
+            resumeIdentity = resumeId = null;
             newestSave = 0;
             ShowResume(false);
             list.Clear();
             pendingRows = registry.AvailableWorlds.Count;
             foreach (string id in registry.AvailableWorlds)
-                WorldItemUI.AddRow(list, registry, id, () => Run(() => Launch(id)),
-                    () => Run(() => Edit(id)), () =>
+            {
+                var row = Add(list, new Button { text = Limit(id, WorldRegistry.MaxWorldNameLength), enableRichText = false }, "button");
+                row.AddToClassList("world-choice");
+                row.SetEnabled(false);
+                WorldItemUI.Read(registry, id, (state, meta) =>
+                {
+                    if (this == null || revision != version) return;
+                    ConsiderResume(id, state);
+                    row.SetEnabled(true);
+                    void Select()
                     {
-                        deleting = id;
-                        Set(question, Loc.Format("worlds.delete_world_and_its_saves", Limit(id, WorldRegistry.MaxWorldNameLength)));
-                        Switch(confirm);
-                    }, ConsiderResume);
+                        selectedRow?.RemoveFromClassList("button--selected");
+                        selectedRow = row;
+                        selection = id;
+                        row.AddToClassList("button--selected");
+                        detail.Clear();
+                        UiStyle.Reading(Text(detail, id));
+                        UiStyle.Reading(Text(detail, meta));
+                        if (state != null)
+                        {
+                            var enter = PressKey(detail, "worlds.enter", () => Run(() => Launch(id, state.worldIdentity)));
+                            MarkAction(enter);
+                            PressKey(detail, "worlds.edit", () => Run(() => Edit(id)));
+                        }
+                        PressKey(detail, "worlds.delete", () =>
+                        {
+                            deleting = id;
+                            deletingIdentity = state?.worldIdentity;
+                            Set(question, Loc.Format("worlds.delete_world_and_its_saves", id));
+                            Switch(confirm);
+                            confirm.Q<Button>().Focus();
+                        }).AddToClassList("menu-delete");
+                    }
+                    row.clicked += Select;
+                    if (selection == id || selection == null && (resumeId == id || selectedRow == null && state != null))
+                    {
+                        string previous = selection;
+                        Select();
+                        selection = previous;
+                    }
+                });
+            }
             if (list.childCount == 0) TextKey(list, "worlds.no_saved_worlds_yet");
         }
 
@@ -89,6 +149,7 @@ namespace TheRavine.Base
             {
                 newestSave = state.lastSaveTime;
                 resumeId = id;
+                resumeIdentity = state.worldIdentity;
             }
             if (--pendingRows == 0) ShowResume(resumeId != null);
         }
@@ -104,11 +165,12 @@ namespace TheRavine.Base
         public void Continue(Action showWorlds)
         {
             if (resumeId == null || !sceneLaunch.CanLaunch) return;
-            Run(() => Launch(resumeId, lastIdentity, showWorlds));
+            Run(() => Launch(resumeId, resumeIdentity, showWorlds));
         }
 
         private void Switch(VisualElement selected)
         {
+            Show(createPage, selected == createPage);
             Show(listPage, selected == listPage);
             Show(controls, selected == listPage);
             Show(editPage, selected == editPage);
@@ -163,6 +225,16 @@ namespace TheRavine.Base
         private async UniTask Delete()
         {
             if (deleting == null) return;
+            if (!string.IsNullOrEmpty(deletingIdentity))
+            {
+                var (state, _) = await registry.LoadWorldDataAsync(deleting);
+                if (state?.worldIdentity != deletingIdentity)
+                {
+                    ReturnToList();
+                    Note(Loc.Get("worlds.save_changed_select_world_again"));
+                    return;
+                }
+            }
             bool wasLast = deleting == resumeId;
             if (!await registry.DeleteWorldAsync(deleting)) { Note(Loc.Get("worlds.could_not_delete_world")); return; }
             if (wasLast)
@@ -210,7 +282,12 @@ namespace TheRavine.Base
             finally
             {
                 entrance.SetEnabled(true);
-                if (!launched && this != null) failed?.Invoke();
+                if (!launched && this != null)
+                {
+                    if (registry.HasLoadedWorld && registry.CurrentWorldId.CurrentValue == id)
+                        await registry.UnloadWorldAsync();
+                    failed?.Invoke();
+                }
             }
         }
 

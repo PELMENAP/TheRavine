@@ -85,6 +85,7 @@ public sealed class BodyStackPanel : MonoBehaviour
 
     private void BuildTree(VisualElement root)
     {
+        UiFocus.GameplayOnly(root);
         UiStyle.Apply(root, "BodyStack");
         root.pickingMode = PickingMode.Ignore;
 

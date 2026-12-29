@@ -42,6 +42,8 @@ public abstract class WindowPanel : MonoBehaviour
     protected static void Toggle<T>(bool forced = false) where T : WindowPanel
     {
         WindowPanel open = AnyOpen ? _current : null;
+        if (SceneLoader.IsLoading || open == null && !UiFocus.CanOpenWindow(forced)) return;
+        if (open != null && (!UiFocus.Owns(open) || open.DismissChild())) return;
         if (open is T)
         {
             open.Close();
@@ -85,6 +87,7 @@ public abstract class WindowPanel : MonoBehaviour
         BuildTree(document.rootVisualElement);
 
         IsOpen = true;
+        UiFocus.Set(this, true);
         if (_input != null)
         {
             _input.DisableAll();
@@ -114,17 +117,22 @@ public abstract class WindowPanel : MonoBehaviour
         Refresh();
     }
 
-    private void OnEscape(InputAction.CallbackContext context) => Close();
+    protected virtual bool DismissChild() => false;
 
-    public void Close() => Close(false);
+    private void OnEscape(InputAction.CallbackContext context)
+    {
+        if (UiFocus.ClaimEscape(this, Time.frameCount)) Close();
+    }
+
+    public void Close() { if (!IsOpen || !DismissChild()) Close(false); }
 
     private void Close(bool silent)
     {
         if (!IsOpen) return;
         Release();
         if (!silent) UISoundSystem.Instance?.PlayClose();
-        _input?.SwitchToGameplay();
-        if (!silent && Player != null && !Player.IsDisposed && Player.ControlMode == PlayerControlMode.Dialogue)
+        if (!silent && UiFocus.Free) _input?.SwitchToGameplay();
+        if (!silent && UiFocus.Free && Player != null && !Player.IsDisposed && Player.ControlMode == PlayerControlMode.Dialogue)
             Player.SetControlMode(PlayerControlMode.Active);
         gameObject.SetActive(false);
         Destroy(gameObject);
@@ -134,6 +142,7 @@ public abstract class WindowPanel : MonoBehaviour
     {
         if (!IsOpen) return;
         IsOpen = false;
+        UiFocus.Set(this, false);
         if (_current == this) _current = null;
         _escape.performed -= OnEscape;
         _escape.Disable();
@@ -156,12 +165,38 @@ public abstract class WindowPanel : MonoBehaviour
         UiKit.Brackets(window);
         UiKit.Ornament(window);
         var header = Box("window__header", window);
+        var previous = new Button { text = "‹" };
+        previous.AddToClassList("button");
+        header.Add(previous);
+        var strip = UiKit.Scroll(header, "window-strip", ScrollViewMode.Horizontal);
+        strip.contentContainer.style.flexDirection = FlexDirection.Row;
+        strip.contentContainer.style.alignItems = Align.Stretch;
+        previous.clicked += () => strip.scrollOffset -= Vector2.right * strip.contentViewport.layout.width * 0.75f;
+        var next = Press("›", () => strip.scrollOffset += Vector2.right * strip.contentViewport.layout.width * 0.75f);
+        header.Add(next);
+        void Arrows()
+        {
+            bool overflow = strip.contentContainer.layout.width > strip.contentViewport.layout.width + 1;
+            Show(previous, overflow);
+            Show(next, overflow);
+        }
+        strip.contentContainer.RegisterCallback<GeometryChangedEvent>(_ => Arrows());
+        strip.contentViewport.RegisterCallback<GeometryChangedEvent>(_ => Arrows());
+        strip.style.flexGrow = 1;
+        strip.style.flexBasis = 0;
+        strip.style.minWidth = 0;
         for (int i = 0; i < _tabs.Length; i++)
         {
             ref readonly WindowTab tab = ref WindowTab.All[i];
-            if (tab.Action == Tab || tab.Exists == null || tab.Exists()) _tabs[i] = AddTab(header, in tab);
+            if (tab.Action == Tab || tab.Exists == null || tab.Exists()) _tabs[i] = AddTab(strip.contentContainer, in tab);
         }
-        Box("window__gap", header);
+        root.schedule.Execute(() =>
+        {
+            if (!IsOpen) return;
+            foreach (var tab in _tabs)
+                if (tab != null && tab.ClassListContains("window__tab--own")) { tab.Focus(); return; }
+            root.Q<Button>("hud-first")?.Focus();
+        });
         var close = Press("", Close);
         Loc.Bind(close, "window.close");
         header.Add(close);

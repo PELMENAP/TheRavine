@@ -31,7 +31,7 @@ namespace TheRavine.Inventory
             if (milestone == AgeMilestoneRule.None) return;
 
             // Only the last one is urgent, and it never cuts a message in progress.
-            if (milestone == thresholds.Length - 1 && !message.IsShowing) message.Show(HudText.AgeMilestone(milestone), seconds);
+            if (milestone == thresholds.Length - 1 && !message.IsShowing) message.Show(HudText.AgeMilestone(milestone), seconds, rank: HudMessage.Priority.World);
             else EventJournal.Add(HudText.AgeMilestone(milestone));
             UISoundSystem.Instance?.PlayNotification();
         }

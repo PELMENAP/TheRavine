@@ -25,6 +25,7 @@ public static class SlavicMotifs
     {
         warmthProvider = warmth;
         seasonProvider = season;
+        SeasonRevision++;
     }
 
     // Only the simulation knows the onset of winter and the thaw for this world.
@@ -33,6 +34,88 @@ public static class SlavicMotifs
         if (winter) return 3;
         if (phase < 0.125f || phase >= 0.75f) return 0;
         return phase < 0.375f ? 1 : 2;
+    }
+
+    public static int SeasonRevision { get; private set; }
+
+    public static bool NextQuarter(int previous, int current) =>
+        previous >= 0 && previous < 4 && current == (previous + 1) % 4;
+
+    private static readonly Color32[] Seasons =
+    {
+        new(145, 175, 114, 255), new(217, 180, 88, 255),
+        new(198, 93, 57, 255), new(145, 187, 208, 255)
+    };
+
+    public static void DrawGrowth(MeshGenerationContext context)
+    {
+        var rect = context.visualElement.contentRect;
+        int season = Mathf.Max(0, CurrentSeason);
+        var pen = context.painter2D;
+        float sign = context.visualElement.ClassListContains("menu-ribbon--right") ? -1 : 1;
+        pen.strokeColor = Seasons[season];
+        pen.lineWidth = 2;
+        pen.BeginPath();
+        pen.MoveTo(rect.center - new Vector2(sign * rect.width * 0.46f, -22));
+        pen.LineTo(rect.center + new Vector2(sign * rect.width * 0.38f, 22));
+        pen.LineTo(rect.center + new Vector2(sign * rect.width * 0.46f, 12));
+        pen.Stroke();
+        for (int i = -1; i <= 1; i++)
+            DrawSeason(pen, rect.center + new Vector2(i * rect.width * 0.28f, 4), season, 0, i == 0 ? 1 : 0.65f);
+    }
+
+    public static void DrawSeason(Painter2D pen, Vector2 center, int season, float angle, float scale)
+    {
+        float a = angle * Mathf.Deg2Rad;
+        Vector2 right = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * scale;
+        Vector2 down = new(-right.y, right.x);
+        Vector2 At(float x, float y) => center + right * x + down * y;
+        pen.strokeColor = Seasons[season];
+        pen.lineWidth = Mathf.Max(1.5f, 2 * scale);
+        pen.BeginPath();
+        pen.MoveTo(At(0, 14));
+        pen.LineTo(At(0, -12));
+        for (int s = -1; s <= 1; s += 2)
+        {
+            if (season == 0)
+            {
+                pen.MoveTo(At(0, 6));
+                pen.QuadraticCurveTo(At(s * 12, 4), At(s * 12, -6));
+                pen.QuadraticCurveTo(At(s * 2, -4), At(0, 6));
+            }
+            else if (season == 1)
+            {
+                for (int k = -1; k <= 1; k++)
+                {
+                    pen.MoveTo(At(0, -5));
+                    pen.QuadraticCurveTo(At(s * 5, k * 12 - 9), At(s * 11, k * 8 - 5));
+                    pen.QuadraticCurveTo(At(s * 7, k * 8 + 1), At(0, -5));
+                }
+            }
+            else if (season == 2)
+            {
+                for (int k = 0; k < 3; k++)
+                {
+                    int y = 8 - k * 7;
+                    pen.MoveTo(At(0, y));
+                    pen.LineTo(At(s * 7, y - 4));
+                    pen.LineTo(At(s * 9, y - 10));
+                    pen.LineTo(At(0, y));
+                }
+            }
+            else
+            {
+                for (int k = -1; k <= 1; k += 2)
+                {
+                    pen.MoveTo(center);
+                    pen.LineTo(At(s * 12, k * 8));
+                    pen.MoveTo(At(s * 12, k * 4));
+                    pen.LineTo(At(s * 6, k * 4));
+                    pen.LineTo(At(s * 6, k * 10));
+                }
+            }
+        }
+        pen.Stroke();
     }
 
     public static int CurrentSeason => seasonProvider?.Invoke() ?? -1;

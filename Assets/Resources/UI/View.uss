@@ -1,31 +1,10 @@
-.view-windows {
-    width: 272px;
-    margin-right: 32px;
-    align-items: flex-start;
-}
-
-.view-indicators {
-    flex-grow: 1;
-}
-
-.view-group {
-    margin-bottom: 24px;
-}
-
-.view-row {
-    flex-direction: row;
-    align-items: center;
-    height: 32px;
-}
-
-.view-row__name {
-    width: 168px;
-    color: var(--ravine-ink-primary);
-}
-
-.view-row__choice {
-    width: 80px;
-    height: 24px;
-    margin-right: 8px;
-    padding: 0;
-}
+.hud-editor { flex-grow: 1; min-height: 0; min-width: 0; }
+.hud-overlay { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: var(--ravine-surface-canvas); }
+.hud-body { flex-grow: 1; flex-basis: 0; min-height: 0; flex-direction: row; margin: 8px 0; }
+.hud-body .section-title { margin: 8px 4px; }
+.hud-editor .button { margin: 2px; min-height: 40px; }
+.hud-preview { background-color: var(--ravine-surface-canvas); border-width: 1px; border-color: var(--ravine-border-frame); padding: 8px; }
+.hud-zone { flex-direction: row; flex-wrap: wrap; margin-bottom: 8px; }
+.hud-zone .button { max-width: 98%; }
+.hud-inspector { padding: 8px; }
+.hud-inspector .button { white-space: nowrap; min-width: 152px; }

@@ -42,7 +42,14 @@ public class PauseUI : MonoBehaviour, ISetAble
         if (playerData == null || playerData.IsDisposed) playerData = PlayerUiInput.Local();
         if (playerData == null && WorldAuthority.Role != WorldRole.Offline) return;
         if (!isActive && (!actionMapController.IsGameplayActive || playerData != null && playerData.ControlMode != PlayerControlMode.Active)) return;
-        SetPaused(!isActive);
+        if (isActive ? !UiFocus.Owns(this) : !UiFocus.Free) return;
+        if (isActive && settings.Q<HudEditor>() is HudEditor editor)
+        {
+            editor.Cancel();
+            return;
+        }
+        if (isActive && settings.style.display.value == DisplayStyle.Flex) ShowOptions(false);
+        else SetPaused(!isActive);
     }
 
     private UiLayer layer;
@@ -87,6 +94,7 @@ public class PauseUI : MonoBehaviour, ISetAble
     {
         if (playerData != null && playerData.IsDisposed) return;
         isActive = paused;
+        UiFocus.Set(this, paused);
         ShowOptions(false);
         UiKit.Set(status, "");
         if (isActive)
@@ -104,6 +112,7 @@ public class PauseUI : MonoBehaviour, ISetAble
 
     private void UnbindInput()
     {
+        UiFocus.Set(this, false);
         FightButtonsLauncher.PauseRequested -= ToggleFromTouch;
         if (enterAction != null) enterAction.performed -= TogglePause;
         if (quitAction != null) quitAction.performed -= TogglePause;

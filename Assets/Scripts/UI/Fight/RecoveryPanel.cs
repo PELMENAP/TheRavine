@@ -38,6 +38,7 @@ public sealed class RecoveryPanel : MonoBehaviour
         gameObject.SetActive(true);
 
         VisualElement root = document.rootVisualElement;
+        UiFocus.GameplayOnly(root);
         UiStyle.Apply(root, "Recovery");
         root.pickingMode = PickingMode.Ignore;
         _box = NewBox("recovery", root);
