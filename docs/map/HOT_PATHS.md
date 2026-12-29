@@ -66,7 +66,7 @@ Driver: `EntityManager.Update` in `Assets/Scripts/EntitySystem/AI/EntityManager.
 | Skills store | `Assets/Scripts/EntitySystem/AI/Skills/SkillGraphStore.cs`, `SkillGraphXp.cs` | `AddXp`, `Invest`, `Award`, `Materialize`, `SkillPractice.Move` |
 | Skills math | `Assets/Scripts/EntitySystem/AI/Skills/SkillGraphMath.cs` | math functions; `EntityModel.RefreshSkillTuning` |
 | Skill sweep | `Assets/Scripts/EntitySystem/AI/Skills/SkillDecayJob.cs` | `SkillDecayJob`, `SkillGraphStore.ScheduleDecay`; marker `EntityManager.SkillDecaySweep` |
-| Skill solver | `Assets/Scripts/EntitySystem/AI/Skills/SkillGraphSolver.cs` | `Step`, once per `SkillSolverInterval` per colony, scratch buffers only; marker `SkillGraphSolver.Step` |
+| Skill solver | `Assets/Scripts/EntitySystem/AI/Skills/SkillGraphSolver.cs` | `Step`, `ReadSkillNeeds`, stack buffers per colony; marker `SkillGraphSolver.Step` |
 | Colony fields | `Assets/Scripts/EntitySystem/AI/Nest/NestState.cs` | `Mark`, `MarkPair`, `FieldAt`, `SampleDirection`, decay and shift jobs; markers `NestState.BeginTick`, `EndTick` |
 | POI, tasks | `Assets/Scripts/EntitySystem/AI/Colony/ColonyPoiBoard.cs`, `ColonyTaskBoard.cs`, `ColonyNeedsReading.cs` | `Offer`, `TryPickBest`, `TryPost`, `TryPickNearest`, `Complete`, `Fill` |
 | Speech | `Assets/Scripts/EntitySystem/AI/Speech/SpeechBus.cs`, `ColonySpeechTables.cs` | `Emit`, `TryStartCooldown`, `InboxAt`, `Flush`, `ApplyArm`, `SpeechDeliverJob`, `RecordListen` |

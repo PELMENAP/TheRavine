@@ -702,6 +702,7 @@ public sealed partial class SimulationRules
         public readonly float SkillDecayRate;
         public readonly float SkillSavingsFloor;
         public readonly float SkillXpLevelOffset;
+        public readonly float SkillPersonalShare;
         public readonly float SkillSolverInterval;
         public readonly float SkillSweepInterval;
         public readonly float SkillMoveXpSeconds;
@@ -1585,6 +1586,7 @@ public sealed partial class SimulationRules
             SkillDecayRate = r.skillDecayRate;
             SkillSavingsFloor = r.skillSavingsFloor;
             SkillXpLevelOffset = r.skillXpLevelOffset;
+            SkillPersonalShare = r.skillPersonalShare;
             SkillSolverInterval = r.skillSolverInterval;
             SkillSweepInterval = r.skillSweepInterval;
             SkillMoveXpSeconds = r.skillMoveXpSeconds;

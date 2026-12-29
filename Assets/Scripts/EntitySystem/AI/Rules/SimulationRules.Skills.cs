@@ -21,6 +21,7 @@ public sealed partial class SimulationRules
     [SerializeField, FrameField] private float skillDecayRate = 1f / 3600f;
     [SerializeField, FrameField] private float skillSavingsFloor = 0.55f;
     [SerializeField, FrameField] private float skillXpLevelOffset = 4f;
+    [SerializeField, FrameField, Range(0f, 1f)] private float skillPersonalShare = 0.65f;
     [SerializeField] private float skillSolverNormLevel = 100f;
     [SerializeField] private float skillSolverIslandBonus = 0.5f;
     [SerializeField] private float skillPruneUnusedLevel = 8f;
@@ -109,6 +110,7 @@ public sealed partial class SimulationRules
         if (!(skillDecayRate >= 0f)) skillDecayRate = 0f;
         skillSavingsFloor = math.clamp(skillSavingsFloor, 0f, 1f);
         if (!(skillXpLevelOffset > 0f)) skillXpLevelOffset = 1e-3f;
+        skillPersonalShare = math.saturate(skillPersonalShare);
         if (!(skillSolverNormLevel > 0f)) skillSolverNormLevel = 1e-3f;
         if (!(skillSolverIslandBonus >= 0f)) skillSolverIslandBonus = 0f;
         if (!(skillPruneUnusedLevel >= 0f)) skillPruneUnusedLevel = 0f;

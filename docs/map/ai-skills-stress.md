@@ -30,14 +30,18 @@ Design: `docs/design/skill_graph.md`. Rules: `SimulationRules.Skills.cs`; `Rules
   `EntityModel.SkillIndex` (mean `|slot|`) feeds the log column `skill_fitness_corr`.
 - `SkillGraphXp.Award` adds the XP of a completed `EntityAction`; `EntityCommandRunner.Finish` calls it through `EntityModel.AwardSkillXp` for every creature.
   `SkillPractice` accumulates movement, running and terrain time separately. `MotionSystem` supplies moved seconds for agents. The server samples displacement for players.
-  `SkillGraphStore.Invest` spends a fixed step through `AddXp`. Players choose a reachable skill, and the solver ranks candidates by need, talent and plasticity.
+  `SkillGraphStore.Invest` spends a fixed step through `AddXp`. Players choose manually. Agents rank reachable skills by need, talent and current level.
   `SkillLevelsPacket` carries hundredths of XP. `PlayerSkillSave` persists the balance. A successor starts with an empty pool.
   With `handleEnabled` a take is taught at the put, and only for a thing moved `handleXpMinDistance` or more.
 - `EntityModel.RefreshSkillTuning` re-expresses tuning at the start of a cycle when the store `Dirty` flag is set; `EntityTuning.Express` with `SkillModifiers` and `CasteModifiers.Combine`.
 - A paid lesson adds XP to the student's own finished actions: `LessonXp.Apply` from `EntityModel.AwardSkillXp` and `PlayerSkillGraph.Award`,
   through `SkillGraphStore.AddXp` with a level ceiling below the teacher's (`docs/map/economy.md`). No action, no XP.
 - `SkillDecayJob`: Burst sweep over a sliding window of agents from `EntityManager.SweepSkills`; reads per-colony cycle factors published by `SkillGraphStore.PublishColony`.
-- `SkillGraphSolver.Step`: per-colony plasticity (build, prune) once per `SkillSolverInterval` from `EntityManager.SolveSkills`;
+- `EntityManager.SolveSkills` runs `SkillGraphSolver.Step` once per colony per `SkillSolverInterval`. It reads members by manager index.
+  `EntityModel.ReadSkillNeeds` samples hunger, wounds, stress, exposure, threats, load and role. `FillNeeds` reads shortages, pressure, craft failures, sites and population.
+  `skillPersonalShare` blends each body with the colony for spending, and the mean of all bodies with the colony for links. No brain or plan frequencies enter the choice.
+  Links that unlock a skill take priority over extra routes to a reachable skill.
+  Neural inputs still describe earned effects. Player auto-links use the existing structural preferences in `StepSingle` and leave XP untouched.
   `ColonyState.SkillTopology` is the colony graph, the wild colony owns one too.
 - Skill genes (`SkillOriginX/Y`, `Plast*`) are phenotypic: `CopyLearningGenes` never overwrites them. Saved brains do not hold genes.
 

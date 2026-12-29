@@ -1311,7 +1311,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
             var colony = _colonies[c];
             if (now < colony.NextSkillSolve) continue;
             colony.NextSkillSolve = now + active.SkillSolverInterval;
-            _skillSolver.Step(colony, _skills, atlas, active);
+            _skillSolver.Step(colony, _entities, _skills, atlas, active);
         }
     }
 

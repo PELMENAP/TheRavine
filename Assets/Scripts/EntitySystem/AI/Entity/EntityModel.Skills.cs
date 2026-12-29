@@ -1,3 +1,5 @@
+using Unity.Mathematics;
+
 public partial class EntityModel : ISkillPractice
 {
     private SkillPractice _practiceTime;
@@ -32,6 +34,26 @@ public partial class EntityModel : ISkillPractice
         if (_economy != null)
             LessonXp.Apply(_economy.Lessons, EntityId, _skills, ManagerIndex, action, SimulationClock.Time, colony.SkillTopology,
                 SkillAtlas.Active, in SimulationRules.Frame);
+    }
+
+    // A snapshot of the body at the solver interval. No plan, action logits or brain context.
+    internal void ReadSkillNeeds(System.Span<float> needs)
+    {
+        needs.Clear();
+        float fatigue = Stats != null && Stats.MaxEnergy > 0f ? 1f - math.saturate(Stats.En / Stats.MaxEnergy) : 0f;
+        float injury = Stats != null && Stats.MaxHealth > 0f ? 1f - math.saturate(Stats.Hp / Stats.MaxHealth) : 0f;
+        bool threatened = SensesThreat;
+        needs[(int)SkillNeed.Hunger] = IsHungry ? 1f : fatigue;
+        needs[(int)SkillNeed.Danger] = threatened ? 1f : injury;
+        needs[(int)SkillNeed.Mind] = math.saturate(Stress);
+        needs[(int)SkillNeed.Thermal] = _winter && !IsAtNest ? 1f : 0f;
+        needs[(int)SkillNeed.Mobility] = Travelling || GroundSpeedMul < 1f ? fatigue : 0f;
+        needs[(int)SkillNeed.Storage] = Carrying > 0f || HasHeldObject ? 1f : 0f;
+        needs[(int)SkillNeed.Industry] = HasBuildingMaterial || HeldIsStone ? 1f : 0f;
+        needs[(int)SkillNeed.Craft] = HasHeldObject && !HeldQuality.IsSound ? 1f : 0f;
+        needs[(int)SkillNeed.Aggression] = threatened && Caste == Caste.Soldier ? 1f : 0f;
+        needs[(int)SkillNeed.Care] = Caste == Caste.Nurse && IsAtNest ? 1f : 0f;
+        needs[(int)SkillNeed.Social] = _playerValid || ValidForeign != null ? 1f - math.saturate(Familiarity) : 0f;
     }
 
     public float SkillLevel(int skill)

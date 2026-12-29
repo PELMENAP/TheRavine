@@ -70,6 +70,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Tests/EditMode/ExperimentArmTests.cs` | 512 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralKernels.cs` | 510 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI/SharedHierarchicalBrain.Decide.cs` | 509 |
+| `Assets/Tests/EditMode/SkillGraphAgentTests.cs` | 509 |
 | `Assets/Tests/EditMode/CritterInteractionTests.cs` | 504 |
 | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 503 |
 | `Assets/Tests/EditMode/FoodWebTests.cs` | 501 |
@@ -2801,6 +2802,38 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 467 EnsureNativeTables
   - 489 EnsureRndCapacity
   - 497 EnsureDeciderCapacity
+
+## `Assets/Tests/EditMode/SkillGraphAgentTests.cs`
+
+- 6–509 class SkillGraphAgentTests
+  - 13 SetUp
+  - 22 TearDown
+  - 31 Genes
+  - 39 SkillGenesHaveDefaultsAndRanges
+  - 61 SkillGenesStayInRangeAndAreIndividualTraits
+  - 89 ResetReadsOriginAndPlasticityFromTheGenes
+  - 106 RetargetKeepsLevelsAndPeaksButMovesRootAndTalent
+  - 128 ColonyTopologyIsCreatedWithTheColony
+  - 147 StrikeLevelRaisesAttackDamageAndNothingElse
+  - 196 DividerChannelsLowerCosts
+  - 212 CombineMultipliesTheSharedChannels
+  - 226 DecayJobMatchesTheReferenceAndMarksIntegerChanges
+  - 265 DecayJobVisitsEveryAgentOncePerSlidingWindow
+  - 286 SolverBuildsAnEdgeForAColonyWithFreePoints
+  - 326 BrainFreeMembersRespondToLocalStressAndSharedColdRegardlessOfOrder
+  - 377 FuelShortageOpensAThermalSkillWithOneLink
+  - 402 ColonySelectionDoesNotAllocateOrSpendThePlayersPool
+  - 422 SolverDoesNothingWithoutMembersOrPoints
+  - 447 XpAwardNeverAllocates
+  - 462 XpAwardIgnoresActionsWithoutSources
+  - 472 XpAwardRaisesAnAvailableSkillOfTheAction
+  - 489 CountEdges
+  - 496–501 class AtlasHandle
+    - 499 AtlasHandle
+    - 500 Dispose
+  - 503–508 class TopologyHandle
+    - 506 TopologyHandle
+    - 507 Dispose
 
 ## `Assets/Tests/EditMode/CritterInteractionTests.cs`
 
