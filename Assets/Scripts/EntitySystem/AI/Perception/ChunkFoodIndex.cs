@@ -169,6 +169,9 @@ public sealed partial class ChunkFoodIndex : ISeedSite
         fc.Plants[s] = math.max(fc.Plants[s] + delta, 0);
     }
 
+    internal bool IsSettlementFood(int id) => FoodInfoOf(id) != null;
+    internal bool IsSettlementFuel(int id) => GnawKindOf(id) is GnawLivingWood or GnawDeadWood;
+
     private ObjectInfo FoodInfoOf(int prefabId)
     {
         ObjectInfo info = _registry.Get(prefabId);

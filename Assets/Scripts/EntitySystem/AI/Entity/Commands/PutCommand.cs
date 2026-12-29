@@ -27,6 +27,7 @@ public class PutCommand : EntityCommand
         if (model.HeldIsStone)
         {
             float blocks = model.DepositStone();
+            if (model.Colony != null) model.Colony.ProducedStone += blocks;
             if (blocks > 0f && model.Planner != null) model.Planner.Navigation.Materials++;
             return blocks > 0f ? Complete(r.StoneDeliveryReward * blocks) : Fail();
         }

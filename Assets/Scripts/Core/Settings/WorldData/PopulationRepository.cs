@@ -7,6 +7,8 @@ namespace TheRavine.Base
     public static class PopulationRepository
     {
         private const uint Magic = 0x31504F50;
+        private const int SettlementBytes = 2 + sizeof(int) + 7 * sizeof(float);
+        private const int RegionBytesMax = 1 + sizeof(int) + MaxRegions * (sizeof(long) + sizeof(int));
         private const int HeaderBytes = 44;
         private const int ColonyBytesV10 = 48;
         private const int ColonyBytesV11 = ColonyBytesV10 + sizeof(ulong);
@@ -86,7 +88,7 @@ namespace TheRavine.Base
 
         private static PopulationSnapshot ReadRecords(Stream stream, int seed, long created)
         {
-            Require(stream.Length >= HeaderBytes && stream.Length <= HeaderBytes + (long)ColonyBytesMax * MaxColonies + (long)AgentBytes * MaxAgents, "invalid file size");
+            Require(stream.Length >= HeaderBytes && stream.Length <= HeaderBytes + RegionBytesMax + (long)(ColonyBytesMax + SettlementBytes) * MaxColonies + (long)AgentBytes * MaxAgents, "invalid file size");
             using var r = new BinaryReader(stream, System.Text.Encoding.UTF8, true);
             Require(r.ReadUInt32() == Magic, "unknown format or version");
             int version = r.ReadInt32();
@@ -104,9 +106,10 @@ namespace TheRavine.Base
             Require((uint)nc <= MaxColonies && (uint)na <= MaxAgents, "invalid record counts or length");
             if (version >= 15) agentBytes += SpatialHeader;
             if (version >= 16) agentBytes += sizeof(ushort);
+            if (version >= 17) colonyBytes += SettlementBytes;
             long fixedLength = HeaderBytes + (long)nc * colonyBytes + (long)na * agentBytes;
             Require(version >= 3
-                ? stream.Length >= fixedLength && stream.Length <= fixedLength + (long)na * (AgentExtraBytes + (version >= 16 ? EdgeBytes : 0) + (version >= 15 ? SpatialBytes : 0)) + (long)nc * MaxSitesPerColony * SiteBytesMax
+                ? stream.Length >= fixedLength && stream.Length <= fixedLength + (version >= 17 ? RegionBytesMax : 0) + (long)na * (AgentExtraBytes + (version >= 16 ? EdgeBytes : 0) + (version >= 15 ? SpatialBytes : 0)) + (long)nc * MaxSitesPerColony * SiteBytesMax
                 : stream.Length == fixedLength, "invalid record counts or length");
             Require(s.Seed == seed && s.WorldCreated == created, "world binding mismatch");
             s.Colonies = new Colony[nc];
@@ -214,6 +217,27 @@ namespace TheRavine.Base
                             Origin = r.ReadUInt16(), Direction = r.ReadByte(), Strength = r.ReadByte(),
                             Age = r.ReadSingle(), Cost = r.ReadSingle()
                         };
+                }
+            }
+            if (version >= 17)
+            {
+                s.Explore = ReadFlag(r);
+                int count = r.ReadInt32();
+                Require((uint)count <= MaxRegions, "invalid settlement count");
+                s.Settlements = new System.Collections.Generic.Dictionary<long, int>(count);
+                for (int i = 0; i < count; i++)
+                {
+                    long key = r.ReadInt64();
+                    int id = r.ReadInt32();
+                    Require(id >= -2 && id <= s.LastColonyId && s.Settlements.TryAdd(key, id), "invalid settlement region");
+                }
+                for (int i = 0; i < nc; i++)
+                {
+                    ref var c = ref s.Colonies[i];
+                    c.Persistent = ReadFlag(r); c.Far = ReadFlag(r); c.ParentColony = r.ReadInt32();
+                    c.Fuel = r.ReadSingle(); c.Harvest = r.ReadSingle(); c.Cold = r.ReadSingle();
+                    c.BuildCredit = r.ReadSingle(); c.PendingSeconds = r.ReadSingle();
+                    c.PressureAge = r.ReadSingle(); c.BudAge = r.ReadSingle();
                 }
             }
             Require(stream.Position == stream.Length, "trailing data");
@@ -376,9 +400,10 @@ namespace TheRavine.Base
             int version = 14;
             foreach (var agent in s.Agents)
             {
-                if (agent.Connections != null) { version = Version; break; }
+                if (agent.Connections != null) { version = 16; break; }
                 if (agent.Regions != null || agent.Landmarks != null || agent.Blockages != null) version = 15;
             }
+            if (s.Settlements != null) version = Version;
             w.Write(version);
             w.Write(s.Seed);
             w.Write(s.WorldCreated);
@@ -472,6 +497,19 @@ namespace TheRavine.Base
                             w.Write(e.Origin); w.Write(e.Direction); w.Write(e.Strength);
                             w.Write(e.Age); w.Write(e.Cost);
                         }
+                }
+            }
+            if (version >= 17)
+            {
+                w.Write(s.Explore);
+                w.Write(s.Settlements.Count);
+                foreach (var pair in s.Settlements) { w.Write(pair.Key); w.Write(pair.Value); }
+                foreach (var c in s.Colonies)
+                {
+                    w.Write(c.Persistent); w.Write(c.Far); w.Write(c.ParentColony);
+                    w.Write(c.Fuel); w.Write(c.Harvest); w.Write(c.Cold);
+                    w.Write(c.BuildCredit); w.Write(c.PendingSeconds);
+                    w.Write(c.PressureAge); w.Write(c.BudAge);
                 }
             }
         }

@@ -24,6 +24,7 @@ public partial class EntityManager
         double now = SimulationClock.TimeD;
         var snapshot = new PopulationSnapshot
         {
+            Explore = _regionsEnabled, Settlements = new Dictionary<long, int>(_regions),
             Captured = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
             LastEntityId = _population.LastId, LastColonyId = _colonies.LastId,
             Colonies = new PopulationSnapshot.Colony[_colonies.Count], Agents = new PopulationSnapshot.Agent[live]
@@ -34,6 +35,11 @@ public partial class EntityManager
             snapshot.Colonies[i] = new PopulationSnapshot.Colony
             {
                 Id = c.ColonyId, Wild = c.IsWild, Arm = (byte)c.Arm, Crossover = (byte)c.Crossover,
+                Persistent = c.PersistentSite, Far = c.IsFar, ParentColony = c.ParentColony,
+                Fuel = c.Fuel, Harvest = c.Harvest, Cold = c.Cold, BuildCredit = c.FarBuildCredit,
+                PendingSeconds = double.IsNaN(c.LastFarStep) ? 0 : (float)Math.Max(0, now - c.LastFarStep),
+                PressureAge = double.IsNaN(c.PressureSince) ? -1 : (float)Math.Max(0, now - c.PressureSince),
+                BudAge = double.IsInfinity(c.LastBudTime) ? -1 : (float)Math.Max(0, now - c.LastBudTime),
                 BrainSlot = (short)c.BrainSlot, Stage = (byte)c.Stage,
                 Leader = c.Leader?.EntityId ?? 0, X = c.Nest.Position.x, Z = c.Nest.Position.y,
                 Hunger = c.Nest.Hunger, Storage = c.Nest.Storage, LearningRate = c.Genome.BaseLearningRate,
@@ -107,12 +113,25 @@ public partial class EntityManager
     {
         ValidateRuntimePopulation(snapshot, maxPopulation, SimulationRules.Active.PredatorCount);
         bool forceChunks = !SimulationRules.Active.FarColonySimEnabled;
+        _regionsEnabled = snapshot.Explore && scenario == null;
+        if (snapshot.Settlements != null)
+            foreach (var pair in snapshot.Settlements) _regions.Add(pair.Key, pair.Value);
+        double now = SimulationClock.TimeD;
         foreach (var c in snapshot.Colonies)
         {
-            bool near = forceChunks || IsNearViewer(new Unity.Mathematics.float2(c.X, c.Z));
-            if (near) _map.GetMapData(MapGenerator.WorldToChunk(ChunkFoodIndex.CellOf(c.X, c.Z)));
+            bool near = forceChunks || IsNearViewer(new Unity.Mathematics.float2(c.X, c.Z), c.Far);
+            if (near) _map.GetMapData(MapGenerator.WorldToChunk(SiteKey(new Unity.Mathematics.float2(c.X, c.Z))));
             var colony = AddColony(new Vector3(c.X, 0, c.Z), c.Wild, c);
-            colony.IsFar = !colony.IsWild && !near;
+            colony.PersistentSite = c.Persistent;
+            colony.ParentColony = c.ParentColony;
+            colony.Harvest = c.Harvest;
+            colony.Cold = c.Cold;
+            colony.Fuel = c.Fuel;
+            colony.FarBuildCredit = c.BuildCredit;
+            if (snapshot.Settlements != null && c.PressureAge >= 0) colony.PressureSince = now - c.PressureAge;
+            if (snapshot.Settlements != null && c.BudAge >= 0) colony.NoteBud(now - c.BudAge);
+            colony.IsFar = !colony.IsWild && (!near || c.Far);
+            if (colony.IsFar) colony.LastFarStep = now - c.PendingSeconds;
             if (c.Wild) _wild = colony;
         }
         _colonies.RestoreLastId(snapshot.LastColonyId);
@@ -159,7 +178,7 @@ public partial class EntityManager
         {
             _colonies.TryGetById(a.ColonyId, out var colony);
             if (forceChunks || !colony.IsFar)
-                _map.GetMapData(MapGenerator.WorldToChunk(ChunkFoodIndex.CellOf(a.Position.x, a.Position.z)));
+                _map.GetMapData(MapGenerator.WorldToChunk(SiteKey(new Unity.Mathematics.float2(a.Position.x, a.Position.z))));
             GeneticParameters genes = default;
             a.Genes.AsSpan().CopyTo(GeneticParameters.AsSpan(ref genes));
             var model = _population.SpawnEntity(a.Position, colony, colony.Brain.CreateContext(genes), saved: a);

@@ -42,6 +42,14 @@ public sealed partial class SimulationRules
 
     public void ApplyWorldFeatures(TheRavine.Base.WorldConfiguration config)
     {
+        // Older configurations keep the authored rules. New ordinary worlds have their own population setting.
+        if (config.startingSettlements >= 0)
+        {
+            if (extraCivilColonies == 0 || config.startingSettlements == 0)
+                extraCivilColonies = System.Math.Clamp(config.startingSettlements, 0, ColonyRegistry.MaxColonies - 2);
+            extraColonyRadius = settlementOuterRadius;
+            farColonyStorageGrowthRate = settlementHarvestRate;
+        }
         stressSourcesEnabled = config.featureStressSources;
         socialReliefEnabled = config.featureSocialRelief;
         stressContagionEnabled = config.featureStressContagion;

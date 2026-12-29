@@ -55,6 +55,40 @@ namespace TheRavine.EntityControl
             director.Submit(in request);
         }
 
+        public struct Breathing
+        {
+            private float immersion, effort, countdown, previousEnergy, strain;
+            private bool primed;
+            public float Gain { get; private set; }
+
+            public bool Step(float dt, bool alive, bool underwater, float stamina, float energy,
+                bool cold, bool injured, bool resting, float immersionLimit, float recovery, out bool gasp)
+            {
+                gasp = false;
+                if (!alive) { this = default; return false; }
+                if (!primed) { previousEnergy = energy; primed = true; }
+                float expense = math.max(0, previousEnergy - energy);
+                previousEnergy = energy;
+                effort = math.saturate(math.max(1 - stamina, effort - dt / recovery + expense * 4));
+                if (underwater)
+                {
+                    immersion += dt;
+                    return false;
+                }
+                gasp = immersion > 0 && immersion >= immersionLimit;
+                immersion = 0;
+                float target = injured ? 1f : math.max(effort, cold ? 0.6f : 0f);
+                strain = Mathf.MoveTowards(strain, target, target > strain ? dt * 2 : dt / recovery);
+                float stress = strain;
+                Gain = gasp ? 1 : math.lerp(0.5f, 0.9f, stress);
+                float interval = math.lerp(BreathSeconds, 1.5f, stress);
+                countdown = math.min(countdown, interval) - dt;
+                if (!gasp && (countdown > 0 || (!resting && stress <= 0))) return false;
+                countdown = interval;
+                return true;
+            }
+        }
+
         // True once per breath of a resting body; elapsed is the state of its breathing.
         public static bool BreathDue(ref float elapsed, float dt)
         {

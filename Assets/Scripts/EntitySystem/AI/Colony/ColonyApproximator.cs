@@ -4,6 +4,10 @@ using Unity.Mathematics;
 // Uses no shared brain inference and does not force chunk loading.
 public static class ColonyApproximator
 {
+    public static bool Far(float distance, bool wasFar, SimulationRules rules)
+        => rules.FarColonySimEnabled && rules.FarColonyActiveRadius > 0 &&
+            distance > rules.FarColonyActiveRadius + (wasFar ? 0 : rules.FarColonyHysteresis);
+
     internal static void UpdateRange(ColonyState colony, bool far, double now, SimulationRules rules, EnergyLedger ledger)
     {
         if (colony.IsFar && !double.IsNaN(colony.LastFarStep))
@@ -30,36 +34,53 @@ public static class ColonyApproximator
     {
         if (colony == null || colony.IsWild || !colony.IsFar || dt <= 0f || rules == null) return;
 
-        float baseTarget = math.max(rules.NestStorageNorm, rules.ColonyStageStoragePerStage * (colony.Stage + 1));
-        float cap = math.max(baseTarget, baseTarget * rules.FarColonyMaxStorageMul);
-        float before = colony.Nest.Storage;
-        if (before < baseTarget)
+        colony.LastCoarseUpdate = now;
+        int workers = colony.AdultCount;
+        int mouths = workers + colony.JuvenileCount;
+        var nest = colony.Nest;
+        float exposure = SeasonClock.IsWinter((float)now) ? 1f : colony.Cold;
+        float heat = mouths * exposure * rules.ColdFuelRate * dt;
+        float burned = math.min(heat, colony.Fuel);
+        colony.Fuel -= burned;
+        colony.UnmetFuel = heat - burned;
+        colony.ConsumedFuel += burned;
+        float demand = mouths * rules.BasalEnergyDrain * dt + colony.UnmetFuel;
+        float capacity = rules.NestStorageNorm * rules.FarColonyMaxStorageMul;
+        float output = math.min(math.max(0, capacity + demand - nest.Storage),
+            workers * colony.Harvest * rules.FarColonyStorageGrowthRate * dt);
+        nest.Storage += output;
+        float eaten = math.min(nest.Storage, demand);
+        nest.Storage -= eaten;
+        colony.UnmetFood = demand - eaten;
+        colony.ProducedFood += output;
+        colony.ConsumedFood += eaten;
+        if (ledger != null)
         {
-            float gain = math.min(baseTarget - before, rules.FarColonyStorageGrowthRate * math.max(colony.MemberCount, 1) * dt);
-            colony.Nest.Storage = before + gain;
-            if (ledger != null) ledger.Flows.FoodMaturation += gain;
-        }
-        else if (before > cap)
-        {
-            colony.Nest.Storage = cap;
-            if (ledger != null) ledger.Flows.StoreLoss += before - cap;
+            ledger.Flows.FoodMaturation += output;
+            ledger.Flows.Basal += eaten;
+            ledger.Flows.FuelHeat += burned;
+            ledger.Flows.WarmthEmit += burned;
+            ledger.Flows.WarmthDraw += burned;
         }
 
         colony.TickEma(dt);
 
-        if (rules.BuildingsEnabled && colony.Sites != null && rules.FarColonySiteBuildRate > 0f)
+        if (workers > 0 && colony.UnmetFood == 0 && colony.UnmetFuel == 0 && rules.BuildingsEnabled && colony.Sites != null && rules.FarColonySiteBuildRate > 0f)
         {
             float credit = colony.FarBuildCredit + rules.FarColonySiteBuildRate * dt;
-            int steps = (int)math.floor(credit);
-            colony.FarBuildCredit = credit - steps;
+            int steps = (int)math.min(math.floor(credit), TheRavine.Base.PopulationSnapshot.MaxSiteCells);
+            colony.FarBuildCredit = math.frac(credit);
             if (steps > 0)
             {
                 for (int s = 0; s < colony.Sites.Slots.Length && steps > 0; s++)
                 {
                     var site = colony.Sites.Slots[s];
                     if (!site.Active) continue;
-                    while (steps > 0 && site.TryNextMissing(out int idx))
+                    while (steps > 0 && nest.Stone >= 1 && nest.Storage >= rules.StoneBlockEnergy && site.TryNextMissing(out int idx))
                     {
+                        nest.Stone--;
+                        nest.Storage -= rules.StoneBlockEnergy;
+                        if (ledger != null) ledger.Flows.Build += rules.StoneBlockEnergy;
                         site.MarkStanding(idx, now);
                         steps--;
                     }

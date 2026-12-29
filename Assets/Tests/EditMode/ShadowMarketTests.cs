@@ -18,7 +18,20 @@ public class ShadowMarketTests
         restored.Bind(false);
         restored.Shadows.Allowed = true;
         restored.Tick(0d);
-        Assert.AreEqual(0, restored.History.Count);
+        Assert.AreEqual(_economy.History.Count, restored.History.Count);
+        Assert.AreEqual(_economy.Activity.WarmFills, restored.Activity.WarmFills);
+        Assert.AreEqual(stock, restored.Accounts.Stock);
+        Assert.Zero(restored.Activity.Count);
+    }
+
+    [Test]
+    public void ZeroWarmupHasNoPrehistory()
+    {
+        Set("marketWarmupSteps", 0);
+        _economy.Tick(0);
+        Assert.Zero(_economy.History.Count);
+        Assert.Zero(_economy.Activity.WarmFills);
+        Assert.Zero(_economy.Activity.WarmVolume);
     }
 
     private const int Player = -1;

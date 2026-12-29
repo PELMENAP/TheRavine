@@ -892,3 +892,30 @@ worlds.train_transplant_guests	Обучение гостей трансплан�
 worlds.wait_for_loading_to_finish	Дождитесь окончания загрузки
 worlds.world_name	Имя мира
 worlds.world_name_already_taken	Мир с таким именем уже есть
+
+market.status.0	Выпуск в базовых ценах
+market.status.1	Взрослых работников
+market.status.2	Выпуск на работника
+market.status.3	Оборот живых участников
+market.status.4	Оборот / деньги
+market.status.5	Долг / деньги
+market.status.6	Дней еды
+market.status.7	Дней топлива
+market.status.8	Оборот с тенями
+market.status.9	Оборот с хранилищем без теней
+market.status.10	Индекс цен (база 100)
+market.status.11	Товаров со сделками
+market.status.summary	Интервал {0} с, закрыто {1}, окно {2}, корзина {3}. До старта — сделок {4}, оборот {5}. Караванов {6}.
+market.status.basis	Выпуск — еда и камень по базовым ценам. Индекс требует сделок живых участников по всей корзине. День = {0} с. Изменения окон от старого к новому.
+market.status.server	Сводка доступна на сервере мира
+market.status.stable	Устойчивого сигнала нет
+market.status.boom	Подъём — растут выпуск и производительность
+market.status.cool	Охлаждение — рост выпуска замедляется
+market.status.recession	Спад — выпуск падает два окна подряд
+market.status.up	Инфляция — дорожает большинство корзины
+market.status.down	Дефляция — дешевеет большинство корзины
+market.status.short	Мало данных — нужно {0} интервалов
+market.status.threshold	Порог {0:P1}. Для цен нужно большинство товаров в обоих сравнениях.
+market.status.debt	Долговая нагрузка выше порога {0:F2}
+market.status.spread	{0} — спред {1}
+market.status.lack	#{0} нехватка за дальний шаг — еда {1:F1}, топливо {2:F1}

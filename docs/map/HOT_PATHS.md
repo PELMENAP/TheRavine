@@ -4,8 +4,8 @@ Apply section 2 of `docs/OPTIMIZATION.md` to the methods below and their callees
 Section 9 excludes menus, editor code, loading, UI and debug views.
 ## Agent tick
 
+`ExploreRegion` surveys one candidate per window. `WorldEconomy.Observe` drains counters at close and capture. `UpdateBreathing` uses the ranked queue.
 Driver: `EntityManager.Update` in `Assets/Scripts/EntitySystem/AI/EntityManager.cs`. Order inside one frame:
-
 1. `SimulationClock.Advance`.
 2. Periodic, not per agent: `UpdateDiagnostics`, `DecayWarmth`, `SampleEnergy`, `SimulationLog.Sample`.
 3. `TickAgents`: `TickWindowBudget.Take` decides how many agents tick this frame.

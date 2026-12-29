@@ -53,6 +53,7 @@ public class TakeCommand : EntityCommand
         model.Memory?.Collected(ChunkFoodIndex.CellCenter(cell), claim.Energy / math.max(SimulationRules.Frame.EatEnergyFood, math.EPSILON));
         model.NoteFoodTaken(cell);
 
+        if (kind == FoodKind.Plant && model.Colony != null) model.Colony.ProducedFood += claim.Energy;
         model.Carry(claim.Energy);
         return Complete();
     }

@@ -717,6 +717,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         _evolution.Players = _players;
         ServiceLocator.Register(_population, disposeOnClear: false);
         _population.ColonyFactory = AddRuntimeColony;
+        _population.SurveyBud = EvaluateSite;
         _population.Spawned += RaiseSpawned;
         if (ColonyDebugSettings.Active.LifeLogEnabled)
         {
@@ -853,32 +854,33 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
     private void AddExtraColonies(ChunkFoodIndex foodIndex)
     {
         var rules = SimulationRules.Active;
-        int count = Math.Min(rules.ExtraCivilColonies, ColonyRegistry.MaxColonies - 1 - _colonies.Count);
-        if (count <= 0) return;
-
+        _regionsEnabled = scenario == null && rules.ExtraCivilColonies > 0 && WorldAuthority.IsAuthority;
+        if (!_regionsEnabled) return;
         int existing = _colonies.Count;
-        var sites = new Unity.Mathematics.float2[existing + count];
+        int limit = math.min(math.min(initialCount, maxPopulation), ColonyRegistry.MaxColonies - (rules.PredatorCount > 0 ? 1 : 0));
+        int count = math.clamp(rules.ExtraCivilColonies, 0, math.max(0, limit - existing));
+        var sites = new float2[existing + count];
         for (int i = 0; i < existing; i++) sites[i] = _colonies[i].Nest.Position;
-
-        var sensor = _map != null ? new TerrainSensor(_map) : null;
-        var centre = new Unity.Mathematics.float2(transform.position.x, transform.position.z);
-        float Score(Unity.Mathematics.float2 p) => ScoreColonySite(sensor, foodIndex, p);
-
-        int placed = ColonySites.Choose(sites, existing, count, centre, rules.ExtraColonyRadius, rules.MinColonySpacing, rules.ExtraColonyCandidates, Score);
-        for (int i = 0; i < placed; i++)
+        using var scratch = new ChunkData();
+        _surveyChunk = scratch;
+        for (int i = 0; i < existing; i++)
         {
-            var site = sites[existing + i];
-            AddColony(new Vector3(site.x, transform.position.y, site.y));
+            var home = _colonies[i];
+            if (EvaluateSite(home.Nest.Position) <= 0) continue;
+            home.Harvest = _yield;
+            home.Cold = _cold;
         }
-        if (placed < count)
-            RavineLog.Warning($"[EntityManager] Extra colonies: placed {placed} of {count} (spacing {rules.MinColonySpacing}, radius {rules.ExtraColonyRadius})");
-    }
-
-    private float ScoreColonySite(TerrainSensor sensor, ChunkFoodIndex foodIndex, Unity.Mathematics.float2 p)
-    {
-        ref readonly var r = ref SimulationRules.Frame;
-        float food = foodIndex != null ? (1f - foodIndex.NestScarcity(p, r.ScarcityChunkRadius)) * r.QuorumFoodNorm : 0f;
-        return ColonySites.TryQuality(in r, sensor, _map, p, food, out float quality) ? quality : 0f;
+        int placed = ColonySites.ChooseBand(sites, existing, count, _map != null ? _map.Seed : 0,
+            rules.SettlementInnerRadius, rules.ExtraColonyRadius, rules.MinColonySpacing, rules.ExtraColonyCandidates, EvaluateSite);
+        for (int i = existing; i < existing + placed; i++)
+        {
+            var p = sites[i];
+            var colony = AddColony(new Vector3(p.x, transform.position.y, p.y));
+            SetResources(colony, rules);
+        }
+        _surveyChunk = null;
+        if (placed < rules.ExtraCivilColonies)
+            RavineLog.Warning($"[EntityManager] Extra colonies: placed {placed} of {rules.ExtraCivilColonies}, capacity {count}, missing data {_missingSites}");
     }
 
     private TerrainSensor _nestSensor;
@@ -935,68 +937,39 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
     private ColonyState AddRuntimeColony(Unity.Mathematics.float2 site, ColonyArm arm, CrossoverMode crossover)
     {
         var colony = AddColony(new Vector3(site.x, transform.position.y, site.y), false, null, arm, crossover);
+        colony.Harvest = _yield;
+        colony.Cold = _cold;
 #if UNITY_EDITOR
         if (ColonyDebugSettings.Active.ShowNestViews) CreateNestView(colony);
 #endif
         return colony;
     }
 
-    private bool IsNearViewer(Unity.Mathematics.float2 position)
+    public float ViewerDistance(float2 position)
     {
-        var rules = SimulationRules.Active;
-        if (!rules.FarColonySimEnabled || rules.FarColonyActiveRadius <= 0f) return true;
-        float r2 = rules.FarColonyActiveRadius * rules.FarColonyActiveRadius;
-        if (_players.Count > 0)
-        {
-            for (int i = 0; i < _players.Count; i++)
-                if (math.distancesq(_players.PositionAt(i), position) <= r2) return true;
-            return false;
-        }
-        if (_cullCamera == null) _cullCamera = Camera.main;
-        if (_cullCamera != null)
-        {
-            Vector3 cp = _cullCamera.transform.position;
-            return math.distancesq(new float2(cp.x, cp.z), position) <= r2;
-        }
-        return true;
+        float nearest = float.PositiveInfinity;
+        for (int i = 0; i < _players.Count; i++)
+            if (_players.BodyAt(i)?.IsDead != true) nearest = math.min(nearest, math.distancesq(_players.PositionAt(i), position));
+        // A server without viewers keeps its authored origin active.
+        if (float.IsPositiveInfinity(nearest))
+            nearest = math.distancesq(new float2(transform.position.x, transform.position.z), position);
+        return math.sqrt(nearest);
     }
+
+    private bool IsNearViewer(float2 position, bool wasFar = true)
+        => !ColonyApproximator.Far(ViewerDistance(position), wasFar, SimulationRules.Active);
 
     private void UpdateColonyLod(double now)
     {
         var rules = SimulationRules.Active;
         if (_colonies == null) return;
-        float activeR = rules.FarColonyActiveRadius;
-        float exitR = activeR + rules.FarColonyHysteresis;
-        float enter2 = activeR * activeR;
-        float exit2 = exitR * exitR;
-        bool enabledLod = rules.FarColonySimEnabled && activeR > 0f;
-        float2 cameraPos = default;
-        if (enabledLod && _players.Count == 0)
-        {
-            if (_cullCamera == null) _cullCamera = Camera.main;
-            enabledLod = _cullCamera != null;
-            if (enabledLod)
-            {
-                Vector3 cp = _cullCamera.transform.position;
-                cameraPos = new float2(cp.x, cp.z);
-            }
-        }
-
         ObjectInfoRegistry registry = null;
         for (int c = 0; c < _colonies.Count; c++)
         {
             var colony = _colonies[c];
             if (colony.IsWild) continue;
             bool wasFar = colony.IsFar;
-            bool nowFar = false;
-            if (enabledLod)
-            {
-                float2 pos = colony.Nest.Position;
-                float limit = wasFar ? enter2 : exit2;
-                nowFar = _players.Count > 0 || math.distancesq(cameraPos, pos) > limit;
-                for (int i = 0; i < _players.Count && nowFar; i++)
-                    nowFar = math.distancesq(_players.PositionAt(i), pos) > limit;
-            }
+            bool nowFar = !IsNearViewer(colony.Nest.Position, wasFar);
             if (wasFar || nowFar) ColonyApproximator.UpdateRange(colony, nowFar, now, rules, _ledger);
             if (nowFar || colony.Sites == null) continue;
             if (wasFar)
@@ -1108,6 +1081,8 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         try
         {
             EnsureBrainPool();
+            _siteFood = foodIndex;
+            _players.Refresh();
             if (saved == null) CreateColonies(foodIndex);
             else RestoreColonies(saved);
             ApplyScenarioFood(foodIndex);
@@ -1140,7 +1115,9 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
                     var colony = _colonies[c];
                     if (colony.IsWild) continue;
                     int stage = ColonyDevelopment.DrawStage(simRules);
+                    float beforeStage = colony.Nest.Storage;
                     ColonyDevelopment.ApplyStage(colony, stage, simRules, stageRegistry, now, out extraByColony[c]);
+                    _ledger.Flows.FoodSpawn += colony.Nest.Storage - beforeStage;
                     ColonyApproximator.UpdateRange(colony, !IsNearViewer(colony.Nest.Position), now, simRules, _ledger);
                     if (!colony.IsFar)
                         ColonyDevelopment.MaterializeSites(colony, _map, stageRegistry, now);
@@ -1228,6 +1205,9 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
             _tickBudget.Reset();
             _population.ProcessPendingDeaths();
             _population.CheckExtinctions();
+            _players.Refresh();
+            ExploreRegion();
+            UpdateColonyLod(SimulationClock.TimeD);
             _population.TickPredators();
             BeginColonyBatches();
             RunColonyDecisions();
@@ -1286,10 +1266,11 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         _population.TickPredators();
         _brainPool?.ApplyPendingGradients();
         _food.PruneUnloaded();
+        ExploreRegion();
         UpdateColonyLod(SimulationClock.TimeD);
         TickNests();
         TickColonies();
-        _population.TickBudding();
+        if (scenario == null) _population.TickBudding();
         _population.TickMerging();
         _legislator.Tick(_colonies, SimulationClock.TimeD);
         _trader?.Tick(_colonies, SimulationClock.TimeD);
@@ -2011,7 +1992,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         if (ServiceLocator.Services.TryGet(out TheRavine.Base.WorldRegistry registry) && registry.HasLoadedWorld)
             return registry.GetCurrentConfig();
         // Without a world the rules asset alone decides on the economy.
-        return new TheRavine.Base.WorldConfiguration { featureEconomy = false };
+        return new TheRavine.Base.WorldConfiguration { featureEconomy = false, startingSettlements = -1 };
     }
 
     private SimulationRules ResolveRules()

@@ -35,6 +35,8 @@ public sealed class WorldEconomy
         Census = new GoodsCensus(goods);
         History = new PriceHistory(goods.Length, rules.PriceBucketCount, rules.PriceBucketSeconds);
         Exchange.History = History;
+        Activity = new MarketActivity(rules);
+        Exchange.Filled = RecordFill;
         Exchange.FeePaid = NoteFee;
         Bounties = new BountyBoard(Accounts, rules);
         Lessons = new LessonBook(Accounts, rules);
@@ -74,6 +76,52 @@ public sealed class WorldEconomy
     public ShadowMarket Shadows { get; }
     public GoodsCensus Census { get; }
     public PriceHistory History { get; }
+    public MarketActivity Activity { get; }
+    public ColonyRegistry Colonies => _colonies;
+    private bool _warming, _loaded;
+    private void RecordFill(int buyer, int seller, int good, int quantity, long price)
+    {
+        if (_warming || buyer == seller) return;
+        Activity.Fill(_rules.EconomyGoodIndex(good), quantity, price, Shadows.IsShadow(buyer) || Shadows.IsShadow(seller),
+            buyer == MoneyAccounts.Vault || seller == MoneyAccounts.Vault);
+    }
+
+    private void Observe(double dt, bool saving = false)
+    {
+        if (!saving && !Activity.Due(dt))
+        {
+            Activity.Step(dt, 0, 0, 0, 0, 0);
+            return;
+        }
+        double food = 0, fuel = 0, produced = 0, stone = 0, eaten = 0, burned = 0;
+        int workers = 0;
+        for (int i = 0; i < _colonies.Count; i++)
+        {
+            var c = _colonies[i];
+            if (c.IsWild) continue;
+            produced += c.ProducedFood;
+            stone += c.ProducedStone;
+            eaten += c.ConsumedFood;
+            burned += c.ConsumedFuel;
+            c.ProducedFood = c.ProducedStone = c.ConsumedFood = c.ConsumedFuel = 0;
+            if (c.MemberCount == 0) continue;
+            workers += c.AdultCount;
+            food += c.Nest.Storage;
+            fuel += c.Fuel;
+        }
+        double unit = 0, block = 0;
+        for (int i = 0; i < _rules.EconomyGoodCount; i++)
+        {
+            var good = _rules.GoodAt(i);
+            if (good.objectId == _rules.StoneBlockId) block = good.basePrice;
+            if (IsPlantFood != null && IsPlantFood(good.objectId) && (unit == 0 || good.basePrice < unit))
+                unit = good.basePrice;
+        }
+        if (unit > 0) unit /= math.max(1f, TheRavine.EntityControl.PlayerEating.Nutrition(FoodKind.Plant, in SimulationRules.Frame));
+        Activity.Record(produced * unit + stone * block, eaten, burned);
+        double money = Accounts.Stock - Accounts.BalanceOf(MoneyAccounts.Vault) - Shadows.Money;
+        Activity.Step(dt, workers, money, Loans.Debt, food, fuel);
+    }
     // Goods of the host that its inventory has not taken yet.
     public GoodsBag HostReturns { get; } = new();
     public long DecayRound { get; private set; }
@@ -85,6 +133,8 @@ public sealed class WorldEconomy
     // A world without a saved economy gets its vault; an invalid block loads as an empty economy.
     public bool Load(EconomySave save)
     {
+        if (_loaded) return false;
+        _loaded = true;
         if (save == null)
         {
             _fresh = true;
@@ -93,6 +143,7 @@ public sealed class WorldEconomy
         }
         if (!Valid(save)) return false;
 
+        if (!Activity.Restore(save.activity) || !History.Restore(save.prices)) PartsRejected = true;
         _saved = save;
         DecayRound = save.decayRound;
         _hostRound = save.hostDecayRound;
@@ -159,6 +210,8 @@ public sealed class WorldEconomy
     private void WarmMarket(double now)
     {
         if (!_fresh || !Shadows.Allowed || !_rules.ShadowMarketEnabled || Shadows.Count == 0) return;
+        _warming = true;
+        long trades = Exchange.Trades, volume = Exchange.Volume;
         double step = math.max(1f, math.min(_rules.ShadowInterval, _rules.MakerInterval));
         double nextQuote = double.NegativeInfinity;
         for (int i = _rules.MarketWarmupSteps; i > 0; i--)
@@ -173,12 +226,17 @@ public sealed class WorldEconomy
             }
             Shadows.Step(at);
         }
+        _warming = false;
+        Activity.WarmFills = Exchange.Trades - trades;
+        Activity.WarmVolume = Exchange.Volume - volume;
     }
 
     public void Tick(double now, MapGenerator map = null)
     {
         if (double.IsNaN(_lastTime)) WarmMarket(now);
-        if (!double.IsNaN(_lastTime)) _elapsed += math.max(now - _lastTime, 0d);
+        double delta = double.IsNaN(_lastTime) ? 0 : math.max(0, now - _lastTime);
+        _elapsed += delta;
+        Observe(delta);
         _lastTime = now;
 
         double interval = math.max(_rules.MoneyDecayInterval, 1f);
@@ -451,9 +509,11 @@ public sealed class WorldEconomy
         if (_hosting) Exchange.EscrowedGoods(_host, hostReturns);
         var held = new GoodsBag();
 
+        Observe(0, true);
         var save = new EconomySave
         {
             version = SaveVersion,
+            activity = Activity.Capture(), prices = History.Capture(_lastTime),
             // What the shadows hold is the vault's.
             vault = Holdings(MoneyAccounts.Vault) + Shadows.Money,
             colonyIds = new int[civil],

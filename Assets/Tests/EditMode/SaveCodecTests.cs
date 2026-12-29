@@ -90,12 +90,14 @@ public class SaveCodecTests
         // Null strings have the same representation in both formats.
         var config = new WorldConfiguration { worldName = null, version = null, featureEconomy = true };
         byte[] current = SaveCodec.Serialize(config);
-        var legacy = new byte[current.Length - SaveArchive.HeaderBytes - 1];
+        var legacy = new byte[current.Length - SaveArchive.HeaderBytes - 1 - sizeof(int)];
         Array.Copy(current, SaveArchive.HeaderBytes, legacy, 0, legacy.Length);
-        Assert.AreEqual(23, legacy[0]);
+        Assert.AreEqual(24, legacy[0]);
         legacy[0] = 22;
         var old = SaveCodec.Deserialize<WorldConfiguration>(legacy);
         Assert.IsFalse(old.featureEconomy);
+        Assert.AreEqual(-1, old.startingSettlements);
+        Assert.AreEqual(3, SaveCodec.Deserialize<WorldConfiguration>(current).startingSettlements);
         Assert.AreEqual(config.createdTime, old.createdTime);
         Assert.IsTrue(SaveCodec.Deserialize<WorldConfiguration>(current).featureEconomy);
         Array.Resize(ref current, current.Length - 1);

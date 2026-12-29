@@ -25,6 +25,38 @@ public static class ColonySites
         return true;
     }
 
+    public static int ChooseBand(float2[] sites, int existing, int count, int seed, float inner, float outer,
+        float spacing, int attempts, Func<float2, float> score)
+    {
+        if (outer < inner || existing == 0) return 0;
+        var random = new Unity.Mathematics.Random(math.hash(new int2(seed, existing)) | 1u);
+        int placed = 0;
+        while (placed < count && existing + placed < sites.Length)
+        {
+            float best = 0;
+            int slot = existing + placed;
+            for (int i = 0; i < attempts; i++)
+            {
+                float2 p = sites[0] + random.NextFloat2Direction() * random.NextFloat(inner, outer);
+                if (TooClose(sites, slot, p, spacing * spacing)) continue;
+                float value = score(p);
+                if (!(value > best)) continue;
+                sites[slot] = p;
+                best = value;
+            }
+            if (best == 0) break;
+            placed++;
+        }
+        return placed;
+    }
+
+    // Inset cells keep neighbours separated without a first-visitor tie break.
+    public static float2 RegionalSite(int seed, int2 cell, float size, float inset)
+    {
+        var random = new Unity.Mathematics.Random(math.hash(new int3(cell, seed)) | 1u);
+        return (float2)cell * size + inset + random.NextFloat2() * (size - 2 * inset);
+    }
+
     public static int Choose(float2[] sites, int existing, int count, float2 centre, float radius, float spacing, int candidates, Func<float2, float> score)
     {
         int placed = 0;

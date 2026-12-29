@@ -58,6 +58,16 @@ namespace TheRavine.EntityControl
         public bool IsCourting => SimulationClock.TimeD < courtUntil;
         public float ResidenceSeconds => residence.Seconds;
         public bool IsDead => mortality != null && mortality.IsDead;
+        public bool ColdForBreath(TheRavine.Generator.MapGenerator map, float2 position)
+        {
+            ServiceLocator.Services.TryGet(out WarmthField warmth);
+            ServiceLocator.Services.TryGet(out ChunkFoodIndex food);
+            ref readonly var rules = ref SimulationRules.Frame;
+            if (!SeasonClock.IsWinter(SimulationClock.Time) && CreatureCore.AmbientWarmth(map, food, position, in rules) >= 0)
+                return false;
+            return CreatureCore.ReadWarmth(warmth, map, food, position, in rules) < rules.TaskWarmthLow;
+        }
+
         public bool HasVitals => stats != null && !stats.IsDisposed;
 
         public float SelectionFitness

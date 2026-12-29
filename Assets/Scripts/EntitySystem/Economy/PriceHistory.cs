@@ -56,7 +56,7 @@ public sealed class PriceHistory
 
     public void Step(double now, GoodsCensus census)
     {
-        if (double.IsNaN(_end)) _end = now + _seconds;
+        if (double.IsNaN(_end)) _end = now + (_remaining > 0 ? _remaining : _seconds);
         // A long pause fills the ring once and no more.
         for (int i = 0; i < Capacity && now >= _end; i++)
         {
@@ -89,6 +89,56 @@ public sealed class PriceHistory
         if (open.Volume == 0) return new PriceBucket { Price = open.Last, Min = open.Last, Max = open.Last, Density = density };
         long price = math.clamp((long)math.round(open.Value / open.Volume), open.Min, open.Max);
         return new PriceBucket { Price = price, Min = open.Min, Max = open.Max, Volume = open.Volume, Density = density };
+    }
+
+    private double _remaining;
+    public long[] Capture(double now)
+    {
+        var data = new long[5 + 5 * (_closed.Length + GoodCount)];
+        int i = 0;
+        data[i++] = GoodCount;
+        data[i++] = Capacity;
+        data[i++] = Count;
+        data[i++] = _head;
+        data[i++] = System.BitConverter.DoubleToInt64Bits(double.IsNaN(_end) ? _remaining : math.max(0, _end - now));
+        foreach (var b in _closed)
+        {
+            data[i++] = b.Price; data[i++] = b.Min; data[i++] = b.Max; data[i++] = b.Volume;
+            data[i++] = System.BitConverter.SingleToInt32Bits(b.Density);
+        }
+        foreach (var b in _open)
+        {
+            data[i++] = b.Last; data[i++] = b.Min; data[i++] = b.Max; data[i++] = b.Volume;
+            data[i++] = System.BitConverter.DoubleToInt64Bits(b.Value);
+        }
+        return data;
+    }
+
+    public bool Restore(long[] data)
+    {
+        if (data == null) return true;
+        if (data.Length != 5 + 5 * (_closed.Length + GoodCount) || data[0] != GoodCount || data[1] != Capacity ||
+            data[2] < 0 || data[2] > Capacity || data[3] < 0 || data[3] >= Capacity) return false;
+        double remaining = System.BitConverter.Int64BitsToDouble(data[4]);
+        if (!(remaining >= 0 && remaining <= _seconds)) return false;
+        for (int j = 5; j < data.Length; j += 5)
+        {
+            if (data[j] < 0 || data[j+1] < 0 || data[j+2] < data[j+1] || data[j+3] < 0) return false;
+            double v = j < 5 + 5 * _closed.Length ? System.BitConverter.Int32BitsToSingle((int)data[j+4])
+                : System.BitConverter.Int64BitsToDouble(data[j+4]);
+            if (!(v >= 0 && v <= float.MaxValue)) return false;
+        }
+        Count = (int)data[2];
+        _head = (int)data[3];
+        _remaining = remaining;
+        int i = 5;
+        for (int j = 0; j < _closed.Length; j++)
+            _closed[j] = new PriceBucket { Price = data[i++], Min = data[i++], Max = data[i++], Volume = data[i++],
+                Density = System.BitConverter.Int32BitsToSingle((int)data[i++]) };
+        for (int j = 0; j < GoodCount; j++)
+            _open[j] = new Open { Last = data[i++], Min = data[i++], Max = data[i++], Volume = data[i++],
+                Value = System.BitConverter.Int64BitsToDouble(data[i++]) };
+        return true;
     }
 
     private static float Density(GoodsCensus census, int good) => census != null && good < census.GoodCount ? census.Density(good) : 0f;

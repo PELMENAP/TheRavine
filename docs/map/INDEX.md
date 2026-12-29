@@ -17,25 +17,25 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Core/ServiceLocator` | 3 | 361 |
 | `Assets/Scripts/Core/Settings` | 8 | 1344 |
 | `Assets/Scripts/Core/Settings/GameSettings` | 2 | 146 |
-| `Assets/Scripts/Core/Settings/WorldData` | 17 | 2203 |
-| `Assets/Scripts/Core/Settings/WorldSettings` | 2 | 177 |
-| `Assets/Scripts/Core/Storage` | 7 | 989 |
+| `Assets/Scripts/Core/Settings/WorldData` | 17 | 2252 |
+| `Assets/Scripts/Core/Settings/WorldSettings` | 2 | 180 |
+| `Assets/Scripts/Core/Storage` | 7 | 992 |
 | `Assets/Scripts/Core/Utilities` | 10 | 973 |
 | `Assets/Scripts/DialogueSystem` | 2 | 38 |
 | `Assets/Scripts/Editor` | 48 | 9223 |
-| `Assets/Scripts/EntitySystem` | 10 | 1391 |
-| `Assets/Scripts/EntitySystem/AI` | 18 | 4173 |
+| `Assets/Scripts/EntitySystem` | 10 | 1425 |
+| `Assets/Scripts/EntitySystem/AI` | 19 | 4339 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere` | 19 | 3780 |
 | `Assets/Scripts/EntitySystem/AI/Buildings` | 9 | 899 |
 | `Assets/Scripts/EntitySystem/AI/Caste` | 1 | 39 |
 | `Assets/Scripts/EntitySystem/AI/Codex` | 10 | 1054 |
-| `Assets/Scripts/EntitySystem/AI/Colony` | 18 | 2466 |
+| `Assets/Scripts/EntitySystem/AI/Colony` | 18 | 2525 |
 | `Assets/Scripts/EntitySystem/AI/Craft` | 9 | 812 |
 | `Assets/Scripts/EntitySystem/AI/Critters` | 16 | 3896 |
 | `Assets/Scripts/EntitySystem/AI/Debug` | 26 | 5969 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron` | 5 | 1163 |
 | `Assets/Scripts/EntitySystem/AI/Entity` | 38 | 5657 |
-| `Assets/Scripts/EntitySystem/AI/Entity/Commands` | 16 | 2239 |
+| `Assets/Scripts/EntitySystem/AI/Entity/Commands` | 16 | 2242 |
 | `Assets/Scripts/EntitySystem/AI/Entity/Components` | 9 | 794 |
 | `Assets/Scripts/EntitySystem/AI/Flock` | 2 | 258 |
 | `Assets/Scripts/EntitySystem/AI/Instinct` | 1 | 632 |
@@ -43,10 +43,10 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/LSTM` | 2 | 257 |
 | `Assets/Scripts/EntitySystem/AI/Lineage` | 3 | 239 |
 | `Assets/Scripts/EntitySystem/AI/Nest` | 4 | 538 |
-| `Assets/Scripts/EntitySystem/AI/Perception` | 26 | 5798 |
+| `Assets/Scripts/EntitySystem/AI/Perception` | 26 | 5801 |
 | `Assets/Scripts/EntitySystem/AI/Plans` | 3 | 814 |
-| `Assets/Scripts/EntitySystem/AI/Population` | 20 | 2959 |
-| `Assets/Scripts/EntitySystem/AI/Rules` | 30 | 6649 |
+| `Assets/Scripts/EntitySystem/AI/Population` | 20 | 2998 |
+| `Assets/Scripts/EntitySystem/AI/Rules` | 30 | 6686 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI` | 27 | 4098 |
 | `Assets/Scripts/EntitySystem/AI/Skills` | 21 | 2401 |
 | `Assets/Scripts/EntitySystem/AI/Social` | 2 | 302 |
@@ -54,12 +54,12 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/Storage` | 3 | 157 |
 | `Assets/Scripts/EntitySystem/AI/Utility` | 1 | 135 |
 | `Assets/Scripts/EntitySystem/Casino` | 4 | 455 |
-| `Assets/Scripts/EntitySystem/Economy` | 29 | 5674 |
+| `Assets/Scripts/EntitySystem/Economy` | 30 | 5956 |
 | `Assets/Scripts/EntitySystem/Entities` | 1 | 152 |
 | `Assets/Scripts/EntitySystem/Entities/Mimic/Scripts` | 10 | 993 |
 | `Assets/Scripts/EntitySystem/Entities/Mob` | 4 | 380 |
-| `Assets/Scripts/EntitySystem/Entities/Player` | 37 | 6777 |
-| `Assets/Scripts/EntitySystem/Entities/Player/Components` | 32 | 3177 |
+| `Assets/Scripts/EntitySystem/Entities/Player` | 37 | 6815 |
+| `Assets/Scripts/EntitySystem/Entities/Player/Components` | 32 | 3187 |
 | `Assets/Scripts/EntitySystem/Entities/Player/JoystickPack` | 2 | 144 |
 | `Assets/Scripts/EntitySystem/Entities/Player/Mind` | 6 | 198 |
 | `Assets/Scripts/EntitySystem/Info` | 1 | 24 |
@@ -104,7 +104,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/ObjectSystem/TreeGenerator` | 3 | 192 |
 | `Assets/Scripts/ObjectSystem/Wind` | 1 | 239 |
 | `Assets/Scripts/SFX/AmbientSounds` | 12 | 1329 |
-| `Assets/Scripts/SFX/Audio` | 19 | 2349 |
+| `Assets/Scripts/SFX/Audio` | 19 | 2374 |
 | `Assets/Scripts/SFX/MusicSoudns` | 3 | 206 |
 | `Assets/Scripts/SFX/RadioSounds` | 3 | 313 |
 | `Assets/Scripts/SFX/SFXSounds` | 2 | 241 |
@@ -112,7 +112,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/ScriptableData/Item` | 5 | 161 |
 | `Assets/Scripts/ScriptableData/Item/Description` | 2 | 123 |
 | `Assets/Scripts/ScriptableData/Item/Description/Lore` | 8 | 1460 |
-| `Assets/Scripts/Terminal` | 17 | 2747 |
+| `Assets/Scripts/Terminal` | 17 | 2822 |
 | `Assets/Scripts/Terminal/PDollar/Scripts` | 8 | 973 |
 | `Assets/Scripts/Terminal/Rive` | 9 | 1380 |
 | `Assets/Scripts/Terminal/Rive/Core` | 12 | 2684 |
@@ -134,7 +134,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Slot` | 5 | 857 |
 | `Assets/Scripts/UI/View` | 3 | 231 |
 | `Assets/Scripts/UI/Windows` | 2 | 323 |
-| `Assets/Tests/EditMode` | 276 | 60032 |
+| `Assets/Tests/EditMode` | 276 | 60192 |
 | `Assets/Tests/Performance` | 1 | 56 |
 
 ## Assemblies
@@ -371,7 +371,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | DensityMaskAuthoring | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ObjectGenerator/ObjectGeneratorStructures.cs` | 9 |
 | DepositResultEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 9 |
 | DepthLevel | struct | `Assets/Scripts/EntitySystem/Economy/MarketPacket.cs` | 7 |
-| DifficultyLevel | enum | `Assets/Scripts/Core/Settings/WorldSettings/WorldConfiguration.cs` | 141 |
+| DifficultyLevel | enum | `Assets/Scripts/Core/Settings/WorldSettings/WorldConfiguration.cs` | 144 |
 | DigitalLockInteractor | class | `Assets/Scripts/Terminal/Rive/Core/RiveInteractors.cs` | 15 |
 | Direction | enum | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/StructGenerator/TileRuleSO.cs` | 6 |
 | DirectionKind | enum | `Assets/Scripts/EntitySystem/AI/Plans/PlanCatalog.cs` | 18 |

@@ -37,6 +37,7 @@ namespace TheRavine.Base
         public string version = "1.0";
         // Last on purpose: a world saved before this switch reads it as off.
         public bool featureEconomy = true;
+        public int startingSettlements = 3;
 
         public WorldConfiguration()
         {
@@ -70,6 +71,7 @@ namespace TheRavine.Base
             createdTime = other.createdTime;
             lastModifiedTime = other.lastModifiedTime;
             featureEconomy = other.featureEconomy;
+            startingSettlements = other.startingSettlements;
         }
 
         public WorldConfiguration Clone()
@@ -112,6 +114,7 @@ namespace TheRavine.Base
                    featureBuildings == other.featureBuildings &&
                    featureTransplantTrainGuests == other.featureTransplantTrainGuests &&
                    featurePeriodicGenotype == other.featurePeriodicGenotype &&
+                   startingSettlements == other.startingSettlements &&
                    featureEconomy == other.featureEconomy &&
                    difficulty == other.difficulty;
         }

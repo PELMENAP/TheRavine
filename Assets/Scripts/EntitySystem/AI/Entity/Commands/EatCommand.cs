@@ -41,6 +41,7 @@ public class EatCommand : EntityCommand
             float cost = math.max(model.CasteMods.NestFoodCost, 1e-3f);
             float take = math.min(nest.Storage, r.NestEatPortion * cost);
             nest.Storage -= take;
+            if (model.Colony != null) model.Colony.ConsumedFood += take;
             model.Colony?.Stats.RecordStorageEaten(take);
             model.Ledger.Flows.StoreLoss += take - take / cost;
             return StartEating(take / cost, 0f, FoodKind.Plant);

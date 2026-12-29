@@ -14,6 +14,12 @@ public sealed class ColonyState : IDisposable
     public bool IsFar { get; set; }
     internal double LastFarStep = double.NaN;
     internal float FarBuildCredit;
+    internal float ProducedFood, ProducedStone, ConsumedFood, ConsumedFuel;
+    public bool PersistentSite;
+    public int ParentColony;
+    public float Fuel, Harvest, Cold, UnmetFood, UnmetFuel;
+    internal double PressureSince = double.NaN;
+    internal double LastCoarseUpdate = double.NaN;
     internal bool PendingSites;
     internal int? WaitingForChunkVersion;
     public string BrainOrigin { get; private set; } = "fresh";

@@ -892,3 +892,30 @@ worlds.train_transplant_guests	Train transplant guests
 worlds.wait_for_loading_to_finish	Wait for loading to finish
 worlds.world_name	World name
 worlds.world_name_already_taken	World name already taken
+
+market.status.0	Output at base prices
+market.status.1	Adult workers
+market.status.2	Output per worker
+market.status.3	Living turnover
+market.status.4	Turnover / money
+market.status.5	Debt / money
+market.status.6	Food days
+market.status.7	Fuel days
+market.status.8	Shadow turnover
+market.status.9	Vault turnover excluding shadows
+market.status.10	Price index (base 100)
+market.status.11	Goods traded
+market.status.summary	Period {0} s, closed {1}, window {2}, basket {3}. Warm-up fills {4}, turnover {5}. Caravans {6}.
+market.status.basis	Output values food and stone at base prices. The index requires living trades for every good. Day = {0} s. Window changes run oldest to newest.
+market.status.server	The report is available on the world server
+market.status.stable	No sustained signal
+market.status.boom	Boom in output and productivity
+market.status.cool	Cooling as output growth slows
+market.status.recession	Recession with two consecutive declines in output
+market.status.up	Inflation across most of the basket
+market.status.down	Deflation across most of the basket
+market.status.short	Insufficient data. Need {0} periods
+market.status.threshold	Threshold {0:P1}. Price signals require a majority of goods in both comparisons.
+market.status.debt	Debt stress at or above {0:F2}
+market.status.spread	{0} spread {1}
+market.status.lack	#{0} last distant shortage — food {1:F1}, fuel {2:F1}

@@ -20,8 +20,29 @@ public sealed partial class SimulationRules
     public bool TransplantTrainGuests => transplantTrainGuests;
 
     [SerializeField] private int extraCivilColonies;
+    [SerializeField, Min(0)] private float settlementInnerRadius = 600f;
+    [SerializeField, Min(1)] private float settlementRegionSize = 768f;
+    [SerializeField, Min(1)] private int settlementFounders = 8;
+    [SerializeField, Min(0)] private float settlementFuel = 60f;
+    [SerializeField, Min(0)] private float settlementStone = 12f;
+    [SerializeField, Min(0)] private float budPressureSeconds = 120f;
+    [SerializeField, Min(0)] private float coldFuelRate = 0.1f;
+    [SerializeField, Min(1)] private int settlementSurveyCells = 1024;
+    [SerializeField, Min(1)] private int settlementFoodTarget = 6;
+    public int SettlementSurveyCells => math.max(1, settlementSurveyCells);
+    public int SettlementFoodTarget => math.max(1, settlementFoodTarget);
+    public float SettlementInnerRadius => settlementInnerRadius;
+    public float SettlementRegionSize => math.max(settlementRegionSize, 2 * MinColonySpacing + MapGeneratorSize);
+    private const float MapGeneratorSize = TheRavine.Generator.MapGenerator.chunkSize;
+    public int SettlementFounders => math.max(1, settlementFounders);
+    public float SettlementFuel => settlementFuel;
+    public float SettlementStone => settlementStone;
+    public float BudPressureSeconds => budPressureSeconds;
+    public float ColdFuelRate => coldFuelRate;
     [SerializeField] private float minColonySpacing = 60f;
     [SerializeField] private float extraColonyRadius = 200f;
+    [SerializeField] private float settlementOuterRadius = 900f;
+    [SerializeField] private float settlementHarvestRate = 0.8f;
     [SerializeField] private int extraColonyCandidates = 32;
 
     [SerializeField] private ReseedMode reseedMode = ReseedMode.CloneBest;
@@ -31,7 +52,7 @@ public sealed partial class SimulationRules
     [SerializeField] private float fissionShare = 0.5f;
 
     [Tooltip("A civil colony whose members agree on a site clearly better than its nest buds a daughter colony there; members also vote outside the Migrate plan.")]
-    [SerializeField, FrameField] private bool buddingEnabled;
+    [SerializeField, FrameField] private bool buddingEnabled = true;
     [Tooltip("Off: the quorum never sets QuorumReady, so MoveNest is never chosen; votes and budding work as before.")]
     [SerializeField, FrameField] private bool nestRelocationEnabled = true;
     [Tooltip("A site must score this much above the nest's own score to be voted for outside Migrate, and to be budded to.")]
@@ -79,7 +100,7 @@ public sealed partial class SimulationRules
     [SerializeField] private float farColonyActiveRadius = 320f;
     [SerializeField] private float farColonyHysteresis = 48f;
     [SerializeField] private float farColonyTickInterval = 5f;
-    [SerializeField] private float farColonyStorageGrowthRate = 0.05f;
+    [SerializeField] private float farColonyStorageGrowthRate = 0.8f;
     [SerializeField] private float farColonyMaxStorageMul = 2f;
     [SerializeField] private float farColonySiteBuildRate = 0.1f;
 

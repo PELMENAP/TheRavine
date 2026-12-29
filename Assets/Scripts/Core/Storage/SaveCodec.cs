@@ -131,11 +131,11 @@ namespace TheRavine.Base
 
         private static void Field(SaveArchive io, ref WorldConfiguration v)
         {
-            int n = io.Members(v == null, 23);
+            int n = io.Members(v == null, 24, 23);
             if (n < 0) { v = null; return; }
             if (io.Reading) v = new WorldConfiguration
             {
-                featureEconomy = false, featureKnowledge = false, featureFission = false, featureMateLoci = false,
+                startingSettlements = -1, featureEconomy = false, featureKnowledge = false, featureFission = false, featureMateLoci = false,
                 featureStressSources = false, featureSocialRelief = false, featureStressContagion = false,
                 featurePlayerStress = false, featureShelters = false, featureBuildings = false,
                 featureTransplantTrainGuests = false, featurePeriodicGenotype = false,
@@ -169,6 +169,7 @@ namespace TheRavine.Base
             if (n >= 21) io.Field(ref v.lastModifiedTime);
             if (n >= 22) io.Field(ref v.version);
             if (n >= 23) io.Field(ref v.featureEconomy);
+            if (n >= 24) io.Field(ref v.startingSettlements);
         }
 
         private static void Field(SaveArchive io, ref SerializableInventorySlot v)
@@ -321,7 +322,7 @@ namespace TheRavine.Base
 
         private static void Field(SaveArchive io, ref EconomySave v)
         {
-            int n = io.Members(v == null, 28);
+            int n = io.Members(v == null, 30, 28);
             if (n < 0) { v = null; return; }
             if (io.Reading) v = new EconomySave();
             if (n >= 1) io.Field(ref v.version);
@@ -352,6 +353,8 @@ namespace TheRavine.Base
             if (n >= 26) Field(io, ref v.credit);
             if (n >= 27) Field(io, ref v.shadowGoods);
             if (n >= 28) Field(io, ref v.shadowCounts);
+            if (n >= 29) Field(io, ref v.prices);
+            if (n >= 30) Field(io, ref v.activity);
         }
 
         private static void Field(SaveArchive io, ref EconomyCaravan[] values)

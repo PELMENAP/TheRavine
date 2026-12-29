@@ -32,6 +32,19 @@ public class ColonyBuddingTests
         TestRules.Release(_rules);
     }
 
+    [Test]
+    public void FamineRestartsTheSurplusWindow()
+    {
+        var c = ReadyColony(out _);
+        c.Nest.Storage = 1000;
+        Assert.False(ColonyBudding.Sustained(c, 0, _rules));
+        c.Nest.Storage = 0;
+        Assert.False(ColonyBudding.Sustained(c, 10, _rules));
+        c.Nest.Storage = 1000;
+        Assert.False(ColonyBudding.Sustained(c, 11, _rules));
+        Assert.True(ColonyBudding.Sustained(c, 11 + _rules.BudPressureSeconds, _rules));
+    }
+
     private static TerrainSample Flat()
         => new TerrainSample(0.5f, 0f, 0f, 0f, 0f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f,
             0.25f, 0.25f, 0.25f, 0.25f, 0.5f, 0.5f, 0.5f, 0f);
@@ -369,10 +382,11 @@ public class ColonyBuddingTests
         var snapshot = new PopulationSnapshot
         {
             Seed = 22, WorldCreated = 33, Captured = 44, LastEntityId = 90, LastColonyId = bud.ColonyId,
+            Explore = true, Settlements = new System.Collections.Generic.Dictionary<long, int> { [-1] = -1, [5] = bud.ColonyId },
             Colonies = new[]
             {
                 new PopulationSnapshot.Colony { Id = wild.ColonyId, X = 900, Z = 0, Arm = (byte)wild.Arm, Crossover = (byte)wild.Crossover },
-                new PopulationSnapshot.Colony { Id = bud.ColonyId, X = 300, Z = 0, Storage = 12, Arm = (byte)bud.Arm, Crossover = (byte)bud.Crossover },
+                new PopulationSnapshot.Colony { Id = bud.ColonyId, Persistent = true, Far = true, Fuel = 7, PendingSeconds = 2, BuildCredit = 0.5f, X = 300, Z = 0, Storage = 12, Arm = (byte)bud.Arm, Crossover = (byte)bud.Crossover },
             },
             Agents = System.Array.Empty<PopulationSnapshot.Agent>(),
         };
@@ -383,5 +397,11 @@ public class ColonyBuddingTests
         Assert.AreEqual(2, loaded.Colonies.Length);
         Assert.AreEqual(bud.ColonyId, loaded.Colonies[1].Id);
         Assert.AreEqual(bud.ColonyId, loaded.LastColonyId);
+        Assert.True(loaded.Explore && loaded.Colonies[1].Far && loaded.Colonies[1].Persistent);
+        Assert.AreEqual(7, loaded.Colonies[1].Fuel);
+        Assert.AreEqual(2, loaded.Colonies[1].PendingSeconds);
+        Assert.AreEqual(0.5f, loaded.Colonies[1].BuildCredit);
+        Assert.AreEqual(-1, loaded.Settlements[-1]);
+        Assert.AreEqual(bud.ColonyId, loaded.Settlements[5]);
     }
 }

@@ -4,6 +4,19 @@ using Unity.Mathematics;
 // how many members move and how the nest storage is split. ColonyPopulation does the moving.
 public static class ColonyBudding
 {
+    public static bool Sustained(ColonyState colony, double now, SimulationRules rules)
+    {
+        float share = math.min(rules.BuddingStorageShare, 1 - rules.BuddingStorageShare);
+        if (colony.IsFar || colony.IsWild || colony.AdultCount < rules.BuddingMinAdults ||
+            share <= 0 || colony.Nest.Storage * share < rules.BuddingMinStorage)
+        {
+            colony.PressureSince = double.NaN;
+            return false;
+        }
+        if (double.IsNaN(colony.PressureSince)) colony.PressureSince = now;
+        return now - colony.PressureSince >= rules.BudPressureSeconds;
+    }
+
     public static bool CanBud(ColonyState colony, double now, SimulationRules rules, out float2 site)
     {
         site = default;
@@ -24,7 +37,7 @@ public static class ColonyBudding
         for (int c = 0; c < colonies.Count; c++)
         {
             var colony = colonies[c];
-            if (colony == parent || colony.IsWild || colony.MemberCount > 0 || colony.Arm != parent.Arm || colony.Crossover != parent.Crossover) continue;
+            if (colony.PersistentSite || colony == parent || colony.IsWild || colony.MemberCount > 0 || colony.Arm != parent.Arm || colony.Crossover != parent.Crossover) continue;
             double since = double.IsNaN(colony.ExtinctSince) ? double.MaxValue - 1d : colony.ExtinctSince;
             if (best != null && since >= bestSince) continue;
             best = colony;

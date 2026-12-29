@@ -130,8 +130,28 @@ namespace TheRavine.SFX.Audio
             ResetTransient();
         }
 
+        private readonly System.Collections.Generic.Dictionary<int, AudioHandle> breaths = new(16);
+
+        public void StopBreath(int source)
+        {
+            if (breaths.Remove(source, out var voice) && voice.IsValid && AudioService.Instance != null)
+                AudioService.Instance.Stop(voice);
+        }
+
+        public void Breathe(int source, Vector3 position, float gain, bool gasp)
+        {
+            if (gasp) StopBreath(source);
+            if (breaths.TryGetValue(source, out var voice) && voice.IsPlaying) return;
+            var request = SoundRequest.Create(SoundCue.Breath, position);
+            request.BreathSource = source;
+            request.BreathGain = Mathf.Clamp01(gain);
+            if (gain <= 0.5f) request.Flags |= SoundRequest.FlagHalfVolume;
+            if (Submit(in request) == SubmitResult.Accepted) breaths[source] = default;
+        }
+
         public void ReleaseWorld()
         {
+            breaths.Clear();
             listener?.Unbind();
             ResetTransient();
             AudioService service = AudioService.Instance;

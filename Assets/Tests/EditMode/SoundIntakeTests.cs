@@ -10,6 +10,27 @@ using TheRavine.SFX.AmbientSounds;
 
 public class SoundIntakeTests
 {
+    [Test]
+    public void ImmersionGaspAndRecoveryShareOneCadence()
+    {
+        var b = new WorldContactAudio.Breathing();
+        bool StepBreath(float dt, bool wet, bool alive, float stamina, out bool gasp)
+            => b.Step(dt, alive, wet, stamina, 1, false, false, true, 2, 8, out gasp);
+        Assert.False(StepBreath(1, true, true, 1, out _));
+        StepBreath(0.1f, false, true, 1, out bool brief);
+        Assert.False(brief);
+        Assert.False(StepBreath(3, true, true, 1, out _));
+        Assert.True(StepBreath(0.1f, false, true, 1, out bool gasp));
+        Assert.True(gasp);
+        Assert.False(StepBreath(0.1f, false, true, 0, out gasp));
+        Assert.False(gasp);
+        Assert.Greater(b.Gain, 0.5f);
+        Assert.True(StepBreath(9, false, true, 1, out _));
+        Assert.AreEqual(0.5f, b.Gain);
+        Assert.False(StepBreath(1, false, false, 0, out _));
+        Assert.Zero(b.Gain);
+    }
+
     private static SoundRequest Step(float x) => SoundRequest.Create(SoundCue.Footstep, new Vector3(x, 0f, 0f), 1f);
 
     private static SoundCandidate Candidate(float score, long cell, int family = 1, int level = 0)

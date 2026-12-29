@@ -460,6 +460,7 @@ public sealed partial class ColonyPopulation
             }
             Economy?.ColonyExtinct(colony);
             if (double.IsNaN(colony.ExtinctSince)) { colony.ExtinctSince = now; continue; }
+            if (colony.PersistentSite) continue;
             if (now - colony.ExtinctSince < r.ColonyRespawnDelay + (r.BuddingEnabled ? r.BuddingSlotWait : 0f)) continue;
             var parent = r.FissionEnabled ? PickFissionParent(_colonies, colony, r.FissionMembers) : null;
             ReseedColony(colony, parent ?? PickDonor(_colonies, colony), parent != null);
@@ -570,6 +571,8 @@ public sealed partial class ColonyPopulation
     private readonly List<EntityModel> _budJuveniles = new();
 
     // Once per colony window: every civil colony that meets the budding rules founds a daughter colony at its quorum site.
+    public System.Func<float2, float> SurveyBud;
+
     public int TickBudding()
     {
         var rules = SimulationRules.Active;
@@ -581,7 +584,18 @@ public sealed partial class ColonyPopulation
         for (int c = 0; c < count; c++)
         {
             var parent = _colonies[c];
-            if (!ColonyBudding.CanBud(parent, now, rules, out float2 site)) continue;
+            if (!ColonyBudding.Sustained(parent, now, rules) ||
+                !ColonyBudding.CanBud(parent, now, rules, out float2 site)) continue;
+            int eligible = 0;
+            foreach (int row in parent.Members)
+            {
+                var member = _entities[row];
+                if (!member.IsDisposed && !member.IsDeathPending && !member.IsGuest && !member.IsJuvenile) eligible++;
+            }
+            ColonyBudding.PlanMove(eligible, 0, rules, out int founders, out _);
+            if (eligible < rules.BuddingMinAdults || founders == 0 ||
+                math.distance(site, _colonies.Nearest(site).Nest.Position) < rules.BuddingMinDistance ||
+                (SurveyBud != null && SurveyBud(site) <= 0)) continue;
 
             var child = ColonyBudding.PickExtinctSlot(_colonies, parent);
             bool added = false;
@@ -625,6 +639,16 @@ public sealed partial class ColonyPopulation
         _budAdults.Clear();
         _budJuveniles.Clear();
 
+        child.ParentColony = parent.ColonyId;
+        child.PersistentSite = true;
+        child.JoinRecipes(parent);
+        parent.PressureSince = double.NaN;
+        float stone = parent.Nest.Stone * rules.BuddingStorageShare;
+        float fuel = parent.Fuel * rules.BuddingStorageShare;
+        parent.Nest.Stone -= stone;
+        child.Nest.Stone += stone;
+        parent.Fuel -= fuel;
+        child.Fuel += fuel;
         ColonyBudding.MoveStorage(parent, child, rules.BuddingStorageShare);
         Economy?.ColonyBudded(parent, child, rules.BuddingStorageShare);
         parent.NoteBud(now);

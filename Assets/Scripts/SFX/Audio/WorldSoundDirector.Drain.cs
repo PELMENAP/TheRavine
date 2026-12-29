@@ -124,7 +124,10 @@ namespace TheRavine.SFX.Audio
                     continue;
                 }
 
+                int source = candidate.Request.BreathSource;
+                if (source != 0 && (!breaths.TryGetValue(source, out var previous) || previous.IsPlaying)) continue;
                 AudioHandle handle = sfx.PlayRealized(in play, in candidate.Request, protection, candidate.Score);
+                if (source != 0) breaths[source] = handle;
                 if (!handle.IsValid)
                 {
                     budgetRefused++;

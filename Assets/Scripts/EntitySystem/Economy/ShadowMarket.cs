@@ -40,7 +40,7 @@ public sealed class ShadowMarket : ITradeParty
     public GoodsBag Shelf { get; } = new();
 
     public static int AccountOf(int shadow) => FirstAccount + shadow;
-    private bool IsShadow(int account) => account >= FirstAccount && account < FirstAccount + Count;
+    public bool IsShadow(int account) => account >= FirstAccount && account < FirstAccount + Count;
 
     public void Step(double now)
     {

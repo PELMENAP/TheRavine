@@ -49,6 +49,7 @@ public sealed class ExchangeService
     public PriceHistory History { get; set; }
     // Told of every fee that changed hands.
     public Action<int, long> FeePaid { set => _feePaid = value; }
+    internal Action<int, int, int, int, long> Filled;
     public long Trades { get; private set; }
     public long Volume { get; private set; }
 
@@ -211,6 +212,7 @@ public sealed class ExchangeService
         buy.Quantity -= quantity;
         sell.Quantity -= quantity;
 
+        Filled?.Invoke(buy.Owner, sell.Owner, buy.Good, quantity, price);
         Trades++;
         Volume += value;
         _lastPrice[buy.Good] = price;

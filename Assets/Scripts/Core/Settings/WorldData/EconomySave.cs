@@ -110,6 +110,7 @@ namespace TheRavine.Base
         // Goods of the shadow colonies; null while they never traded.
         public int[] shadowGoods;
         public int[] shadowCounts;
+        public long[] prices, activity;
 
         public EconomySave Clone() => new()
         {
@@ -140,6 +141,7 @@ namespace TheRavine.Base
             loans = loans != null ? Array.ConvertAll(loans, l => l?.Clone()) : null,
             credit = credit != null ? Array.ConvertAll(credit, c => c?.Clone()) : null,
             shadowGoods = shadowGoods != null ? (int[])shadowGoods.Clone() : null,
+            prices = (long[])prices?.Clone(), activity = (long[])activity?.Clone(),
             shadowCounts = shadowCounts != null ? (int[])shadowCounts.Clone() : null,
         };
     }

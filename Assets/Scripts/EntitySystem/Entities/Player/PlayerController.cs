@@ -477,6 +477,7 @@ namespace TheRavine.EntityControl
 
         public override void OnNetworkDespawn()
         {
+            StopBreathing();
             if (playerEntity is PlayerEntity player) player.SetControlMode(PlayerControlMode.Suspended);
             UnsubscribeHeld();
             if (IsServer) CloseMarket();
@@ -521,6 +522,7 @@ namespace TheRavine.EntityControl
 
         public void OnDisable()
         {
+            StopBreathing();
             skillGraph?.BindCommandSender(null);
             Raise.action.performed -= AimRaise;
             entityEventBus?.Unsubscribe<ViewClick>(OnViewClick);

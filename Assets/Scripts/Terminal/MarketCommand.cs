@@ -11,17 +11,30 @@ namespace TheRavine.Base
     // The player's side of the exchange in the terminal: requests go to the server, its answers are printed when they arrive.
     public class MarketCommand : ICommand
     {
-        private const string Usage = "Использование: ~market list | book <товар> | buy <товар> <кол-во> <цена> | sell <товар> <кол-во> <цена> | cancel <номер>";
+        private const string Usage = "Использование: ~market status | settlements | list | book <товар> | buy <товар> <кол-во> <цена> | sell <товар> <кол-во> <цена> | cancel <номер>";
 
         private EventBus _bus;
         private CommandContext _context;
 
         public string Name => "~market";
         public string ShortName => "~mk";
-        public string Description => "Рынок: ~market list | book <товар> | buy | sell <товар> <кол-во> <цена> | cancel <номер>";
+        public string Description => "Рынок: ~market status | settlements | list | book <товар> | buy | sell <товар> <кол-во> <цена> | cancel <номер>";
 
         public UniTask ExecuteAsync(string[] args, CommandContext context)
         {
+            if (args.Length == 2 && args[1].Equals("settlements", StringComparison.OrdinalIgnoreCase))
+            {
+                if (!DebugCommandGate.TryEnter(context)) return UniTask.CompletedTask;
+                var manager = UnityEngine.Object.FindAnyObjectByType<EntityManager>();
+                if (manager == null || manager.Colonies == null) context.Display("Симуляция не готова");
+                else
+                {
+                    context.Display(manager.SettlementStatus());
+                    for (int i = 0; i < manager.Colonies.Count; i++)
+                        if (!manager.Colonies[i].IsWild) context.Display(manager.SettlementDetail(manager.Colonies[i]));
+                }
+                return UniTask.CompletedTask;
+            }
             if (!TryGetLocalPlayer(out PlayerEntity player))
             {
                 context.Display("Игрок ещё не готов");
@@ -30,6 +43,13 @@ namespace TheRavine.Base
             if (!SimulationRules.Active.EconomyEnabled)
             {
                 context.Display("Экономика в этом мире выключена");
+                return UniTask.CompletedTask;
+            }
+            if (args.Length == 2 && args[1].Equals("status", StringComparison.OrdinalIgnoreCase))
+            {
+                if (WorldAuthority.IsAuthority && ServiceLocator.Services.TryGet(out WorldEconomy economy))
+                    Status(context, economy);
+                else context.Display(Loc.Get("market.status.server"));
                 return UniTask.CompletedTask;
             }
             Listen(player, context);
@@ -57,6 +77,61 @@ namespace TheRavine.Base
             }
             if (!sent) context.Display("Запрос не отправлен: проверь запас в инвентаре");
             return UniTask.CompletedTask;
+        }
+
+        private static readonly string[] Labels =
+        {
+            "market.status.0", "market.status.1", "market.status.2", "market.status.3",
+            "market.status.4", "market.status.5", "market.status.6", "market.status.7", "market.status.8",
+            "market.status.9", "market.status.10", "market.status.11"
+        };
+
+        private static void Status(CommandContext context, WorldEconomy economy)
+        {
+            var a = economy.Activity;
+            context.Display(Loc.Format("market.status.summary", a.Seconds, a.Count, a.Window, a.Goods,
+                a.WarmFills, a.WarmVolume, economy.Caravans.Count));
+            context.Display(Loc.Format("market.status.basis", SimulationRules.Active.ReserveDaySeconds));
+            string Percent(double value) => double.IsNaN(value) ? "—" : value.ToString("+0.0%;-0.0%;0%");
+            for (int i = 0; i < Labels.Length; i++)
+            {
+                var m = (MarketActivity.Metric)i;
+                double n = a.Read(m);
+                context.Display($"{Loc.Get(Labels[i])} — {(n < 0 ? "—" : n.ToString("0.##"))}  {Percent(a.Change(m, 1))} → {Percent(a.Change(m))}");
+            }
+            var phase = a.Diagnose();
+            if (phase == MarketActivity.Phase.Unknown) context.Display(Loc.Format("market.status.short", a.Required));
+            else
+            {
+                context.Display(Loc.Format("market.status.threshold", SimulationRules.Active.CycleChange));
+                if (phase == MarketActivity.Phase.Stable) context.Display(Loc.Get("market.status.stable"));
+                if (phase.HasFlag(MarketActivity.Phase.Boom)) context.Display(Loc.Get("market.status.boom"));
+                if (phase.HasFlag(MarketActivity.Phase.Cooling)) context.Display(Loc.Get("market.status.cool"));
+                if (phase.HasFlag(MarketActivity.Phase.Recession)) context.Display(Loc.Get("market.status.recession"));
+                if (phase.HasFlag(MarketActivity.Phase.Inflation)) context.Display(Loc.Get("market.status.up"));
+                if (phase.HasFlag(MarketActivity.Phase.Deflation)) context.Display(Loc.Get("market.status.down"));
+                if (phase.HasFlag(MarketActivity.Phase.DebtStress)) context.Display(Loc.Format("market.status.debt", SimulationRules.Active.DebtStressRatio));
+            }
+            for (int i = 0; i < a.Goods; i++)
+            {
+                int id = SimulationRules.Active.GoodAt(i).objectId;
+                long bid = 0, ask = long.MaxValue;
+                var book = economy.Exchange.Book;
+                for (int n = 0; n < book.SlotCount; n++)
+                {
+                    ref var lot = ref book.At(n);
+                    if (lot.Quantity <= 0 || lot.Good != id) continue;
+                    if (lot.Side == OrderSide.Buy) bid = Math.Max(bid, lot.Price);
+                    else ask = Math.Min(ask, lot.Price);
+                }
+                if (bid > 0 && ask < long.MaxValue) context.Display(Loc.Format("market.status.spread", GoodName(id), ask - bid));
+            }
+            for (int i = 0; i < economy.Colonies.Count; i++)
+            {
+                var c = economy.Colonies[i];
+                if (!c.IsWild && c.MemberCount > 0 && (c.UnmetFood > 0 || c.UnmetFuel > 0))
+                    context.Display(Loc.Format("market.status.lack", c.ColonyId, c.UnmetFood, c.UnmetFuel));
+            }
         }
 
         private static bool TryGetLocalPlayer(out PlayerEntity player)

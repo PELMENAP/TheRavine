@@ -19,6 +19,14 @@ public sealed partial class SimulationRules
     private const int MaxSlotNumber = 10_000;
 
     [SerializeField] private bool economyEnabled;
+    [SerializeField, Range(1, 16)] private int cycleWindow = 2;
+    [SerializeField, Range(0, 1)] private float cycleChange = 0.03f;
+    [SerializeField, Min(0)] private float debtStressRatio = 1f;
+    [SerializeField, Min(1)] private float reserveDaySeconds = 600f;
+    public int CycleWindow => Mathf.Clamp(cycleWindow, 1, 16);
+    public float CycleChange => cycleChange;
+    public float DebtStressRatio => debtStressRatio;
+    public float ReserveDaySeconds => TheRavine.Base.WorldDayPhase.Rate > 0 ? 1f / TheRavine.Base.WorldDayPhase.Rate : Mathf.Max(1, reserveDaySeconds);
     [SerializeField] private long playerStartMoney;
     [SerializeField] private long colonyStartMoney = 1000;
     [SerializeField] private long vaultStartMoney = 100000;

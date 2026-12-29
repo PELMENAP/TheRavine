@@ -8,7 +8,7 @@ namespace TheRavine.Base
 {
     public sealed class PopulationSnapshot
     {
-        public const int Version = 16;
+        public const int Version = 17;
         public const int MaxRegions = 1024;
         public const int MaxLandmarks = 128;
 
@@ -58,6 +58,9 @@ namespace TheRavine.Base
 
         public struct Colony
         {
+            public bool Persistent, Far;
+            public int ParentColony;
+            public float Fuel, Harvest, Cold, BuildCredit, PendingSeconds, PressureAge, BudAge;
             public int Id, Leader;
             public bool Wild;
             public byte Arm;
@@ -135,6 +138,8 @@ namespace TheRavine.Base
             public Blockage[] Blockages;
         }
 
+        public Dictionary<long, int> Settlements;
+        public bool Explore;
         public int Seed, LastEntityId, LastColonyId;
         public long WorldCreated, Captured;
         public Colony[] Colonies;
@@ -181,6 +186,10 @@ namespace TheRavine.Base
             bool hasWild = false;
             foreach (var c in Colonies)
             {
+                Require(PositiveOrZero(c.Fuel) && PositiveOrZero(c.Harvest) && c.Harvest <= 1 &&
+                    PositiveOrZero(c.Cold) && c.Cold <= 1 && PositiveOrZero(c.BuildCredit) && c.BuildCredit < 1 &&
+                    PositiveOrZero(c.PendingSeconds) && AgeOrNever(c.PressureAge) && AgeOrNever(c.BudAge) &&
+                    c.ParentColony >= 0 && c.ParentColony <= LastColonyId, "invalid settlement");
                 Require(c.Id > 0 && c.Id <= LastColonyId && colonies.Add(c.Id), "invalid or duplicate colony ID");
                 Require(c.Leader >= 0 && c.Leader <= LastEntityId && c.Arm < (int)ColonyArm.Count && c.Crossover < (int)CrossoverMode.Count && c.BrainSlot >= -1 && c.BrainSlot < MaxColonies && !(hasWild && c.Wild), "invalid colony");
                 hasWild |= c.Wild;

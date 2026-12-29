@@ -7,6 +7,51 @@ using Unity.Mathematics;
 
 public class WorldEconomyTests
 {
+    [Test]
+    public void ObservationRestoresTheOpenIntervalAndRejectsEmptyRatios()
+    {
+        var series = new MarketActivity(_rules);
+        series.Record(12, 0, 0);
+        series.Step(series.Seconds / 2, 0, 0, 0, 0, 0);
+        var copy = new MarketActivity(_rules);
+        Assert.True(copy.Restore(series.Capture()));
+        copy.Step(series.Seconds / 2, 0, 0, 0, 0, 0);
+        Assert.AreEqual(1, copy.Count);
+        Assert.AreEqual(12, copy.Read(MarketActivity.Metric.Output));
+        Assert.AreEqual(-1, copy.Read(MarketActivity.Metric.Food));
+        Assert.AreEqual(-1, copy.Read(MarketActivity.Metric.Productivity));
+        Assert.AreEqual(-1, copy.Read(MarketActivity.Metric.Index));
+        Assert.AreEqual(MarketActivity.Phase.Unknown, copy.Diagnose());
+    }
+
+    [Test]
+    public void PhasesSeparateHeadcountAndSingleGoodShocks()
+    {
+        MarketActivity.Phase Series(int[] output, bool moreWorkers, int direction, bool broad)
+        {
+            var a = new MarketActivity(_rules);
+            for (int w = 0; w < 3; w++)
+                for (int j = 0; j < a.Window; j++)
+                {
+                    for (int g = 0; g < a.Goods; g++)
+                        a.Fill(g, 1, 100 + (broad || g == 0 ? direction * w * 10 : 0), false, false);
+                    a.Record(output[w], 1, 1);
+                    a.Step(a.Seconds, moreWorkers ? output[w] : 1, 100, 200, 1, 1);
+                }
+            return a.Diagnose();
+        }
+        var rising = new[] { 10, 20, 40 };
+        Assert.True(Series(rising, false, 1, true).HasFlag(MarketActivity.Phase.Boom));
+        var workforce = Series(rising, true, 1, false);
+        Assert.False(workforce.HasFlag(MarketActivity.Phase.Boom));
+        Assert.False(workforce.HasFlag(MarketActivity.Phase.Inflation));
+        var falling = Series(new[] { 40, 30, 20 }, false, 1, true);
+        Assert.True(falling.HasFlag(MarketActivity.Phase.Recession | MarketActivity.Phase.Inflation | MarketActivity.Phase.DebtStress));
+        var cooling = Series(new[] { 10, 20, 21 }, false, -1, true);
+        Assert.True(cooling.HasFlag(MarketActivity.Phase.Cooling | MarketActivity.Phase.Deflation));
+        Assert.False(cooling.HasFlag(MarketActivity.Phase.Recession));
+    }
+
     private const int Player = -1;
 
     private SimulationRules _rules;

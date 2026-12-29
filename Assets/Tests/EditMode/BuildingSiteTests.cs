@@ -31,6 +31,9 @@ public class BuildingSiteTests : BuildingWorldFixture
         SetRule("farColonyTickInterval", 5f);
         SetRule("farColonySiteBuildRate", 0.1f);
         var site = StartFlat(WalledGenes());
+        Colony.Count((int)Caste.Worker, 1);
+        Colony.Nest.Storage = 1000;
+        Colony.Nest.Stone = 2;
         ColonyApproximator.UpdateRange(Colony, true, 10d, Rules, null);
         ColonyApproximator.UpdateRange(Colony, true, 15d, Rules, null);
         Assert.AreEqual(0, site.Standing);
@@ -43,6 +46,7 @@ public class BuildingSiteTests : BuildingWorldFixture
         ColonyApproximator.UpdateRange(Colony, true, 1000d, Rules, null);
         Assert.AreEqual(1, site.Standing);
         ColonyApproximator.UpdateRange(Colony, false, 1003d, Rules, null);
+        Assert.Zero(Colony.Nest.Stone);
         Assert.AreEqual(2, site.Standing);
     }
 

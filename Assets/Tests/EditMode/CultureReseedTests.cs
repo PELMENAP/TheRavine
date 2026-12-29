@@ -5,6 +5,61 @@ using UnityEngine;
 
 public class CultureReseedTests
 {
+    [Test]
+    public void SeededBandIsRepeatableAndNeverAcceptsUnknownGround()
+    {
+        var a = new float2[4];
+        var b = new float2[4];
+        a[0] = b[0] = new float2(-300, 180);
+        foreach (var sites in new[] { a, b })
+            Assert.AreEqual(3, ColonySites.ChooseBand(sites, 1, 3, 2775, 600, 900, 60, 32, p => 1));
+        CollectionAssert.AreEqual(a, b);
+        Assert.That(math.distance(a[0], a[1]), Is.InRange(600f, 900f));
+        Assert.Zero(ColonySites.ChooseBand(b, 1, 3, 2775, 600, 900, 60, 32, p => 0));
+    }
+
+    [Test]
+    public void WorldSettingsAndDistanceBoundaries()
+    {
+        _rules.ApplyWorldFeatures(new TheRavine.Base.WorldConfiguration());
+        Assert.AreEqual(3, _rules.ExtraCivilColonies);
+        Assert.AreEqual(900f, _rules.ExtraColonyRadius);
+        _rules.ApplyWorldFeatures(new TheRavine.Base.WorldConfiguration { startingSettlements = 0 });
+        Assert.Zero(_rules.ExtraCivilColonies);
+        Assert.False(ColonyApproximator.Far(368, false, _rules));
+        Assert.True(ColonyApproximator.Far(369, false, _rules));
+        Assert.True(ColonyApproximator.Far(321, true, _rules));
+        Assert.False(ColonyApproximator.Far(320, true, _rules));
+    }
+
+    [Test]
+    public void RegionBordersAreIndependentOfVisitOrder()
+    {
+        float2 Site(int x) => ColonySites.RegionalSite(2775, new int2(x, -1), 768, 60);
+        float2 left = Site(-1), right = Site(0);
+        Assert.AreEqual(right, Site(0));
+        Assert.AreEqual(left, Site(-1));
+        Assert.GreaterOrEqual(math.distance(left, right), 120);
+    }
+
+    [Test]
+    public void AnUnfedColdSettlementDoesNotRecoverOnReturn()
+    {
+        using var colonies = new ColonyRegistry();
+        var c = colonies.Add(float2.zero, null, 8);
+        c.Count((int)Caste.Worker, 1);
+        c.Cold = 1;
+        c.Nest.Storage = 10;
+        ColonyApproximator.UpdateRange(c, true, 0, _rules, null);
+        ColonyApproximator.UpdateRange(c, false, 2, _rules, null);
+        Assert.AreEqual(10 - 2 * (_rules.BasalEnergyDrain + _rules.ColdFuelRate), c.Nest.Storage, 0.001f);
+        c.Nest.Storage = 0;
+        ColonyApproximator.UpdateRange(c, true, 3, _rules, null);
+        ColonyApproximator.UpdateRange(c, true, 10, _rules, null);
+        Assert.Zero(c.Nest.Storage);
+        Assert.Positive(c.UnmetFood);
+    }
+
     private const int LstmHidden = 32;
 
     private SimulationRules _rules;

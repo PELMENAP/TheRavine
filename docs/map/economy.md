@@ -23,7 +23,7 @@ Tests: `MoneyAccountsTests`, `WorldEconomyTests`, `ExchangeTests`, `GoodsCensusT
 | `GoodsBag` | `Assets/Scripts/EntitySystem/Economy/GoodsBag.cs` | Counts by object id |
 | `PlayerMarket` | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerMarket.cs` | Pure request validation, `MarketResult` |
 | `PlayerController.Market.cs` | `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.Market.cs` | Market RPCs, the player as `ITradeParty` |
-| `MarketCommand` | `Assets/Scripts/Terminal/MarketCommand.cs` | `~market list / book / buy / sell / cancel` |
+| `MarketCommand` | `Assets/Scripts/Terminal/MarketCommand.cs` | `~market status / settlements (solo debug) / list / book / buy / sell / cancel` |
 | `SiteServices`, `GuestRest` | `Assets/Scripts/EntitySystem/Economy/SiteServices.cs` | Trading post test, fee of a place, house of a slot machine, guest of a nest, paid stay |
 | `MarketTerminals` | `Assets/Scripts/EntitySystem/Economy/MarketTerminals.cs` | Trade beside a standing `ObjectInfo.IsMarketTerminal`; every place where a player may trade |
 | `Lobby` | `Assets/Scripts/EntitySystem/Economy/Lobby.cs` | Money offered to a colony for a codex act; price of the energy |
@@ -77,7 +77,8 @@ Shadow colonies that keep the market moving: `docs/map/shadow-market.md`.
     `stoneBlockEnergy` from storage (`flow_build`), given back when the lot ends unsold.
 18. A buy limit is reference × (1 + tolerance × need), a sale limit reference / (1 + tolerance × surplus share); the reserve share of the holdings is not spent.
 19. `ColonyState.InheritGenome` copies the trading genes with mutation; `EconomySave` keeps them per colony.
-20. Every trade goes to `PriceHistory`; a bucket closes every `priceBucketSeconds`, without trades it keeps the last price. History is not saved.
+20. Every trade goes to `PriceHistory`; a bucket closes every `priceBucketSeconds`, without trades it keeps the last price.
+    The save retains closed and open buckets. `MarketActivity` separates shadow fills, other vault fills and living exchanges in that order.
 21. An open panel names its good (`MarketWatchServerRpc`); the server sends a `MarketPacket` every `marketViewSeconds` while it differs from the last.
 22. A standing site with `StorageShare` and standing cells above the rules is a trading post. A body in its footprint or in the nest of its
     colony pays `postFee` to that colony, elsewhere `nestFee` to the vault; a colony trades from its nest by the same `FeeAt`.

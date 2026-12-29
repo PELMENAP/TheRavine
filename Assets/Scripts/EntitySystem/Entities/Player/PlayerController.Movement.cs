@@ -114,6 +114,7 @@ namespace TheRavine.EntityControl
                 PublishRecipes();
                 PublishSurroundings();
             }
+            UpdateBreathing();
             if (!IsOwner) return;
 
             UpdateHeldRequest();
@@ -124,6 +125,41 @@ namespace TheRavine.EntityControl
                 staminaFill.localScale = new Vector3(staminaRatio.Value, jumpIndicatorWidth, jumpIndicatorWidth);
                 staminaFill.localPosition = ViewOrientation.YawRotation * new Vector3(staminaIndicatorXOffset - staminaRatio.Value * 0.5f, staminaIndicatorYOffset, 0f);
             }
+        }
+
+        private void StopBreathing()
+        {
+            breathing = default;
+            if (coldBreathParticles != null && coldBreathParticles.isPlaying)
+                coldBreathParticles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var director = WorldSoundDirector.Instance;
+            if (director != null) director.StopBreath(GetInstanceID());
+        }
+
+        // Exactly one local presentation per network body, including a host's own body.
+        private void UpdateBreathing()
+        {
+            var director = WorldSoundDirector.Instance;
+            Vector3 p = transform.position;
+            if (!IsSpawned || !IsClient || map == null || director == null || !director.HasListener ||
+                (p - director.ListenerPosition).sqrMagnitude > director.MaxHearingRadius * director.MaxHearingRadius ||
+                stats == null || stats.IsDisposed || !(stats.Hp > 0) || playerEntity is not PlayerEntity player ||
+                player.IsDisposed || player.Body == null || player.Body.IsDead)
+            {
+                StopBreathing();
+                return;
+            }
+            bool submerged = map.TryGetWaterSurface(p.x, p.z, out float water) && p.y + characterHalfHeight < water;
+            if (submerged) director.StopBreath(GetInstanceID());
+            bool cold = player.Body.ColdForBreath(map, new float2(p.x, p.z));
+            bool resting = IsOwner ? ownerResting : player.Resting;
+            if (!breathing.Step(Time.deltaTime, true, submerged, staminaRatio.Value,
+                stats.En / math.max(1, stats.MaxEnergy), cold, stats.Hp <= criticalBreathHealth * stats.MaxHealth,
+                resting, immersionForGasp, breathRecovery, out bool gasp)) return;
+            director.Breathe(GetInstanceID(), p, breathing.Gain, gasp);
+            if (cold && coldBreathParticles != null &&
+                (p - director.ListenerPosition).sqrMagnitude <= plumeDistance * plumeDistance)
+                coldBreathParticles.Emit(1);
         }
 
         private void UpdateOwnerFeedback()
@@ -148,9 +184,6 @@ namespace TheRavine.EntityControl
                 WorldContactAudio.Submit(WorldSoundDirector.Instance, map,
                     landed ? SoundCue.Land : SoundCue.Footstep, feet, built, impact, landed ? SoundRequest.NeutralBody : speed);
             }
-
-            if (ownerResting && WorldContactAudio.BreathDue(ref ownerBreath, Time.deltaTime))
-                WorldContactAudio.SubmitAct(SoundCue.Breath, position, halfVolume: true);
 
             bool sounded = playerEntity is PlayerEntity player && player.TakeHarmSounded();
             if (stats == null || stats.IsDisposed) return;
