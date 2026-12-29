@@ -35,7 +35,7 @@ namespace TheRavine.EntityControl
             if (!BuildingWorks.TrySelect(colony, in genes, self, in stock, generator, registry, in r, now, out var site))
                 return BuildingWorks.AnyMaterial(in stock) ? PlayerBuildResult.NoSite : PlayerBuildResult.NoMaterial;
 
-            var outcome = BuildingWorks.Work(site, body.Stats, energy, colony.Stats, in stock, generator, registry, self, reach, in r, now, out int objectId);
+            var outcome = BuildingWorks.Work(site, body.Stats, energy, colony.Stats, in stock, generator, registry, self, reach, in r, now, out int objectId, body.Practice.BuildEfficiency);
             switch (outcome)
             {
                 case BuildingWorks.Outcome.Placed:

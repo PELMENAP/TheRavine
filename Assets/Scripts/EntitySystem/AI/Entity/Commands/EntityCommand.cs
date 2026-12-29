@@ -136,6 +136,12 @@ public abstract class EntityCommand : IEntityCommand
         _moveCut     = limit > _watchdog;
         _moveStarted = true;
         model.Travelling = true;
+        if (model.Motor is EntityViewModel view)
+        {
+            view.Surface.Penalty = model.Practice.SlopePenalty;
+            view.Surface.Running = speed >= model.Tuning.RunSpeed;
+        }
+        if (model.FamiliarTrip || model.GroundSpeedMul > 1f) energyCostPerSec /= model.Practice.SpatialMemory;
         model.Motor.BeginMove(target, speed * model.SpeedMul, energyCostPerSec, _moveCut ? _watchdog : limit);
     }
 

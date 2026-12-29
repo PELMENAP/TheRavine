@@ -88,7 +88,7 @@ namespace TheRavine.EntityControl
                 if (generator.TryGetObject(cell, level, out ObjectInstInfo target) && MiningLaw.CanMine(objects.GetInfo(target.PrefabID), tool) &&
                     HasTool(tool) && CanReceive(generator, objects, cell, level))
                 {
-                    float rule = SimulationRules.Active.MineSeconds;
+                    float rule = SimulationRules.Active.MineSeconds / (skillGraph != null ? skillGraph.Modifiers.MineSpeed : 1f);
                     mineWork = MiningWork.Begin(cell, level, in target, tool, SimulationClock.TimeD, rule);
                     seconds = MiningLaw.Seconds(tool, rule);
                 }
@@ -129,6 +129,8 @@ namespace TheRavine.EntityControl
             {
                 Receive(objects, work.Cell, work.Level, prefabId, amount, false);
                 WearTool(work.Tool);
+                skillGraph?.Train(SkillEvent.Mine);
+                skillGraph?.Train(SkillEvent.Tool);
             }
             else Refuse(work.Cell, EditRefusal.Mine, result);
             MineStateClientRpc(work.Cell, work.Level, 0f, OwnerTarget());

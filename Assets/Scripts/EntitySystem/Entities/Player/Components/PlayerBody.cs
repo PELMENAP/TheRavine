@@ -6,13 +6,17 @@ using TheRavine.EntityControl.Virology;
 
 namespace TheRavine.EntityControl
 {
-    public sealed class PlayerBody : IComponent, IBreeder
+    public sealed class PlayerBody : IComponent, IBreeder, ISkillPractice
     {
         private GeneticParameters genes;
         private StatsComponent stats;
         private MortalityComponent mortality;
         private VirologyComponent virology;
         private PlayerSkillGraph skillGraph;
+        public SkillPractice PracticeTime;
+        public SkillModifiers Practice => skillGraph != null ? skillGraph.Modifiers : SkillModifiers.Neutral;
+        public void Train(SkillEvent ev) => skillGraph?.Train(ev);
+        public void PracticeAction(EntityAction action) => skillGraph?.Award(action, SimulationClock.Time);
         private EntityTuning baseTuning;
         private NestResidence residence;
         private double courtUntil;
@@ -95,9 +99,14 @@ namespace TheRavine.EntityControl
 
         public bool StanceReady => stance.ReadyAt(SimulationClock.TimeD);
         public float StanceWait => stance.WaitAt(SimulationClock.TimeD);
-        public bool TryRaiseStance(Stance kind, in SimulationRules.RulesFrame r) => stance.TryRaise(kind, stats, SimulationClock.TimeD, in r, out _);
+        public bool TryRaiseStance(Stance kind, in SimulationRules.RulesFrame r)
+        {
+            if (!stance.TryRaise(kind, stats, SimulationClock.TimeD, in r, out _, Practice.GuardCost)) return false;
+            Train(kind == Stance.Guard ? SkillEvent.Guard : SkillEvent.Dodge);
+            return true;
+        }
         public void CommitStance(double recovered) => stance.Commit(recovered);
-        public BlowResult MeetBlow(float amount, in SimulationRules.RulesFrame r) => stance.Meet(amount, SimulationClock.TimeD, RavineRandom.RangeFloat(), in r);
+        public BlowResult MeetBlow(float amount, in SimulationRules.RulesFrame r) => stance.Meet(amount, SimulationClock.TimeD, RavineRandom.RangeFloat(), in r, Practice.DodgeChance);
 
         public void NoteStruck() => struckTime = SimulationClock.TimeD;
         public bool StruckLately => SimulationClock.TimeD - struckTime < SimulationRules.Frame.WarnWindow;
@@ -160,7 +169,9 @@ namespace TheRavine.EntityControl
             if (math.distancesq(here, source) > math.distancesq(from, source)) return 0f;
 
             float force = CreatureCore.WillForce(InstinctBits.Slot(in r.WillForce, InstinctBits.Panic), stressEffect, in r);
-            return CreatureCore.PayWill(stats, force, dt, in r, out addedStress);
+            float spent = CreatureCore.PayWill(stats, force, dt, in r, out addedStress, Practice.WillCost);
+            if (spent > 0f) PracticeTime.Will(this, dt);
+            return spent;
         }
 
         public bool RestBlockedByHunger()
@@ -294,12 +305,13 @@ namespace TheRavine.EntityControl
 
         public void NoteBlowLanded()
         {
-            if (hand.BlowBreaks(RavineRandom.RangeFloat())) handBroke?.Invoke();
+            if (hand.IsWeapon) Train(SkillEvent.Tool);
+            if (hand.BlowBreaks(RavineRandom.RangeFloat() / Practice.ToolWear)) handBroke?.Invoke();
         }
 
         public void StepFlame(WarmthField warmth, EnergyLedger energy, float2 p, float dt, in SimulationRules.RulesFrame r)
         {
-            if (hand.IsFlame && CreatureCore.StepHeldFlame(warmth, energy, p, in hand, dt, RavineRandom.RangeFloat(), in r)) handBroke?.Invoke();
+            if (hand.IsFlame && CreatureCore.StepHeldFlame(warmth, energy, p, in hand, dt, RavineRandom.RangeFloat(), in r, Practice.FlameEfficiency)) handBroke?.Invoke();
         }
 
         public void MarkFoodAt(float2 foodPos, float dt, in SimulationRules.RulesFrame r)

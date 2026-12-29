@@ -5,6 +5,7 @@ using TheRavine.EntityControl;
 public class EntityViewModel : AEntityViewModel, IEntityMotor, IEntityDeathHandler
 {
     [SerializeField] private SurfaceMotor motor;
+    internal SurfaceMotor Surface => motor;
     public void BindMotion(MotionSystem system) => motor.BindMotion(system);
 
     public void OnDeath()

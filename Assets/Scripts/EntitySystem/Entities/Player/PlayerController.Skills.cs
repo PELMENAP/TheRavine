@@ -60,7 +60,7 @@ namespace TheRavine.EntityControl
         public bool RequestSkillCommand(SkillCommandOp op, int u, int v)
         {
             if (!IsSpawned || !IsOwner || (uint)op >= (uint)SkillCommandOp.Count || (uint)u > byte.MaxValue || (uint)v > byte.MaxValue) return false;
-            if (IsServer) return TryConsumeSkill() && ApplySkillCommand((byte)op, (byte)u, (byte)v);
+            if (IsServer) return ProfileAuthorityReady && TryConsumeSkill() && ApplySkillCommand((byte)op, (byte)u, (byte)v);
 
             SkillGraphCommandServerRpc((byte)op, (byte)u, (byte)v);
             return true;
@@ -79,7 +79,7 @@ namespace TheRavine.EntityControl
             if (playerEntity == null || playerEntity.IsDisposed || !playerEntity.IsActive.Value) return false;
 
             MortalityComponent mortality = mortalityComponent ??= playerEntity.GetEntityComponent<MortalityComponent>();
-            if (mortality != null && mortality.IsDead) return false;
+            if (mortality == null || mortality.IsDead) return false;
 
             return skillGraph.TryExecute((SkillCommandOp)op, u, v, SimulationClock.Time);
         }

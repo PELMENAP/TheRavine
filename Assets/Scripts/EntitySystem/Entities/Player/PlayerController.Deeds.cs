@@ -115,7 +115,11 @@ namespace TheRavine.EntityControl
             ref readonly var r = ref SimulationRules.Frame;
             bool moved = false;
             if (r.HandleEnabled && !handling.TryPut(objectId, at, r.HandleXpMinDistance, out moved)) return;
-            if (moved) skillGraph?.Award(EntityAction.Take, SimulationClock.Time);
+            if (moved)
+            {
+                skillGraph?.Train(SkillEvent.Handle);
+                skillGraph?.Award(EntityAction.Take, SimulationClock.Time);
+            }
             skillGraph?.Award(EntityAction.Put, SimulationClock.Time);
         }
 

@@ -63,7 +63,7 @@ Driver: `EntityManager.Update` in `Assets/Scripts/EntitySystem/AI/EntityManager.
 | Utility | `Assets/Scripts/EntitySystem/AI/Utility/UtilityPriorSystem.cs` | `Write`, `Schedule` (rows list), `Output`, `UtilityPriorJob` |
 | Flocking | `Assets/Scripts/EntitySystem/AI/Flock/BoidSystem.cs` | `Write`, `Run`, `Output`, `BoidJob` |
 | Castes | `Assets/Scripts/EntitySystem/AI/Caste/CasteThresholdSystem.cs` | `Get`, `Reinforce` |
-| Skills store | `Assets/Scripts/EntitySystem/AI/Skills/SkillGraphStore.cs`, `SkillGraphXp.cs` | `AddXp`, `Award`, `Materialize`; `EntityModel.AwardSkillXp` |
+| Skills store | `Assets/Scripts/EntitySystem/AI/Skills/SkillGraphStore.cs`, `SkillGraphXp.cs` | `AddXp`, `Invest`, `Award`, `Materialize`, `SkillPractice.Move` |
 | Skills math | `Assets/Scripts/EntitySystem/AI/Skills/SkillGraphMath.cs` | math functions; `EntityModel.RefreshSkillTuning` |
 | Skill sweep | `Assets/Scripts/EntitySystem/AI/Skills/SkillDecayJob.cs` | `SkillDecayJob`, `SkillGraphStore.ScheduleDecay`; marker `EntityManager.SkillDecaySweep` |
 | Skill solver | `Assets/Scripts/EntitySystem/AI/Skills/SkillGraphSolver.cs` | `Step`, once per `SkillSolverInterval` per colony, scratch buffers only; marker `SkillGraphSolver.Step` |

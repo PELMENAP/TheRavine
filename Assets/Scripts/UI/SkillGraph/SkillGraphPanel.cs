@@ -12,6 +12,9 @@ public sealed class SkillGraphPanel : WindowPanel
     private SkillGraphCanvas _canvas;
     private VisualElement _nextLink;
     private Label _budget;
+    private Label _pool, _preview;
+    private VisualElement _poolMeter;
+    private Button _invest;
     private ScrollView _reading;
     private Button _auto;
     private VisualElement _help;
@@ -84,6 +87,9 @@ public sealed class SkillGraphPanel : WindowPanel
         _budget = Text(string.Empty, "skill-budget");
         heading.Add(_budget);
         _nextLink = Meter(side);
+        _pool = Text(string.Empty, "skill-budget");
+        side.Add(_pool);
+        _poolMeter = Meter(side);
         _reading = UiKit.Scroll(side, "skill-reading");
         BuildHelp(_reading);
         BuildCard(_reading);
@@ -135,6 +141,14 @@ public sealed class SkillGraphPanel : WindowPanel
         _cardNumbers = Text(string.Empty, "skill-card__numbers");
         _card.Add(_cardEffect);
         _card.Add(_cardTraining);
+        _preview = Sentence(string.Empty, "reading");
+        _card.Add(_preview);
+        _invest = PressKey("skills.invest", () =>
+        {
+            if (_shownSkill >= 0 && _commands.Invest(_shownSkill)) Refresh();
+        });
+        _invest.AddToClassList("skill-card__button");
+        _card.Add(_invest);
         _card.Add(_numbersButton);
         _card.Add(_cardNumbers);
         Show(_card, false);
@@ -177,6 +191,8 @@ public sealed class SkillGraphPanel : WindowPanel
         _canvas.Bind(_snapshot, _graph.Atlas);
         _auto.text = _snapshot.AutoMode ? Loc.Get("skills.auto_links_on") : Loc.Get("skills.auto_links_off");
         _auto.EnableInClassList(SelectedClass, _snapshot.AutoMode);
+        Set(_pool, Loc.Get("skills.pool") + " · " + _snapshot.XpPool.ToString("0.00") + " / " + _snapshot.InvestStepXp.ToString("0.##"));
+        _poolMeter.style.width = Length.Percent(100f * Mathf.Clamp01(_snapshot.XpPool / _snapshot.InvestStepXp));
         Set(_budget, SkillGraphText.BudgetLine(_snapshot));
         _nextLink.style.width = Length.Percent(SkillGraphText.NextLinkShare(_snapshot) * 100f);
         if (_shownSkill >= 0)
@@ -240,6 +256,13 @@ public sealed class SkillGraphPanel : WindowPanel
         Show(_card, true);
         var state = _snapshot.State[slot];
         bool known = state != SkillVertexState.Silhouette && state != SkillVertexState.Island;
+        _invest.SetEnabled(_snapshot.Investable[slot]);
+        string preview = _snapshot.Investable[slot]
+            ? Loc.Get("skills.level") + _snapshot.InvestLevels[slot].ToString("+0.00") + " · "
+                + Loc.Get("skills.invest_change") + " " + (_snapshot.InvestDelta[slot] * 100f).ToString("+0.##;-0.##;0") + "%"
+            : state == SkillVertexState.Open || state == SkillVertexState.Available
+                ? Loc.Get("skills.pool_low") : Loc.Get("skills.link_required");
+        Set(_preview, preview);
         Set(_cardTitle, Name(skill));
         Set(_cardState, SkillGraphText.StateLine(_snapshot, slot));
         _cardProgress.parent.style.display = known ? DisplayStyle.Flex : DisplayStyle.None;
@@ -265,7 +288,7 @@ public sealed class SkillGraphPanel : WindowPanel
             bool offered = false, usable = false;
             for (int e = 0; e < _snapshot.EdgeCount; e++)
             {
-                if (_snapshot.EdgeKind[e] != SkillEdgeKind.Potential) continue;
+                if (_snapshot.EdgeKind[e] is not (SkillEdgeKind.Potential or SkillEdgeKind.PrunedBridge or SkillEdgeKind.IslandLink)) continue;
                 int from = _snapshot.EdgeFrom[e], to = _snapshot.EdgeTo[e];
                 if (from != skill && to != skill) continue;
 
@@ -303,7 +326,7 @@ public sealed class SkillGraphPanel : WindowPanel
         if (slotU < 0 || slotV < 0) return;
 
         string title = Name(u) + " - " + Name(v);
-        if (kind == SkillEdgeKind.Potential)
+        if (kind is SkillEdgeKind.Potential or SkillEdgeKind.PrunedBridge or SkillEdgeKind.IslandLink)
         {
             bool pruned = _snapshot.State[slotU] == SkillVertexState.Pruned || _snapshot.State[slotV] == SkillVertexState.Pruned;
             bool can = pruned ? _commands.CanRestore(u, v) : _commands.CanBuild(u, v);
@@ -316,7 +339,7 @@ public sealed class SkillGraphPanel : WindowPanel
             });
             if (!can) _menu.AddNote(Blocker());
         }
-        else if (kind == SkillEdgeKind.Bridge)
+        else if (kind == SkillEdgeKind.Bridge || (kind == SkillEdgeKind.ActiveFrontier && _graph.Topology.IsBridge(u, v)))
         {
             bool can = _commands.CanPrune(u, v);
             _menu.Begin(title, Loc.Get("skills.this_is_the_branch_s_only"));

@@ -163,7 +163,7 @@ public class WorldRegistryPathTests
             {
                 skillCount = 2, genes = new float[6], forest = new float[4],
                 levels = new[] { 1f, 2f }, peaks = new[] { 3f, 4f }, active = new ulong[] { 1, 2 },
-                bridges = new ushort[] { 5 }, phiPeak = 4f, autoMode = true
+                bridges = new ushort[] { 5 }, phiPeak = 4f, autoMode = true, xpPool = 7.25f
             };
             first.HasInventoryLayout = true;
             first.Inventory = new[]
@@ -195,6 +195,7 @@ public class WorldRegistryPathTests
             CollectionAssert.AreEqual(new[] { 1f, 2f }, loadedFirst.Skills.levels);
             CollectionAssert.AreEqual(new ushort[] { 5 }, loadedFirst.Skills.bridges);
             Assert.IsTrue(loadedFirst.Skills.autoMode);
+            Assert.AreEqual(7.25f, loadedFirst.Skills.xpPool);
             var sessions = new PlayerProfileSessions(store);
             Assert.IsTrue(sessions.TryAttach(100, first.Id, firstToken, out _));
             Assert.IsFalse(sessions.TryAttach(101, first.Id, firstToken, out _));

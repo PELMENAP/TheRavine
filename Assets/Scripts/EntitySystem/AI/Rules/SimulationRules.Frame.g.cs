@@ -704,6 +704,12 @@ public sealed partial class SimulationRules
         public readonly float SkillXpLevelOffset;
         public readonly float SkillSolverInterval;
         public readonly float SkillSweepInterval;
+        public readonly float SkillMoveXpSeconds;
+        public readonly float SkillXpPoolShare;
+        public readonly float SkillXpInvestStep;
+        public readonly float SkillXpPoolCap;
+        public readonly float SkillChanceCap;
+        public readonly float SkillLessonPoolBonus;
         public readonly float ComfortMinStress;
         public readonly bool SpatialMemoryEnabled;
         public readonly bool SpatialAdaptiveCapacity;
@@ -1581,6 +1587,12 @@ public sealed partial class SimulationRules
             SkillXpLevelOffset = r.skillXpLevelOffset;
             SkillSolverInterval = r.skillSolverInterval;
             SkillSweepInterval = r.skillSweepInterval;
+            SkillMoveXpSeconds = r.skillMoveXpSeconds;
+            SkillXpPoolShare = r.skillXpPoolShare;
+            SkillXpInvestStep = r.skillXpInvestStep;
+            SkillXpPoolCap = r.skillXpPoolCap;
+            SkillChanceCap = r.skillChanceCap;
+            SkillLessonPoolBonus = r.skillLessonPoolBonus;
             ComfortMinStress = r.comfortMinStress;
             SpatialMemoryEnabled = r.spatialMemoryEnabled;
             SpatialAdaptiveCapacity = r.spatialAdaptiveCapacity;

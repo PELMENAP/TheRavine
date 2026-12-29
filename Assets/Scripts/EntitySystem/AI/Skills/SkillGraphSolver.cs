@@ -20,7 +20,26 @@ public sealed class SkillGraphSolver
         var topology = colony.SkillTopology;
         if (topology == null || !topology.IsCreated) return 0;
         FillNeeds(colony, in SimulationRules.Frame);
+        if (store.SkillCount == atlas.Count && topology.Count == atlas.Count)
+            foreach (int index in colony.Members)
+                Invest(index, store, topology, atlas, in SimulationRules.Frame);
         return Run(topology, colony.Index, colony.Members, colony.Pressure, store, atlas, rules);
+    }
+
+    private void Invest(int index, SkillGraphStore store, SkillGraphTopology topology, SkillAtlas atlas, in SimulationRules.RulesFrame r)
+    {
+        if ((uint)index >= (uint)store.Capacity || store.XpPool(index) < r.SkillXpInvestStep) return;
+        float4 weights = store.PlasticityOf(index);
+        float best = -1f;
+        int target = -1;
+        for (int v = 0; v < atlas.Count; v++)
+        {
+            if (!store.CanInvest(index, v, topology, in r)) continue;
+            float score = weights.w * _need[(int)atlas.SkillAt(v).Need] + weights.x * store.Talent(index, v)
+                + weights.z / (1f + store.Level(index, v));
+            if (score > best) { best = score; target = v; }
+        }
+        if (target >= 0) store.Invest(index, target, SimulationClock.Time, topology, atlas, in r);
     }
 
     public int StepSingle(SkillGraphTopology topology, int publishIndex, int storeIndex, SkillGraphStore store, SkillAtlas atlas, SimulationRules rules)
@@ -112,6 +131,11 @@ public sealed class SkillGraphSolver
     private void FillNeeds(ColonyState colony, in SimulationRules.RulesFrame f)
     {
         var stats = colony.Stats;
+        _need[(int)SkillNeed.Craft] = math.saturate(stats.PlanShare(PlanKind.Handle));
+        _need[(int)SkillNeed.Industry] = math.saturate(1f - colony.StorageEma);
+        _need[(int)SkillNeed.Thermal] = math.saturate(colony.Cold + colony.UnmetFuel);
+        _need[(int)SkillNeed.Mind] = math.saturate(stats.HungryShare + colony.Pressure);
+        _need[(int)SkillNeed.Social] = math.saturate(colony.JuvenileCount / (float)math.max(1, colony.MemberCount));
         _need[(int)SkillNeed.None] = 0f;
         _need[(int)SkillNeed.Hunger] = math.saturate(stats.HungryShare);
         _need[(int)SkillNeed.Danger] = math.saturate(colony.Pressure);

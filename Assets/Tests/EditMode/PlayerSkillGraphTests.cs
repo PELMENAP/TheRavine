@@ -22,6 +22,82 @@ public class PlayerSkillGraphTests
         _mirror = PlayerSkillGraph.Create(_atlas, ref mirrorGenes, null, false);
     }
 
+    [Test]
+    public void InvestmentRequiresFundsAndReachabilityAndUsesPracticeMath()
+    {
+        int root = _graph.Store.Root(0);
+        ref readonly var f = ref SimulationRules.Frame;
+        Assert.IsFalse(_graph.TryExecute(SkillCommandOp.Invest, root, 0, 1f));
+        _graph.Award(EntityAction.Reproduce, 1f);
+        Assert.Greater(_graph.Store.XpPool(0), 0f);
+        _graph.Store.SetPool(0, f.SkillXpInvestStep, in f);
+        Assert.IsFalse(_graph.TryExecute(SkillCommandOp.Invest, root, 1, 1f));
+        Assert.IsFalse(_graph.TryExecute(SkillCommandOp.Invest, -1, 0, 1f));
+        Assert.IsFalse(_mirror.TryExecute(SkillCommandOp.Invest, root, 0, 1f));
+        for (int v = 0; v < _atlas.Count; v++)
+            if (!_graph.CanLearn(v)) Assert.IsFalse(_graph.TryExecute(SkillCommandOp.Invest, v, 0, 1f));
+        var snapshot = new SkillGraphSnapshot();
+        SkillGraphQuery.Fill(_graph, snapshot);
+        Assert.IsTrue(snapshot.Investable[snapshot.SlotOf(root)]);
+        float expected = _graph.Store.Preview(0, root, f.SkillXpInvestStep, 1f, _graph.Topology, _atlas, in f, out float before);
+        Assert.IsTrue(_graph.TryExecute(SkillCommandOp.Invest, root, 0, 1f));
+        Assert.AreEqual(expected, _graph.Level(root));
+        Assert.Greater(expected, before);
+        Assert.AreEqual(0f, _graph.Store.XpPool(0));
+        Assert.IsFalse(_graph.TryExecute(SkillCommandOp.Invest, root, 0, 1f));
+    }
+
+    [Test]
+    public void StoredExperienceSurvivesCodecAndOnlyBalanceChangesReplicate()
+    {
+        _graph.Store.SetPool(0, 12.25f, in SimulationRules.Frame);
+        var world = new WorldState { playerSkills = new PlayerSkillSave() };
+        _graph.Capture(world.playerSkills, 1f);
+        var save = SaveCodec.Deserialize<WorldState>(SaveCodec.Serialize(world)).playerSkills;
+        Assert.AreEqual(12.25f, save.Clone().xpPool);
+        var genes = GeneticParameters.Neutral;
+        using var holder = new Holder(PlayerSkillGraph.Create(_atlas, ref genes, save, true));
+        Assert.AreEqual(12.25f, holder.Graph.Store.XpPool(0));
+        Assert.IsTrue(_graph.TryTakeTopology(out var topology));
+        Assert.IsTrue(_mirror.ApplyTopology(in topology));
+        Assert.IsTrue(_graph.TryTakeLevels(1f, out var first));
+        Assert.IsTrue(_mirror.ApplyLevels(in first, 1f));
+        _graph.Store.SetPool(0, 8f, in SimulationRules.Frame);
+        Assert.IsTrue(_graph.TryTakeLevels(10f, out var next));
+        Assert.IsTrue(_mirror.ApplyLevels(in next, 10f));
+        Assert.AreEqual(8f, _mirror.Store.XpPool(0));
+        foreach (float invalid in new[] { -1f, float.NaN, float.PositiveInfinity })
+        {
+            save.xpPool = invalid;
+            Assert.IsFalse(PlayerSkillGraph.IsWellFormed(save, _atlas.Count));
+        }
+    }
+
+    [Test]
+    public void LegacyGraphKeepsTheSixteenLiveSkillsOnly()
+    {
+        var old = SkillAtlasBuilder.BuildDefault(18);
+        var genes = GeneticParameters.Neutral;
+        using var holder = new Holder(PlayerSkillGraph.Create(old, ref genes, null, true), old);
+        holder.Graph.Store.SetLevel(0, 3, 5f, 0f);
+        holder.Graph.Store.SetLevel(0, 16, 8f, 0f);
+        var save = new PlayerSkillSave();
+        holder.Graph.Capture(save, 0f);
+        using var migrated = new Holder(PlayerSkillGraph.Create(_atlas, ref genes, save, true));
+        Assert.AreEqual(5f, migrated.Graph.Level(3));
+        Assert.AreEqual(0f, migrated.Graph.Level(16));
+        Assert.AreEqual(0f, migrated.Graph.Store.XpPool(0));
+    }
+
+    [Test]
+    public void WalkingForOneMinuteNeverTrainsSprint()
+    {
+        for (int i = 0; i < 60; i++) _graph.Travel.Move(_graph, new float3(1f, 0f, 0f), false);
+        Assert.AreEqual(0f, _graph.Level(1));
+        Assert.Less(_graph.Level(0), 10f);
+        Assert.AreEqual(15f * 0.85f * _rules.SkillXpPoolShare, _graph.Store.XpPool(0), 0.001f);
+    }
+
     [TearDown]
     public void TearDown()
     {

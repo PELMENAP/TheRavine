@@ -6,7 +6,7 @@ using Random = Unity.Mathematics.Random;
 public static class SkillAtlasBuilder
 {
     public const uint DefaultSeed = 0x5A17C0DEu;
-    public const int DefaultCount = 18;
+    public const int DefaultCount = 38;
     public const float PoissonRadiusScale = 0.83f;
     public const float PointMargin = 0.03f;
     public const int OversampleFactor = 40;
@@ -33,6 +33,7 @@ public static class SkillAtlasBuilder
             for (int i = 0; i < count; i++) resized[i] = i < skills.Length ? skills[i] : FillerSkill(i);
             skills = resized;
         }
+        if (count < DefaultCount) table = System.Array.FindAll(table, x => x.Skill < count);
         return SkillAtlas.Create(positions, potential, skills, table);
     }
 
@@ -240,8 +241,8 @@ public static class SkillAtlasBuilder
 
     private static bool Has(Tri t, int v) => t.A == v || t.B == v || t.C == v;
 
-    private static SkillAtlas.Skill Make(string name, SkillChannel channel, SkillCurve curve, SkillNeed need, bool divider = false)
-        => new() { Name = name, Channel = channel, IsDivider = divider, Curve = curve, BaseXp = 1f, XpExp = 0.55f, Need = need };
+    private static SkillAtlas.Skill Make(string name, SkillChannel channel, SkillCurve curve, SkillNeed need, SkillCategory category = SkillCategory.Survival, bool divider = false)
+        => new() { Name = name, IconId = name, Category = category, Channel = channel, IsDivider = divider, Curve = curve, BaseXp = 1.25f, XpExp = 0.48f, Need = need };
 
     private static SkillAtlas.Skill FillerSkill(int i)
         => Make("Skill " + i, SkillChannel.None, SkillCurve.ProfileB, SkillNeed.None);
@@ -253,40 +254,85 @@ public static class SkillAtlasBuilder
         var c = SkillCurve.ProfileC;
         return new[]
         {
-            Make("Locomotion", SkillChannel.Speed, b, SkillNeed.Mobility),
-            Make("Sprint", SkillChannel.RunSpeed, b, SkillNeed.Danger),
-            Make("Endurance", SkillChannel.MoveEnergyCost, b, SkillNeed.Mobility, true),
-            Make("Strike", SkillChannel.Attack, a, SkillNeed.Aggression),
-            Make("Tempo", SkillChannel.Cooldown, b, SkillNeed.Aggression, true),
-            Make("Menace", SkillChannel.GroupBonus, b, SkillNeed.Aggression),
-            Make("Toughness", SkillChannel.DamageTaken, b, SkillNeed.Danger, true),
-            Make("Vitality", SkillChannel.Health, a, SkillNeed.Danger),
-            Make("Recovery", SkillChannel.RestHeal, b, SkillNeed.Danger),
-            Make("Reserves", SkillChannel.EnergyCapacity, a, SkillNeed.Hunger),
-            Make("Digestion", SkillChannel.EatSpeed, b, SkillNeed.Hunger),
-            Make("Scent", SkillChannel.Detection, c, SkillNeed.Hunger),
-            Make("Hauling", SkillChannel.Carry, b, SkillNeed.Storage),
-            Make("Storekeeping", SkillChannel.StoreEfficiency, b, SkillNeed.Storage),
-            Make("Nursing", SkillChannel.Feed, b, SkillNeed.Care),
-            Make("Fertility", SkillChannel.ReproduceCost, b, SkillNeed.Breeding, true),
-            Make("Flight", SkillChannel.None, b, SkillNeed.None),
-            Make("Swimming", SkillChannel.None, b, SkillNeed.None),
+            Make("Locomotion", SkillChannel.Speed, SkillCurve.Walk, SkillNeed.Mobility, SkillCategory.Mobility),
+            Make("Sprint", SkillChannel.RunSpeed, SkillCurve.Run, SkillNeed.Danger, SkillCategory.Mobility),
+            Make("Endurance", SkillChannel.MoveEnergyCost, b, SkillNeed.Mobility, SkillCategory.Mobility, true),
+            Make("Strike", SkillChannel.Attack, a, SkillNeed.Aggression, SkillCategory.Combat),
+            Make("Tempo", SkillChannel.Cooldown, b, SkillNeed.Aggression, SkillCategory.Combat, true),
+            Make("Menace", SkillChannel.GroupBonus, b, SkillNeed.Aggression, SkillCategory.Combat),
+            Make("Toughness", SkillChannel.DamageTaken, b, SkillNeed.Danger, SkillCategory.Defense, true),
+            Make("Vitality", SkillChannel.Health, a, SkillNeed.Danger, SkillCategory.Defense),
+            Make("Recovery", SkillChannel.RestHeal, b, SkillNeed.Danger, SkillCategory.Survival),
+            Make("Reserves", SkillChannel.EnergyCapacity, a, SkillNeed.Hunger, SkillCategory.Survival),
+            Make("Digestion", SkillChannel.EatSpeed, b, SkillNeed.Hunger, SkillCategory.Survival),
+            Make("Scent", SkillChannel.Detection, c, SkillNeed.Hunger, SkillCategory.Survival),
+            Make("Hauling", SkillChannel.Carry, b, SkillNeed.Storage, SkillCategory.Industry),
+            Make("Storekeeping", SkillChannel.StoreEfficiency, b, SkillNeed.Storage, SkillCategory.Industry),
+            Make("Nursing", SkillChannel.Feed, b, SkillNeed.Care, SkillCategory.Social),
+            Make("Fertility", SkillChannel.ReproduceCost, b, SkillNeed.Breeding, SkillCategory.Survival, true),
+            Make("Lunge", SkillChannel.DashReach, b, SkillNeed.Aggression, SkillCategory.Combat),
+            Make("Poise", SkillChannel.ChargeRate, b, SkillNeed.Aggression, SkillCategory.Combat),
+            Make("Parry", SkillChannel.GuardCost, b, SkillNeed.Danger, SkillCategory.Defense, true),
+            Make("Footwork", SkillChannel.DodgeChance, b, SkillNeed.Danger, SkillCategory.Defense),
+            Make("Steadiness", SkillChannel.KnockbackTaken, b, SkillNeed.Danger, SkillCategory.Defense, true),
+            Make("Stonecutting", SkillChannel.MineSpeed, b, SkillNeed.Industry, SkillCategory.Industry),
+            Make("Toolcare", SkillChannel.ToolWear, b, SkillNeed.Industry, SkillCategory.Craft, true),
+            Make("Artisanry", SkillChannel.CraftMatch, b, SkillNeed.Craft, SkillCategory.Craft),
+            Make("Thrift", SkillChannel.CraftCost, b, SkillNeed.Craft, SkillCategory.Craft, true),
+            Make("Salvaging", SkillChannel.SalvageChance, b, SkillNeed.Craft, SkillCategory.Craft),
+            Make("Hearthkeeping", SkillChannel.FlameEfficiency, b, SkillNeed.Thermal, SkillCategory.Survival),
+            Make("Masonry", SkillChannel.BuildEfficiency, b, SkillNeed.Industry, SkillCategory.Industry),
+            Make("Woodcraft", SkillChannel.GatherYield, b, SkillNeed.Industry, SkillCategory.Industry),
+            Make("Grip", SkillChannel.HandleWeight, b, SkillNeed.Storage, SkillCategory.Industry),
+            Make("Acclimation", SkillChannel.ColdResist, b, SkillNeed.Thermal, SkillCategory.Environment, true),
+            Make("Surefoot", SkillChannel.SlopePenalty, b, SkillNeed.Mobility, SkillCategory.Mobility, true),
+            Make("Weatherproof", SkillChannel.HazardResist, b, SkillNeed.Thermal, SkillCategory.Environment, true),
+            Make("Composure", SkillChannel.StressGain, b, SkillNeed.Mind, SkillCategory.Mind, true),
+            Make("Willpower", SkillChannel.WillCost, b, SkillNeed.Mind, SkillCategory.Mind, true),
+            Make("Wayfinding", SkillChannel.SpatialMemory, b, SkillNeed.Mobility, SkillCategory.Knowledge),
+            Make("Diplomacy", SkillChannel.FamiliarityRate, b, SkillNeed.Social, SkillCategory.Social),
+            Make("Aptitude", SkillChannel.LessonGain, b, SkillNeed.Social, SkillCategory.Knowledge),
         };
     }
 
     public static SkillAtlas.XpSource[] DefaultXpSources() => new[]
     {
-        Xp(EntityAction.MoveTo, 0, 1f), Xp(EntityAction.MoveTo, 1, 0.5f),
-        Xp(EntityAction.MoveNest, 0, 1f), Xp(EntityAction.MoveNest, 2, 1f),
+        Xp(EntityAction.MoveTo, 0, 0.55f), Xp(EntityAction.MoveTo, 2, 0.3f),
+        Xp(SkillEvent.Sprint, 1, 0.65f),
         Xp(EntityAction.Attack, 3, 1f), Xp(EntityAction.Attack, 4, 1f),
         Xp(EntityAction.Signal, 5, 1f), Xp(EntityAction.Signal, 6, 0.5f),
-        Xp(EntityAction.Rest, 7, 1f), Xp(EntityAction.Rest, 8, 1f),
+        Xp(EntityAction.Rest, 7, 0.6f), Xp(EntityAction.Rest, 8, 0.6f),
         Xp(EntityAction.Eat, 9, 1f), Xp(EntityAction.Eat, 10, 1f),
         Xp(EntityAction.Take, 12, 1f), Xp(EntityAction.Take, 11, 0.5f),
-        Xp(EntityAction.Put, 13, 1f), Xp(EntityAction.Put, 2, 0.5f),
-        Xp(EntityAction.Give, 14, 1f),
-        Xp(EntityAction.Reproduce, 15, 1f),
+        Xp(EntityAction.Put, 13, 1f),
+        Xp(EntityAction.Give, 14, 2f),
+        Xp(EntityAction.Reproduce, 15, 5f),
+        Xp(SkillEvent.Dash, 16, 1.5f),
+        Xp(SkillEvent.Charge, 17, 1.5f),
+        Xp(SkillEvent.Guard, 18, 1.5f),
+        Xp(SkillEvent.Dodge, 19, 1.5f),
+        Xp(SkillEvent.Impact, 20, 1.5f),
+        Xp(SkillEvent.Mine, 21, 1.5f),
+        Xp(SkillEvent.Tool, 22, 1.5f),
+        Xp(EntityAction.Craft, 23, 1.5f),
+        Xp(EntityAction.Craft, 24, 1.5f),
+        Xp(SkillEvent.Salvage, 25, 1.5f),
+        Xp(SkillEvent.Flame, 26, 0.45f),
+        Xp(EntityAction.Build, 27, 1.5f),
+        Xp(SkillEvent.Gather, 28, 1.5f),
+        Xp(SkillEvent.Handle, 29, 1.5f),
+        Xp(SkillEvent.Cold, 30, 0.45f),
+        Xp(SkillEvent.Terrain, 31, 0.45f),
+        Xp(SkillEvent.Hazard, 32, 1.5f),
+        Xp(SkillEvent.Stress, 33, 0.45f),
+        Xp(SkillEvent.Will, 34, 0.45f),
+        Xp(SkillEvent.Route, 35, 0.45f),
+        Xp(SkillEvent.Social, 36, 0.45f),
+        Xp(SkillEvent.Lesson, 37, 1.5f),
     };
+
+    private static SkillAtlas.XpSource Xp(SkillEvent action, int skill, float xp)
+        => Xp((EntityAction)action, skill, xp);
 
     private static SkillAtlas.XpSource Xp(EntityAction action, int skill, float xp)
         => new() { Action = (byte)action, Skill = (byte)skill, Xp = xp };

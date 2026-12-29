@@ -12,6 +12,7 @@ namespace TheRavine.Base
         public ulong prunedMask;
         public ushort[] bridges;
         public float phiPeak;
+        public float xpPool;
         public byte spentEdgePoints;
         public bool autoMode;
 
@@ -27,6 +28,7 @@ namespace TheRavine.Base
             prunedMask = prunedMask,
             bridges = bridges != null ? (ushort[])bridges.Clone() : null,
             phiPeak = phiPeak,
+            xpPool = xpPool,
             spentEdgePoints = spentEdgePoints,
             autoMode = autoMode,
         };

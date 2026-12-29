@@ -19,7 +19,7 @@ public static class CraftLaw
     // What a flaw can cost the one who eats.
     public const CraftChannel FoodChannels = CraftChannel.Yield | CraftChannel.Poison;
 
-    public static CraftOutcome Evaluate(in CraftMix request, in MaterialVector ambient, CraftCatalog catalog, in SimulationRules.RulesFrame r)
+    public static CraftOutcome Evaluate(in CraftMix request, in MaterialVector ambient, CraftCatalog catalog, in SimulationRules.RulesFrame r, float matchMul = 1f)
     {
         if (!r.CraftEnabled || catalog == null) return CraftOutcome.Refuse(CraftRefusal.Off);
         if (!request.TryNormalise(r.CraftMinUnits, r.CraftMaxUnitsPerPart, out CraftMix mix)) return CraftOutcome.Refuse(CraftRefusal.BadMix);
@@ -28,6 +28,7 @@ public static class CraftLaw
         if (catalog.AttractorCount == 0) return CraftOutcome.Refuse(CraftRefusal.Off);
 
         CraftOutcome outcome = Judge(in v, catalog, in r, out int nearest);
+        outcome.Match = (byte)math.min(100f, math.round(outcome.Match * matchMul));
         if (ClassOf(outcome.Match, in r) == CraftClass.Scrap) return outcome;
 
         ref readonly CraftCatalog.Attractor a = ref catalog.At(nearest);
@@ -159,11 +160,11 @@ public static class CraftLaw
 
     // What is asked of any body before its attempt: that the surroundings it chose are there and that it can pay and live. shift and cost go into the attempt.
     public static CraftRefusal Prepare(int units, CraftAmbient ambient, float warmth, float winter, float energy, in SimulationRules.RulesFrame r,
-        out MaterialVector shift, out float cost)
+        out MaterialVector shift, out float cost, float costMul = 1f)
     {
         float strength = AmbientStrength(ambient, warmth, winter, in r);
         shift = ShiftOf(ambient, strength, in r);
-        cost = CostOf(units, in r);
+        cost = CostOf(units, in r) * costMul;
         if (ambient != CraftAmbient.None && !(strength > 0f)) return CraftRefusal.NoAmbient;
         return energy > cost ? CraftRefusal.None : CraftRefusal.Tired;
     }
@@ -175,11 +176,11 @@ public static class CraftLaw
     public static bool Salvage(float roll, in SimulationRules.RulesFrame r) => roll < r.CraftSalvageShare;
 
     // How many units of one part come back after the attempt: none of what a thing was made of.
-    public static int Returned(int units, bool made, Func<float> roll, in SimulationRules.RulesFrame r)
+    public static int Returned(int units, bool made, Func<float> roll, in SimulationRules.RulesFrame r, float salvage = 1f)
     {
         int back = 0;
         for (int n = made ? 0 : units; n > 0; n--)
-            if (Salvage(roll(), in r)) back++;
+            if (salvage == 1f ? Salvage(roll(), in r) : roll() < math.min(r.SkillChanceCap, r.CraftSalvageShare * salvage)) back++;
         return back;
     }
 
@@ -187,10 +188,11 @@ public static class CraftLaw
     public static bool SalvageFits(float weight, float unitWeight, float share) => weight <= share * unitWeight + 1e-4f;
 
     // Every unit on the list comes back with the chance of the share of the thing. roll gives numbers in 0..1.
-    public static CraftMix TakeApart(in CraftMix parts, ItemQuality quality, Func<float> roll)
+    public static CraftMix TakeApart(in CraftMix parts, ItemQuality quality, Func<float> roll, float salvage = 1f, float cap = 1f)
     {
         CraftMix returned = parts;
         float share = ShareOf(quality);
+        if (share < cap) share = math.min(cap, share * salvage);
         for (int i = 0; i < parts.Count; i++)
         {
             int back = 0;

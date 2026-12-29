@@ -19,6 +19,8 @@ public sealed class StrangerMemory
     public float Meet(StatsComponent stranger, double now, float dt, float pace, in SimulationRules.RulesFrame r)
     {
         if (stranger == null) return 0f;
+        stranger.LastEncounter = now;
+        pace *= stranger.FamiliarityRate;
         ref Entry e = ref Take(stranger, now, in r);
         float value = FamiliarityMath.Fade(e.Value, (float)(now - e.Seen) - dt, r.FamiliarityForgetTau);
         e.Value = now < e.GrudgeUntil ? 0f : FamiliarityMath.Grow(value, dt * pace, r.FamiliarityTau);
@@ -35,12 +37,12 @@ public sealed class StrangerMemory
         return e.Value;
     }
 
-    public void Break(StatsComponent harmer, double now, in SimulationRules.RulesFrame r)
+    public void Break(StatsComponent harmer, double now, in SimulationRules.RulesFrame r, float rate = 1f)
     {
         ref Entry e = ref Take(harmer, now, in r);
         e.Value = 0f;
         e.Seen  = now;
-        e.GrudgeUntil = now + r.FamiliarityGrudge;
+        e.GrudgeUntil = now + r.FamiliarityGrudge / (rate * harmer.FamiliarityRate);
     }
 
     public void Clear() => Array.Clear(_entries, 0, _entries.Length);

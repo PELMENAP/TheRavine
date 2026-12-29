@@ -8,5 +8,10 @@ public enum SkillNeed : byte
     Storage,
     Care,
     Breeding,
+    Craft,
+    Industry,
+    Thermal,
+    Mind,
+    Social,
     Count,
 }

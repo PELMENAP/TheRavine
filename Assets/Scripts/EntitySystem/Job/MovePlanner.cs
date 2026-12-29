@@ -259,6 +259,12 @@ public sealed class MovePlanner : IDisposable
 
             var r = _results[i];
             float y = owner.Motor.Position().y;
+            if (owner.Motor is EntityViewModel view)
+            {
+                view.Surface.Penalty = owner.Practice.SlopePenalty;
+                view.Surface.Running = _speed[i] >= owner.Tuning.RunSpeed * owner.SpeedMul;
+            }
+            if (owner.FamiliarTrip || owner.GroundSpeedMul > 1f) _cost[i] /= owner.Practice.SpatialMemory;
             owner.Motor.BeginMove(new Vector3(r.End.x, y, r.End.y), new Vector3(r.Control.x, y, r.Control.y),
                 _speed[i], _cost[i], _deadline[i]);
         }

@@ -99,7 +99,7 @@ namespace TheRavine.EntityControl
             ItemQuality quality = ItemQuality.Sound;
             if (ReferenceEquals(held.Info, tool)) quality = held.Quality;
             else ServerStock?.TryWorst(tool.InventoryItemInfo.id, out quality);
-            if (new HeldThing(tool, quality).MiningBreaks(Roll())) LoseUnit(tool, quality);
+            if (new HeldThing(tool, quality).MiningBreaks(Roll() / (skillGraph != null ? skillGraph.Modifiers.ToolWear : 1f))) LoseUnit(tool, quality);
         }
 
         private void LoseUnit(ObjectInfo info, ItemQuality quality)

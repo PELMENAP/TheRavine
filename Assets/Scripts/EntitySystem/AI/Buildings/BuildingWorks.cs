@@ -74,11 +74,11 @@ public static class BuildingWorks
 
     // One unit of work on a site cell, the same for every body: a missing cell is placed from the stock, a worn one is mended; both cost energy booked as a flow.
     public static Outcome Work<TStock>(BuildSite site, StatsComponent body, EnergyLedger ledger, ColonyStats colonyStats, in TStock stock, MapGenerator map,
-        ObjectInfoRegistry registry, float2 self, float reach, in SimulationRules.RulesFrame r, double now, out int objectId) where TStock : struct, IBlueprintStock
+        ObjectInfoRegistry registry, float2 self, float reach, in SimulationRules.RulesFrame r, double now, out int objectId, float efficiency = 1f) where TStock : struct, IBlueprintStock
     {
         objectId = 0;
         if (site == null || !site.TryTarget(now, StaleAfter(in r), out int index)) return Outcome.NoSite;
-        float cost = r.BuildingEnergyPerCell;
+        float cost = r.BuildingEnergyPerCell / efficiency;
         if (body == null || body.En < cost) return Outcome.NoEnergy;
 
         bool mend = site.IsStanding(index);

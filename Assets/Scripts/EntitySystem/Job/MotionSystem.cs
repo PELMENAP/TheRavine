@@ -34,6 +34,9 @@ public struct MotionState
     public float  PathCost;
     public float  Energy;
     public float  Pending;
+    public float3 PracticeSeconds;
+    public float SlopePenalty;
+    public byte Running;
     public int    Frame;
     public byte   Done;
     public byte   Arrived;
@@ -214,9 +217,9 @@ public struct MotionJob : IJobParallelFor
 
         if (s.Frame == 0)
         {
-            s.SpeedModifier = Atlas.SpeedModifier(pos.x, pos.z, dir);
+            s.SpeedModifier = SkillPractice.Ground(Atlas.SpeedModifier(pos.x, pos.z, dir), s.SlopePenalty);
             float aboveWater = MapGenerator.AboveWater(in Ravine, Atlas.SampleHeight(pos.x, pos.z), pos.z, WaterLevel);
-            s.WaterSpeed = MapGenerator.WaterModifier(aboveWater, WaterSpeedMul);
+            s.WaterSpeed = SkillPractice.Ground(MapGenerator.WaterModifier(aboveWater, WaterSpeedMul), s.SlopePenalty);
             s.WaterDrain = MapGenerator.WaterModifier(aboveWater, WaterDrainMul);
         }
         if (++s.Frame >= SpeedResampleFrames) s.Frame = 0;
@@ -276,6 +279,7 @@ public struct MotionJob : IJobParallelFor
         Positions[owner] = pos;
 
         float len = math.length(step);
+        if (len > 0f) s.PracticeSeconds += new float3(Dt, s.Running != 0 ? Dt : 0f, s.SpeedModifier < 1f || s.WaterSpeed < 1f ? Dt : 0f);
         if (SoundStride > 0f && len > 0f && math.distancesq(pos, SoundListener) < SoundRadiusSq)
         {
             float travelled = SoundTravel[owner] + math.min(len, SoundStride);
@@ -436,6 +440,7 @@ public sealed unsafe class MotionSystem : IDisposable
             var s = state;
             var prev = _states[idx];
             s.Pending     += prev.Pending;
+            s.PracticeSeconds += prev.PracticeSeconds;
             s.CurrentSpeed = prev.CurrentSpeed;
             _states[idx] = s;
             return true;
@@ -485,6 +490,15 @@ public sealed unsafe class MotionSystem : IDisposable
         if (!_motionOf.IsCreated || (uint)slot >= (uint)_motionOf.Length) return float2.zero;
         int motion = _motionOf[slot];
         return (uint)motion < (uint)_count ? _states[motion].Velocity : float2.zero;
+    }
+
+    internal float3 TakePractice(int index)
+    {
+        var state = _states[index];
+        float3 seconds = state.PracticeSeconds;
+        state.PracticeSeconds = default;
+        _states[index] = state;
+        return seconds;
     }
 
     internal float TakePending(int index)

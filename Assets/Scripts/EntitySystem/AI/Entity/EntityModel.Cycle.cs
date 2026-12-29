@@ -377,8 +377,15 @@ public partial class EntityModel
         _ledger.Flows.HealPassive += CreatureCore.StepPassiveHeal(Stats, Digestion.WellFed, dt, in rules);
         if (IsHungry) NoteHungryTime(dt, nest, in rules);
 
-        float ambientWarmth = CreatureCore.AmbientWarmth(_map, _foodIndex, self, in rules);
-        float environmentMul = CreatureCore.EnvironmentDrainMul(Digestion.WellFed, CreatureCore.ExposedAtNight(night, IsAtNest, sheltered), mods.Fever, _winter, in rules, _dormant, ambientWarmth);
+        if (Motor is EntityViewModel view)
+        {
+            float3 seconds = view.Surface.TakePractice();
+            if (GroundSpeedMul < 1f) seconds.z = seconds.x;
+            _practiceTime.Move(this, seconds, FamiliarTrip || GroundSpeedMul > 1f);
+        }
+        _practiceTime.Live(this, dt, LastAction == EntityAction.Rest, _winter, Held.IsFlame, Stress > 0f, _foreignFamiliarity > 0f || _playerValid);
+        float ambientWarmth = CreatureCore.AmbientWarmth(_map, _foodIndex, self, in rules, Practice.ColdResist);
+        float environmentMul = CreatureCore.EnvironmentDrainMul(Digestion.WellFed, CreatureCore.ExposedAtNight(night, IsAtNest, sheltered), mods.Fever, _winter, in rules, _dormant, ambientWarmth, Practice.ColdResist);
         UpdateStress(dt, environmentMul, night, in rules);
         StepKnowledge(now, dayPhase, detect, in rules);
         float growthMul = CreatureCore.GrowthUpkeepMul(TimeAlive, in rules);
@@ -397,7 +404,7 @@ public partial class EntityModel
         if (HasHeldObject)
         {
             HeldThing held = Held;
-            if (held.IsFlame) WearHeld(CreatureCore.StepHeldFlame(_warmth, _ledger, self, in held, dt, RavineRandom.RangeFloat(), in rules));
+            if (held.IsFlame) WearHeld(CreatureCore.StepHeldFlame(_warmth, _ledger, self, in held, dt, RavineRandom.RangeFloat(), in rules, Practice.FlameEfficiency));
         }
 
         float soilStored = _foodIndex != null ? _foodIndex.ReturnToSoil(pos.x, pos.z, digestLoss) : 0f;

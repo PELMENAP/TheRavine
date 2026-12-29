@@ -42,6 +42,15 @@
 
     --ravine-graph-clique-k3: rgba(98, 153, 163, 0.18);
     --ravine-graph-clique-k4: rgba(204, 166, 93, 0.24);
+    --ravine-graph-grid: rgba(214, 210, 196, 0.055);
+    --ravine-graph-registration: rgba(128, 180, 182, 0.15);
+    --ravine-graph-frontier: rgba(225, 196, 134, 0.96);
+    --ravine-graph-island: rgba(156, 139, 166, 0.31);
+    --ravine-graph-frozen: rgba(193, 113, 89, 0.75);
+    --ravine-graph-mineral: rgba(128, 180, 182, 1);
+    --ravine-graph-potential: rgba(195, 190, 168, 0.84);
+    --ravine-graph-active: rgba(220, 215, 199, 1);
+    --ravine-graph-frame: rgba(214, 210, 196, 0.16);
     --ravine-graph-bridge: #D17A42;
     --ravine-graph-pruned: rgba(133, 130, 119, 0.35);
     --ravine-graph-badge-clique: #CCA65D;

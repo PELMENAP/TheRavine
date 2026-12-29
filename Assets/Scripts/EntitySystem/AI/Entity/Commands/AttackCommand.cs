@@ -50,7 +50,7 @@ public class AttackCommand : EntityCommand
         get
         {
             var r = SimulationRules.Active;
-            float dash = r.DashDistance / math.max(model.Tuning.RunSpeed * r.DashMul * model.SpeedMul, r.TimingMinSpeed);
+            float dash = r.DashDistance / math.max(model.Tuning.RunSpeed * r.DashMul * model.Practice.DashReach * model.SpeedMul, r.TimingMinSpeed);
             return r.AttackMoveMaxDuration + dash + 2f * r.DashRecovery;
         }
     }
@@ -189,7 +189,7 @@ public class AttackCommand : EntityCommand
     }
 
     private float HoldSeconds(SimulationRules r)
-        => r.StrikeChargeEnabled ? _patience * r.ChargeOf(_dashed, model.Held.IsWeapon).seconds : 0f;
+        => r.StrikeChargeEnabled ? _patience * r.ChargeOf(_dashed, model.Held.IsWeapon).seconds / model.Practice.ChargeRate : 0f;
 
     // The blow is held from the start of the attack, on the way as well, as a player can.
     private bool CanRelease(SimulationRules r) => model.AttackReady && Elapsed(_windStart + HoldSeconds(r));
@@ -261,7 +261,8 @@ public class AttackCommand : EntityCommand
         _phase  = Phase.Dash;
         _dashed = true;
 
-        float speed = model.Tuning.RunSpeed * r.DashMul;
+        float speed = model.Tuning.RunSpeed * r.DashMul * model.Practice.DashReach;
+        model.Train(SkillEvent.Dash);
         StartMove(_target.Position, speed, r.DashDistance / math.max(speed * model.SpeedMul, r.TimingMinSpeed) + r.DashRecovery,
             model.Tuning.EnergyCostRunning);
         return EntityCommandStatus.Running;
@@ -292,7 +293,7 @@ public class AttackCommand : EntityCommand
 
         float damage = CombatLaw.Damage(model.Tuning.AttackDamage, model.AttackDamageMul, energyScale, _dashed,
             model.CasteMods.GroupBonus, CountAllies(in target, r), r, in held);
-        damage *= CombatLaw.ChargeMul(HoldSeconds(r), _dashed, held.IsWeapon, r);
+        damage *= CombatLaw.ChargeMul(HoldSeconds(r) * model.Practice.ChargeRate, _dashed, held.IsWeapon, r);
         if (model.SinceThreatDisplay < r.SynergyWindow) damage *= r.ThreatenAttackMul;
         if (_ambushed) damage *= r.AmbushDamageMul;
         _ambushed = false;
@@ -323,7 +324,12 @@ public class AttackCommand : EntityCommand
             if (landed) model.Infection?.TryTransmitBite(model, bitten);
             damage *= blow.Factor;
         }
-        if (landed) model.WearHeld(held.BlowBreaks(RavineRandom.RangeFloat()));
+        if (landed)
+        {
+            if (HoldSeconds(r) > 0f) model.Train(SkillEvent.Charge);
+            if (held.IsWeapon) model.Train(SkillEvent.Tool);
+            model.WearHeld(held.BlowBreaks(RavineRandom.RangeFloat() / model.Practice.ToolWear));
+        }
         var victimStats = victim != null ? victim.Stats : model.Players?.StatsOf(target.Player);
         bool outside    = victim == null || victim.Colony != model.Colony;
         if (outside && victimStats != null && victimStats.MaxHealth > 0f) _damageShare += damage / victimStats.MaxHealth;

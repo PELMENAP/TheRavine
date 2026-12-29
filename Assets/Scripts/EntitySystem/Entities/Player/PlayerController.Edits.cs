@@ -318,7 +318,15 @@ namespace TheRavine.EntityControl
                 WorldEditResult result = WorldEdits.TryPickUp(generator, objects.infoRegistry, new float2(self.x, self.z), reach,
                     position, level, canReceive, true, out prefabId, out amount);
                 ok = result == WorldEditResult.Ok;
-                if (ok) Receive(objects, position, level, prefabId, amount, harvested);
+                if (ok)
+                {
+                    if (harvested && skillGraph != null)
+                    {
+                        amount = SkillPractice.Gather(amount, skillGraph.Modifiers.GatherYield, Roll());
+                        skillGraph.Train(SkillEvent.Gather);
+                    }
+                    Receive(objects, position, level, prefabId, amount, harvested);
+                }
                 else Refuse(position, EditRefusal.PickUp, result);
             }
             PickUpResultClientRpc(position, level, prefabId, amount, ok, OwnerTarget());
@@ -326,11 +334,18 @@ namespace TheRavine.EntityControl
 
         private bool CanReceive(MapGenerator generator, ObjectSystem objects, long position, byte level)
         {
-            if (!UsesLedger || !generator.TryGetObject(position, level, out ObjectInstInfo target)) return true;
+            if (!generator.TryGetObject(position, level, out ObjectInstInfo target)) return true;
             ObjectInfo info = objects.GetInfo(target.PrefabID);
             if (info == null) return true;
+            if (SimulationRules.Frame.HandleEnabled && !info.CanGather && !info.NeedsTool)
+            {
+                var traits = ObjectTraitsTable.Of(objects.infoRegistry, info.Id);
+                float grip = skillGraph != null ? skillGraph.Modifiers.HandleWeight : 1f;
+                if (traits.Liftable && traits.Weight > SimulationRules.Frame.HandleMaxWeight * grip) return false;
+            }
+            if (!UsesLedger) return true;
             IInventoryItemInfo item = info.CanGather ? info.GatherYield.InventoryItemInfo : info.InventoryItemInfo;
-            int amount = info.CanGather ? info.GatherAmount : target.Amount;
+            int amount = info.CanGather ? (int)math.ceil(info.GatherAmount * (skillGraph != null ? skillGraph.Modifiers.GatherYield : 1f)) : target.Amount;
             return item == null || ledger.CanCredit(item, amount);
         }
 

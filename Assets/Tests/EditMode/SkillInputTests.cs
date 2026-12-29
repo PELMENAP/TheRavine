@@ -40,6 +40,7 @@ public class SkillInputTests
     [Test]
     public void SkillSlotsFollowThePredispositionAndPrecedeTheThings()
     {
+        Assert.AreEqual(38, InputVectorizer.SkillSlots);
         Assert.AreEqual((int)SkillChannel.Count - 1, InputVectorizer.SkillSlots);
         Assert.AreEqual(InputVectorizer.PredispositionOffset + SimulationRules.PredispositionSize, InputVectorizer.SkillOffset);
         Assert.AreEqual(InputVectorizer.SkillOffset + InputVectorizer.SkillSlots, InputVectorizer.TraitOffset);

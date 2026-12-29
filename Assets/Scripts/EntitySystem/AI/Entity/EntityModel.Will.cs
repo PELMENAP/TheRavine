@@ -26,7 +26,8 @@ public partial class EntityModel
         _holdsReflex = output.HeldForce > 0f;
         if (_holdsReflex)
         {
-            float spent = CreatureCore.PayWill(Stats, output.HeldForce, _cycleDt, in SimulationRules.Frame, out float stress);
+            float spent = CreatureCore.PayWill(Stats, output.HeldForce, _cycleDt, in SimulationRules.Frame, out float stress, Practice.WillCost);
+            if (spent > 0f) _practiceTime.Will(this, _cycleDt);
             if (_ledger != null) _ledger.Flows.Will += spent;
             AddStress(stress, ColonyStats.StressSource.Will);
             var stats = Colony?.Stats;

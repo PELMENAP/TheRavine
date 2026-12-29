@@ -200,8 +200,10 @@ namespace TheRavine.EntityControl
             if (map == null) ServiceLocator.Services.TryGet(out map);
             if (foodIndex == null) ServiceLocator.Services.TryGet(out foodIndex);
             bool sheltered = CreatureCore.Sheltered(map, here, in rules);
-            float ambientWarmth = CreatureCore.AmbientWarmth(map, foodIndex, here, in rules);
-            float environmentMul = CreatureCore.EnvironmentDrainMul(digestion.WellFed, CreatureCore.ExposedAtNight(night, atNest, sheltered), mods.Fever, winter, in rules, false, ambientWarmth);
+            float ambientWarmth = CreatureCore.AmbientWarmth(map, foodIndex, here, in rules, body.Practice.ColdResist);
+            float environmentMul = CreatureCore.EnvironmentDrainMul(digestion.WellFed, CreatureCore.ExposedAtNight(night, atNest, sheltered), mods.Fever, winter, in rules, false, ambientWarmth, body.Practice.ColdResist);
+            stats.FamiliarityRate = body.Practice.FamiliarityRate;
+            body.PracticeTime.Live(body, dt, rest.Resting, winter, body.Hand.IsFlame, stress.Stress > 0f, stats.LastEncounter > SimulationClock.TimeD - dt);
             StepStress(dt, environmentMul, night || winter, in rules);
             float basalMul = tuning.BasalDrainMul * environmentMul * CreatureCore.StressDrainMul(stress.Effect, in rules) * immuneUpkeepMul * body.UpkeepMul(in rules);
             if (warmth == null) ServiceLocator.Services.TryGet(out warmth);
@@ -213,21 +215,22 @@ namespace TheRavine.EntityControl
                 if (energyLedger == null) ServiceLocator.Services.TryGet(out energyLedger);
                 body.StepFlame(warmth, energyLedger, here, dt, in rules);
             }
-            float burn = BurnDamage(dt);
+            float burn = BurnDamage(dt) * body.Practice.HazardResist;
             if (burn > 0f)
             {
                 mortality.NoteHarm(DeathCause.Burn, stats.Hp - burn);
                 stats.Hp -= burn;
                 SoundHarm(DeathCause.Burn, burn);
             }
-            float gust = WindDamage(dt) + TornadoDamage();
+            float gust = (WindDamage(dt) + TornadoDamage()) * body.Practice.HazardResist;
             if (gust > 0f)
             {
                 mortality.NoteHarm(DeathCause.Wind, stats.Hp - gust);
                 stats.Hp -= gust;
                 SoundHarm(DeathCause.Wind, gust);
             }
-            float bolt = LightningDamage();
+            float bolt = LightningDamage() * body.Practice.HazardResist;
+            if (bolt + burn + gust > 0f) body.PracticeTime.Hazard(body);
             if (bolt > 0f)
             {
                 mortality.NoteHarm(DeathCause.Lightning, stats.Hp - bolt);
@@ -238,7 +241,7 @@ namespace TheRavine.EntityControl
             float harm = burn + gust + bolt;
             if (harm > 0f) body.MarkHarm(here, harm, in rules);
             body.StepWill(here, dt, stress.Stress, stress.Effect, in rules, out float willStress);
-            stress.Add(willStress, in rules);
+            stress.Add(willStress * body.Practice.StressGain, in rules);
             stats.Commit();
             energy.Sync();
             StepColony(here, dt, in rules);
@@ -361,7 +364,7 @@ namespace TheRavine.EntityControl
                 && (grid != null || ServiceLocator.Services.TryGet(out grid)))
                 alarmed = grid.CountAlarmed(transformComponent.GetEntityPosition(), rules.StressContagionRadius, out near);
             float energyFraction = stats.MaxEnergy > 0f ? stats.En / stats.MaxEnergy : 1f;
-            stress.Step(dt, energyFraction, environmentMul, exposed, alarmed, near, in rules);
+            stress.Step(dt, energyFraction, environmentMul, exposed, alarmed, near, in rules, body.Practice.StressGain);
         }
 
         public PlayerStress Stress => stress;

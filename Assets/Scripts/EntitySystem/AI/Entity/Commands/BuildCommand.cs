@@ -68,7 +68,7 @@ public class BuildCommand : PlannedMoveCommand
     private EntityCommandStatus Place(in SimulationRules.RulesFrame r, double now)
     {
         var outcome = BuildingWorks.Work(_site, model.Stats, model.Ledger, model.Colony.Stats, new HeldStock(model), model.BuildingMap, model.BuildingRegistry,
-            model.Position2D, r.BuildingReach, in r, now, out int objectId);
+            model.Position2D, r.BuildingReach, in r, now, out int objectId, model.Practice.BuildEfficiency);
         if (outcome == BuildingWorks.Outcome.Placed)
         {
             model.SpendHeld(1);

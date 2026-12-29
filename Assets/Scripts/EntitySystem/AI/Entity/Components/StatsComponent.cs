@@ -3,6 +3,8 @@ using Unity.Mathematics;
 
 public class StatsComponent : IComponent, IEnergyStore
 {
+    public float FamiliarityRate = 1f;
+    public double LastEncounter = double.NegativeInfinity;
     public event Action HealthDepleted;
     public float MaxHealth { get; private set; }
     public float MaxEnergy { get; private set; }

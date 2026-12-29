@@ -103,15 +103,15 @@ None.
 
 - Runtime UI Toolkit (technology map: `docs/UI_STYLE.md` section 11): `Assets/Scripts/UI/SkillGraph/`, assembly `UIInventory`.
   Style: `Assets/Resources/UI/SkillGraph.uss` over the tokens of `Assets/Resources/UI/DesignTokens.uss`, loaded first; rules: `docs/UI_STYLE.md`.
-- `SkillGraphPanel`: one scrollable card follows the highlighted skill. The fit control restores the visible branch and clears the selection.
-- `SkillGraphCanvas`: drag to pan, wheel to zoom. `SkillGraphGeometry` fits visible bounds and picks edges with the same transform as the canvas.
+- `SkillGraphPanel`: the header shows link and XP meters. The card previews the change and enables investment for a funded, reachable skill.
+- `SkillGraphCanvas`: pan and zoom move the grid and rings with the root. `SkillGraphGeometry` fits visible bounds and picks edges with the same transform as the canvas.
 - `SkillNodeElement`: pooled node, progress ring by `Painter2D.Arc`, state classes `skill-node--open`, `--available`, `--silhouette`, `--island`, `--pruned`.
 - `SkillGraphMenu`: context menu opened by a click on a node or an edge (build, restore, prune, with the cost and the reason a command is refused);
   `SkillGraphText`: effect and XP-source lines of the card.
-- Node labels show the skill name; the card keeps the last skill pointed at. Peak, talent and training factors (`SkillGraphText.Numbers`) and the node badges show only after `Show the numbers`.
+- `SkillNodeGlyphs` draws a vector icon and category ticks unless a sprite is registered. Names appear on hover, focus and in the card.
 - `SkillGraphPalette`: pixel sizes and the `Painter2D` colours, a mirror of the graph tokens; no simulation constant is repeated there.
 - Data: `SkillGraphQuery.Fill(ISkillGraphSource, SkillGraphSnapshot)` in `Assets/Scripts/EntitySystem/AI/Skills/`; the fog rule lives there, hidden vertices and edges are never written.
-  `SkillEdgeKind.Frame` closes the triangles between visible skills that are not open; it is drawn faintly and is not picked.
+  Solid paths show active links, frontiers and bridges. Separate dashes mark potential, pruned and island links. `SkillEdgeKind.Frame` is a faint guide.
 - Commands go through `ISkillGraphCommands`, implemented by `PlayerSkillGraph` (host: direct, client: `SkillGraphCommandServerRpc`).
 - Refresh: a scheduled item every 250 ms compares `Revision`, `StateVersion` and a level checksum; closing the panel destroys it, so nothing runs while it is closed.
 - Open: key `I` (`SkillGraphLauncher`, created once by `Terminal.Setup`, a runtime `InputAction`) or the tab of any window; on touch the button `Окна` opens the body window or `ViewPanel`,

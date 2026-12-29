@@ -109,7 +109,7 @@ public partial class EntityModel : IEntity, IFoodReceiver, TheRavine.EntitySyste
     public void AddStress(float amount, ColonyStats.StressSource source = ColonyStats.StressSource.Threat)
     {
         float before = Stress;
-        Stress = math.saturate(Stress + math.max(0f, amount));
+        Stress = math.saturate(Stress + math.max(0f, amount) * Practice.StressGain);
         if (Stress > before) Colony?.Stats.RecordStress(source, Stress - before);
     }
 
@@ -591,7 +591,7 @@ public partial class EntityModel : IEntity, IFoodReceiver, TheRavine.EntitySyste
             ref readonly var r = ref SimulationRules.Frame;
             float lethargy = Virology != null ? Virology.Modifiers.Lethargy : 0f;
             float mul = (1f - lethargy * r.LethargySlow) * (Carrying > 0f ? r.CarrySpeedMul : 1f) * HeldSpeedMul(in r)
-                      * CreatureCore.SenescenceSpeedMul(_senescence, in r) * GroundSpeedMul;
+                      * CreatureCore.SenescenceSpeedMul(_senescence, in r) * SkillPractice.Ground(GroundSpeedMul, Practice.SlopePenalty);
             return math.max(mul, r.MinSpeedMul);
         }
     }
@@ -660,7 +660,8 @@ public partial class EntityModel : IEntity, IFoodReceiver, TheRavine.EntitySyste
         var tuning = Tuning;
         HeldThing held = Held;
         if (!CreatureCore.StrikeCritter(_foodIndex, Position2D, in tuning, in SimulationRules.Frame, out energy, in held)) return false;
-        WearHeld(held.BlowBreaks(RavineRandom.RangeFloat()));
+        if (held.IsWeapon) Train(SkillEvent.Tool);
+        WearHeld(held.BlowBreaks(RavineRandom.RangeFloat() / Practice.ToolWear));
         return true;
     }
 

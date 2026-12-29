@@ -40,7 +40,8 @@ namespace TheRavine.EntityControl
             stats.En = math.max(0f, stats.En - r.DashEnergyCost);
             energy.Sync();
             var tuning = body.Tuning;
-            speed = math.max(tuning.RunSpeed * body.SpeedMul(in r), ownSpeed) * r.DashMul;
+            speed = math.max(tuning.RunSpeed * body.SpeedMul(in r), ownSpeed) * r.DashMul * body.Practice.DashReach;
+            body.Train(SkillEvent.Dash);
             body.CommitStance(SimulationClock.TimeD + r.DashRecovery);
 
             HuntTarget prey = PickTarget(aim, tuning.AttackRange + SimulationRules.Active.LungeDistance + slack, out _);
@@ -83,7 +84,7 @@ namespace TheRavine.EntityControl
             HeldThing hand = body.Hand;
             float damage = CombatLaw.Damage(tuning.AttackDamage, CombatLaw.FrenzyMul(virology, in r), CombatLaw.EnergyScale(stats, rules), dashed,
                 body.GroupBonus, PlayerFight.CountAllies(grid, in target, rules), rules, in hand)
-                * CombatLaw.ChargeMul(held, dashed, hand.IsWeapon, rules);
+                * CombatLaw.ChargeMul(held * body.Practice.ChargeRate, dashed, hand.IsWeapon, rules);
             body.DelayStrike(SimulationClock.TimeD + tuning.AttackCooldown);
             stats.En -= hand.StrikeCost(tuning.AttackEnergyCost);
             energy.Sync();
@@ -110,7 +111,11 @@ namespace TheRavine.EntityControl
             body.Fitness.Register(EntityModel.FitnessEvent.DamageDealt, damage * report.Blow.Factor);
             body.Colony?.Stats?.RecordAttack(target.IsPlayer ? ColonyStats.AttackTarget.Player
                 : ReferenceEquals(target.Entity.Colony, body.Colony) ? ColonyStats.AttackTarget.Own : ColonyStats.AttackTarget.Foreign);
-            if (hurt != null) skills?.Award(EntityAction.Attack, SimulationClock.Time);
+            if (hurt != null)
+            {
+                skills?.Award(EntityAction.Attack, SimulationClock.Time);
+                if (held > 0f && rules.StrikeChargeEnabled) body.Train(SkillEvent.Charge);
+            }
             return FightResult.Done;
         }
 
@@ -144,7 +149,10 @@ namespace TheRavine.EntityControl
                 SoundHarm(DeathCause.Killed, taken);
                 blow = blow.WithDamage(taken);
                 if (!mortality.IsDead && !IsDisposed && blow.Factor > 0f)
-                    playerController.ApplyKnockback(pushDir, r.BlowKnockbackSpeed * blow.Factor, r.BlowKnockbackSeconds);
+                {
+                    body.Train(SkillEvent.Impact);
+                    playerController.ApplyKnockback(pushDir, r.BlowKnockbackSpeed * blow.Factor * body.Practice.KnockbackTaken, r.BlowKnockbackSeconds);
+                }
             }
             playerController.ShowBlow(blow.Outcome, at, blow.Damage, true);
             return blow;

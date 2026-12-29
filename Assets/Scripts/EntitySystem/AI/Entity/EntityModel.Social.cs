@@ -190,7 +190,7 @@ public partial class EntityModel
         => Colony == null || Colony.IsWild || (SimulationRules.Frame.FrenzyTargetsOwnColony && IsFrenzied) ? null : Colony;
 
     private float MeetStranger(StatsComponent stranger, float distance, float detect, double now, float dt, in SimulationRules.RulesFrame r)
-        => _strangers.Meet(stranger, now, dt, FamiliarityMath.Pace(distance, detect, r.FamiliarityNearMul), in r);
+        => _strangers.Meet(stranger, now, dt, FamiliarityMath.Pace(distance, detect, r.FamiliarityNearMul) * Practice.FamiliarityRate, in r);
 
     // A stranger known well enough is no prey for a sated civil creature; hunger and a blow end the truce.
     private bool InTruce(float familiarity)
@@ -208,7 +208,7 @@ public partial class EntityModel
     public void BreakFamiliarity(StatsComponent harmer)
     {
         if (harmer == null) return;
-        _strangers.Break(harmer, SimulationClock.TimeD, in SimulationRules.Frame);
+        _strangers.Break(harmer, SimulationClock.TimeD, in SimulationRules.Frame, Practice.FamiliarityRate);
         if (ReferenceEquals(harmer, _harmKey)) _familiarity = 0f;
     }
 

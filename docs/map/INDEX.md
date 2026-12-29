@@ -17,12 +17,12 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Core/ServiceLocator` | 3 | 361 |
 | `Assets/Scripts/Core/Settings` | 8 | 1344 |
 | `Assets/Scripts/Core/Settings/GameSettings` | 2 | 146 |
-| `Assets/Scripts/Core/Settings/WorldData` | 17 | 2252 |
+| `Assets/Scripts/Core/Settings/WorldData` | 17 | 2257 |
 | `Assets/Scripts/Core/Settings/WorldSettings` | 2 | 180 |
-| `Assets/Scripts/Core/Storage` | 7 | 992 |
+| `Assets/Scripts/Core/Storage` | 7 | 993 |
 | `Assets/Scripts/Core/Utilities` | 10 | 973 |
 | `Assets/Scripts/DialogueSystem` | 2 | 38 |
-| `Assets/Scripts/Editor` | 48 | 9223 |
+| `Assets/Scripts/Editor` | 48 | 9240 |
 | `Assets/Scripts/EntitySystem` | 10 | 1425 |
 | `Assets/Scripts/EntitySystem/AI` | 19 | 4339 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere` | 19 | 3780 |
@@ -30,41 +30,41 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/Caste` | 1 | 39 |
 | `Assets/Scripts/EntitySystem/AI/Codex` | 10 | 1054 |
 | `Assets/Scripts/EntitySystem/AI/Colony` | 18 | 2525 |
-| `Assets/Scripts/EntitySystem/AI/Craft` | 9 | 812 |
+| `Assets/Scripts/EntitySystem/AI/Craft` | 9 | 814 |
 | `Assets/Scripts/EntitySystem/AI/Critters` | 16 | 3896 |
 | `Assets/Scripts/EntitySystem/AI/Debug` | 26 | 5969 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron` | 5 | 1163 |
-| `Assets/Scripts/EntitySystem/AI/Entity` | 38 | 5657 |
-| `Assets/Scripts/EntitySystem/AI/Entity/Commands` | 16 | 2242 |
-| `Assets/Scripts/EntitySystem/AI/Entity/Components` | 9 | 794 |
+| `Assets/Scripts/EntitySystem/AI/Entity` | 38 | 5702 |
+| `Assets/Scripts/EntitySystem/AI/Entity/Commands` | 16 | 2254 |
+| `Assets/Scripts/EntitySystem/AI/Entity/Components` | 9 | 796 |
 | `Assets/Scripts/EntitySystem/AI/Flock` | 2 | 258 |
 | `Assets/Scripts/EntitySystem/AI/Instinct` | 1 | 632 |
 | `Assets/Scripts/EntitySystem/AI/Knowledge` | 3 | 629 |
 | `Assets/Scripts/EntitySystem/AI/LSTM` | 2 | 257 |
 | `Assets/Scripts/EntitySystem/AI/Lineage` | 3 | 239 |
 | `Assets/Scripts/EntitySystem/AI/Nest` | 4 | 538 |
-| `Assets/Scripts/EntitySystem/AI/Perception` | 26 | 5801 |
+| `Assets/Scripts/EntitySystem/AI/Perception` | 26 | 5802 |
 | `Assets/Scripts/EntitySystem/AI/Plans` | 3 | 814 |
 | `Assets/Scripts/EntitySystem/AI/Population` | 20 | 2998 |
-| `Assets/Scripts/EntitySystem/AI/Rules` | 30 | 6686 |
+| `Assets/Scripts/EntitySystem/AI/Rules` | 30 | 6729 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI` | 27 | 4098 |
-| `Assets/Scripts/EntitySystem/AI/Skills` | 21 | 2401 |
+| `Assets/Scripts/EntitySystem/AI/Skills` | 24 | 2770 |
 | `Assets/Scripts/EntitySystem/AI/Social` | 2 | 302 |
 | `Assets/Scripts/EntitySystem/AI/Speech` | 8 | 1736 |
 | `Assets/Scripts/EntitySystem/AI/Storage` | 3 | 157 |
 | `Assets/Scripts/EntitySystem/AI/Utility` | 1 | 135 |
 | `Assets/Scripts/EntitySystem/Casino` | 4 | 455 |
-| `Assets/Scripts/EntitySystem/Economy` | 30 | 5956 |
+| `Assets/Scripts/EntitySystem/Economy` | 30 | 5959 |
 | `Assets/Scripts/EntitySystem/Entities` | 1 | 152 |
-| `Assets/Scripts/EntitySystem/Entities/Mimic/Scripts` | 10 | 993 |
+| `Assets/Scripts/EntitySystem/Entities/Mimic/Scripts` | 10 | 1007 |
 | `Assets/Scripts/EntitySystem/Entities/Mob` | 4 | 380 |
-| `Assets/Scripts/EntitySystem/Entities/Player` | 37 | 6819 |
-| `Assets/Scripts/EntitySystem/Entities/Player/Components` | 32 | 3187 |
+| `Assets/Scripts/EntitySystem/Entities/Player` | 37 | 6846 |
+| `Assets/Scripts/EntitySystem/Entities/Player/Components` | 32 | 3227 |
 | `Assets/Scripts/EntitySystem/Entities/Player/JoystickPack` | 2 | 144 |
 | `Assets/Scripts/EntitySystem/Entities/Player/Mind` | 6 | 198 |
 | `Assets/Scripts/EntitySystem/Info` | 1 | 24 |
 | `Assets/Scripts/EntitySystem/Info/InteractionComponent` | 1 | 8 |
-| `Assets/Scripts/EntitySystem/Job` | 9 | 3382 |
+| `Assets/Scripts/EntitySystem/Job` | 9 | 3402 |
 | `Assets/Scripts/EntitySystem/Virology` | 17 | 2572 |
 | `Assets/Scripts/GameSceneManagerSystem` | 10 | 1653 |
 | `Assets/Scripts/GameSceneManagerSystem/MainSceneManagerSystem` | 2 | 311 |
@@ -130,11 +130,11 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Market` | 8 | 1142 |
 | `Assets/Scripts/UI/Overlay` | 2 | 188 |
 | `Assets/Scripts/UI/Settings` | 5 | 602 |
-| `Assets/Scripts/UI/SkillGraph` | 8 | 1014 |
+| `Assets/Scripts/UI/SkillGraph` | 9 | 1279 |
 | `Assets/Scripts/UI/Slot` | 5 | 857 |
 | `Assets/Scripts/UI/View` | 3 | 231 |
 | `Assets/Scripts/UI/Windows` | 2 | 323 |
-| `Assets/Tests/EditMode` | 276 | 60192 |
+| `Assets/Tests/EditMode` | 276 | 60315 |
 | `Assets/Tests/Performance` | 1 | 56 |
 
 ## Assemblies
@@ -451,8 +451,8 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | GuestRest | struct | `Assets/Scripts/EntitySystem/Economy/SiteServices.cs` | 69 |
 | GuideTopic | enum | `Assets/Scripts/UI/Guide/GuideLesson.cs` | 2 |
 | HandleEventCommand | class | `Assets/Scripts/Terminal/Rive/RiveEventCommands.cs` | 7 |
-| HeightAtlas | struct | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 53 |
-| HeightChunk | struct | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 47 |
+| HeightAtlas | struct | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 56 |
+| HeightChunk | struct | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 50 |
 | HeightFromReliefJob | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 851 |
 | HeightWindow | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/TerrainMeshJobs.cs` | 12 |
 | HeirPreview | struct | `Assets/Scripts/EntitySystem/AI/Population/BodyHeir.cs` | 24 |
@@ -516,6 +516,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | ISeedSink | interface | `Assets/Scripts/EntitySystem/AI/Perception/FruitOrigin.cs` | 60 |
 | ISeedSite | interface | `Assets/Scripts/EntitySystem/AI/Perception/FruitOrigin.cs` | 65 |
 | ISerializableNeuralModel | interface | `Assets/Scripts/EntitySystem/AI/NeuralModelStorage.cs` | 8 |
+| ISkillPractice | interface | `Assets/Scripts/EntitySystem/AI/Skills/SkillPractice.cs` | 3 |
 | ISunCaster | interface | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/IEndless.cs` | 18 |
 | ItemContext | struct | `Assets/Scripts/Model/BehavioursMap/EntityBaseComponents/Contexts.cs` | 22 |
 | ItemLore | class | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreData.cs` | 49 |
@@ -587,8 +588,8 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | MobSpawnData | struct | `Assets/Scripts/EntitySystem/MobGenerator.cs` | 268 |
 | MoneyReason | enum | `Assets/Scripts/EntitySystem/Economy/MoneyLedger.cs` | 1 |
 | MoneyResult | enum | `Assets/Scripts/EntitySystem/Economy/MoneyAccounts.cs` | 4 |
-| MotionApplyJob | struct | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 311 |
-| MotionJob | struct | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 151 |
+| MotionApplyJob | struct | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 315 |
+| MotionJob | struct | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 154 |
 | MotionState | struct | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 14 |
 | MoveIntent | enum | `Assets/Scripts/EntitySystem/Job/MovePlanner.cs` | 8 |
 | MoveMobsJob | struct | `Assets/Scripts/EntitySystem/Job/MoveJob.cs` | 259 |

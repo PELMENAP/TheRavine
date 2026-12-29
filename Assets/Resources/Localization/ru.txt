@@ -682,6 +682,74 @@ settings.touch_controls	Сенсорное управление
 settings.ultra	Ультра
 settings.unlimited	Без лимита
 settings.vertical_sync	Вертикальная синхронизация
+skills.effect_buildefficiency	Эффективность стройки
+skills.effect_chargerate	Скорость замаха
+skills.effect_coldresist	Потери от холода
+skills.effect_craftcost	Расход сил на ремесло
+skills.effect_craftmatch	Точность изготовления
+skills.effect_dashreach	Скорость выпада
+skills.effect_dodgechance	Шансы уклонения
+skills.effect_familiarityrate	Скорость знакомства
+skills.effect_flameefficiency	Эффективность огня
+skills.effect_gatheryield	Выход при сборе
+skills.effect_guardcost	Расход сил на блок
+skills.effect_handleweight	Подъёмный вес
+skills.effect_hazardresist	Урон от стихии
+skills.effect_knockbacktaken	Сила отбрасывания
+skills.effect_lessongain	Опыт за урок
+skills.effect_minespeed	Скорость добычи
+skills.effect_salvagechance	Шанс вернуть детали
+skills.effect_slopepenalty	Замедление на местности
+skills.effect_spatialmemory	Память маршрутов
+skills.effect_stressgain	Рост стресса
+skills.effect_toolwear	Износ инструмента
+skills.effect_willcost	Расход сил воли
+skills.event_charge	удар с замахом
+skills.event_cold	зимовка
+skills.event_dash	выпад
+skills.event_dodge	уклонение
+skills.event_flame	перенос огня
+skills.event_gather	сбор древесины
+skills.event_guard	блок
+skills.event_handle	перенос предметов
+skills.event_hazard	выживание в непогоду
+skills.event_impact	удержание равновесия
+skills.event_lesson	платный урок
+skills.event_mine	обработка камня
+skills.event_route	знакомый путь
+skills.event_salvage	разборка
+skills.event_social	встречи
+skills.event_sprint	бег
+skills.event_stress	переживание стресса
+skills.event_terrain	ходьба по сложной местности
+skills.event_tool	работа инструментом
+skills.event_will	сдерживание рефлекса
+skills.invest	Вложить опыт
+skills.invest_change	Изменение эффекта
+skills.name_acclimation	Акклиматизация
+skills.name_aptitude	Обучаемость
+skills.name_artisanry	Мастерство
+skills.name_composure	Самообладание
+skills.name_diplomacy	Дипломатия
+skills.name_footwork	Манёвренность
+skills.name_grip	Хватка
+skills.name_hearthkeeping	Хранитель очага
+skills.name_lunge	Выпад
+skills.name_masonry	Кладка
+skills.name_parry	Парирование
+skills.name_poise	Выдержка
+skills.name_salvaging	Разборка
+skills.name_steadiness	Устойчивость
+skills.name_stonecutting	Камнетёс
+skills.name_surefoot	Твёрдая поступь
+skills.name_thrift	Бережливость
+skills.name_toolcare	Уход за инструментом
+skills.name_wayfinding	Ориентирование
+skills.name_weatherproof	Закалка
+skills.name_willpower	Воля
+skills.name_woodcraft	Лесное дело
+skills.pool	Запас опыта
+skills.pool_low	Накопите ещё опыта
 skills.already_in_graph	Уже в графе
 skills.attack	атака
 skills.auto_links_off	Автосвязи выкл
@@ -707,7 +775,6 @@ skills.energy_capacity	Запас энергии
 skills.feeding	питание
 skills.fertility	Плодовитость
 skills.fit_graph	Вписать граф
-skills.flight	Полёт
 skills.floor	, нижний предел 
 skills.focus	  фокус ×
 skills.food_transfer	Передача еды
@@ -758,7 +825,6 @@ skills.storage	Хранение
 skills.storage_efficiency	Эффективность хранения
 skills.strike_cooldown	Перерыв между ударами
 skills.strike_power	Сила удара
-skills.swimming	Плавание
 skills.talent	Талант 
 skills.tempo	Темп
 skills.this_is_the_branch_s_only	Это единственная связь ветви. Отсечение заморозит её навыки и ускорит рост остальных.

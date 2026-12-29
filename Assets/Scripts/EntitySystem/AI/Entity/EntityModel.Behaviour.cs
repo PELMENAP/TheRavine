@@ -119,6 +119,11 @@ public partial class EntityModel
         if (amount <= 0f || Stats == null || Stats.IsDisposed) return 0f;
         ref readonly var r = ref SimulationRules.Frame;
 
+        if (cause == DeathCause.Burn || cause == DeathCause.Lightning || cause == DeathCause.Wind)
+        {
+            amount *= Practice.HazardResist;
+            _practiceTime.Hazard(this);
+        }
         if (IsAtNest && LastAction == EntityAction.Rest) amount *= r.NestRestDamageMul;
         amount *= _casteMods.DamageTaken;
         if (_dormant)

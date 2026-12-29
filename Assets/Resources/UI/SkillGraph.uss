@@ -175,16 +175,14 @@
 }
 
 .skill-node--focused { opacity: 1; }
-.skill-node--focused .skill-node__name {
-    color: var(--ravine-amulet-bone);
-    background-color: var(--ravine-woodcut-red);
-    border-bottom-width: 2px;
-    border-bottom-color: var(--ravine-amulet-gold);
-}
 .skill-node__level {
-    font-size: 16px;
+    position: absolute;
+    bottom: -4px;
+    right: 0;
+    font-size: 11px;
     -unity-font-style: bold;
     color: var(--ravine-ink-primary);
+    background-color: var(--ravine-node-base);
 }
 
 .skill-node__badge {
@@ -202,16 +200,6 @@
     left: -4px;
     bottom: -4px;
     color: var(--ravine-graph-badge-decay);
-}
-
-.skill-node__name {
-    position: absolute;
-    font-size: 12px;
-    color: var(--ravine-ink-secondary);
-    -unity-text-align: upper-center;
-    white-space: nowrap;
-    padding: 0 4px;
-    background-color: var(--ravine-surface-canvas);
 }
 
 .skill-menu {

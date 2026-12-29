@@ -52,7 +52,7 @@ public sealed class SkillGraphCanvas : VisualElement
         {
             bool used = i < snapshot.VertexCount;
             _nodes[i].style.display = used ? DisplayStyle.Flex : DisplayStyle.None;
-            if (used) _nodes[i].Set(snapshot, i, atlas != null ? SkillGraphText.DisplayName(atlas.SkillAt(snapshot.Skill[i]).Name) : string.Empty);
+            if (used) _nodes[i].Set(snapshot, i, atlas != null ? SkillGraphText.DisplayName(atlas.SkillAt(snapshot.Skill[i]).Name) : string.Empty, atlas);
         }
         Highlight(snapshot.SlotOf(_focus) < 0 ? -1 : _focus);
         FitBounds();
@@ -158,6 +158,7 @@ public sealed class SkillGraphCanvas : VisualElement
     {
         if (_snapshot == null) return;
         var painter = context.painter2D;
+        DrawGrid(painter);
         for (int e = 0; e < _snapshot.EdgeCount; e++)
         {
             int from = _snapshot.SlotOf(_snapshot.EdgeFrom[e]);
@@ -167,14 +168,73 @@ public sealed class SkillGraphCanvas : VisualElement
             SkillEdgeKind kind = _snapshot.EdgeKind[e];
             painter.lineWidth = SkillGraphPalette.EdgeWidthOf(kind);
             Color ink = SkillGraphPalette.EdgeColor(kind);
-            if (_focus >= 0 && _snapshot.EdgeFrom[e] != _focus && _snapshot.EdgeTo[e] != _focus)
-                ink.a *= 0.35f;
+            if (_focus >= 0)
+            {
+                bool incident = _snapshot.EdgeFrom[e] == _focus || _snapshot.EdgeTo[e] == _focus;
+                bool faint = kind is SkillEdgeKind.Frame or SkillEdgeKind.IslandLink;
+                if (incident && !faint) painter.lineWidth += 0.5f;
+                ink.a = incident ? Mathf.Min(1f, ink.a * 1.15f) : ink.a * (faint ? 0.55f : 0.76f);
+            }
             painter.strokeColor = ink;
             Vector2 a = SlotToScreen(from), b = SlotToScreen(to);
             // A link ends at the rim of a node: some nodes are half transparent.
             if (!SkillGraphGeometry.Inset(ref a, ref b, SkillGraphPalette.NodeSize * 0.5f)) continue;
             if (kind == SkillEdgeKind.Potential) DrawDashed(painter, a, b);
+            else if (kind == SkillEdgeKind.PrunedBridge) DrawDashed(painter, a, b, 4f, 4f);
+            else if (kind == SkillEdgeKind.IslandLink) DrawDashed(painter, a, b, 2f, 6f);
             else DrawLine(painter, a, b);
+        }
+    }
+
+    private void DrawGrid(Painter2D p)
+    {
+        Rect rect = contentRect;
+        if (!(rect.width > 0 && rect.height > 0)) return;
+        int slot = _snapshot.SlotOf(_snapshot.RootSkill);
+        Vector2 root = slot >= 0 && slot < _snapshot.VertexCount ? SlotToScreen(slot) : UnitToLocal(Vector2.zero);
+        float pitch = Mathf.Max(24f, _scale / 12f) * _zoom;
+        float startX = Mathf.Repeat(root.x, pitch * 4f);
+        float startY = Mathf.Repeat(root.y, pitch * 4f);
+        p.lineWidth = 1f;
+        p.strokeColor = SkillGraphPalette.EdgeGrid;
+        p.BeginPath();
+        for (float x = startX - pitch * 3f; x < rect.width; x += pitch)
+        {
+            p.MoveTo(new Vector2(x, 0));
+            p.LineTo(new Vector2(x, rect.height));
+        }
+        for (float y = startY - pitch * 3f; y < rect.height; y += pitch)
+        {
+            p.MoveTo(new Vector2(0, y));
+            p.LineTo(new Vector2(rect.width, y));
+        }
+        p.Stroke();
+        p.strokeColor = SkillGraphPalette.EdgeRegistration;
+        for (float x = startX; x < rect.width; x += pitch * 4f)
+        for (float y = startY; y < rect.height; y += pitch * 4f)
+        {
+            DrawLine(p, new Vector2(x - 4, y), new Vector2(x + 4, y));
+            DrawLine(p, new Vector2(x, y - 4), new Vector2(x, y + 4));
+        }
+        for (int ring = 1; ring <= 4; ring++)
+        {
+            float radius = pitch * 3f * ring;
+            if ((rect.center - root).magnitude > rect.size.magnitude + radius) continue;
+            for (int angle = 0; angle < 360; angle += 12)
+            {
+                p.BeginPath();
+                p.Arc(root, radius, angle, angle + 6f);
+                p.Stroke();
+            }
+        }
+        for (int i = -2; i <= 2; i++)
+        {
+            float len = i == 0 ? 12 : 4;
+            float x = rect.center.x + i * 8, y = rect.center.y + i * 8;
+            DrawLine(p, new Vector2(x, 0), new Vector2(x, len));
+            DrawLine(p, new Vector2(x, rect.height), new Vector2(x, rect.height - len));
+            DrawLine(p, new Vector2(0, y), new Vector2(len, y));
+            DrawLine(p, new Vector2(rect.width, y), new Vector2(rect.width - len, y));
         }
     }
 
@@ -186,15 +246,15 @@ public sealed class SkillGraphCanvas : VisualElement
         painter.Stroke();
     }
 
-    private static void DrawDashed(Painter2D painter, Vector2 a, Vector2 b)
+    private static void DrawDashed(Painter2D painter, Vector2 a, Vector2 b, float dash = SkillGraphPalette.DashLength, float gap = SkillGraphPalette.DashGap)
     {
         Vector2 delta = b - a;
         float length = delta.magnitude;
         if (length <= 1e-3f) return;
 
         Vector2 direction = delta / length;
-        float step = SkillGraphPalette.DashLength + SkillGraphPalette.DashGap;
+        float step = dash + gap;
         for (float at = 0f; at < length; at += step)
-            DrawLine(painter, a + direction * at, a + direction * Mathf.Min(at + SkillGraphPalette.DashLength, length));
+            DrawLine(painter, a + direction * at, a + direction * Mathf.Min(at + dash, length));
     }
 }

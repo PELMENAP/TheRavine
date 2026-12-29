@@ -8,26 +8,30 @@ Tests: `Assets/Tests/EditMode/` — `SkillGraphTests`, `SkillGraphAgentTests`, `
 
 Design: `docs/design/skill_graph.md`. Rules: `SimulationRules.Skills.cs`; `RulesFrame` mirrors the fields the math reads.
 
-- `SkillAtlas`: ScriptableObject, one per world; points, `PotentialRow` adjacency masks, per-skill curve and XP cost, XP table by `EntityAction`.
+- `SkillAtlas`: ScriptableObject, one per world; points, `PotentialRow` adjacency masks, per-skill curve and XP cost, XP table by `EntityAction` and `SkillEvent`.
   `SkillAtlas.Active` is bound by `SkillAtlas.Bind`; unbound it is `SkillAtlasBuilder.BuildDefault()` with a fixed seed, so every machine builds the same atlas.
 - `SkillAtlasBuilder`: Poisson points, Bowyer–Watson Delaunay, flat rim triangles dropped, so no links cross (`HasCrossing`); K5 check (`HasK5`).
   `SkillAtlas.Untangle` (from `Bind`) links a stored atlas with crossings anew; `SkillTopologyPacket.FitTo` drops links the atlas lost from a save.
+  Unity upgrades the old 18-node default on editor load. Old saves retain levels and peaks for the first 16 channels and get a new forest. Brain v21 has 199 inputs.
   The editor menu `Tools/Ravine/Skills/Build Atlas` is `Assets/Scripts/Editor/SkillAtlasMenu.cs`.
 - `SkillGraphTopology` (+ `.Tarjan`): `Active` rows, `IslandMask`, `PrunedMask`, budget;
   `Create`, `TryBuild`, `TryPrune`, `TryRestore`;
   one iterative Tarjan pass rebuilds bridges, `CliqueSize`, `CycleFactor`, `ComponentOf`.
 - `SkillGraphMath`: static rules 1–12 of the design, Burst-compatible, rules by `in RulesFrame`.
-- `SkillGraphStore`: per-agent SoA (`Levels`, `Peaks`, `LastUsed`, `Talents`, `Roots`, `Dirty`); `Reset`, `Retarget`, `AddXp`, `Materialize`, `RemoveSwapBack`.
+- `SkillGraphStore`: per-agent SoA (`Levels`, `Peaks`, `LastUsed`, `Talents`, `Roots`, `Dirty`, `XpPool`); `Reset`, `Retarget`, `AddXp`, `Materialize`, `RemoveSwapBack`.
 - `SkillInheritance`: levels and peaks of one store block, one bounded copy per succession (`Capture` materialises the decay first, `Apply` clamps and writes);
   `BodyHeir.Skills` carries it and `PlayerSkillGraph.CreateInherited` builds the player graph from it, keeping the heir's skill genes.
 - `SkillGraphQuery.Fill` writes a `SkillGraphSnapshot` for a view through `ISkillGraphSource`; `ISkillGraphCommands` is the command side (`PlayerSkillGraph` implements both).
   View: `docs/map/inventory-ui.md`.
 - `SkillModifiers`: one multiplier per `SkillChannel`; `From(store, index, topology, atlas)`.
-- Skill input: `InputVectorizer.SkillSlots` (`SkillChannel.Count − 1`) slots at `SkillOffset`, the last of the vector. `EntityModel.ApplyTuning` encodes the `SkillModifiers` it already computes
+- Skill input: `InputVectorizer.SkillSlots` (`SkillChannel.Count − 1`) slots at `SkillOffset`, before the trait slots. `EntityModel.ApplyTuning` encodes the `SkillModifiers` it already computes
   (`SkillInput.Encode`: slot `c − 1` = `clamp(log(m_c) × skillInputScale, −1, 1)`, neutral 0) into a cached array that `VectorizerFrame.Skills` passes on.
   `SkillInput.ForColony` returns null for a colony of the arm `SkillBlind`: its slots read 0, stats still change.
   `EntityModel.SkillIndex` (mean `|slot|`) feeds the log column `skill_fitness_corr`.
 - `SkillGraphXp.Award` adds the XP of a completed `EntityAction`; `EntityCommandRunner.Finish` calls it through `EntityModel.AwardSkillXp` for every creature.
+  `SkillPractice` accumulates movement, running and terrain time separately. `MotionSystem` supplies moved seconds for agents. The server samples displacement for players.
+  `SkillGraphStore.Invest` spends a fixed step through `AddXp`. Players choose a reachable skill, and the solver ranks candidates by need, talent and plasticity.
+  `SkillLevelsPacket` carries hundredths of XP. `PlayerSkillSave` persists the balance. A successor starts with an empty pool.
   With `handleEnabled` a take is taught at the put, and only for a thing moved `handleXpMinDistance` or more.
 - `EntityModel.RefreshSkillTuning` re-expresses tuning at the start of a cycle when the store `Dirty` flag is set; `EntityTuning.Express` with `SkillModifiers` and `CasteModifiers.Combine`.
 - A paid lesson adds XP to the student's own finished actions: `LessonXp.Apply` from `EntityModel.AwardSkillXp` and `PlayerSkillGraph.Award`,

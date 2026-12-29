@@ -20,8 +20,28 @@ public static class SkillGraphText
         "Storekeeping" => Loc.Get("skills.storage"),
         "Nursing" => Loc.Get("skills.care"),
         "Fertility" => Loc.Get("skills.fertility"),
-        "Flight" => Loc.Get("skills.flight"),
-        "Swimming" => Loc.Get("skills.swimming"),
+        "Lunge" => Loc.Get("skills.name_lunge"),
+        "Poise" => Loc.Get("skills.name_poise"),
+        "Parry" => Loc.Get("skills.name_parry"),
+        "Footwork" => Loc.Get("skills.name_footwork"),
+        "Steadiness" => Loc.Get("skills.name_steadiness"),
+        "Stonecutting" => Loc.Get("skills.name_stonecutting"),
+        "Toolcare" => Loc.Get("skills.name_toolcare"),
+        "Artisanry" => Loc.Get("skills.name_artisanry"),
+        "Thrift" => Loc.Get("skills.name_thrift"),
+        "Salvaging" => Loc.Get("skills.name_salvaging"),
+        "Hearthkeeping" => Loc.Get("skills.name_hearthkeeping"),
+        "Masonry" => Loc.Get("skills.name_masonry"),
+        "Woodcraft" => Loc.Get("skills.name_woodcraft"),
+        "Grip" => Loc.Get("skills.name_grip"),
+        "Acclimation" => Loc.Get("skills.name_acclimation"),
+        "Surefoot" => Loc.Get("skills.name_surefoot"),
+        "Weatherproof" => Loc.Get("skills.name_weatherproof"),
+        "Composure" => Loc.Get("skills.name_composure"),
+        "Willpower" => Loc.Get("skills.name_willpower"),
+        "Wayfinding" => Loc.Get("skills.name_wayfinding"),
+        "Diplomacy" => Loc.Get("skills.name_diplomacy"),
+        "Aptitude" => Loc.Get("skills.name_aptitude"),
         _ => name,
     };
 
@@ -43,6 +63,28 @@ public static class SkillGraphText
         SkillChannel.StoreEfficiency => Loc.Get("skills.storage_efficiency"),
         SkillChannel.Feed => Loc.Get("skills.food_transfer"),
         SkillChannel.ReproduceCost => Loc.Get("skills.reproduction_cost"),
+        SkillChannel.DashReach => Loc.Get("skills.effect_dashreach"),
+        SkillChannel.ChargeRate => Loc.Get("skills.effect_chargerate"),
+        SkillChannel.GuardCost => Loc.Get("skills.effect_guardcost"),
+        SkillChannel.DodgeChance => Loc.Get("skills.effect_dodgechance"),
+        SkillChannel.KnockbackTaken => Loc.Get("skills.effect_knockbacktaken"),
+        SkillChannel.MineSpeed => Loc.Get("skills.effect_minespeed"),
+        SkillChannel.ToolWear => Loc.Get("skills.effect_toolwear"),
+        SkillChannel.CraftMatch => Loc.Get("skills.effect_craftmatch"),
+        SkillChannel.CraftCost => Loc.Get("skills.effect_craftcost"),
+        SkillChannel.SalvageChance => Loc.Get("skills.effect_salvagechance"),
+        SkillChannel.FlameEfficiency => Loc.Get("skills.effect_flameefficiency"),
+        SkillChannel.BuildEfficiency => Loc.Get("skills.effect_buildefficiency"),
+        SkillChannel.GatherYield => Loc.Get("skills.effect_gatheryield"),
+        SkillChannel.HandleWeight => Loc.Get("skills.effect_handleweight"),
+        SkillChannel.ColdResist => Loc.Get("skills.effect_coldresist"),
+        SkillChannel.SlopePenalty => Loc.Get("skills.effect_slopepenalty"),
+        SkillChannel.HazardResist => Loc.Get("skills.effect_hazardresist"),
+        SkillChannel.StressGain => Loc.Get("skills.effect_stressgain"),
+        SkillChannel.WillCost => Loc.Get("skills.effect_willcost"),
+        SkillChannel.SpatialMemory => Loc.Get("skills.effect_spatialmemory"),
+        SkillChannel.FamiliarityRate => Loc.Get("skills.effect_familiarityrate"),
+        SkillChannel.LessonGain => Loc.Get("skills.effect_lessongain"),
         _ => string.Empty,
     };
 
@@ -107,6 +149,31 @@ public static class SkillGraphText
         return label + " " + Percent(snapshot.Effect[slot]) + Loc.Get("skills.nnext_level") + Percent(snapshot.NextEffect[slot]);
     }
 
+    private static string EventLabel(SkillEvent ev) => ev switch
+    {
+        SkillEvent.Sprint => Loc.Get("skills.event_sprint"),
+        SkillEvent.Dash => Loc.Get("skills.event_dash"),
+        SkillEvent.Charge => Loc.Get("skills.event_charge"),
+        SkillEvent.Guard => Loc.Get("skills.event_guard"),
+        SkillEvent.Dodge => Loc.Get("skills.event_dodge"),
+        SkillEvent.Impact => Loc.Get("skills.event_impact"),
+        SkillEvent.Mine => Loc.Get("skills.event_mine"),
+        SkillEvent.Tool => Loc.Get("skills.event_tool"),
+        SkillEvent.Salvage => Loc.Get("skills.event_salvage"),
+        SkillEvent.Flame => Loc.Get("skills.event_flame"),
+        SkillEvent.Gather => Loc.Get("skills.event_gather"),
+        SkillEvent.Handle => Loc.Get("skills.event_handle"),
+        SkillEvent.Cold => Loc.Get("skills.event_cold"),
+        SkillEvent.Terrain => Loc.Get("skills.event_terrain"),
+        SkillEvent.Hazard => Loc.Get("skills.event_hazard"),
+        SkillEvent.Stress => Loc.Get("skills.event_stress"),
+        SkillEvent.Will => Loc.Get("skills.event_will"),
+        SkillEvent.Route => Loc.Get("skills.event_route"),
+        SkillEvent.Social => Loc.Get("skills.event_social"),
+        SkillEvent.Lesson => Loc.Get("skills.event_lesson"),
+        _ => Loc.Get("skills.unknown_action"),
+    };
+
     public static string SourcesLine(SkillAtlas atlas, int skill)
     {
         var builder = new StringBuilder();
@@ -115,7 +182,7 @@ public static class SkillGraphText
             ref readonly var source = ref atlas.XpSourceAt(i);
             if (source.Skill != skill) continue;
             if (builder.Length > 0) builder.Append(", ");
-            builder.Append(ActionLabel((EntityAction)source.Action));
+            builder.Append(source.Action < ActionCatalog.Count ? ActionLabel((EntityAction)source.Action) : EventLabel((SkillEvent)source.Action));
         }
         return builder.Length > 0 ? Loc.Get("skills.training") + builder : Loc.Get("skills.no_training_actions");
     }

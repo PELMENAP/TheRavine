@@ -682,6 +682,74 @@ settings.touch_controls	Touch controls
 settings.ultra	Ultra
 settings.unlimited	Unlimited
 settings.vertical_sync	Vertical sync
+skills.effect_buildefficiency	Building efficiency
+skills.effect_chargerate	Charge speed
+skills.effect_coldresist	Cold losses
+skills.effect_craftcost	Craft energy cost
+skills.effect_craftmatch	Craft match
+skills.effect_dashreach	Lunge speed
+skills.effect_dodgechance	Dodge odds
+skills.effect_familiarityrate	Familiarity gain
+skills.effect_flameefficiency	Flame efficiency
+skills.effect_gatheryield	Gathering yield
+skills.effect_guardcost	Guard energy cost
+skills.effect_handleweight	Liftable weight
+skills.effect_hazardresist	Weather damage
+skills.effect_knockbacktaken	Knockback taken
+skills.effect_lessongain	Lesson XP
+skills.effect_minespeed	Mining speed
+skills.effect_salvagechance	Recovery chance
+skills.effect_slopepenalty	Terrain penalty
+skills.effect_spatialmemory	Route retention
+skills.effect_stressgain	Stress gain
+skills.effect_toolwear	Tool wear
+skills.effect_willcost	Will cost
+skills.event_charge	charged strikes
+skills.event_cold	winter exposure
+skills.event_dash	lunging
+skills.event_dodge	dodging
+skills.event_flame	carrying fire
+skills.event_gather	gathering wood
+skills.event_guard	guarding
+skills.event_handle	moving objects
+skills.event_hazard	surviving hazards
+skills.event_impact	taking a blow
+skills.event_lesson	paid lessons
+skills.event_mine	stoneworking
+skills.event_route	familiar routes
+skills.event_salvage	salvaging
+skills.event_social	encounters
+skills.event_sprint	sprinting
+skills.event_stress	coping with stress
+skills.event_terrain	rough terrain
+skills.event_tool	using tools
+skills.event_will	holding a reflex
+skills.invest	Invest XP
+skills.invest_change	Effect change
+skills.name_acclimation	Acclimation
+skills.name_aptitude	Aptitude
+skills.name_artisanry	Artisanry
+skills.name_composure	Composure
+skills.name_diplomacy	Diplomacy
+skills.name_footwork	Footwork
+skills.name_grip	Grip
+skills.name_hearthkeeping	Hearthkeeping
+skills.name_lunge	Lunge
+skills.name_masonry	Masonry
+skills.name_parry	Parry
+skills.name_poise	Poise
+skills.name_salvaging	Salvaging
+skills.name_steadiness	Steadiness
+skills.name_stonecutting	Stonecutting
+skills.name_surefoot	Surefoot
+skills.name_thrift	Thrift
+skills.name_toolcare	Toolcare
+skills.name_wayfinding	Wayfinding
+skills.name_weatherproof	Weatherproof
+skills.name_willpower	Willpower
+skills.name_woodcraft	Woodcraft
+skills.pool	Stored XP
+skills.pool_low	Earn more XP to invest
 skills.already_in_graph	Already in graph
 skills.attack	attack
 skills.auto_links_off	Auto-links off
@@ -707,7 +775,6 @@ skills.energy_capacity	Energy capacity
 skills.feeding	feeding
 skills.fertility	Fertility
 skills.fit_graph	Fit graph
-skills.flight	Flight
 skills.floor	, floor 
 skills.focus	  focus ×
 skills.food_transfer	Food transfer
@@ -758,7 +825,6 @@ skills.storage	Storage
 skills.storage_efficiency	Storage efficiency
 skills.strike_cooldown	Strike cooldown
 skills.strike_power	Strike power
-skills.swimming	Swimming
 skills.talent	Talent 
 skills.tempo	Tempo
 skills.this_is_the_branch_s_only	This is the branch’s only link. Pruning freezes its skills and speeds up growth elsewhere.

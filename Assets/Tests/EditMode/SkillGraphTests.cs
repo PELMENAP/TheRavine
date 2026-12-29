@@ -69,16 +69,47 @@ public class SkillGraphTests
     }
 
     [Test]
-    public void DefaultAtlasHasEighteenPointsInsideTheUnitSquare()
+    public void DefaultAtlasHasThirtyEightPointsInsideTheUnitSquare()
     {
-        Assert.AreEqual(18, _atlas.Count);
+        Assert.AreEqual(38, _atlas.Count);
+        ulong sources = 0;
+        for (int i = 0; i < _atlas.XpSourceCount; i++)
+            if (_atlas.XpSourceAt(i).Xp > 0) sources |= 1ul << _atlas.XpSourceAt(i).Skill;
+        Assert.AreEqual((1ul << _atlas.Count) - 1, sources);
         for (int i = 0; i < _atlas.Count; i++)
         {
+            ref readonly var skill = ref _atlas.SkillAt(i);
+            Assert.AreNotEqual(SkillChannel.None, skill.Channel);
+            Assert.AreNotEqual(SkillNeed.None, skill.Need);
+            Assert.IsNotEmpty(skill.IconId);
+            Assert.AreNotEqual("Flight", skill.Name);
+            Assert.AreNotEqual("Swimming", skill.Name);
             var p = _atlas.PositionOf(i);
             Assert.That(p.x, Is.InRange(0f, 1f));
             Assert.That(p.y, Is.InRange(0f, 1f));
         }
         Assert.IsTrue(_atlas.Validate(out string error), error);
+    }
+
+    [Test]
+    public void ProfilesRemainBoundedAndFirstLinkArrivesAtFour()
+    {
+        ref readonly var f = ref SimulationRules.Frame;
+        Assert.AreEqual(0, SkillGraphMath.Earned(SkillGraphMath.PhiTerm(3f, in f), in f));
+        Assert.AreEqual(1, SkillGraphMath.Earned(SkillGraphMath.PhiTerm(4f, in f), in f));
+        foreach (float level in new[] { 0f, 10f, 50f, 100f, 1000f })
+        {
+            float combined = 1f;
+            for (int v = 0; v < _atlas.Count; v++)
+            {
+                ref readonly var info = ref _atlas.SkillAt(v);
+                float effect = SkillGraphMath.Effect(level, _atlas.NativeCurves[v], info.IsDivider);
+                Assert.That(effect, Is.InRange(0.55f, 1.8f), info.Name);
+                if (level == 0) Assert.AreEqual(1f, effect);
+                if (v < 2) combined *= effect;
+            }
+            Assert.Less(combined, 1.8f);
+        }
     }
 
     [Test]
@@ -169,7 +200,7 @@ public class SkillGraphTests
     public void XpTableHasAtMostTwoSourcesPerAction()
     {
         int total = 0;
-        for (int a = 0; a < ActionCatalog.Count; a++)
+        for (int a = 0; a < (int)SkillEvent.Count; a++)
             if (_atlas.TryGetXpRange(a, out _, out int length))
             {
                 Assert.LessOrEqual(length, SkillAtlas.MaxXpPerAction);

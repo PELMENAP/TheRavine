@@ -20,6 +20,7 @@ public sealed partial class SimulationRules : ScriptableObject
             _frame = default;
             return;
         }
+        rules.UpgradeSkillDefaults();
         CaptureFrame();
     }
 

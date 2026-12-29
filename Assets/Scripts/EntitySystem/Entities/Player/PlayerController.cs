@@ -41,7 +41,6 @@ namespace TheRavine.EntityControl
         [SerializeField] private float craftTimeTolerance = 0.9f;
         [SerializeField, Min(0.05f)] private float surroundingsInterval = 0.25f;
         [SerializeField] private float skillCommandRate = 4f, skillCommandBurst = 6f;
-        [SerializeField] private float skillMoveXpDistance = 10f;
         [SerializeField] private float jumpChargeSlack = 0.2f;
         [SerializeField] private InputActionReference Movement, Raise, RightClick, Jump;
         [SerializeField] private Joystick joystick;
@@ -134,7 +133,8 @@ namespace TheRavine.EntityControl
         private Vector3 spawnOrigin;
         [SerializeField] private float courtRate = 0.5f, courtBurst = 2f;
         private PlayerSkillGraph skillGraph;
-        private float moveXpDistance;
+        private Vector2 lastPracticePosition;
+        private bool hasPracticePosition;
         private double lastJumpTime;
         private double refuseLogTime;
         private int refusedEdits;

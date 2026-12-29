@@ -30,7 +30,7 @@ public static class CreatureCore
     public static float SeasonFactor(bool winter, bool dormant, in SimulationRules.RulesFrame r)
         => dormant ? r.HibernateDrainMul : winter ? math.lerp(1f, r.WinterDrainMul, WorldEntropy.Lerp(0.25f, 1f, WorldEntropy.Current)) : 1f;
 
-    public static float AmbientWarmth(MapGenerator map, ChunkFoodIndex foodIndex, float2 position, in SimulationRules.RulesFrame r)
+    public static float AmbientWarmth(MapGenerator map, ChunkFoodIndex foodIndex, float2 position, in SimulationRules.RulesFrame r, float coldResist = 1f)
     {
         float biomass = foodIndex != null ? foodIndex.BiomassAt(position) : 0f;
         float canopy = r.WarmthBiomassRef > 0f ? math.saturate(biomass / r.WarmthBiomassRef) : 0f;
@@ -42,7 +42,7 @@ public static class CreatureCore
             alt = math.max(0f, MapGenerator.AboveWater(map.Ravine, ground, position.y, r.WaterLevel));
         }
         float loss = math.min(alt * r.WarmthAltitudeDrop, r.WarmthAltitudeMaxLoss);
-        return bonus - loss;
+        return bonus - loss * coldResist;
     }
 
     public static float AmbientDrainFactor(float ambientWarmth, in SimulationRules.RulesFrame r)
@@ -57,11 +57,11 @@ public static class CreatureCore
     }
 
     public static float EnvironmentDrainMul(float wellFed, bool exposedAtNight, float fever, bool winter,
-        in SimulationRules.RulesFrame r, bool dormant = false, float ambientWarmth = 0f)
+        in SimulationRules.RulesFrame r, bool dormant = false, float ambientWarmth = 0f, float coldResist = 1f)
         => WellFedFactor(wellFed, in r)
          * NightFactor(exposedAtNight, in r)
          * FeverFactor(fever, in r)
-         * SeasonFactor(winter, dormant, in r)
+         * math.lerp(1f, SeasonFactor(winter, dormant, in r), dormant ? 1f : coldResist)
          * AmbientDrainFactor(ambientWarmth, in r);
 
     public static bool Sheltered(MapGenerator map, float2 position, in SimulationRules.RulesFrame r)
@@ -200,9 +200,10 @@ public static class CreatureCore
 
     // The price of holding a reflex of the given force back for dt, the same for every body; never takes the energy under
     // the starvation threshold. Returns the energy spent.
-    public static float PayWill(StatsComponent stats, float force, float dt, in SimulationRules.RulesFrame r, out float stress)
+    public static float PayWill(StatsComponent stats, float force, float dt, in SimulationRules.RulesFrame r, out float stress, float costMul = 1f)
     {
         stress = 0f;
+        force *= costMul;
         if (!(force > 0f) || !(dt > 0f) || !WillCanPay(stats.En, in r)) return 0f;
         float cost = math.min(r.WillEnergyPerSecond * force * dt, stats.En - r.StarvationThreshold);
         stats.En -= cost;
@@ -409,11 +410,11 @@ public static class CreatureCore
 
     // One heat step of a flame in the hands; true when it burnt out.
     public static bool StepHeldFlame(WarmthField warmth, EnergyLedger ledger, float2 position, in HeldThing held, float dt, float roll,
-        in SimulationRules.RulesFrame r)
+        in SimulationRules.RulesFrame r, float efficiency = 1f)
     {
         if (!held.IsFlame) return false;
-        EmitHeld(warmth, ledger, position, held.FlameHeat(r.HeldFlameHeatPerSecond), dt);
-        return held.FlameBreaks(dt, roll);
+        EmitHeld(warmth, ledger, position, held.FlameHeat(r.HeldFlameHeatPerSecond * efficiency), dt);
+        return held.FlameBreaks(dt / efficiency, roll);
     }
 
     public static float DepositFuel(WarmthField warmth, EnergyLedger ledger, ColonyStats stats, float2 position, int amount, in SimulationRules.RulesFrame r,

@@ -51,9 +51,9 @@ public struct CombatStance
     public static float Seconds(Stance kind, in SimulationRules.RulesFrame r)
         => kind == Stance.Guard ? r.GuardSeconds : kind == Stance.Dodge ? r.DodgeSeconds : 0f;
 
-    public bool TryRaise(Stance kind, StatsComponent stats, double now, in SimulationRules.RulesFrame r, out float cost)
+    public bool TryRaise(Stance kind, StatsComponent stats, double now, in SimulationRules.RulesFrame r, out float cost, float guardCost = 1f)
     {
-        cost = Cost(kind, in r);
+        cost = Cost(kind, in r) * (kind == Stance.Guard ? guardCost : 1f);
         if (kind == Stance.None || !ReadyAt(now) || stats.En < cost) return false;
         stats.En -= cost;
         _kind    = kind;
@@ -69,7 +69,7 @@ public struct CombatStance
         _readyAt = math.max(_readyAt, recovered);
     }
 
-    public BlowResult Meet(float amount, double now, float roll, in SimulationRules.RulesFrame r)
+    public BlowResult Meet(float amount, double now, float roll, in SimulationRules.RulesFrame r, float dodge = 1f)
     {
         switch (UpAt(now))
         {
@@ -77,9 +77,11 @@ public struct CombatStance
                 return new BlowResult(amount * r.GuardDamageMul, r.GuardDamageMul, BlowOutcome.Blocked);
             case Stance.Dodge:
                 _until = 0d;
-                return roll < r.DodgeChance
+                float chance = r.DodgeChance * dodge / (1f + r.DodgeChance * (dodge - 1f));
+                float fail = 1f + (r.DodgeFailMul - 1f) / dodge;
+                return roll < math.min(r.SkillChanceCap, chance)
                     ? new BlowResult(0f, 0f, BlowOutcome.Dodged)
-                    : new BlowResult(amount * r.DodgeFailMul, r.DodgeFailMul, BlowOutcome.Caught);
+                    : new BlowResult(amount * fail, fail, BlowOutcome.Caught);
             default:
                 return new BlowResult(amount, 1f, BlowOutcome.Hit);
         }

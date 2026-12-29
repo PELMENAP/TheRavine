@@ -26,6 +26,7 @@ public partial class EntityModel
     private void ObserveSpace(float2 self, float2 food, bool sheltered, bool night, in SimulationRules.RulesFrame r)
     {
         if (Memory == null) return;
+        Memory.RetentionBonus = Practice.SpatialMemory;
         float heat = _warmth == null ? 0f : math.saturate(_warmth.Read(_warmth.Index(self)) * r.SpatialHeatScale);
         float fuel = _winterApproach;
         if (!r.MaskTaskSignal && _taskKind == TaskKind.BringFuel) fuel = 1f;

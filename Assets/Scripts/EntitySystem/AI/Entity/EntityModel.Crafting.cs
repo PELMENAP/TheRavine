@@ -43,7 +43,7 @@ public partial class EntityModel
         float2 self = Position2D;
         CraftReach reach = BeginReach(in self, in r);
         if (reach != null)
-            ObjectSensor.Scan(_map, _objectRegistry, in self, r.ObjectSenseRadius, r.HandleMaxWeight * _casteMods.Carry, false, false, 0L, out _, out _, reach);
+            ObjectSensor.Scan(_map, _objectRegistry, in self, r.ObjectSenseRadius, r.HandleMaxWeight * _casteMods.Carry * Practice.HandleWeight, false, false, 0L, out _, out _, reach);
         mix = MixOf(reach, in r);
         return mix.Count > 0;
     }
@@ -65,7 +65,7 @@ public partial class EntityModel
         ambient = CraftAmbient.None;
         if (!TryGather(in r, out mix)) return false;
         ambient = ChooseAmbient(offset, in r);
-        return CraftLaw.Prepare(mix.TotalUnits, ambient, WarmthHere, _winterApproach, Stats.En, in r, out _, out _) == CraftRefusal.None;
+        return CraftLaw.Prepare(mix.TotalUnits, ambient, WarmthHere, _winterApproach, Stats.En, in r, out _, out _, Practice.CraftCost) == CraftRefusal.None;
     }
 
     // The attempt itself. False, with nothing changed, when the mix is no longer the one the work began with or the body can no longer pay.
@@ -74,9 +74,10 @@ public partial class EntityModel
         ref readonly var r = ref SimulationRules.Frame;
         worth = 0f;
         if (!WorldAuthority.IsAuthority || !TryGather(in r, out CraftMix mix) || !mix.Same(in begun)) return false;
-        if (CraftLaw.Prepare(mix.TotalUnits, ambient, WarmthHere, _winterApproach, Stats.En, in r, out MaterialVector shift, out float cost) != CraftRefusal.None) return false;
-        CraftOutcome outcome = CraftLaw.Evaluate(in mix, in shift, CraftCatalog.For(_objectRegistry), in r);
+        if (CraftLaw.Prepare(mix.TotalUnits, ambient, WarmthHere, _winterApproach, Stats.En, in r, out MaterialVector shift, out float cost, Practice.CraftCost) != CraftRefusal.None) return false;
+        CraftOutcome outcome = CraftLaw.Evaluate(in mix, in shift, CraftCatalog.For(_objectRegistry), in r, Practice.CraftMatch);
         if (outcome.Refused) return false;
+        if (!outcome.Made) Train(SkillEvent.Salvage);
 
         Stats.En -= cost;
         if (_ledger != null) _ledger.Flows.Craft += cost;
@@ -103,7 +104,7 @@ public partial class EntityModel
         float food = 0f;
         if (HasHeldObject)
         {
-            int back = CraftLaw.Returned(HeldAmount, made, roll, in r);
+            int back = CraftLaw.Returned(HeldAmount, made, roll, in r, Practice.SalvageChance);
             if (back == 0) food += HeldEnergy;
             SpendHeld(HeldAmount - back);
         }
@@ -112,7 +113,7 @@ public partial class EntityModel
         {
             if (!Around.Takes(i)) continue;
             CraftReach.Source source = Around.At(i);
-            int back = CraftLaw.Returned(source.Amount, made, roll, in r);
+            int back = CraftLaw.Returned(source.Amount, made, roll, in r, Practice.SalvageChance);
             if (back == source.Amount) continue;
 
             ObjectInfo info = _objectRegistry.Get(source.PrefabId);

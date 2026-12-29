@@ -310,19 +310,14 @@ namespace TheRavine.EntityControl
             ref readonly var rules = ref SimulationRules.Frame;
             float ground = map.SampleHeightBilinear(playerRigidbody.position.x, playerRigidbody.position.z);
             float aboveWater = MapGenerator.AboveWater(map.Ravine, ground, playerRigidbody.position.z, rules.WaterLevel);
+            SkillModifiers practice = skillGraph != null ? skillGraph.Modifiers : SkillModifiers.Neutral;
+            float water = MapGenerator.WaterModifier(aboveWater, rules.WaterSpeedMul);
+            bool familiar = groundSpeedMul > 1f;
             bool sprinting = stamina.Step(dt, intentSprint, direction.sqrMagnitude > 0f,
-                MapGenerator.WaterModifier(aboveWater, rules.WaterDrainMul));
+                MapGenerator.WaterModifier(aboveWater, rules.WaterDrainMul) * practice.MoveEnergyCost / (familiar ? practice.SpatialMemory : 1f));
 
-            float skillSpeed = 1f, skillRun = 1f;
-            if (skillGraph != null)
-            {
-                ref readonly var skillMods = ref skillGraph.Modifiers;
-                skillSpeed = skillMods.Speed;
-                skillRun = skillMods.RunSpeed;
-            }
-
-            float targetSpeed = inputSpeed * movementComponent.BaseSpeed * skillSpeed * (sprinting ? sprintMultiplier * skillRun : 1f)
-                * MapGenerator.WaterModifier(aboveWater, rules.WaterSpeedMul) * AgeSpeedMul() * groundSpeedMul;
+            float targetSpeed = inputSpeed * movementComponent.BaseSpeed * practice.Speed * (sprinting ? sprintMultiplier * practice.RunSpeed : 1f)
+                * SkillPractice.Ground(water, practice.SlopePenalty) * AgeSpeedMul() * SkillPractice.Ground(groundSpeedMul, practice.SlopePenalty);
             float terrainModifier = 1f;
 
             if (IsOnTerrain)
@@ -332,7 +327,7 @@ namespace TheRavine.EntityControl
                     playerRigidbody.position.z,
                     direction);
 
-                targetSpeed *= terrainModifier;
+                targetSpeed *= SkillPractice.Ground(terrainModifier, practice.SlopePenalty);
             }
 
             if (terrainModifier <= 0f)
@@ -347,16 +342,14 @@ namespace TheRavine.EntityControl
                 CurrentSpeed = math.abs(delta) <= step ? targetSpeed : CurrentSpeed + math.sign(delta) * step;
             }
 
-            if (skillGraph != null && direction.sqrMagnitude > 0f)
+            Vector2 current = new(playerRigidbody.position.x, playerRigidbody.position.z);
+            if (skillGraph != null && hasPracticePosition && current != lastPracticePosition && direction.sqrMagnitude > 0f && CurrentSpeed > 0f)
             {
-                moveXpDistance += CurrentSpeed * dt;
-                float unit = math.max(skillMoveXpDistance, 0.01f);
-                if (moveXpDistance >= unit)
-                {
-                    moveXpDistance = math.min(moveXpDistance - unit, unit);
-                    skillGraph.Award(EntityAction.MoveTo, SimulationClock.Time);
-                }
+                bool rough = terrainModifier < 1f || water < 1f || groundSpeedMul < 1f;
+                skillGraph.Travel.Move(skillGraph, new float3(dt, sprinting ? dt : 0f, rough ? dt : 0f), familiar);
             }
+            lastPracticePosition = current;
+            hasPracticePosition = true;
 
             Vector2 travel = direction.sqrMagnitude > 0f ? direction : brakeDirection;
             float velocityX = travel.x * CurrentSpeed;

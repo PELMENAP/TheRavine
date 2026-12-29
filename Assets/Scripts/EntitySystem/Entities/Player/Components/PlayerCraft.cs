@@ -37,21 +37,23 @@ namespace TheRavine.EntityControl
             if (!stock.HasFreeSlot) return CraftOutcome.Refuse(CraftRefusal.NoRoom);
 
             CraftRefusal refusal = CraftLaw.Prepare(mix.TotalUnits, place.Ambient, place.Warmth, place.Winter, body.Stats.En, in r,
-                out MaterialVector shift, out float cost);
+                out MaterialVector shift, out float cost, body.Practice.CraftCost);
             if (refusal != CraftRefusal.None) return CraftOutcome.Refuse(refusal);
             if (now < readyTime) return CraftOutcome.Refuse(CraftRefusal.Busy);
 
-            CraftOutcome outcome = CraftLaw.Evaluate(in mix, in shift, catalog, in r);
+            CraftOutcome outcome = CraftLaw.Evaluate(in mix, in shift, catalog, in r, body.Practice.CraftMatch);
             if (outcome.Refused) return outcome;
 
             readyTime = now + CraftLaw.SecondsOf(mix.TotalUnits, in r) * timeTolerance;
             // The bodies of players are in no tracked stock, so what one spends is no flow of EnergyLedger.
             body.Stats.En -= cost;
+            body.PracticeAction(EntityAction.Craft);
+            if (!outcome.Made) body.Train(SkillEvent.Salvage);
 
             returned = mix;
             for (int i = 0; i < mix.Count; i++)
             {
-                int id = mix.IdAt(i), units = mix.UnitsAt(i), back = CraftLaw.Returned(units, outcome.Made, roll, in r);
+                int id = mix.IdAt(i), units = mix.UnitsAt(i), back = CraftLaw.Returned(units, outcome.Made, roll, in r, body.Practice.SalvageChance);
                 returned.SetUnits(i, back);
                 if (!outcome.Made) lostFood += (units - back) * catalog.NutritionOf(id);
                 if (back < units) ledger?.TryDebit(ItemOf(registry, id), units - back, ItemQuality.Sound);
@@ -77,7 +79,8 @@ namespace TheRavine.EntityControl
             if (stock.FreeSlots < a.Salvage.Count) return CraftRefusal.NoRoom;
 
             number = a.Number;
-            returned = CraftLaw.TakeApart(in a.Salvage, quality, roll);
+            returned = CraftLaw.TakeApart(in a.Salvage, quality, roll, body.Practice.SalvageChance, r.SkillChanceCap);
+            body.Train(SkillEvent.Salvage);
             lostFood = a.Nutrition;
             ledger?.TryDebit(item, 1, quality);
             for (int i = 0; i < returned.Count; i++)

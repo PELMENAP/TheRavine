@@ -176,6 +176,7 @@ public class SoaSwapBackTests
     [Test]
     public void SkillGraphStoreMovesEveryBufferOnSwapBack()
     {
+        var rules = TestRules.Bind();
         var atlas = SkillAtlas.BuildDefault();
         var topology = SkillGraphTopology.Create(atlas, default);
         var store = new SkillGraphStore(3, atlas.Count);
@@ -184,6 +185,7 @@ public class SoaSwapBackTests
             for (int i = 0; i < 3; i++)
             {
                 store.Reset(i, atlas.PositionOf(i), topology, atlas);
+                store.SetPool(i, i + 1f, in SimulationRules.Frame);
                 store.SetLevel(i, 2, 10f * (i + 1), 5f * (i + 1));
                 store.ClearDirty(i);
             }
@@ -197,6 +199,8 @@ public class SoaSwapBackTests
 
             store.RemoveSwapBack(0, 2);
 
+            Assert.AreEqual(3f, store.XpPool(0));
+            Assert.AreEqual(0f, store.XpPool(2));
             Assert.AreEqual(30f, store.Level(0, 2));
             Assert.AreEqual(30f, store.Peak(0, 2));
             Assert.AreEqual(15f, store.LastUsed[0 * atlas.Count + 2]);
@@ -226,6 +230,7 @@ public class SoaSwapBackTests
             store.Dispose();
             topology.Dispose();
             Object.DestroyImmediate(atlas);
+            TestRules.Release(rules);
         }
     }
     [Test]

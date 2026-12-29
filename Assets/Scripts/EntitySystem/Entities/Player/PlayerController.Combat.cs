@@ -85,7 +85,9 @@ namespace TheRavine.EntityControl
             if (!charging) return false;
             bool weapon = netHeldObject.Value != HeldFlame.None && ServiceLocator.Services.TryGet(out ObjectSystem objects)
                 && new HeldThing(objects.GetInfo(HeldFlame.ObjectOf(netHeldObject.Value)), default).IsWeapon;
-            charge = new StrikeCharge(SimulationRules.Active.ChargeOf(strikeClicks.IsSecond, weapon), strikeClicks.HeldAt(Time.unscaledTimeAsDouble));
+            var curve = SimulationRules.Active.ChargeOf(strikeClicks.IsSecond, weapon);
+            if (skillGraph != null) curve.seconds /= skillGraph.Modifiers.ChargeRate;
+            charge = new StrikeCharge(curve, strikeClicks.HeldAt(Time.unscaledTimeAsDouble));
             return true;
         }
 

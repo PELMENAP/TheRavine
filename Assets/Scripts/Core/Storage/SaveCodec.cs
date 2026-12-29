@@ -236,7 +236,7 @@ namespace TheRavine.Base
 
         private static void Field(SaveArchive io, ref PlayerSkillSave v)
         {
-            int n = io.Members(v == null, 12);
+            int n = io.Members(v == null, 13, 12);
             if (n < 0) { v = null; return; }
             if (io.Reading) v = new PlayerSkillSave();
             if (n >= 1) io.Field(ref v.skillCount);
@@ -251,6 +251,7 @@ namespace TheRavine.Base
             if (n >= 10) io.Field(ref v.phiPeak);
             if (n >= 11) io.Field(ref v.spentEdgePoints);
             if (n >= 12) io.Field(ref v.autoMode);
+            if (n >= 13) io.Field(ref v.xpPool);
         }
 
         private static void Field(SaveArchive io, ref EconomyTrust v)

@@ -14,6 +14,17 @@ public class SurfaceMotor : MonoBehaviour, IEntityMotor, IVelocitySource
     private float _pathCost;
     private float _energy;
     private float _pendingEnergy;
+    internal float Penalty = 1f;
+    internal bool Running;
+    private float3 practiceSeconds;
+
+    internal float3 TakePractice()
+    {
+        float3 seconds = practiceSeconds;
+        practiceSeconds = default;
+        if (IsMoving) seconds += motion.TakePractice(MotionIndex);
+        return seconds;
+    }
     private bool  _arrived;
     private bool  _blocked, _obstacle, _held;
 
@@ -89,6 +100,8 @@ public class SurfaceMotor : MonoBehaviour, IEntityMotor, IVelocitySource
             Deadline      = deadline,
             Speed         = speed,
             EnergyCost    = energyCostPerSec,
+            SlopePenalty = Penalty,
+            Running = Running ? (byte)1 : (byte)0,
             SpeedModifier = 1f,
             WaterSpeed    = 1f,
             WaterDrain    = 1f,
@@ -128,5 +141,6 @@ public class SurfaceMotor : MonoBehaviour, IEntityMotor, IVelocitySource
         _blocked        = s.Blocked != 0;
         _obstacle       = _blocked && s.Stalled != 0;
         _pendingEnergy += s.Pending;
+        practiceSeconds += s.PracticeSeconds;
     }
 }

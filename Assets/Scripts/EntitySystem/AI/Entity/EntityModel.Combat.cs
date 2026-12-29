@@ -21,7 +21,11 @@ public partial class EntityModel
         ref readonly var r = ref SimulationRules.Frame;
         double now = SimulationClock.TimeD;
         if (!r.AgentStancesEnabled || now - _struckTime >= r.WarnWindow) return;
-        if (_stance.TryRaise(kind, Stats, now, in r, out float cost)) Ledger.Flows.Strike += cost;
+        if (_stance.TryRaise(kind, Stats, now, in r, out float cost, Practice.GuardCost))
+        {
+            Ledger.Flows.Strike += cost;
+            Train(kind == Stance.Guard ? SkillEvent.Guard : SkillEvent.Dodge);
+        }
     }
 
     public void CommitStance(double recovered) => _stance.Commit(recovered);
@@ -33,13 +37,16 @@ public partial class EntityModel
     private BlowResult TakeBlow(float amount, EntityModel source, PlayerBody striker)
     {
         if (!(amount > 0f) || Stats == null || Stats.IsDisposed) return default;
-        BlowResult blow = _stance.Meet(amount, SimulationClock.TimeD, RavineRandom.RangeFloat(), in SimulationRules.Frame);
+        BlowResult blow = _stance.Meet(amount, SimulationClock.TimeD, RavineRandom.RangeFloat(), in SimulationRules.Frame, Practice.DodgeChance);
         if (blow.Outcome != BlowOutcome.Dodged)
         {
             float2 pushDir = Position2D - (source != null ? source.Position2D : PlaceOf(striker));
             BlowResult result = blow.WithDamage(Harm(blow.Damage, DeathCause.Killed, source, striker));
             if (result.Factor > 0f && Stats != null && !Stats.IsDisposed)
-                Motor?.ApplyKnockback(pushDir, SimulationRules.Frame.BlowKnockbackSpeed * result.Factor, SimulationRules.Frame.BlowKnockbackSeconds);
+            {
+                Train(SkillEvent.Impact);
+                Motor?.ApplyKnockback(pushDir, SimulationRules.Frame.BlowKnockbackSpeed * result.Factor * Practice.KnockbackTaken, SimulationRules.Frame.BlowKnockbackSeconds);
+            }
             return result;
         }
 

@@ -3,6 +3,9 @@ using Unity.Netcode;
 
 public struct SkillLevelsPacket : INetworkSerializable
 {
+    public const float PoolScale = 100f;
+    public ushort Pool;
+    public float PhiPeak;
     public int Version;
     public byte Root;
     public byte Count;
@@ -23,6 +26,7 @@ public struct SkillLevelsPacket : INetworkSerializable
 
     public void Capture(SkillGraphStore store, int index, int version, float scale)
     {
+        Pool = (ushort)math.floor(math.clamp(store.XpPool(index) * PoolScale, 0f, ushort.MaxValue));
         Version = version;
         Root = (byte)store.Root(index);
         Count = (byte)store.SkillCount;
@@ -34,12 +38,15 @@ public struct SkillLevelsPacket : INetworkSerializable
     }
 
     public bool IsWellFormed(int skillCount)
-        => Count == skillCount && Root < skillCount && Levels != null && Peaks != null
+        => math.isfinite(PhiPeak) && PhiPeak >= 0f && PhiPeak <= SkillGraphTopology.MaxPhiPeak
+        && Count == skillCount && Root < skillCount && Levels != null && Peaks != null
         && Levels.Length == skillCount && Peaks.Length == skillCount;
 
     public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter
     {
         serializer.SerializeValue(ref Version);
+        serializer.SerializeValue(ref Pool);
+        serializer.SerializeValue(ref PhiPeak);
         serializer.SerializeValue(ref Root);
         serializer.SerializeValue(ref Count);
         if (serializer.IsReader)

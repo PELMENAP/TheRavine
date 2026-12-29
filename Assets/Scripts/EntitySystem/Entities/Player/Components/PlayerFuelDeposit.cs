@@ -32,7 +32,7 @@ namespace TheRavine.EntityControl
 
             float need = Need(economy, colony, warmth, position, TaskKind.BringFuel, in r);
             heat = CreatureCore.DepositFuel(warmth, energy, colony.Stats, position, 1, in r,
-                info.YieldMul * CraftLaw.YieldOf(quality, CraftChannel.Yield));
+                info.YieldMul * CraftLaw.YieldOf(quality, CraftChannel.Yield) * body.Practice.FlameEfficiency);
             if (!(heat > 0f)) return FuelDepositResult.NotReady;
             colony.Tasks.Complete(TaskKind.BringFuel, position, SimulationClock.TimeD, in r);
             if (need > 0f) economy.Bounties.Pay(colony.ColonyId, TaskKind.BringFuel, performer, heat, need, SimulationClock.TimeD);
@@ -79,7 +79,8 @@ namespace TheRavine.EntityControl
             if (!(yield > 0f)) return FuelDepositResult.NotReady;
             if (ledger != null && !ledger.TryDebit(info.InventoryItemInfo, 1, ItemQuality.Sound)) return FuelDepositResult.NoStock;
 
-            blocks = yield;
+            blocks = yield * body.Practice.MineSpeed;
+            body.Train(SkillEvent.Mine);
             colony.Nest.Stone += blocks;
             return FuelDepositResult.Ok;
         }

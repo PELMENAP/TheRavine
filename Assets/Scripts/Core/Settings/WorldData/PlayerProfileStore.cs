@@ -16,7 +16,7 @@ namespace TheRavine.Base
     {
         public const int TokenBytes = 32;
         private const int Magic = 0x46505256;
-        private const int Version = 9;
+        private const int Version = 10;
         public const int MaxGenes = 256;
         private const float MaxGeneMagnitude = 1e6f;
         private const int MaxSkills = 64;
@@ -188,7 +188,7 @@ namespace TheRavine.Base
                         isEmpty = empty, title = title, amount = amount, maxStack = maxStack, flaw = flaw, defect = defect
                     };
                 }
-                if (version >= 2 && !TryReadSkills(reader, out loaded.Skills)) return false;
+                if (version >= 2 && !TryReadSkills(reader, version, out loaded.Skills)) return false;
                 if (version >= 4) loaded.HasInventoryLayout = reader.ReadBoolean();
                 if (version >= 5 && !TryReadBody(reader, out loaded.Body)) return false;
                 loaded.MoneyRound = 0;
@@ -288,9 +288,10 @@ namespace TheRavine.Base
             writer.Write(skills.phiPeak);
             writer.Write(skills.spentEdgePoints);
             writer.Write(skills.autoMode);
+            writer.Write(skills.xpPool);
         }
 
-        private static bool TryReadSkills(BinaryReader reader, out PlayerSkillSave skills)
+        private static bool TryReadSkills(BinaryReader reader, int version, out PlayerSkillSave skills)
         {
             skills = null;
             if (!reader.ReadBoolean()) return true;
@@ -313,12 +314,13 @@ namespace TheRavine.Base
             value.islandMask = reader.ReadUInt64();
             value.prunedMask = reader.ReadUInt64();
             int bridges = reader.ReadInt32();
-            if (bridges < 0 || bridges > MaxSkillBridges || reader.BaseStream.Length - reader.BaseStream.Position < bridges * 2L + 6L) return false;
+            if (bridges < 0 || bridges > MaxSkillBridges || reader.BaseStream.Length - reader.BaseStream.Position < bridges * 2L + (version >= 10 ? 10L : 6L)) return false;
             value.bridges = new ushort[bridges];
             for (int i = 0; i < bridges; i++) value.bridges[i] = reader.ReadUInt16();
             value.phiPeak = reader.ReadSingle();
             value.spentEdgePoints = reader.ReadByte();
             value.autoMode = reader.ReadBoolean();
+            if (version >= 10) value.xpPool = reader.ReadSingle();
             if (!ValidSkills(value)) return false;
             skills = value;
             return true;
@@ -327,6 +329,7 @@ namespace TheRavine.Base
         private static bool ValidSkills(PlayerSkillSave skills)
         {
             if (skills == null) return true;
+            if (!math.isfinite(skills.xpPool) || skills.xpPool < 0f) return false;
             int count = skills.skillCount;
             if (count < 0 || count > MaxSkills || skills.genes == null || skills.genes.Length != SkillGenes ||
                 skills.forest == null || skills.forest.Length != SkillForest || skills.levels == null || skills.levels.Length != count ||

@@ -17,7 +17,9 @@ public sealed class SkillNodeElement : VisualElement
     private readonly Label _level = new();
     private readonly Label _clique = new();
     private readonly Label _decay = new();
-    private readonly Label _name = new();
+    private readonly Image _icon = new();
+    public SkillCategory Category { get; private set; }
+    public string IconId { get; private set; }
     private int _shownLevel = -1, _shownClique = -1;
     private float _shownDecay = -1f;
     private float _fraction;
@@ -46,15 +48,15 @@ public sealed class SkillNodeElement : VisualElement
         _decay.AddToClassList(ClassBadge);
         _decay.AddToClassList("skill-node__badge--decay");
         _decay.pickingMode = PickingMode.Ignore;
+        _icon.pickingMode = PickingMode.Ignore;
+        _icon.style.width = _icon.style.height = 20f;
+        Add(_icon);
         Add(_level);
         Add(_clique);
         Add(_decay);
-        _name.AddToClassList("skill-node__name");
-        _name.pickingMode = PickingMode.Ignore;
-        _name.style.left = SkillGraphPalette.NodeSize * 0.5f;
-        _name.style.translate = new Translate(Length.Percent(-50f), 0f);
-        _name.style.top = SkillGraphPalette.NodeSize + 2f;
-        Add(_name);
+        focusable = true;
+        RegisterCallback<FocusInEvent>(_ => Hovered?.Invoke(Skill));
+        RegisterCallback<FocusOutEvent>(_ => Unhovered?.Invoke(Skill));
 
         generateVisualContent += OnGenerate;
         RegisterCallback<ClickEvent>(_ => Clicked?.Invoke(Skill));
@@ -62,9 +64,21 @@ public sealed class SkillNodeElement : VisualElement
         RegisterCallback<PointerLeaveEvent>(_ => Unhovered?.Invoke(Skill));
     }
 
-    public void Set(SkillGraphSnapshot snapshot, int slot, string skillName)
+    public void Set(SkillGraphSnapshot snapshot, int slot, string skillName, SkillAtlas atlas = null)
     {
-        _name.text = skillName;
+        tooltip = skillName;
+        if (atlas != null)
+        {
+            ref readonly var info = ref atlas.SkillAt(snapshot.Skill[slot]);
+            Category = info.Category;
+            if (IconId != info.IconId)
+            {
+                IconId = info.IconId;
+                _icon.sprite = string.IsNullOrEmpty(IconId) ? null : SkillNodeGlyphs.ResolveSprite?.Invoke(IconId);
+            }
+        }
+        else { Category = default; IconId = null; _icon.sprite = null; }
+        MarkDirtyRepaint();
         Skill = snapshot.Skill[slot];
         State = snapshot.State[slot];
         for (int i = 1; i < StateClasses.Length; i++) EnableInClassList(StateClasses[i], i == (int)State);
@@ -73,7 +87,7 @@ public sealed class SkillNodeElement : VisualElement
         int level = known ? snapshot.Level[slot] : -1;
         int clique = snapshot.Clique[slot];
         float decay = snapshot.Decay[slot];
-        if (level != _shownLevel) _level.text = known ? level.ToString() : string.Empty;
+        if (level != _shownLevel) _level.text = level > 0 ? level.ToString() : string.Empty;
         if (clique != _shownClique) _clique.text = clique >= 3 ? clique.ToString() : string.Empty;
         if (decay != _shownDecay) _decay.text = decay < 0.995f ? decay.ToString("0.00") : string.Empty;
         _shownLevel = level;
@@ -104,6 +118,8 @@ public sealed class SkillNodeElement : VisualElement
         painter.BeginPath();
         painter.Arc(center, radius, 0f, 360f);
         painter.Stroke();
+        bool muted = State != SkillVertexState.Open && State != SkillVertexState.Available;
+        SkillNodeGlyphs.Draw(painter, center, Category, IconId, muted, _icon.sprite != null);
         if (_fraction <= 0f) return;
 
         painter.strokeColor = _ring;

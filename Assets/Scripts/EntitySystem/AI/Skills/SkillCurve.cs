@@ -14,7 +14,10 @@ public struct SkillCurve
         C = c;
     }
 
-    public static SkillCurve ProfileA => new(0.80f, 6f, 0.12f);
-    public static SkillCurve ProfileB => new(0.75f, 8f, 0.12f);
-    public static SkillCurve ProfileC => new(0.45f, 4f, 0.22f);
+    // P controls curvature, L0 is the half-response level, C bounds the bonus.
+    public static SkillCurve Walk => new(1f, 25f, 0.36f);
+    public static SkillCurve Run => new(1f, 25f, 0.30f);
+    public static SkillCurve ProfileA => new(0.95f, 18f, 0.8f);
+    public static SkillCurve ProfileB => new(1f, 16f, 0.6f);
+    public static SkillCurve ProfileC => new(0.9f, 14f, 0.5f);
 }

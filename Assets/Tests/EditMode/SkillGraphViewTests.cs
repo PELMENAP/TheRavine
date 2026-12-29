@@ -83,14 +83,15 @@ public class SkillGraphViewTests : RussianUiTests
         {
             int a = _snapshot.EdgeFrom[e], b = _snapshot.EdgeTo[e];
             Assert.IsTrue(_atlas.HasPotentialEdge(a, b));
+            bool island = ((_topology.IslandMask & ~_topology.ComponentOf(root)) & ((1ul << a) | (1ul << b))) != 0;
             if (a != root && b != root)
             {
-                Assert.AreEqual(SkillEdgeKind.Frame, _snapshot.EdgeKind[e], "edge " + a + "-" + b + " does not touch the root");
+                Assert.AreEqual(island ? SkillEdgeKind.IslandLink : SkillEdgeKind.Frame, _snapshot.EdgeKind[e], "edge " + a + "-" + b + " does not touch the root");
                 continue;
             }
             drawnRootEdges++;
             bool active = _topology.IsActive(a, b);
-            Assert.AreEqual(active, _snapshot.EdgeKind[e] != SkillEdgeKind.Potential);
+            Assert.AreEqual(active ? SkillEdgeKind.ActiveFrontier : island ? SkillEdgeKind.IslandLink : SkillEdgeKind.Potential, _snapshot.EdgeKind[e]);
         }
         int rootEdges = 0;
         for (int v = 0; v < _atlas.Count; v++) if (_atlas.HasPotentialEdge(root, v)) rootEdges++;
@@ -180,9 +181,11 @@ public class SkillGraphViewTests : RussianUiTests
         SkillGraphQuery.Fill(_source, _snapshot);
 
         Assert.AreEqual(SkillVertexState.Pruned, StateOf(far));
+        _store.SetPool(0, _rules.SkillXpInvestStep, in SimulationRules.Frame);
+        Assert.IsFalse(_store.Invest(0, far, 1f, _topology, _atlas, in SimulationRules.Frame));
         bool edge = false;
         for (int e = 0; e < _snapshot.EdgeCount; e++)
-            edge |= _snapshot.EdgeKind[e] == SkillEdgeKind.Potential && (_snapshot.EdgeFrom[e] == far || _snapshot.EdgeTo[e] == far);
+            edge |= _snapshot.EdgeKind[e] == SkillEdgeKind.PrunedBridge && (_snapshot.EdgeFrom[e] == far || _snapshot.EdgeTo[e] == far);
         Assert.IsTrue(edge, "the pruned bridge is a restore handle");
     }
 
@@ -364,7 +367,7 @@ public class SkillGraphViewTests : RussianUiTests
         Assert.AreEqual(string.Empty, SkillGraphText.ChannelLabel(SkillChannel.None));
         Assert.AreEqual("Скорость ходьбы", SkillGraphText.ChannelLabel(SkillChannel.Speed));
         StringAssert.Contains("движение", SkillGraphText.SourcesLine(_atlas, 0));
-        StringAssert.Contains("Нет действий", SkillGraphText.SourcesLine(_atlas, 16));
+        StringAssert.Contains("выпад", SkillGraphText.SourcesLine(_atlas, 16));
     }
 
     [Test]
@@ -418,7 +421,10 @@ public class SkillGraphViewTests : RussianUiTests
         for (int i = 0; i < _snapshot.VertexCount; i++)
         {
             var node = (SkillNodeElement)canvas[i];
-            Assert.AreEqual(SkillGraphText.DisplayName(_atlas.SkillAt(_snapshot.Skill[i]).Name), node.Q<Label>(className: "skill-node__name").text);
+            Assert.AreEqual(SkillGraphText.DisplayName(_atlas.SkillAt(_snapshot.Skill[i]).Name), node.tooltip);
+            Assert.IsNull(node.Q<Label>(className: "skill-node__name"));
+            Assert.AreEqual(_atlas.SkillAt(node.Skill).Category, node.Category);
+            Assert.AreEqual(_atlas.SkillAt(node.Skill).IconId, node.IconId);
         }
     }
 }

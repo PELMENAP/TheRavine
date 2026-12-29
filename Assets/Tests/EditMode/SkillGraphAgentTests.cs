@@ -306,7 +306,9 @@ public class SkillGraphAgentTests
             int rootEdges = CountEdges(topology);
 
             var solver = new SkillGraphSolver();
+            _store.SetPool(0, _rules.SkillXpInvestStep, in SimulationRules.Frame);
             int changes = solver.Step(colony, _store, _atlas, _rules);
+            Assert.AreEqual(0f, _store.XpPool(0));
 
             Assert.Greater(changes, 0);
             Assert.Greater(topology.Revision, revision);
@@ -364,7 +366,7 @@ public class SkillGraphAgentTests
     {
         _store.Reset(0, Genes(), _topology, _atlas);
         Assert.AreEqual(0, SkillGraphXp.Award(_store, 0, -1, 1f, _topology, _atlas, in SimulationRules.Frame));
-        Assert.AreEqual(0, SkillGraphXp.Award(_store, 0, ActionCatalog.Count, 1f, _topology, _atlas, in SimulationRules.Frame));
+        Assert.AreEqual(0, SkillGraphXp.Award(_store, 0, (int)SkillEvent.Count, 1f, _topology, _atlas, in SimulationRules.Frame));
         Assert.AreEqual(0, SkillGraphXp.Award(_store, 0, (int)EntityAction.Idle, 1f, _topology, _atlas, in SimulationRules.Frame));
         for (int v = 0; v < _atlas.Count; v++) Assert.AreEqual(0f, _store.Peak(0, v));
     }
@@ -375,7 +377,7 @@ public class SkillGraphAgentTests
         _store.Reset(0, Genes(), _topology, _atlas);
         int root = _store.Root(0);
         int action = -1;
-        for (int a = 0; a < ActionCatalog.Count && action < 0; a++)
+        for (int a = 0; a < (int)SkillEvent.Count && action < 0; a++)
             if (_atlas.TryGetXpRange(a, out int start, out int length))
                 for (int i = 0; i < length; i++)
                     if (_atlas.XpSourceAt(start + i).Skill == root) action = a;
@@ -383,6 +385,7 @@ public class SkillGraphAgentTests
 
         for (int k = 0; k < 30; k++) SkillGraphXp.Award(_store, 0, action, k, _topology, _atlas, in SimulationRules.Frame);
         Assert.Greater(_store.Peak(0, root), 0f);
+        Assert.Greater(_store.XpPool(0), 0f);
     }
 
     private static int CountEdges(SkillGraphTopology t)

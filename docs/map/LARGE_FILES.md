@@ -13,36 +13,36 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Tests/EditMode/ItemDescriberTests.cs` | 1552 |
 | `Assets/Scripts/EntitySystem/AI/Critters/CritterSystem.cs` | 1026 |
 | `Assets/Tests/EditMode/PopulationCheckpointTests.cs` | 905 |
-| `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs` | 901 |
+| `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs` | 902 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 890 |
 | `Assets/Scripts/EntitySystem/AI/Population/ColonyPopulation.cs` | 887 |
 | `Assets/Scripts/EntitySystem/Virology/VirologyComponent.cs` | 859 |
 | `Assets/Tests/EditMode/CellTests.cs` | 859 |
 | `Assets/Tests/EditMode/PlayerLineageTests.cs` | 848 |
+| `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 845 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereSystem.cs` | 842 |
-| `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 842 |
 | `Assets/Scripts/UI/Inventory/UIInventory.cs` | 841 |
 | `Assets/Tests/EditMode/BiosphereBatchTests.cs` | 802 |
 | `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs` | 796 |
+| `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 788 |
 | `Assets/Tests/EditMode/SoundIntakeTests.cs` | 779 |
-| `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 774 |
 | `Assets/Scripts/Editor/RemainsMeshBuilder.cs` | 750 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron/DelayedPerceptron.cs` | 748 |
 | `Assets/Scripts/Core/Rendering/VisibilityConfig.cs` | 725 |
-| `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs` | 695 |
+| `Assets/Tests/EditMode/PlayerSkillGraphTests.cs` | 713 |
+| `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs` | 702 |
 | `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs` | 694 |
 | `Assets/Tests/EditMode/RiveInterpreterSecurityTests.cs` | 690 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs` | 667 |
 | `Assets/Scripts/EntitySystem/Economy/WorldEconomy.cs` | 666 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere/CellTickJob.cs` | 657 |
 | `Assets/Tests/EditMode/SparseSchedulingTests.cs` | 653 |
-| `Assets/Tests/EditMode/PlayerSkillGraphTests.cs` | 637 |
 | `Assets/Tests/EditMode/WillTests.cs` | 637 |
+| `Assets/Tests/EditMode/SkillGraphTests.cs` | 633 |
 | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 632 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 632 |
 | `Assets/Scripts/EntitySystem/Economy/CaravanTrade.cs` | 619 |
 | `Assets/Tests/EditMode/AgentRowsLifecycleTests.cs` | 614 |
-| `Assets/Tests/EditMode/SkillGraphTests.cs` | 602 |
 | `Assets/Scripts/Editor/HeadlessSimulation.cs` | 601 |
 | `Assets/Tests/EditMode/CritterLifecycleTests.cs` | 586 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 579 |
@@ -65,10 +65,10 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Tests/EditMode/ChunkStoreTests.cs` | 519 |
 | `Assets/Scripts/Core/Settings/WorldData/PopulationRepository.cs` | 517 |
 | `Assets/Scripts/EntitySystem/AI/Critters/CritterStore.cs` | 516 |
+| `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Objects.cs` | 516 |
 | `Assets/Scripts/EntitySystem/AI/Codex/WorldCodexService.cs` | 514 |
 | `Assets/Tests/EditMode/ExperimentArmTests.cs` | 512 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralKernels.cs` | 510 |
-| `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Objects.cs` | 509 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI/SharedHierarchicalBrain.Decide.cs` | 509 |
 | `Assets/Tests/EditMode/CritterInteractionTests.cs` | 504 |
 | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 503 |
@@ -599,7 +599,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs`
 
-- 12–901 class EntityModel
+- 12–902 class EntityModel
   - 31 Activate
   - 32 Deactivate
   - 47 AssignId
@@ -642,16 +642,16 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 617 MarkDeathPending
   - 656 InvalidateCachedFood
   - 658 StrikeCritter
-  - 668 TryHuntCritter
-  - 701 TryStartAttackCooldown
-  - 709 SetUp
-  - 717 RequestReproduce
-  - 721 TakeSeed
-  - 731 Configure
-  - 814 Init
-  - 854 InterruptCommand
-  - 856 Dispose
-  - 879 DeepClean
+  - 669 TryHuntCritter
+  - 702 TryStartAttackCooldown
+  - 710 SetUp
+  - 718 RequestReproduce
+  - 722 TakeSeed
+  - 732 Configure
+  - 815 Init
+  - 855 InterruptCommand
+  - 857 Dispose
+  - 880 DeepClean
   - 14–14 enum FitnessEvent
 
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs`
@@ -909,6 +909,80 @@ Line numbers are those of the last generation; after local edits treat them as a
     - 745 EnableView
     - 746 DisableView
 
+## `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs`
+
+- 10–844 class PlayerEntity
+  - 51 AddComponentsToEntity
+  - 64 AddCreatureComponents
+  - 104 AddWorldComponents
+  - 111 MirrorMoney
+  - 118 Init
+  - 123 SetUp
+  - 128 UpdateEntityCycle
+  - 142 TickMetabolism
+  - 270 LearnRecipe
+  - 277 NoteCraft
+  - 283 RestoreLineRecipes
+  - 285 StepChronicle
+  - 303 PreviewHeir
+  - 313 TryGuestRest
+  - 324 ToggleRest
+  - 330 NoteMoveRequest
+  - 332 EndRest
+  - 339 ResolveSimulation
+  - 345 StepColony
+  - 360 StepStress
+  - 372 RefreshSkillEffects
+  - 380 RescaleBudget
+  - 390 AwardSkillXp
+  - 392 CaptureSkills
+  - 402 CaptureProfileSkills
+  - 410 RestoreProfileSkills
+  - 425 CaptureProfileBody
+  - 427 RestoreProfileBody
+  - 443 TryCourt
+  - 465 TrySenseFood
+  - 479 TrySenseFuel
+  - 490 AtMarketTerminal
+  - 498 TryFindSlotMachine
+  - 514 TryReadNeeds
+  - 522 RequestBoardWatch
+  - 524 RequestChronicleWatch
+  - 526 TryRead
+  - 574 ReportBirth
+  - 580 AdoptGenes
+  - 598 ApplySuccession
+  - 651 BurnDamage
+  - 669 WindDamage
+  - 685 LightningDamage
+  - 701 TornadoDamage
+  - 714 OnDied
+  - 728 Teleport
+  - 736 RequestEat
+  - 738 RequestMarketOrder
+  - 740 RequestMarketCancel
+  - 741 RequestMarketQuote
+  - 742 RequestMarketWatch
+  - 743 RequestCasino
+  - 745 RequestDeal
+  - 746 RequestDealView
+  - 747 RequestLobby
+  - 750 TryEat
+  - 763 TryForage
+  - 782 SoundHarm
+  - 790 TakeHarmSounded
+  - 800 RaidCaravan
+  - 807 RequestPlace
+  - 808 RequestPickUp
+  - 809 RequestCraft
+  - 810 RequestTakeApart
+  - 811 RequestInventoryLayout
+  - 812 IsInventoryLayoutAcknowledged
+  - 814 RestoreProfileVitals
+  - 822 ApplyServerVitals
+  - 830 SetControlMode
+  - 840 DeepClean
+
 ## `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereSystem.cs`
 
 - 11–841 class BiosphereSystem
@@ -951,80 +1025,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 823 Dispose
   - 51–51 struct Drop
   - 57–57 struct GrazeAsk
-
-## `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs`
-
-- 10–841 class PlayerEntity
-  - 51 AddComponentsToEntity
-  - 64 AddCreatureComponents
-  - 104 AddWorldComponents
-  - 111 MirrorMoney
-  - 118 Init
-  - 123 SetUp
-  - 128 UpdateEntityCycle
-  - 142 TickMetabolism
-  - 267 LearnRecipe
-  - 274 NoteCraft
-  - 280 RestoreLineRecipes
-  - 282 StepChronicle
-  - 300 PreviewHeir
-  - 310 TryGuestRest
-  - 321 ToggleRest
-  - 327 NoteMoveRequest
-  - 329 EndRest
-  - 336 ResolveSimulation
-  - 342 StepColony
-  - 357 StepStress
-  - 369 RefreshSkillEffects
-  - 377 RescaleBudget
-  - 387 AwardSkillXp
-  - 389 CaptureSkills
-  - 399 CaptureProfileSkills
-  - 407 RestoreProfileSkills
-  - 422 CaptureProfileBody
-  - 424 RestoreProfileBody
-  - 440 TryCourt
-  - 462 TrySenseFood
-  - 476 TrySenseFuel
-  - 487 AtMarketTerminal
-  - 495 TryFindSlotMachine
-  - 511 TryReadNeeds
-  - 519 RequestBoardWatch
-  - 521 RequestChronicleWatch
-  - 523 TryRead
-  - 571 ReportBirth
-  - 577 AdoptGenes
-  - 595 ApplySuccession
-  - 648 BurnDamage
-  - 666 WindDamage
-  - 682 LightningDamage
-  - 698 TornadoDamage
-  - 711 OnDied
-  - 725 Teleport
-  - 733 RequestEat
-  - 735 RequestMarketOrder
-  - 737 RequestMarketCancel
-  - 738 RequestMarketQuote
-  - 739 RequestMarketWatch
-  - 740 RequestCasino
-  - 742 RequestDeal
-  - 743 RequestDealView
-  - 744 RequestLobby
-  - 747 TryEat
-  - 760 TryForage
-  - 779 SoundHarm
-  - 787 TakeHarmSounded
-  - 797 RaidCaravan
-  - 804 RequestPlace
-  - 805 RequestPickUp
-  - 806 RequestCraft
-  - 807 RequestTakeApart
-  - 808 RequestInventoryLayout
-  - 809 IsInventoryLayoutAcknowledged
-  - 811 RestoreProfileVitals
-  - 819 ApplyServerVitals
-  - 827 SetControlMode
-  - 837 DeepClean
 
 ## `Assets/Scripts/UI/Inventory/UIInventory.cs`
 
@@ -1173,6 +1173,49 @@ Line numbers are those of the last generation; after local edits treat them as a
 - 787–795 class RiveParseException
   - 791 RiveParseException
 
+## `Assets/Scripts/EntitySystem/Job/MotionSystem.cs`
+
+- 14–48 struct MotionState
+- 50–54 struct HeightChunk
+- 56–152 struct HeightAtlas
+  - 61 TryGetObstacles
+  - 72 SampleHeight
+  - 79 Covers
+  - 89 SpeedModifier
+  - 100 Sample
+  - 143 Cell
+- 154–313 struct MotionJob
+  - 181 Execute
+  - 306 Finish
+- 315–323 struct MotionApplyJob
+  - 321 Execute
+- 325–788 class MotionSystem
+  - 372 MotionSystem
+  - 391 Inject
+  - 399 PositionOf
+  - 402 SetPosition
+  - 409 RemoveSwapBack
+  - 432 Start
+  - 467 Stop
+  - 478 VelocityOf
+  - 481 WaitingForTerrain
+  - 488 VelocityBySlot
+  - 495 TakePractice
+  - 504 TakePending
+  - 514 ApplyKnockback
+  - 542 RemapKnockback
+  - 552 StepKnockbacks
+  - 583 Step
+  - 650 PrepareAtlas
+  - 660 WindowOf
+  - 670 AppendWindow
+  - 696 SetHeld
+  - 705 SyncAtlas
+  - 739 TouchWindow
+  - 746 Finish
+  - 769 Dispose
+  - 350–358 struct Knockback
+
 ## `Assets/Tests/EditMode/SoundIntakeTests.cs`
 
 - 11–779 class SoundIntakeTests
@@ -1234,48 +1277,6 @@ Line numbers are those of the last generation; after local edits treat them as a
     - 152 ReadNightLife
     - 154 TryFindRadio
     - 160 TryPickCliff
-
-## `Assets/Scripts/EntitySystem/Job/MotionSystem.cs`
-
-- 14–45 struct MotionState
-- 47–51 struct HeightChunk
-- 53–149 struct HeightAtlas
-  - 58 TryGetObstacles
-  - 69 SampleHeight
-  - 76 Covers
-  - 86 SpeedModifier
-  - 97 Sample
-  - 140 Cell
-- 151–309 struct MotionJob
-  - 178 Execute
-  - 302 Finish
-- 311–319 struct MotionApplyJob
-  - 317 Execute
-- 321–774 class MotionSystem
-  - 368 MotionSystem
-  - 387 Inject
-  - 395 PositionOf
-  - 398 SetPosition
-  - 405 RemoveSwapBack
-  - 428 Start
-  - 462 Stop
-  - 473 VelocityOf
-  - 476 WaitingForTerrain
-  - 483 VelocityBySlot
-  - 490 TakePending
-  - 500 ApplyKnockback
-  - 528 RemapKnockback
-  - 538 StepKnockbacks
-  - 569 Step
-  - 636 PrepareAtlas
-  - 646 WindowOf
-  - 656 AppendWindow
-  - 682 SetHeld
-  - 691 SyncAtlas
-  - 725 TouchWindow
-  - 732 Finish
-  - 755 Dispose
-  - 346–354 struct Knockback
 
 ## `Assets/Scripts/Editor/RemainsMeshBuilder.cs`
 
@@ -1394,9 +1395,54 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 707 Describe
   - 716 Recompute
 
+## `Assets/Tests/EditMode/PlayerSkillGraphTests.cs`
+
+- 7–713 class PlayerSkillGraphTests
+  - 14 SetUp
+  - 25 InvestmentRequiresFundsAndReachabilityAndUsesPracticeMath
+  - 50 StoredExperienceSurvivesCodecAndOnlyBalanceChangesReplicate
+  - 76 LegacyGraphKeepsTheSixteenLiveSkillsOnly
+  - 92 WalkingForOneMinuteNeverTrainsSprint
+  - 101 TearDown
+  - 110 FreePoints
+  - 112 FindBuildable
+  - 121 Snapshot
+  - 124 DrawnGenesStayInsideTheParameterRanges
+  - 140 ValidationRefusesBadArgumentsWithoutChangingState
+  - 167 BuildNeedsAnOpenEndpointAndEdgePoints
+  - 194 AMirrorNeverExecutesCommands
+  - 206 ToggleAndSyncFollowTheProtocol
+  - 221 TopologyAndLevelsReplicateToAMirror
+  - 256 UnchangedLevelsAreNotSentAgain
+  - 266 MaliciousTopologyPacketsAreRefusedWithoutChangingTheMirror
+  - 319 AsymmetricRowsAreRefused
+  - 333 MalformedLevelPacketsAreRefused
+  - 357 FixedPointKeepsTheRangeAndSaturates
+  - 367 SaveRoundTripsGenesTopologyAndLevels
+  - 390 ASavedLinkTheAtlasNoLongerHasIsPaidBackAndTheLevelsStay
+  - 414 ABranchThatHungOnALostLinkIsJoinedAgain
+  - 443 ABranchPrunedAtALostLinkComesBack
+  - 471 MalformedSavesStartAFreshGraph
+  - 507 ProfileRestoreRejectsInvalidGraphInsteadOfReplacingIt
+  - 529 OldSavesWithoutSkillsLoadAFreshGraph
+  - 544 EffectsFollowTheLevelsThroughTheSameModifiers
+  - 566 TickSweepsAndSolvesInAutoModeOnTheSameRulesAsAgents
+  - 578 HeirSkillLevelsSurviveSuccession
+  - 609 EveryIndexKeepsItsLevelWhateverForestTheHeirColonyDrew
+  - 632 SuccessionWithoutHeirStartsAFreshGraph
+  - 653 InheritedLevelsAreSanitised
+  - 672 AwardNeverAllocates
+  - 683 Copy
+  - 691–696 class SkillStoreHolder
+    - 694 SkillStoreHolder
+    - 695 Dispose
+  - 698–712 class Holder
+    - 702 Holder
+    - 707 Dispose
+
 ## `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs`
 
-- 11–695 class EntityModel
+- 11–702 class EntityModel
   - 24 IsAliveForTick
   - 27 SubmitDecision
   - 36 BeginCycle
@@ -1405,13 +1451,13 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 72 UpdateDormancy
   - 89 RunCycleHead
   - 174 RunCycleTail
-  - 554 NoteHungryTime
-  - 568 ComputePlanHints
-  - 632 EndCycle
-  - 652 NotifyView
-  - 654 StartDecision
-  - 671 ComputeDangerLevel
-  - 684 ComputeBreedReadiness
+  - 561 NoteHungryTime
+  - 575 ComputePlanHints
+  - 639 EndCycle
+  - 659 NotifyView
+  - 661 StartDecision
+  - 678 ComputeDangerLevel
+  - 691 ComputeBreedReadiness
 
 ## `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs`
 
@@ -1658,47 +1704,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 613 SparseSchedulingAllocatesNothing
   - 630 PromotionAndBatchMapAllocateNothing
 
-## `Assets/Tests/EditMode/PlayerSkillGraphTests.cs`
-
-- 7–637 class PlayerSkillGraphTests
-  - 14 SetUp
-  - 25 TearDown
-  - 34 FreePoints
-  - 36 FindBuildable
-  - 45 Snapshot
-  - 48 DrawnGenesStayInsideTheParameterRanges
-  - 64 ValidationRefusesBadArgumentsWithoutChangingState
-  - 91 BuildNeedsAnOpenEndpointAndEdgePoints
-  - 118 AMirrorNeverExecutesCommands
-  - 130 ToggleAndSyncFollowTheProtocol
-  - 145 TopologyAndLevelsReplicateToAMirror
-  - 180 UnchangedLevelsAreNotSentAgain
-  - 190 MaliciousTopologyPacketsAreRefusedWithoutChangingTheMirror
-  - 243 AsymmetricRowsAreRefused
-  - 257 MalformedLevelPacketsAreRefused
-  - 281 FixedPointKeepsTheRangeAndSaturates
-  - 291 SaveRoundTripsGenesTopologyAndLevels
-  - 314 ASavedLinkTheAtlasNoLongerHasIsPaidBackAndTheLevelsStay
-  - 338 ABranchThatHungOnALostLinkIsJoinedAgain
-  - 367 ABranchPrunedAtALostLinkComesBack
-  - 395 MalformedSavesStartAFreshGraph
-  - 431 ProfileRestoreRejectsInvalidGraphInsteadOfReplacingIt
-  - 453 OldSavesWithoutSkillsLoadAFreshGraph
-  - 468 EffectsFollowTheLevelsThroughTheSameModifiers
-  - 490 TickSweepsAndSolvesInAutoModeOnTheSameRulesAsAgents
-  - 502 HeirSkillLevelsSurviveSuccession
-  - 533 EveryIndexKeepsItsLevelWhateverForestTheHeirColonyDrew
-  - 556 SuccessionWithoutHeirStartsAFreshGraph
-  - 577 InheritedLevelsAreSanitised
-  - 596 AwardNeverAllocates
-  - 607 Copy
-  - 615–620 class SkillStoreHolder
-    - 618 SkillStoreHolder
-    - 619 Dispose
-  - 622–636 class Holder
-    - 626 Holder
-    - 631 Dispose
-
 ## `Assets/Tests/EditMode/WillTests.cs`
 
 - 10–198 class WillPriceTests
@@ -1746,6 +1751,48 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 592 ACompletedYieldClosesTheDecisionOfTheCoordinator
   - 604 TheWillFollowsWhatHoldingBrings
   - 623 AWarmContestDoesNotAllocate
+
+## `Assets/Tests/EditMode/SkillGraphTests.cs`
+
+- 6–633 class SkillGraphTests
+  - 13 SetUp
+  - 21 TearDown
+  - 31 BuildGridAtlas
+  - 34 Link
+  - 40 Topology
+  - 47 Connected
+  - 64 RowsOf
+  - 71 DefaultAtlasHasThirtyEightPointsInsideTheUnitSquare
+  - 94 ProfilesRemainBoundedAndFirstLinkArrivesAtFour
+  - 115 DefaultAtlasPotentialIsSymmetricWithoutSelfLoops
+  - 126 DefaultAtlasPotentialIsConnectedAndHasNoK5
+  - 135 K5CheckFindsACompleteFiveClique
+  - 147 BuilderProducesValidAtlasesForEverySizeAndSeed
+  - 164 AnAtlasStoredWithCrossingLinksIsLinkedAnewOverTheSamePoints
+  - 199 XpTableHasAtMostTwoSourcesPerAction
+  - 214 FreshTreeHasNoCycleFactorBelowOne
+  - 222 IslandsAreDetachedFromTheMainComponent
+  - 234 OneAddedEdgeFormingATriangleGivesCliqueThreeForExactlyThreeVertices
+  - 255 ThreeAddedEdgesFormingK4GiveCliqueFour
+  - 270 BridgeIsReportedOnlyForEdgesOutsideCycles
+  - 293 BuildIsRefusedWithoutPointsAndLeavesStateUnchanged
+  - 318 PruneAndRestoreFollowTheBridgeRules
+  - 351 PruneRefusesACycleEdgeAndAnIsland
+  - 368 TalentIsOneAtTheOriginVertexAndNeverBelowTheMinimum
+  - 386 SixtyFourSkillsAtPeakOneEarnNoEdgePoints
+  - 405 DecayNeverCrossesTheSavingsFloor
+  - 421 CycleFactorLowersDecayInsideCyclesOnly
+  - 432 FallenSkillWithoutNeighboursGetsAPullAboveOnePointSix
+  - 452 NeighbourAbovePullsAHigherDelta
+  - 474 EffectGrowsWithTheFlooredLevelAndDividersInvert
+  - 485 AddXpOnAnUnavailableSkillChangesNothing
+  - 514 AddXpOnTheRootRaisesTheLevelAndEventuallyTheFlooredLevel
+  - 540 AddXpNeverAllocates
+  - 562 ModifiersAreNeutralUntilAChannelSkillLevelsUp
+  - 592 ModifiersIgnorePrunedSkills
+  - 627–632 class AtlasHandle
+    - 630 AtlasHandle
+    - 631 Dispose
 
 ## `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs`
 
@@ -1921,47 +1968,6 @@ Line numbers are those of the last generation; after local edits treat them as a
     - 147 RunJobs
     - 154 Pick
     - 156 Dispose
-
-## `Assets/Tests/EditMode/SkillGraphTests.cs`
-
-- 6–602 class SkillGraphTests
-  - 13 SetUp
-  - 21 TearDown
-  - 31 BuildGridAtlas
-  - 34 Link
-  - 40 Topology
-  - 47 Connected
-  - 64 RowsOf
-  - 71 DefaultAtlasHasEighteenPointsInsideTheUnitSquare
-  - 84 DefaultAtlasPotentialIsSymmetricWithoutSelfLoops
-  - 95 DefaultAtlasPotentialIsConnectedAndHasNoK5
-  - 104 K5CheckFindsACompleteFiveClique
-  - 116 BuilderProducesValidAtlasesForEverySizeAndSeed
-  - 133 AnAtlasStoredWithCrossingLinksIsLinkedAnewOverTheSamePoints
-  - 168 XpTableHasAtMostTwoSourcesPerAction
-  - 183 FreshTreeHasNoCycleFactorBelowOne
-  - 191 IslandsAreDetachedFromTheMainComponent
-  - 203 OneAddedEdgeFormingATriangleGivesCliqueThreeForExactlyThreeVertices
-  - 224 ThreeAddedEdgesFormingK4GiveCliqueFour
-  - 239 BridgeIsReportedOnlyForEdgesOutsideCycles
-  - 262 BuildIsRefusedWithoutPointsAndLeavesStateUnchanged
-  - 287 PruneAndRestoreFollowTheBridgeRules
-  - 320 PruneRefusesACycleEdgeAndAnIsland
-  - 337 TalentIsOneAtTheOriginVertexAndNeverBelowTheMinimum
-  - 355 SixtyFourSkillsAtPeakOneEarnNoEdgePoints
-  - 374 DecayNeverCrossesTheSavingsFloor
-  - 390 CycleFactorLowersDecayInsideCyclesOnly
-  - 401 FallenSkillWithoutNeighboursGetsAPullAboveOnePointSix
-  - 421 NeighbourAbovePullsAHigherDelta
-  - 443 EffectGrowsWithTheFlooredLevelAndDividersInvert
-  - 454 AddXpOnAnUnavailableSkillChangesNothing
-  - 483 AddXpOnTheRootRaisesTheLevelAndEventuallyTheFlooredLevel
-  - 509 AddXpNeverAllocates
-  - 531 ModifiersAreNeutralUntilAChannelSkillLevelsUp
-  - 561 ModifiersIgnorePrunedSkills
-  - 596–601 class AtlasHandle
-    - 599 AtlasHandle
-    - 600 Dispose
 
 ## `Assets/Scripts/Editor/HeadlessSimulation.cs`
 
@@ -2658,6 +2664,42 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 458 DisposeArrays
   - 507 Dispose
 
+## `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Objects.cs`
+
+- 12–516 class EntityModel
+  - 22 WearHeld
+  - 60 TryGetObjectTarget
+  - 67 HeldSpeedMul
+  - 74 BindObjectWorldForTests
+  - 77 SetObjectTargetForTests
+  - 81 ScanObject
+  - 112 TryTakeObject
+  - 187 DepositStone
+  - 199 DepositObject
+  - 215 NoteMoved
+  - 217 NoteLoadMoved
+  - 220 PackHeldFood
+  - 232 TakeHeldFood
+  - 269 CanStake
+  - 277 HouseOf
+  - 280 IsMachineInReach
+  - 285 TryBeginSpin
+  - 293 TryFinishSpin
+  - 308 TryFinishSpin
+  - 315 TryPutThing
+  - 322 TryPlaceBeside
+  - 363 Covers
+  - 379 TryLeaveLoad
+  - 396 NoteFoodTaken
+  - 399 SettleFuel
+  - 417 ReturnHeldFood
+  - 424 ReturnFood
+  - 435 DropHeldObject
+  - 454 TryPlaceHeld
+  - 474 ReleaseFuelHeat
+  - 481 ClearHeldObject
+  - 490 RestoreHeldObject
+
 ## `Assets/Scripts/EntitySystem/AI/Codex/WorldCodexService.cs`
 
 - 5–514 class WorldCodexService
@@ -2741,42 +2783,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 426 AccumulateCopy
   - 453 AccumulateAndClear
   - 487 ClearGrad
-
-## `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Objects.cs`
-
-- 12–509 class EntityModel
-  - 22 WearHeld
-  - 60 TryGetObjectTarget
-  - 67 HeldSpeedMul
-  - 74 BindObjectWorldForTests
-  - 77 SetObjectTargetForTests
-  - 81 ScanObject
-  - 112 TryTakeObject
-  - 182 DepositStone
-  - 192 DepositObject
-  - 208 NoteMoved
-  - 210 NoteLoadMoved
-  - 213 PackHeldFood
-  - 225 TakeHeldFood
-  - 262 CanStake
-  - 270 HouseOf
-  - 273 IsMachineInReach
-  - 278 TryBeginSpin
-  - 286 TryFinishSpin
-  - 301 TryFinishSpin
-  - 308 TryPutThing
-  - 315 TryPlaceBeside
-  - 356 Covers
-  - 372 TryLeaveLoad
-  - 389 NoteFoodTaken
-  - 392 SettleFuel
-  - 410 ReturnHeldFood
-  - 417 ReturnFood
-  - 428 DropHeldObject
-  - 447 TryPlaceHeld
-  - 467 ReleaseFuelHeat
-  - 474 ClearHeldObject
-  - 483 RestoreHeldObject
 
 ## `Assets/Scripts/EntitySystem/AI/SharedAI/SharedHierarchicalBrain.Decide.cs`
 

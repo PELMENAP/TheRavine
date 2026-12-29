@@ -302,7 +302,10 @@ public static class LessonXp
         for (int i = 0; i < length; i++)
         {
             ref readonly var source = ref atlas.XpSourceAt(start + i);
-            if (source.Skill == skill) store.AddXp(index, skill, source.Xp * rules.LessonXpBonus, now, topology, atlas, in rules, cap);
+            if (source.Skill != skill || !store.CanLearn(index, skill, topology) || store.Level(index, skill) >= cap) continue;
+            float gain = SkillGraphXp.Aptitude(store, index, topology, atlas);
+            store.AddXp(index, skill, source.Xp * rules.LessonXpBonus * gain, now, topology, atlas, in rules, cap);
+            SkillGraphXp.Award(store, index, (int)SkillEvent.Lesson, now, topology, atlas, in rules);
         }
     }
 }

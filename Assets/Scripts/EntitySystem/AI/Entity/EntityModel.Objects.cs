@@ -87,7 +87,7 @@ public partial class EntityModel
         if (r.HandleEnabled)
         {
             CraftReach craft = BeginReach(in self, in r);
-            ObjectSensor.Scan(_map, _objectRegistry, in self, r.ObjectSenseRadius, r.HandleMaxWeight * _casteMods.Carry, useful,
+            ObjectSensor.Scan(_map, _objectRegistry, in self, r.ObjectSenseRadius, r.HandleMaxWeight * Practice.HandleWeight * _casteMods.Carry, useful,
                 SimulationClock.TimeD < _putUntil, _putCell, out ObjectSighting thing, out _harvest, craft, wanted, sites);
             _craftMix       = MixOf(craft, in r);
             _objectValid    = thing.Valid;
@@ -127,7 +127,7 @@ public partial class EntityModel
         ObjectInfo targetInfo = gathers ? info.GatherYield : info;
         bool allowed = r.HandleEnabled && !forNest
             ? ObjectTraits.CanLift(targetInfo) && item.BaseLevel == 0 && item.Amount > 0
-              && ObjectTraitsTable.Of(_objectRegistry, targetInfo.Id).Weight <= r.HandleMaxWeight * _casteMods.Carry
+              && ObjectTraitsTable.Of(_objectRegistry, targetInfo.Id).Weight <= r.HandleMaxWeight * Practice.HandleWeight * _casteMods.Carry
             : gathers
                 ? ObjectSensor.IsPortable(targetInfo, targetInfo.Id, info.GatherAmount)
                 : ObjectSensor.IsPortable(info, in item);
@@ -148,6 +148,11 @@ public partial class EntityModel
             InvalidateCachedFood();
         }
 
+        if (gathers)
+        {
+            amount = SkillPractice.Gather(amount, Practice.GatherYield, RavineRandom.RangeFloat());
+            Train(SkillEvent.Gather);
+        }
         Memory?.Collected(at, amount);
         HeldObject = prefab;
         HeldAmount = amount;
@@ -183,7 +188,9 @@ public partial class EntityModel
     {
         if (!WorldAuthority.IsAuthority || !HeldIsStone || !IsAtNest || Nest == null) return 0f;
         float blocks = SimulationRules.Active.StoneBlocks(_objectRegistry.Get(HeldObject).StoneSize) * HeldAmount;
+        blocks *= Practice.MineSpeed;
         Nest.Stone += blocks;
+        Train(SkillEvent.Mine);
         NoteMoved(HeldFrom, Position2D);
         ClearHeldObject();
         return blocks;
@@ -193,7 +200,7 @@ public partial class EntityModel
     {
         if (!WorldAuthority.IsAuthority || !HasHeldObject || !IsAtNest || _warmth == null || !HeldIsFuel) return 0f;
         float heat = CreatureCore.DepositFuel(_warmth, Ledger, Colony?.Stats, Position2D, HeldAmount, in SimulationRules.Frame,
-            _objectRegistry.Get(HeldObject).YieldMul * CraftLaw.YieldOf(HeldQuality, CraftChannel.Yield));
+            _objectRegistry.Get(HeldObject).YieldMul * CraftLaw.YieldOf(HeldQuality, CraftChannel.Yield) * Practice.FlameEfficiency);
         if (heat > 0f)
         {
             NoteMoved(HeldFrom, Position2D);
@@ -466,7 +473,7 @@ public partial class EntityModel
 
     private float ReleaseFuelHeat(float2 position)
     {
-        float heat = CreatureCore.ReleaseFuel(_warmth, Ledger, position, HeldAmount, in SimulationRules.Frame, (_objectRegistry?.Get(HeldObject)?.YieldMul ?? 1f) * CraftLaw.YieldOf(HeldQuality, CraftChannel.Yield));
+        float heat = CreatureCore.ReleaseFuel(_warmth, Ledger, position, HeldAmount, in SimulationRules.Frame, (_objectRegistry?.Get(HeldObject)?.YieldMul ?? 1f) * CraftLaw.YieldOf(HeldQuality, CraftChannel.Yield) * Practice.FlameEfficiency);
         if (heat > 0f) ClearHeldObject();
         return heat;
     }

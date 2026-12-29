@@ -73,7 +73,8 @@ namespace TheRavine.EntitySystem.AI.Perception
         public static float Decay(float age, float halfLife)
             => age <= 0f ? 1f : halfLife > 0f ? math.exp(-math.log(2f) * age / halfLife) : 0f;
 
-        private float Recall(float time, float life) => Decay(SimulationClock.Time - time, life * _retention);
+        public float RetentionBonus = 1f;
+        private float Recall(float time, float life) => Decay(SimulationClock.Time - time, life * _retention * RetentionBonus);
         private float Terrain(int i) => Recall(_cells[i].Seen, SimulationRules.Frame.SpatialTerrainLife);
         private float Risk(int i) => _cells[i].Danger * Recall(_cells[i].Alarm, SimulationRules.Frame.SpatialDangerLife);
 
