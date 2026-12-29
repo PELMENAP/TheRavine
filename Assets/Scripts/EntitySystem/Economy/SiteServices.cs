@@ -9,7 +9,7 @@ public static class SiteServices
     // A standing site with enough of its plan given to storage and enough of its cells standing.
     public static bool IsTradingPost(BuildSite site, SimulationRules rules)
         => site.Active && site.Plan.CellCount > 0 && site.Plan.StorageShare >= rules.PostStorageShare &&
-           (float)site.Standing / site.Plan.CellCount >= rules.PostStandingShare;
+           (double)site.Standing / site.Plan.CellCount + 1e-6 >= rules.PostStandingShare;
 
     // The colony whose post serves a trade made at p: one whose post covers p, otherwise the nearest one with a post whose nest holds p.
     public static ColonyState PostAt(ColonyRegistry colonies, float2 p, SimulationRules rules)

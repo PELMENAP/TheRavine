@@ -270,15 +270,30 @@ public class SlotCreatureTests : BuildingWorldFixture
     [Test]
     public void ALoadIsStillLeftOnTheGround()
     {
-        EntityModel agent = Creature();
-        agent.Carry(12f);
-        Assert.IsFalse(agent.CanSpin);
-        Face(agent, new float2(1f, 0f));
-        Assert.AreEqual(EntityCommandStatus.Completed, new PutCommand(agent).Begin(in PutHere, CommandSource.Brain));
-        Assert.AreEqual(0f, agent.Carrying);
-        _food.SumEnergy(out _, out float piles, out _);
-        Assert.AreEqual(12f, piles, 1e-4f);
-        AssertNothingMoved();
+        if (Map.TestChunks.TryGetValue(Position2Int.Pack(0, 0), out ChunkData chunk))
+            for (int i = 0; i < chunk.HeightRaw.Length; i++) chunk.HeightRaw[i] = 10f;
+        ObjectInfo meat = BlueprintFixtures.MakeObject(54, buildGrid: false);
+        try
+        {
+            typeof(ObjectInfo).GetField("isFood", Private).SetValue(meat, true);
+            typeof(ObjectInfo).GetField("foodKind", Private).SetValue(meat, FoodKind.Meat);
+            Registry.objectInfos.Add(meat);
+            Registry.Rebuild();
+            EntityModel agent = Creature();
+            agent.Carry(12f);
+            Assert.IsFalse(agent.CanSpin);
+            Face(agent, new float2(1f, 0f));
+            Assert.AreEqual(EntityCommandStatus.Completed, new PutCommand(agent).Begin(in PutHere, CommandSource.Brain));
+            Assert.AreEqual(0f, agent.Carrying);
+            _food.SumEnergy(out _, out float piles, out _);
+            Assert.AreEqual(12f, piles, 1e-4f);
+            AssertNothingMoved();
+        }
+        finally
+        {
+            Registry.objectInfos.Remove(meat);
+            BlueprintFixtures.Destroy(meat);
+        }
     }
 
     [Test]

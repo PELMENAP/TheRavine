@@ -314,8 +314,10 @@ public class CritterInteractionTests
         const System.Reflection.BindingFlags Flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
         typeof(SimulationRules).GetField("critterThreadId", Flags).SetValue(_rules, threadId);
         typeof(SimulationRules).GetField("critterThreadUnits", Flags).SetValue(_rules, 2);
+        typeof(SimulationRules).GetField("critterThreadChance", Flags).SetValue(_rules, 1f);
         var env = new CritterTestEnvironment();
         using var system = Make(env, new EnergyLedger());
+        system.World.Sync(env, false);
         int c = AddBody(system, plant, 0f, 0f, 0f, 20f);
         Set(system.Store.Genome, CritterStore.GenomeOffset(c) + CritterGenome.IdxDietWood, wood);
 
@@ -380,7 +382,11 @@ public class CritterInteractionTests
             Sample(ledger, env, system);
             for (int tick = 0; tick < 1000; tick++)
             {
-                if (tick % 50 == 0) env.EatenStrain = Strain((ulong)tick + 1UL);
+                if (tick % 50 == 0)
+                {
+                    ViralPayloadPool.Release(ref env.EatenStrain);
+                    env.EatenStrain = Strain((ulong)tick + 1UL);
+                }
                 ledger.Flows.FoodSpawn += 5000f - env.Food;
                 env.Food = 5000f;
                 system.Step(0.25f, in _p);

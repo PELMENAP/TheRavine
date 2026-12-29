@@ -12,8 +12,8 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/FarObjectRenderer.cs` | 1767 |
 | `Assets/Tests/EditMode/ItemDescriberTests.cs` | 1552 |
 | `Assets/Scripts/EntitySystem/AI/Critters/CritterSystem.cs` | 1026 |
-| `Assets/Tests/EditMode/PopulationCheckpointTests.cs` | 899 |
-| `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs` | 895 |
+| `Assets/Tests/EditMode/PopulationCheckpointTests.cs` | 905 |
+| `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs` | 901 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 890 |
 | `Assets/Scripts/EntitySystem/AI/Population/ColonyPopulation.cs` | 863 |
 | `Assets/Scripts/EntitySystem/Virology/VirologyComponent.cs` | 859 |
@@ -69,6 +69,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralKernels.cs` | 510 |
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Objects.cs` | 509 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI/SharedHierarchicalBrain.Decide.cs` | 509 |
+| `Assets/Tests/EditMode/CritterInteractionTests.cs` | 504 |
 | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 503 |
 | `Assets/Tests/EditMode/FoodWebTests.cs` | 501 |
 
@@ -537,7 +538,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Tests/EditMode/PopulationCheckpointTests.cs`
 
-- 12–899 class PopulationCheckpointTests
+- 12–905 class PopulationCheckpointTests
   - 16 Example
   - 42 PersonalGeographyRoundTripsAndRejectsTruncation
   - 66 Clean
@@ -553,101 +554,101 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 248 DropNewGenes
   - 255 LargeBuildSiteKeepsItsCellCountAndNextIndex
   - 281 Version12BuildSiteReadsSingleByteCounts
-  - 319 DropCraft
-  - 326 DropRecipes
-  - 328 TheRecipesOfAColonyAreKeptAndAVersion10CheckpointLoadsWithNone
-  - 351 TheQualityOfAHeldThingAndTheBestMatchesAreKeptAndAVersion11CheckpointLoadsWithNone
-  - 383 AnImpossibleQualityIsRejected
-  - 395 AssertOldGenesKept
-  - 403 AVersion8CheckpointLoadsWithNeutralNewGenes
-  - 432 AVersion9CheckpointLoadsWithoutFormulas
-  - 453 ExampleWithBelief
-  - 462 RoundTrip
-  - 470 ABeliefPredictsTheSameAfterTheRoundTrip
-  - 491 ACorruptedBeliefIsDroppedAndTheAgentLoads
-  - 510 ANodeCountBeyondTheLimitIsRefusedBeforeReading
-  - 530 RefusesInvalidHeldFood
-  - 542 MateYoungerThanChildIsRefused
-  - 550 RefusesInvalidHelpEntries
-  - 564 TruncatedHelpRecordsAreRefused
-  - 575 RefusesInvalidStressState
-  - 588 OlderVersionsAreRefusedWhole
-  - 603 EveryCrossoverModeSurvivesTheRoundTrip
-  - 618 UnknownCrossoverModeIsRejectedOnLoad
-  - 630 GenesOfTheOldShapeAreRefused
-  - 638 InvalidReplacementPreservesPreviousCheckpoint
-  - 654 RefusesCorruptHeaderBeforeReadingRecords
-  - 670 ChecksSceneCapacityAndGeneRangesBeforeRegistration
-  - 680 ProfileSessionsBelongToWorldAndFlushBeforeSwitch
-  - 712 OrderedCheckpointsAndSwitchKeepTheOwningWorld
-  - 745 DedicatedLaunchRequiresTheSameLoadedWorldThroughActivation
-  - 775 ReturningToMenuReleasesWorldButKeepsCatalogueAndAutosaveOwner
-  - 805 PeriodicSaveCapturesAndDisposedOwnerCannotPublish
-  - 842 CorruptCheckpointFailsWorldLoadAndKeepsBytes
-  - 882 VersionSixteenPreservesDirectedConnectionRecords
-  - 858–880 class MemoryStorage
-    - 863 PauseNextWrite
-    - 864 Resume
-    - 866 SaveAsync
-    - 872 LoadAsync
-    - 874 ExistsAsync
-    - 875 DeleteAsync
+  - 324 DropCraft
+  - 332 DropRecipes
+  - 334 TheRecipesOfAColonyAreKeptAndAVersion10CheckpointLoadsWithNone
+  - 357 TheQualityOfAHeldThingAndTheBestMatchesAreKeptAndAVersion11CheckpointLoadsWithNone
+  - 389 AnImpossibleQualityIsRejected
+  - 401 AssertOldGenesKept
+  - 409 AVersion8CheckpointLoadsWithNeutralNewGenes
+  - 438 AVersion9CheckpointLoadsWithoutFormulas
+  - 459 ExampleWithBelief
+  - 468 RoundTrip
+  - 476 ABeliefPredictsTheSameAfterTheRoundTrip
+  - 497 ACorruptedBeliefIsDroppedAndTheAgentLoads
+  - 516 ANodeCountBeyondTheLimitIsRefusedBeforeReading
+  - 536 RefusesInvalidHeldFood
+  - 548 MateYoungerThanChildIsRefused
+  - 556 RefusesInvalidHelpEntries
+  - 570 TruncatedHelpRecordsAreRefused
+  - 581 RefusesInvalidStressState
+  - 594 OlderVersionsAreRefusedWhole
+  - 609 EveryCrossoverModeSurvivesTheRoundTrip
+  - 624 UnknownCrossoverModeIsRejectedOnLoad
+  - 636 GenesOfTheOldShapeAreRefused
+  - 644 InvalidReplacementPreservesPreviousCheckpoint
+  - 660 RefusesCorruptHeaderBeforeReadingRecords
+  - 676 ChecksSceneCapacityAndGeneRangesBeforeRegistration
+  - 686 ProfileSessionsBelongToWorldAndFlushBeforeSwitch
+  - 718 OrderedCheckpointsAndSwitchKeepTheOwningWorld
+  - 751 DedicatedLaunchRequiresTheSameLoadedWorldThroughActivation
+  - 781 ReturningToMenuReleasesWorldButKeepsCatalogueAndAutosaveOwner
+  - 811 PeriodicSaveCapturesAndDisposedOwnerCannotPublish
+  - 848 CorruptCheckpointFailsWorldLoadAndKeepsBytes
+  - 888 VersionSixteenPreservesDirectedConnectionRecords
+  - 864–886 class MemoryStorage
+    - 869 PauseNextWrite
+    - 870 Resume
+    - 872 SaveAsync
+    - 878 LoadAsync
+    - 880 ExistsAsync
+    - 881 DeleteAsync
 
 ## `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs`
 
-- 12–895 class EntityModel
+- 12–901 class EntityModel
   - 31 Activate
   - 32 Deactivate
   - 47 AssignId
   - 52 SetLineage
-  - 103 AddStress
-  - 111 AddExtrinsicReward
-  - 112 ConsumeExtrinsicReward
-  - 138 PlanRewardEma
-  - 168 ClearRecruit
-  - 169 Recruit
-  - 177 NoteFoodSite
-  - 182 TryGetFoodSite
-  - 189 RecordStored
-  - 208 SetLeader
-  - 220 SetFlock
-  - 222 BuildBoidAgent
-  - 287 SelectHuntTarget
-  - 316 RestoreCondition
-  - 342 RestoreParent
-  - 344 AssignCaste
-  - 357 SyncCount
-  - 374 ClearCount
-  - 383 ActionMask
-  - 393 SetLastAction
-  - 403 CreateActionTimes
-  - 410 SinceAction
-  - 417 NoteThreatDisplay
-  - 421 TryGetKinTarget
-  - 453 NextPlanSide
-  - 459 Carry
-  - 469 TakeCarried
-  - 477 ReceiveFood
-  - 483 IngestFood
-  - 491 ReceiveGraze
-  - 504 ConsumeReceivedFood
-  - 514 Warn
-  - 526 NoteVictim
-  - 547 TryGetThreatSource
-  - 575 IsDryNestSite
-  - 611 MarkDeathPending
-  - 650 InvalidateCachedFood
-  - 652 StrikeCritter
-  - 662 TryHuntCritter
-  - 695 TryStartAttackCooldown
-  - 703 SetUp
-  - 711 RequestReproduce
-  - 715 TakeSeed
-  - 725 Configure
-  - 808 Init
-  - 848 InterruptCommand
-  - 850 Dispose
-  - 873 DeepClean
+  - 109 AddStress
+  - 117 AddExtrinsicReward
+  - 118 ConsumeExtrinsicReward
+  - 144 PlanRewardEma
+  - 174 ClearRecruit
+  - 175 Recruit
+  - 183 NoteFoodSite
+  - 188 TryGetFoodSite
+  - 195 RecordStored
+  - 214 SetLeader
+  - 226 SetFlock
+  - 228 BuildBoidAgent
+  - 293 SelectHuntTarget
+  - 322 RestoreCondition
+  - 348 RestoreParent
+  - 350 AssignCaste
+  - 363 SyncCount
+  - 380 ClearCount
+  - 389 ActionMask
+  - 399 SetLastAction
+  - 409 CreateActionTimes
+  - 416 SinceAction
+  - 423 NoteThreatDisplay
+  - 427 TryGetKinTarget
+  - 459 NextPlanSide
+  - 465 Carry
+  - 475 TakeCarried
+  - 483 ReceiveFood
+  - 489 IngestFood
+  - 497 ReceiveGraze
+  - 510 ConsumeReceivedFood
+  - 520 Warn
+  - 532 NoteVictim
+  - 553 TryGetThreatSource
+  - 581 IsDryNestSite
+  - 617 MarkDeathPending
+  - 656 InvalidateCachedFood
+  - 658 StrikeCritter
+  - 668 TryHuntCritter
+  - 701 TryStartAttackCooldown
+  - 709 SetUp
+  - 717 RequestReproduce
+  - 721 TakeSeed
+  - 731 Configure
+  - 814 Init
+  - 854 InterruptCommand
+  - 856 Dispose
+  - 879 DeepClean
   - 14–14 enum FitnessEvent
 
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs`
@@ -2767,6 +2768,38 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 467 EnsureNativeTables
   - 489 EnsureRndCapacity
   - 497 EnsureDeciderCapacity
+
+## `Assets/Tests/EditMode/CritterInteractionTests.cs`
+
+- 9–504 class CritterInteractionTests
+  - 11 Set
+  - 16 SetUp
+  - 27 TearDown
+  - 30 Make
+  - 33 AddBody
+  - 51 Sample
+  - 55 FightersAt
+  - 69 AHunterAttacksAnOrthogonalAndADiagonalNeighbour
+  - 84 AHunterDoesNotAttackAtTwoCells
+  - 99 TheReachIsARuleInCells
+  - 116 ATargetThatSteppedAwayInTheSameTickIsNotStruck
+  - 132 AGrazerPaysTheToxinFormulaAndTheLedgerStaysClosed
+  - 154 AGrazerThatCannotPayTheToxinDiesOfIt
+  - 172 TheResultOfAGrazerThatIsGoneGoesToTheSoil
+  - 190 AResultFindsItsCritterAfterTheStoreReordered
+  - 207 ACritterAndAnAgentPayTheSameFruitToxin
+  - 222 ARaidTakesFromTheNestAndTheLedgerStaysClosed
+  - 240 ACritterAndAForeignAgentRaidByTheSameLaw
+  - 272 Strain
+  - 279 AStrainGoesFromFoodToCritterToCritterToCorpse
+  - 309 AStruckWoodEaterLeavesThreadAndNobodyElse
+  - 329 AStrainReachesOnlyTheCellsAroundItsCarrier
+  - 346 AStrainSeldomJumpsToAnotherSpeciesAndAdaptsWhenItDoes
+  - 368 EveryPoolSlotIsReturnedAfterAThousandTicksWithInfectionOn
+  - 406 ACritterSensesTheDangerOfTheNestsAtItsCell
+  - 424 AFleeingCritterAndAPanickingAgentLeaveTheSameMark
+  - 456 ACrittersDangerSnapshotAndTheFlightMarksAllocateNothing
+  - 480 ACritterSnapshotReadsTheStrongestDangerOfTheNestsThatCoverTheChunk
 
 ## `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs`
 

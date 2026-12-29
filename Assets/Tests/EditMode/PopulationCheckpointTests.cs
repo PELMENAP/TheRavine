@@ -226,9 +226,9 @@ public class PopulationCheckpointTests
             if (k == mark.Length) at = i + mark.Length;
         }
         Assert.Greater(at, 0);
-        DropCraft(bytes);
-        bytes.RemoveRange(at - CraftBestBytes, HeldFoodBytes);
         DropNewGenes(bytes);
+        bytes.RemoveRange(at, HeldFoodBytes);
+        DropCraft(bytes);
         DropRecipes(bytes);
         byte[] old = bytes.ToArray();
         BitConverter.GetBytes(7).CopyTo(old, 4);
@@ -284,8 +284,12 @@ public class PopulationCheckpointTests
         var snapshot = Example();
         snapshot.Agents = Array.Empty<PopulationSnapshot.Agent>();
         snapshot.Colonies[0].Leader = 0;
+        using var written = new MemoryStream();
+        PopulationRepository.Write(written, snapshot);
+        var bytes = new System.Collections.Generic.List<byte>(written.ToArray());
+        bytes.RemoveRange(44 + 47 + sizeof(ulong) + CraftBestBytes, V14ColonyBytes);
         using var stream = new MemoryStream();
-        PopulationRepository.Write(stream, snapshot);
+        stream.Write(bytes.ToArray(), 0, bytes.Count);
         using (var writer = new BinaryWriter(stream, System.Text.Encoding.UTF8, true))
         {
             stream.Position = sizeof(uint);
@@ -313,12 +317,14 @@ public class PopulationCheckpointTests
     }
 
     private const int CraftBestBytes = PopulationSnapshot.MaxRecipes;
+    private const int V14ColonyBytes = sizeof(short) + sizeof(byte);
 
-    // What version 12 added to a whole file of one colony and one agent without a formula: the best matches after the recipes, the quality of
-    // the held thing before the genes.
+    // What versions 12 and 14 added to a whole file of one colony and one agent without a formula: the best matches after the recipes,
+    // the brain slot and stage at the end of the colony fields, and the quality of the held thing before the genes.
     private static void DropCraft(System.Collections.Generic.List<byte> bytes)
     {
         bytes.RemoveRange(bytes.Count - 1 - sizeof(float) * PopulationSnapshot.GeneCount - 2, 2);
+        bytes.RemoveRange(44 + 47 + sizeof(ulong) + CraftBestBytes, V14ColonyBytes);
         bytes.RemoveRange(44 + 47 + sizeof(ulong), CraftBestBytes);
     }
 

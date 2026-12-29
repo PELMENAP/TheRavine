@@ -64,7 +64,13 @@ public partial class EntityModel : IEntity, IFoodReceiver, TheRavine.EntitySyste
     public bool IsSated  => Digestion != null && Digestion.Fill >= Brain.Context.CoordMLP.Params.SatedFill;
 
     public float CarryFullFraction
-        => math.min(SimulationRules.Frame.CarryFullFraction * Brain.Context.CoordMLP.Params.CarryFullMul, 1f);
+    {
+        get
+        {
+            float mul = Brain?.Context?.CoordMLP != null ? Brain.Context.CoordMLP.Params.CarryFullMul : 1f;
+            return math.min(SimulationRules.Frame.CarryFullFraction * mul, 1f);
+        }
+    }
 
     public bool RestBlockedByHunger
     {

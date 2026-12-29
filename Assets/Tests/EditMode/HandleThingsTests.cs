@@ -375,6 +375,8 @@ public class HandleThingsTests : BuildingWorldFixture
     [Test]
     public void ALoadPutOnOpenGroundIsAPileOfTheSameEnergy()
     {
+        if (Map.TestChunks.TryGetValue(Position2Int.Pack(0, 0), out ChunkData chunk))
+            for (int i = 0; i < chunk.HeightRaw.Length; i++) chunk.HeightRaw[i] = 10f;
         var agent = Body(Here);
         agent.Carry(12f);
         Face(agent, DirectionKind.Frontier, new float2(1f, 0f));
