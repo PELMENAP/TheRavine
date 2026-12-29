@@ -23,7 +23,9 @@ namespace TheRavine.Base
         [Tooltip("Ambient light of the sky in the shadows, in gamma space: 0.6 is about a third of the sky. Zero leaves them black.")]
         [SerializeField, Range(0f, 1.5f)] private float skyAmbient = 0.6f;
         private static readonly int WorldNightBlendId = Shader.PropertyToID("_WorldNightBlend");
-        private readonly static int nightBlendId = Shader.PropertyToID("_NightBlend");
+        private static readonly int nightBlendId = Shader.PropertyToID("_NightBlend");
+        private static readonly int MoonDirectionId = Shader.PropertyToID("_MoonDirection");
+        private static readonly int SunDirectionId = Shader.PropertyToID("_SunDirection");
         private static readonly int LightningFlashId = Shader.PropertyToID("_LightningFlash");
         private const float FlashCutoff = 0.01f;
         [SerializeField] private int awakeDelay = 1000;
@@ -78,7 +80,11 @@ namespace TheRavine.Base
             if (disposed) return;
             disposed = true;
             WorldDayPhase.Clear();
-            if (GraphicsDeviceAvailability.HasDevice) Shader.SetGlobalFloat(WorldNightBlendId, 0f);
+            if (GraphicsDeviceAvailability.HasDevice)
+            {
+                Shader.SetGlobalFloat(WorldNightBlendId, 0f);
+                Shader.SetGlobalVector(SunDirectionId, Vector4.zero);
+            }
 
             serverTime?.Dispose();
             isDay?.Dispose();
@@ -160,7 +166,11 @@ namespace TheRavine.Base
                 * DayConstants.HorizonGain(-sun.transform.forward.y);
 
             float nightBlend = nightBlendCurve.Evaluate(t);
+            Vector3 sunDir = -sun.transform.forward;
+            Vector3 moonDir = secondSun != null ? -secondSun.forward : -sunDir;
             skyboxMaterial.SetFloat(nightBlendId, nightBlend);
+            skyboxMaterial.SetVector(MoonDirectionId, new Vector4(moonDir.x, moonDir.y, moonDir.z, 0f));
+            Shader.SetGlobalVector(SunDirectionId, new Vector4(sunDir.x, sunDir.y, sunDir.z, 1f));
             Shader.SetGlobalFloat(WorldNightBlendId, nightBlend);
 
             // A flash caught by the update would light every shadow until the next one.

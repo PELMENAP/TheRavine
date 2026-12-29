@@ -23,7 +23,9 @@ namespace TheRavine.Base
         [SerializeField] private Material skyboxMaterial;
         [SerializeField, Min(0.1f)] private float environmentUpdateInterval = 1.5f;
 
-        private readonly static int nightBlendId = Shader.PropertyToID("_NightBlend");
+        private static readonly int nightBlendId = Shader.PropertyToID("_NightBlend");
+        private static readonly int MoonDirectionId = Shader.PropertyToID("_MoonDirection");
+        private static readonly int SunDirectionId = Shader.PropertyToID("_SunDirection");
         private const float RotationSpeedX = 360f;
 
         private readonly ObservableValue<bool> isDay = new(false);
@@ -81,10 +83,14 @@ namespace TheRavine.Base
                 sun.intensity = intensityCurve.Evaluate(t);
             }
 
+            Vector3 sunDir = sun != null ? -sun.transform.forward : -transform.forward;
+            Vector3 moonDir = secondSun != null ? -secondSun.forward : -sunDir;
             if (runtimeSkybox != null)
             {
                 runtimeSkybox.SetFloat(nightBlendId, nightBlendCurve.Evaluate(t));
+                runtimeSkybox.SetVector(MoonDirectionId, new Vector4(moonDir.x, moonDir.y, moonDir.z, 0f));
             }
+            Shader.SetGlobalVector(SunDirectionId, new Vector4(sunDir.x, sunDir.y, sunDir.z, 1f));
 
             if (Time.unscaledTime >= nextEnvironmentUpdate)
             {
@@ -98,6 +104,7 @@ namespace TheRavine.Base
             isDay?.Dispose();
             normalizedTime?.Dispose();
 
+            if (GraphicsDeviceAvailability.HasDevice) Shader.SetGlobalVector(SunDirectionId, Vector4.zero);
             if (runtimeSkybox != null)
                 Destroy(runtimeSkybox);
         }

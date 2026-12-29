@@ -168,7 +168,7 @@
             half4 frag (v2f i) : SV_Target 
             {
                 float3 ray = normalize(i.ray);
-                float3 sunDir = normalize(_MainLightPosition.xyz);
+                float3 sunDir = SkySunDirection();
 
                 float cosTheta = dot(sunDir, ray);
                 SkyParams sky = SkyOfMaterial();

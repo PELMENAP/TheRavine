@@ -9,7 +9,7 @@ Files and lines of `.cs` directly in the folder.
 
 | Folder | Files | Lines |
 |---|---|---|
-| `Assets/Scripts/Core` | 32 | 3095 |
+| `Assets/Scripts/Core` | 32 | 3105 |
 | `Assets/Scripts/Core/Interface` | 1 | 173 |
 | `Assets/Scripts/Core/Lighting` | 4 | 447 |
 | `Assets/Scripts/Core/NewInputSystem` | 2 | 2128 |
@@ -67,7 +67,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/Job` | 9 | 3402 |
 | `Assets/Scripts/EntitySystem/Virology` | 17 | 2572 |
 | `Assets/Scripts/GameSceneManagerSystem` | 10 | 1653 |
-| `Assets/Scripts/GameSceneManagerSystem/MainSceneManagerSystem` | 2 | 311 |
+| `Assets/Scripts/GameSceneManagerSystem/MainSceneManagerSystem` | 2 | 318 |
 | `Assets/Scripts/GameSceneManagerSystem/Menu` | 2 | 415 |
 | `Assets/Scripts/GameSceneManagerSystem/StateMachine` | 2 | 300 |
 | `Assets/Scripts/Model/ActionsEvents` | 3 | 85 |
@@ -345,7 +345,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | CritterStepJob | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterJobs.cs` | 334 |
 | CritterTotals | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterPassJobs.cs` | 233 |
 | CritterWorldView | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterWorld.cs` | 9 |
-| DayConstants | class | `Assets/Scripts/Core/DayCycle.cs` | 177 |
+| DayConstants | class | `Assets/Scripts/Core/DayCycle.cs` | 187 |
 | DealActor | struct | `Assets/Scripts/EntitySystem/Economy/Deals.cs` | 49 |
 | DealFlags | enum | `Assets/Scripts/EntitySystem/Economy/DealPacket.cs` | 9 |
 | DealRequest | struct | `Assets/Scripts/EntitySystem/Economy/Deals.cs` | 33 |

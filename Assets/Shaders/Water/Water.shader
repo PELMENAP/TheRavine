@@ -419,7 +419,7 @@ Shader "The Ravine/Water/WaterShader"
 
                 float3 ray = normalize(float3(dirWS.x, max(dirWS.y, 0.02), dirWS.z));
                 SkyParams params = SkyOfGlobals();
-                SkyAir air = SkyAirAt(params, ray, SafeNormalize(_MainLightPosition.xyz), _MainLightColor.rgb);
+                SkyAir air = SkyAirAt(params, ray, SkySunDirection(), _MainLightColor.rgb);
                 float3 sky = SkyFinish(params, air, air.color, _LightningFlash);
                 sky = lerp(sky, Luminance(sky) * OvercastReflection, saturate(_WaterReflection.y));
                 if (cover <= 0.0) return sky;

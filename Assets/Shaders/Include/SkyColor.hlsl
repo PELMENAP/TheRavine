@@ -51,6 +51,13 @@ float MiePhase(float mu, float g)
     return (0.07957747154 * (1.0 - gg)) * (rsub * rsub * rsub);
 }
 
+float4 _SunDirection;
+
+float3 SkySunDirection()
+{
+    return _SunDirection.w > 0.5 ? normalize(_SunDirection.xyz) : SafeNormalize(_MainLightPosition.xyz);
+}
+
 // Sky without the disc of the sun, the moon and the stars, before SkyFinish.
 SkyAir SkyAirAt(SkyParams sky, float3 ray, float3 sunDir, float3 sunLight)
 {
