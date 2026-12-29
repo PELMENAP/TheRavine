@@ -2174,8 +2174,19 @@ MonoBehaviour:
   transplantSchedule: []
   transplantTrainGuests: 0
   extraCivilColonies: 0
+  settlementInnerRadius: 600
+  settlementRegionSize: 768
+  settlementFounders: 8
+  settlementFuel: 60
+  settlementStone: 12
+  budPressureSeconds: 120
+  coldFuelRate: 0.1
+  settlementSurveyCells: 1024
+  settlementFoodTarget: 6
   minColonySpacing: 60
   extraColonyRadius: 200
+  settlementOuterRadius: 900
+  settlementHarvestRate: 0.8
   extraColonyCandidates: 32
   reseedMode: 0
   reseedWeightSigma: 0.05
@@ -2347,6 +2358,10 @@ MonoBehaviour:
   winterWiltTau: 540
   unreachableFoodSeconds: 120
   economyEnabled: 1
+  cycleWindow: 2
+  cycleChange: 0.03
+  debtStressRatio: 1
+  reserveDaySeconds: 600
   playerStartMoney: 0
   colonyStartMoney: 1000
   vaultStartMoney: 100000
@@ -2528,6 +2543,7 @@ MonoBehaviour:
   censusChunksPerStep: 16
   censusStepInterval: 0.5
   censusAverageSeconds: 600
+  marketWarmupSteps: 36
   makerInterval: 30
   makerQuantity: 8
   makerSpread: 0.1
@@ -2942,9 +2958,9 @@ MonoBehaviour:
   skillTalentMin: 0.25
   skillTalentDecay: 2.5
   skillTalentEuclidShare: 0.65
-  skillPhiRefLevel: 6
-  skillEdgeCostScale: 3.5
-  skillEdgeCostExp: 1.35
+  skillPhiRefLevel: 3
+  skillEdgeCostScale: 0.6
+  skillEdgeCostExp: 1.1
   skillClique3Boost: 1.1
   skillClique4Boost: 1.4
   skillCycleMinFactor: 0.25
@@ -2952,8 +2968,8 @@ MonoBehaviour:
   skillLogicScale: 0.6
   skillLogicOffset: 10
   skillPruneFocusScale: 0.45
-  skillDecayRate: 0.0016666667
-  skillSavingsFloor: 0.25
+  skillDecayRate: 0.00027777778
+  skillSavingsFloor: 0.55
   skillXpLevelOffset: 4
   skillSolverNormLevel: 100
   skillSolverIslandBonus: 0.5
@@ -2965,6 +2981,12 @@ MonoBehaviour:
   skillForestGeneRange: 0.25
   skillReplicateInterval: 1
   skillLevelFixedScale: 100
+  skillMoveXpSeconds: 4
+  skillXpPoolShare: 0.25
+  skillXpInvestStep: 2
+  skillXpPoolCap: 500
+  skillChanceCap: 0.95
+  skillLessonPoolBonus: 0.2
   comfortMinStress: 0.25
   comfortRelief: 0.5
   comfortSelfShare: 0.3
