@@ -1008,3 +1008,19 @@ hint.meta.4	If you are seeing this text, our much-praised asset preloading algor
 hint.meta.5	No animals were harmed in the making of this game, only a couple of keyboards
 hint.meta.6	We wanted to put a Shakespeare quote here, but figured a joke about bugs would be more relatable
 hint.meta.7	We use cutting-edge AI architectures. So if the boss wins, it's not scripted — you just suck
+hint.irony.5	A night without a nest is just a free stargazing course all the way to frostbite.
+hint.irony.6	You aren't poor — you're just keeping the economy from overheating.
+hint.irony.7	A hungry colony isn't a crisis, it's a motivational program.
+hint.irony.8	Falling into the ravine with style won't soften the landing, but the chronicle will appreciate it.
+hint.philosophy.4	True immortality is when your descendants inherit your debts and your habit of freezing.
+hint.philosophy.5	The law is the same for everyone. It just pinches some less than others.
+hint.philosophy.6	While you argue about justice, winter is quietly sharpening its arguments.
+hint.philosophy.7	You can't fool the soil: what you give it is what it breathes.
+hint.mechanics.4	You can trade with a shadow too — just don't be surprised if it doesn't care about your problems.
+hint.mechanics.5	The same log won't warm you twice, though a good fire quickly gathers the neighbors.
+hint.mechanics.6	The slot machine remembers your wealth longer than you do.
+hint.mechanics.7	If everyone around suddenly runs in the same direction, maybe the wind isn't to blame.
+hint.meta.8	There are no scripts here. Everything that went wrong grew on its own.
+hint.meta.9	The world grows with you — so don't expect it to just get tired.
+hint.meta.10	Every time you think you understand the economy, another caravan is born somewhere.
+hint.meta.11	The simulation won't wait while you finish writing a clever thought.

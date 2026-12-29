@@ -143,15 +143,15 @@ public class LocTests
         Assert.AreEqual("ru++", selected.Clone().language);
     }
 
-    [TestCase(HintList.HintCategory.Irony, 5)]
-    [TestCase(HintList.HintCategory.Philosophy, 4)]
-    [TestCase(HintList.HintCategory.Mechanics, 4)]
-    [TestCase(HintList.HintCategory.Meta, 8)]
-    public void HintCategoryKeysAreContiguousInBothLanguages(HintList.HintCategory category, int expectedCount)
+    [TestCase(HintList.HintCategory.Irony, 9)]
+    [TestCase(HintList.HintCategory.Philosophy, 8)]
+    [TestCase(HintList.HintCategory.Mechanics, 8)]
+    [TestCase(HintList.HintCategory.Meta, 12)]
+    public void HintCategoryKeysAreContiguousInAllLanguages(HintList.HintCategory category, int expectedCount)
     {
         string prefix = HintList.GetCategoryPrefix(category);
         Assert.IsNotNull(prefix);
-        foreach (var code in new[] { "en", "ru" })
+        foreach (var code in Loc.Available)
         {
             Loc.Set(code);
             for (int i = 0; i < expectedCount; i++)
