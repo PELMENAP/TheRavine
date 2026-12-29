@@ -121,7 +121,7 @@ public class FaderOnTransit : MonoBehaviour
     private void StartTipCycle()
     {
         StopTipCycle();
-        long intervalMs = Mathf.Max(500L, (long)(tipCycleSeconds * 1000f));
+        long intervalMs = Math.Max(500L, (long)(tipCycleSeconds * 1000f));
         tipCycle = curtain.schedule.Execute(SetRandomTip).StartingIn(intervalMs).Every(intervalMs);
     }
 
