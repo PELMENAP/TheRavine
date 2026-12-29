@@ -9,7 +9,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 2340 |
 | `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 2100 |
 | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1914 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/FarObjectRenderer.cs` | 1702 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/FarObjectRenderer.cs` | 1767 |
 | `Assets/Tests/EditMode/ItemDescriberTests.cs` | 1552 |
 | `Assets/Scripts/EntitySystem/AI/Critters/CritterSystem.cs` | 1026 |
 | `Assets/Tests/EditMode/PopulationCheckpointTests.cs` | 899 |
@@ -384,46 +384,50 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/FarObjectRenderer.cs`
 
-- 19–1676 class FarObjectRenderer
-  - 222 FarObjectRenderer
-  - 458 ClassifyCategory
-  - 466 ComputeTypeBounds
-  - 514 RefreshBatchMetaThresholds
-  - 541 BindBufferToProps
-  - 550 EnsureGpuResources
-  - 626 ReleaseGpuResources
-  - 662 CreateQuad
-  - 675 UpdateChunk
-  - 683 SetSector
-  - 691 SetSunReach
-  - 698 OnChunkDirty
-  - 707 Tick
-  - 820 UpdateCommandShadowModes
-  - 830 CollectSources
-  - 886 CollectBlock
-  - 935 RebuildChunkCache
-  - 992 DefaultWorldBounds
-  - 1003 RebuildBaseline
-  - 1060 RebuildSpatialCpu
-  - 1181 RebuildGpuSource
-  - 1243 EvaluateClustersAndDispatchGpu
-  - 1376 ClassifyCluster
-  - 1452 RecordDebugEntriesOnly
-  - 1465 CountShadowTotals
-  - 1484 Render
-  - 1541 Dispose
+- 19–1715 class FarObjectRenderer
+  - 224 FarObjectRenderer
+  - 470 ClassifyCategory
+  - 478 Supported
+  - 481 ValidBillboard
+  - 487 CompleteMesh
+  - 496 ComputeTypeBounds
+  - 541 RefreshBatchMetaThresholds
+  - 568 BindBufferToProps
+  - 577 EnsureGpuResources
+  - 653 ReleaseGpuResources
+  - 689 CreateQuad
+  - 702 UpdateChunk
+  - 710 SetSector
+  - 718 SetSunReach
+  - 725 OnChunkDirty
+  - 734 Tick
+  - 859 UpdateCommandShadowModes
+  - 869 CollectSources
+  - 925 CollectBlock
+  - 974 RebuildChunkCache
+  - 1031 DefaultWorldBounds
+  - 1042 RebuildBaseline
+  - 1099 RebuildSpatialCpu
+  - 1220 RebuildGpuSource
+  - 1282 EvaluateClustersAndDispatchGpu
+  - 1415 ClassifyCluster
+  - 1491 RecordDebugEntriesOnly
+  - 1504 CountShadowTotals
+  - 1523 Render
+  - 1580 Dispose
   - 57–64 struct ChunkSource
   - 66–78 struct TypeInfo
   - 80–88 struct BatchCullMeta
   - 90–106 class Command
   - 108–127 class CachedChunk
-  - 1576–1675 struct CollectJob
-    - 1599 BatchOf
-    - 1624 Execute
-- 1678–1701 class FarBatchMath
-  - 1684 ValidTriangleRange
-  - 1688 ShadowOnlyBatchIndex
-  - 1695 BatchIndex
+  - 1615–1714 struct CollectJob
+    - 1638 BatchOf
+    - 1663 Execute
+- 1717–1766 class FarBatchMath
+  - 1723 TryMeshRange
+  - 1749 ValidTriangleRange
+  - 1753 ShadowOnlyBatchIndex
+  - 1760 BatchIndex
 
 ## `Assets/Tests/EditMode/ItemDescriberTests.cs`
 

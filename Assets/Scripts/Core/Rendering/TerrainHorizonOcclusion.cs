@@ -43,6 +43,7 @@ namespace TheRavine.Base
         public int BinCount => _binCount;
         public int RingCount => _ringCount;
         public bool IsValid => _valid;
+        public int Revision { get; private set; }
         public float3 BuiltCameraPosition => _builtCamPos;
         public int LastSamplesUsed => _lastSamplesUsed;
         public float MinDistance => _minDistance;
@@ -207,6 +208,7 @@ namespace TheRavine.Base
 
             _lastSamplesUsed = samplesUsed;
             _valid = anyValid;
+            Revision++;
             return _valid;
         }
 

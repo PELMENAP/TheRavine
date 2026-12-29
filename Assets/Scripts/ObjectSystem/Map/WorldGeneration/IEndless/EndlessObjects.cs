@@ -2,6 +2,8 @@ using System.Collections.Generic;
 using Unity.Collections;
 using Unity.Mathematics;
 using UnityEngine;
+using UnityEngine.Rendering;
+using TheRavine.Base;
 
 using TheRavine.ObjectControl;
 
@@ -23,6 +25,9 @@ namespace TheRavine.Generator.EndlessGenerators
         {
             public long Key;
             public int Version;
+            public readonly NearObjectVisibility Visibility = new();
+            public readonly List<int> Pending = new();
+            public bool RebuildVisibility = true;
             public readonly List<int> Cells = new(256);
             private readonly Slot[] ground = new Slot[ChunkData.BuildCells];
             private readonly Dictionary<int, Slot> upper = new();
@@ -113,12 +118,102 @@ namespace TheRavine.Generator.EndlessGenerators
             if (view.Version != cd.Version) Refresh(view, cd, true);
         }
 
-        public void Tick(long deadline) { }
+        private CameraFrustumState cameraState;
+        private int lastConfig = -1;
+        private int lastHorizon = -1;
+        private readonly List<MeshRenderer> meshes = new(8);
+
+        public void Tick(long deadline)
+        {
+            using var marker = VisibilityDiagnostics.NearCullMarker.Auto();
+            ref readonly var eff = ref VisibilityRuntime.Effective;
+            bool enabled = eff.Active && eff.SpatialGrouping &&
+                (eff.HierarchicalFrustum || eff.TerrainHorizonOcclusion);
+            Camera cam = enabled ? Camera.main : null;
+            bool changed = cameraState.Update(cam);
+            TerrainHorizonOcclusion horizon = null;
+            if (cam != null && eff.TerrainHorizonOcclusion)
+                generator.TryGetTerrainHorizon(cam, out horizon);
+
+            int revision = horizon?.Revision ?? -1;
+            changed |= lastConfig != VisibilityRuntime.Revision || lastHorizon != revision;
+            lastConfig = VisibilityRuntime.Revision;
+            lastHorizon = revision;
+            ref readonly var cfg = ref VisibilityRuntime.Config;
+            bool diag = VisibilityDiagnostics.Enabled;
+            if (diag) VisibilityDiagnostics.EnsureFrame(Time.frameCount);
+            foreach (var kv in views)
+            {
+                ChunkView view = kv.Value;
+                if (cam == null || !cameraState.Valid)
+                {
+                    if (!view.RebuildVisibility) InvalidateVisibility(view);
+                    continue;
+                }
+
+                bool update = changed || view.RebuildVisibility;
+                if (view.RebuildVisibility)
+                {
+                    for (int i = 0; i < view.Cells.Count; i++)
+                    {
+                        int cell = view.Cells[i];
+                        if (!RegisterMeshes(view, cell)) view.Pending.Add(cell);
+                    }
+                    view.RebuildVisibility = false;
+                }
+                else
+                {
+                    // Capture final bounds once pop/growth animations settle.
+                    for (int i = view.Pending.Count - 1; i >= 0; i--)
+                    {
+                        if (!RegisterMeshes(view, view.Pending[i])) continue;
+                        update = true;
+                        view.Pending[i] = view.Pending[view.Pending.Count - 1];
+                        view.Pending.RemoveAt(view.Pending.Count - 1);
+                    }
+                }
+
+                if (update)
+                    view.Visibility.Apply(in cameraState.Frustum, eff.HierarchicalFrustum, horizon,
+                        cfg.BoundsMargin + cfg.AnimationMargin, eff.ShadowPassPreserveOffCamera);
+                if (diag)
+                {
+                    VisibilityDiagnostics.Current.NearMeshes += view.Visibility.Count;
+                    VisibilityDiagnostics.Current.HiddenNearMeshes += view.Visibility.HiddenCount;
+                }
+            }
+        }
+
+        private bool RegisterMeshes(ChunkView view, int cell)
+        {
+            PooledObject obj = view[cell].Object;
+            if (obj == null || !obj.IsActive) return true;
+            if (motion.TryGetSlot(obj, out _)) return false;
+            // Moving renderers cannot use cached world bounds.
+            if (obj.GameObject.TryGetComponent<Animator>(out _) ||
+                obj.GameObject.TryGetComponent<Rigidbody>(out _)) return true;
+            obj.GameObject.GetComponentsInChildren(false, meshes);
+            int primary = cell >> ObjectInfo.LevelShift;
+            for (int i = 0; i < meshes.Count; i++)
+                view.Visibility.Add(primary, meshes[i]);
+            meshes.Clear();
+            return true;
+        }
+
+        private static void InvalidateVisibility(ChunkView view)
+        {
+            if (view.RebuildVisibility) return;
+            view.Visibility.Clear();
+            view.Pending.Clear();
+            view.RebuildVisibility = true;
+        }
 
         public void OnGrowthFinished(long viewKey, int cell, PooledObject grown, PoolManager.Pool next, Vector3 nextPosition)
         {
+            views.TryGetValue(viewKey, out ChunkView view);
+            if (view != null) InvalidateVisibility(view);
             grown.Owner.Release(grown);
-            if (!views.TryGetValue(viewKey, out ChunkView view)) return;
+            if (view == null) return;
             Slot slot = view[cell];
             if (slot.Object != grown) return;
             slot.Object = next.Get(nextPosition);
@@ -148,11 +243,16 @@ namespace TheRavine.Generator.EndlessGenerators
                     {
                         if (motion.TryGetSlot(current, out ObjectViewMotion.Slot running) && running.Kind == ObjectViewMotion.Kind.Grow)
                             motion.Cancel(current);
-                        if (current.Position != position) pool.Move(current, position);
+                        if (current.Position != position)
+                        {
+                            InvalidateVisibility(view);
+                            pool.Move(current, position);
+                        }
                         view[cell] = new Slot { Object = current, Stamp = s };
                         continue;
                     }
 
+                    InvalidateVisibility(view);
                     if (animate && TryGrow(view, cell, current, pool, info.PrefabID, position))
                     {
                         view[cell] = new Slot { Object = current, Stamp = s };
@@ -162,6 +262,7 @@ namespace TheRavine.Generator.EndlessGenerators
                 }
                 else
                 {
+                    InvalidateVisibility(view);
                     view.Cells.Add(cell);
                 }
 
@@ -181,6 +282,7 @@ namespace TheRavine.Generator.EndlessGenerators
                     continue;
                 }
 
+                InvalidateVisibility(view);
                 if (slot.Object != null) Dismiss(view, slot.Object, animate);
                 view[cell] = default;
             }
@@ -263,6 +365,7 @@ namespace TheRavine.Generator.EndlessGenerators
 
         private void ReleaseView(ChunkView view)
         {
+            InvalidateVisibility(view);
             motion.CancelView(view.Key);
             for (int k = 0; k < view.Cells.Count; k++)
             {
@@ -277,9 +380,110 @@ namespace TheRavine.Generator.EndlessGenerators
 
         public void Dispose()
         {
+            foreach (var kv in views) InvalidateVisibility(kv.Value);
             motion.CancelAll();
             views.Clear();
             freeViews.Clear();
+        }
+    }
+
+    // One fixed grid per near chunk. Only visibility transitions touch Unity renderers.
+    public sealed class NearObjectVisibility
+    {
+        private const int Across = 8;
+        private struct Group
+        {
+            public Bounds Bounds;
+            public int Head;
+            public int Count;
+            public bool Hidden;
+            public bool Preserve;
+        }
+
+        private struct Entry
+        {
+            public MeshRenderer Mesh;
+            public ShadowCastingMode Shadows;
+            public int Next;
+        }
+
+        private readonly Group[] groups = new Group[Across * Across];
+        private readonly List<Entry> entries = new(256);
+        public int Count => entries.Count;
+        public int HiddenCount { get; private set; }
+
+        public void Add(int primary, MeshRenderer mesh)
+        {
+            if ((uint)primary >= MapGenerator.BuildCells || mesh == null || !mesh.enabled || mesh.forceRenderingOff ||
+                mesh.shadowCastingMode == ShadowCastingMode.ShadowsOnly) return;
+            Bounds bounds = mesh.bounds;
+            if (!math.all(math.isfinite((float3)bounds.min)) || !math.all(math.isfinite((float3)bounds.max))) return;
+            const int side = MapGenerator.BuildSide / Across;
+            int x = (primary & MapGenerator.BuildRowMask) / side;
+            int z = (primary >> MapGenerator.BuildRowShift) / side;
+            ref Group group = ref groups[z * Across + x];
+            if (group.Hidden)
+            {
+                HiddenCount -= group.Count;
+                SetHidden(ref group, false, false);
+            }
+            if (group.Count == 0) group.Bounds = bounds;
+            else group.Bounds.Encapsulate(bounds);
+            entries.Add(new Entry { Mesh = mesh, Shadows = mesh.shadowCastingMode, Next = group.Head });
+            group.Head = entries.Count;
+            group.Count++;
+        }
+
+        public void Apply(in Frustum6 frustum, bool useFrustum, TerrainHorizonOcclusion horizon,
+            float margin, bool preserve)
+        {
+            HiddenCount = 0;
+            for (int i = 0; i < groups.Length; i++)
+            {
+                ref Group group = ref groups[i];
+                if (group.Count == 0) continue;
+                float3 min = (float3)group.Bounds.min - margin;
+                float3 max = (float3)group.Bounds.max + margin;
+                bool hidden = (useFrustum && frustum.TestAabb(min, max, 0f) == FrustumTestResult.Outside) ||
+                    (horizon != null && horizon.IsOccluded(min, max));
+                if (hidden != group.Hidden || (hidden && preserve != group.Preserve))
+                    SetHidden(ref group, hidden, preserve);
+                if (hidden) HiddenCount += group.Count;
+            }
+        }
+
+        private void SetHidden(ref Group group, bool hidden, bool preserve)
+        {
+            for (int i = group.Head; i != 0;)
+            {
+                Entry entry = entries[i - 1];
+                i = entry.Next;
+                MeshRenderer mesh = entry.Mesh;
+                if (mesh == null) continue;
+                if (group.Hidden && group.Preserve && entry.Shadows != ShadowCastingMode.Off)
+                    mesh.shadowCastingMode = entry.Shadows;
+                else if (group.Hidden)
+                    mesh.forceRenderingOff = false;
+
+                if (!hidden) continue;
+                if (preserve && entry.Shadows != ShadowCastingMode.Off)
+                    mesh.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
+                else
+                    mesh.forceRenderingOff = true;
+            }
+            group.Hidden = hidden;
+            group.Preserve = preserve;
+        }
+
+        public void Clear()
+        {
+            for (int i = 0; i < groups.Length; i++)
+            {
+                if (groups[i].Hidden) SetHidden(ref groups[i], false, false);
+                groups[i] = default;
+            }
+            entries.Clear();
+            HiddenCount = 0;
         }
     }
 }

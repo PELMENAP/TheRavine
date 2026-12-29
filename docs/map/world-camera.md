@@ -21,7 +21,13 @@ Tests: `Assets/Tests/EditMode/` — `GrassLodBandsTests`.
   Only full-resolution terrain supplies occluders. Orthographic cameras bypass the radial horizon.
   The cached horizon expands angular and height uncertainty as the viewpoint moves.
 - `EndlessTerrain` keeps active `ViewWedge` meshes and `SunReach` shadow-only blocks, prioritizing frustum-visible builds and reporting diagnostics.
+- `EndlessObjects` partitions the near window into 8×8 groups per chunk. `NearObjectVisibility` uses
+  world bounds of settled static meshes, keeps off-camera casters in the shadow pass and restores renderer state before reuse.
+  Spatial grouping off restores all managed meshes. Profile with `Visibility.NearCull`.
 - `FarObjectRenderer` caches per-chunk tight bounds (`CachedChunk`) and classifies block→chunk frustum, horizon and projected size.
+  Mesh batches validate LOD ranges against the full submesh descriptor. Incomplete tree slots use a supported billboard
+  when allowed. `~gfx vis diag on` and `~gfx vis stats` show near hidden meshes and per-ring candidates retained
+  by cluster culling before instance filtering and capacity limits.
   GPU culling runs `Assets/Resources/Rendering/FarCull.compute`: visual draws use `Off` + visible buffer, shadow companions read source buffer with `ShadowsOnly`.
   The compute pass updates count words in a raw staging buffer before copying indexed commands to the draw buffer.
   The CPU path refreshes chunk pointers before each synchronous collection job. When source candidates exceed capacity,

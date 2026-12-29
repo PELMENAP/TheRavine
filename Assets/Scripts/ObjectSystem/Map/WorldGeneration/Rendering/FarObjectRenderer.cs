@@ -200,6 +200,7 @@ namespace TheRavine.Generator.EndlessGenerators
         private int lastBlockCount;
         private bool waitingForChunks;
         private bool overBudget;
+        private int meshFallbacks;
         private int lastUploadedInstances;
         private int lastCandidateInstances;
         private int lastShadowCastingInstances;
@@ -212,6 +213,7 @@ namespace TheRavine.Generator.EndlessGenerators
         private int lastUncertain;
         private int seenVisRevision = -1;
         private int seenCameraRevision = -1;
+        private int seenHorizonRevision = -1;
         private Camera cachedCamera;
         private CameraFrustumState frustumState;
         private Bounds uploadedBounds;
@@ -305,92 +307,102 @@ namespace TheRavine.Generator.EndlessGenerators
                 for (int v = 0; v < set.VariantCount; v++)
                 {
                     for (int s = 0; s < slotKeys.Count; s++)
-                    for (int pass = 0; pass < stride; pass++, batch++)
                     {
-                        ShadowCastingMode shadows = !info.CastShadowsFar ? ShadowCastingMode.Off : pass switch
+                        int ring = slotRings[s];
+                        bool canBillboard = info.FarMode == FarMode.MeshThenBillboard && ValidBillboard(set, v);
+                        bool billboard = slotKeys[s] == BillboardSlot && canBillboard;
+                        Mesh mesh = set.GetMesh(v, ring);
+                        int lod = set.GetMeshLod(v, ring);
+                        if (!billboard && !CompleteMesh(set, mesh, v, ring, lod))
                         {
-                            0 => ShadowCastingMode.On,
-                            FarBatchMath.ShadowOnlyPass => ShadowCastingMode.ShadowsOnly,
-                            _ => ShadowCastingMode.Off
-                        };
-                        var props = new MaterialPropertyBlock();
-                        var shadowProps = new MaterialPropertyBlock();
-                        propList.Add(props);
-                        shadowPropList.Add(shadowProps);
-
-                        if (slotKeys[s] == BillboardSlot)
-                        {
-                            Vector4 bbBox = set.GetBillboardBox(v);
-                            float bbCenterX = set.GetBillboardCenterX(v);
-                            float bbCell = set.GetBillboardCell(v);
-                            props.SetVector(BillboardBoxId, bbBox);
-                            props.SetFloat(BillboardCenterXId, bbCenterX);
-                            props.SetFloat(BillboardCellId, bbCell);
-                            shadowProps.SetVector(BillboardBoxId, bbBox);
-                            shadowProps.SetFloat(BillboardCenterXId, bbCenterX);
-                            shadowProps.SetFloat(BillboardCellId, bbCell);
-
-                            commandList.Add(new Command
+                            if (canBillboard)
                             {
-                                Mesh = billboardQuad,
-                                Batch = batch,
-                                PassKind = pass,
-                                IsShadowCompanion = info.CastShadowsFar && pass == 0,
-                                Params = CreateParams(set.BillboardMaterial, props, shadows),
-                                ShadowParams = CreateParams(set.BillboardMaterial, shadowProps, ShadowCastingMode.ShadowsOnly),
-                                VisualProps = props,
-                                ShadowProps = shadowProps,
-                                IndexStart = billboardQuad.GetIndexStart(0),
-                                IndexCount = billboardQuad.GetIndexCount(0),
-                                BaseVertex = (int)billboardQuad.GetBaseVertex(0),
-                                VertexEstimate = 4,
-                                GpuCommandIndex = pass == FarBatchMath.ShadowOnlyPass ? -1 : visCmds++,
-                                ShadowCommandIndex = info.CastShadowsFar && (pass == 0 || pass == FarBatchMath.ShadowOnlyPass) ? shCmds++ : -1
-                            });
-                            continue;
-                        }
-
-                        Mesh mesh = set.GetMesh(v, slotRings[s]);
-                        if (mesh == null) continue;
-
-                        int vertEst = mesh.vertexCount;
-                        for (int sub = 0; sub < set.SubmeshCount && sub < mesh.subMeshCount; sub++)
-                        {
-                            Material material = set.GetMaterial(slotRings[s], sub);
-                            if (material == null) continue;
-
-                            uint first = mesh.GetIndexStart(sub);
-                            uint length = mesh.GetIndexCount(sub);
-                            // The baked ranges are absolute. Native LOD ranges are submesh-relative.
-                            set.GetIndexRange(v, slotKeys[s], sub, out uint start, out uint count);
-                            int lod = slotKeys[s];
-                            if (mesh.lodCount > 1 && lod >= 0)
+                                billboard = true;
+                                meshFallbacks++;
+                            }
+                            else if (mesh != null && mesh.lodCount > 1)
                             {
-                                var range = mesh.GetLod(sub, math.min(lod, mesh.lodCount - 1));
-                                if (FarBatchMath.ValidTriangleRange(0, length, range.indexStart, range.indexCount))
+                                for (int candidate = math.min(lod - 1, mesh.lodCount - 1); candidate >= 0; candidate--)
                                 {
-                                    start = first + range.indexStart;
-                                    count = range.indexCount;
+                                    if (!CompleteMesh(set, mesh, v, ring, candidate)) continue;
+                                    lod = candidate;
+                                    meshFallbacks++;
+                                    break;
                                 }
                             }
-                            if (!FarBatchMath.ValidTriangleRange(first, length, start, count)) continue;
-                            commandList.Add(new Command
+                        }
+
+                        for (int pass = 0; pass < stride; pass++, batch++)
+                        {
+                            ShadowCastingMode shadows = !info.CastShadowsFar ? ShadowCastingMode.Off : pass switch
                             {
-                                Mesh = mesh,
-                                Batch = batch,
-                                PassKind = pass,
-                                IsShadowCompanion = info.CastShadowsFar && pass == 0,
-                                Params = CreateParams(material, props, shadows),
-                                ShadowParams = CreateParams(material, shadowProps, ShadowCastingMode.ShadowsOnly),
-                                VisualProps = props,
-                                ShadowProps = shadowProps,
-                                IndexStart = start,
-                                IndexCount = count,
-                                BaseVertex = (int)mesh.GetBaseVertex(sub),
-                                VertexEstimate = vertEst,
-                                GpuCommandIndex = pass == FarBatchMath.ShadowOnlyPass ? -1 : visCmds++,
-                                ShadowCommandIndex = info.CastShadowsFar && (pass == 0 || pass == FarBatchMath.ShadowOnlyPass) ? shCmds++ : -1
-                            });
+                                0 => ShadowCastingMode.On,
+                                FarBatchMath.ShadowOnlyPass => ShadowCastingMode.ShadowsOnly,
+                                _ => ShadowCastingMode.Off
+                            };
+                            var props = new MaterialPropertyBlock();
+                            var shadowProps = new MaterialPropertyBlock();
+                            propList.Add(props);
+                            shadowPropList.Add(shadowProps);
+
+                            if (billboard)
+                            {
+                                Vector4 bbBox = set.GetBillboardBox(v);
+                                float bbCenterX = set.GetBillboardCenterX(v);
+                                float bbCell = set.GetBillboardCell(v);
+                                props.SetVector(BillboardBoxId, bbBox);
+                                props.SetFloat(BillboardCenterXId, bbCenterX);
+                                props.SetFloat(BillboardCellId, bbCell);
+                                shadowProps.SetVector(BillboardBoxId, bbBox);
+                                shadowProps.SetFloat(BillboardCenterXId, bbCenterX);
+                                shadowProps.SetFloat(BillboardCellId, bbCell);
+
+                                commandList.Add(new Command
+                                {
+                                    Mesh = billboardQuad,
+                                    Batch = batch,
+                                    PassKind = pass,
+                                    IsShadowCompanion = info.CastShadowsFar && pass == 0,
+                                    Params = CreateParams(set.BillboardMaterial, props, shadows),
+                                    ShadowParams = CreateParams(set.BillboardMaterial, shadowProps, ShadowCastingMode.ShadowsOnly),
+                                    VisualProps = props,
+                                    ShadowProps = shadowProps,
+                                    IndexStart = billboardQuad.GetIndexStart(0),
+                                    IndexCount = billboardQuad.GetIndexCount(0),
+                                    BaseVertex = (int)billboardQuad.GetBaseVertex(0),
+                                    VertexEstimate = 4,
+                                    GpuCommandIndex = pass == FarBatchMath.ShadowOnlyPass ? -1 : visCmds++,
+                                    ShadowCommandIndex = info.CastShadowsFar && (pass == 0 || pass == FarBatchMath.ShadowOnlyPass) ? shCmds++ : -1
+                                });
+                                continue;
+                            }
+
+                            if (mesh == null) continue;
+
+                            int vertEst = mesh.vertexCount;
+                            for (int sub = 0; sub < set.SubmeshCount && sub < mesh.subMeshCount; sub++)
+                            {
+                                Material material = set.GetMaterial(ring, sub);
+                                if (!Supported(material) || !FarBatchMath.TryMeshRange(set, mesh, v, lod, sub,
+                                    out uint start, out uint count)) continue;
+                                commandList.Add(new Command
+                                {
+                                    Mesh = mesh,
+                                    Batch = batch,
+                                    PassKind = pass,
+                                    IsShadowCompanion = info.CastShadowsFar && pass == 0,
+                                    Params = CreateParams(material, props, shadows),
+                                    ShadowParams = CreateParams(material, shadowProps, ShadowCastingMode.ShadowsOnly),
+                                    VisualProps = props,
+                                    ShadowProps = shadowProps,
+                                    IndexStart = start,
+                                    IndexCount = count,
+                                    BaseVertex = (int)mesh.GetBaseVertex(sub),
+                                    VertexEstimate = vertEst,
+                                    GpuCommandIndex = pass == FarBatchMath.ShadowOnlyPass ? -1 : visCmds++,
+                                    ShadowCommandIndex = info.CastShadowsFar && (pass == 0 || pass == FarBatchMath.ShadowOnlyPass) ? shCmds++ : -1
+                                });
+                            }
                         }
                     }
                 }
@@ -463,6 +475,24 @@ namespace TheRavine.Generator.EndlessGenerators
             return VisibilityCategory.DistantObject;
         }
 
+        private static bool Supported(Material material) =>
+            material != null && material.shader != null && material.shader.isSupported && material.passCount > 0;
+
+        private static bool ValidBillboard(ObjectLodSet set, int variant)
+        {
+            Vector4 box = set.GetBillboardBox(variant);
+            return Supported(set.BillboardMaterial) && box.x > 0f && box.y > 0f;
+        }
+
+        private static bool CompleteMesh(ObjectLodSet set, Mesh mesh, int variant, int ring, int lod)
+        {
+            if (mesh == null || mesh.subMeshCount < set.SubmeshCount) return false;
+            for (int sub = 0; sub < set.SubmeshCount; sub++)
+                if (!Supported(set.GetMaterial(ring, sub)) ||
+                    !FarBatchMath.TryMeshRange(set, mesh, variant, lod, sub, out _, out _)) return false;
+            return true;
+        }
+
         private static void ComputeTypeBounds(ObjectInfo info, ObjectLodSet set, List<int> slotKeys, List<int> slotRings,
             out float3 localMin, out float3 localMax, out float maxDim)
         {
@@ -474,7 +504,7 @@ namespace TheRavine.Generator.EndlessGenerators
             {
                 for (int s = 0; s < slotKeys.Count; s++)
                 {
-                    if (slotKeys[s] == BillboardSlot)
+                    if (info.FarMode == FarMode.MeshThenBillboard && ValidBillboard(set, v))
                     {
                         Vector4 box = set.GetBillboardBox(v);
                         float cx = set.GetBillboardCenterX(v);
@@ -484,15 +514,12 @@ namespace TheRavine.Generator.EndlessGenerators
                         max = math.max(max, bbCenter + new float3(half, math.abs(box.y) * 0.5f, half));
                         any = true;
                     }
-                    else
-                    {
-                        Mesh mesh = set.GetMesh(v, slotRings[s]);
-                        if (mesh == null) continue;
-                        Bounds b = mesh.bounds;
-                        min = math.min(min, (float3)b.min);
-                        max = math.max(max, (float3)b.max);
-                        any = true;
-                    }
+                    Mesh mesh = set.GetMesh(v, slotRings[s]);
+                    if (mesh == null) continue;
+                    Bounds b = mesh.bounds;
+                    min = math.min(min, (float3)b.min);
+                    max = math.max(max, (float3)b.max);
+                    any = true;
                 }
             }
 
@@ -730,15 +757,18 @@ namespace TheRavine.Generator.EndlessGenerators
             bool wantGpu = eff.GpuInstanceCulling && visualCommandCount > 0;
             bool useGpu = lastGpuMode;
 
-            if (cachedCamera == null) cachedCamera = Camera.main;
+            cachedCamera = Camera.main;
             float renderScale = 1f;
             if (ServiceLocator.Services.TryGet(out GlobalSettingsController settingsCtrl) && settingsCtrl.Graphics != null)
                 renderScale = settingsCtrl.Graphics.Current;
 
             bool camChanged = frustumState.Update(cachedCamera, renderScale);
-            if (camChanged || frustumState.Revision != seenCameraRevision)
+            int horizonRevision = eff.TerrainHorizonOcclusion && cachedCamera != null &&
+                generator.TryGetTerrainHorizon(cachedCamera, out var currentHorizon) ? currentHorizon.Revision : -1;
+            if (camChanged || frustumState.Revision != seenCameraRevision || horizonRevision != seenHorizonRevision)
             {
                 seenCameraRevision = frustumState.Revision;
+                seenHorizonRevision = horizonRevision;
                 cpuVisibilityDirty = true;
             }
 
@@ -799,6 +829,15 @@ namespace TheRavine.Generator.EndlessGenerators
                 double elapsedMs = (System.Diagnostics.Stopwatch.GetTimestamp() - prepStart) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
                 ref var stats = ref VisibilityDiagnostics.Current;
                 stats.CpuFarPrepMs += elapsedMs;
+                stats.MeshFallbacks = meshFallbacks;
+                for (int i = 0; i < activeClusters.Count; i++)
+                {
+                    CachedChunk c = activeClusters[i];
+                    if (c.ShadowOnly || (uint)(c.Ring - 1) >= 4u) continue;
+                    stats.FarRingCandidates[c.Ring - 1] += c.CandidateCount;
+                    if (c.LastVisible || (!useGpu && !eff.SpatialGrouping && !overBudget))
+                        stats.FarRingRetained[c.Ring - 1] += c.CandidateCount;
+                }
                 stats.CandidateClusters += activeClusters.Count;
                 stats.VisibleClusters += lastCpuVisibleClusters;
                 stats.IntersectingClusters += lastIntersecting;
@@ -1680,6 +1719,32 @@ namespace TheRavine.Generator.EndlessGenerators
         // Batches of a casting type: drawn with a shadow, drawn beyond the shadow distance, only the shadow.
         public const int CasterStride = 3;
         public const int ShadowOnlyPass = 2;
+
+        public static bool TryMeshRange(ObjectLodSet set, Mesh mesh, int variant, int lod, int sub,
+            out uint start, out uint count)
+        {
+            // Validate against the complete index span, not just the first LOD's draw count.
+            var descriptor = mesh.GetSubMesh(sub);
+            uint first = (uint)descriptor.indexStart;
+            uint length = (uint)descriptor.indexCount;
+            set.GetIndexRange(variant, lod, sub, out start, out count);
+            bool baked = ValidTriangleRange(first, length, start, count);
+            if (mesh.lodCount <= 1 || lod < 0) return baked;
+            if (lod >= mesh.lodCount) return false;
+
+            // The baker records absolute offsets. Use the native range for missing or stale bake data.
+            var native = mesh.GetLod(sub, lod);
+            if (baked && count < length && count == native.indexCount &&
+                (start == native.indexStart || start - first == native.indexStart)) return true;
+            if (ValidTriangleRange(0, length, native.indexStart, native.indexCount))
+            {
+                start = first + native.indexStart;
+                count = native.indexCount;
+                return true;
+            }
+            // Older assets can lack a single LOD entry. Never draw the whole stacked mesh.
+            return baked && count < length;
+        }
 
         public static bool ValidTriangleRange(uint first, uint length, uint start, uint count) =>
             start >= first && count > 0 && count <= length && start - first <= length - count &&

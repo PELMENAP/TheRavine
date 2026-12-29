@@ -20,6 +20,11 @@ namespace TheRavine.Base
         public int ProjectedRejectedClusters;
         public int UncertainRetainedClusters;
 
+        public int NearMeshes;
+        public int HiddenNearMeshes;
+        public int MeshFallbacks;
+        public Unity.Mathematics.int4 FarRingCandidates;
+        public Unity.Mathematics.int4 FarRingRetained;
         public int CandidateFarInstances;
         public int SubmittedFarInstances;
         public int ProjectedRejectedFarInstances;
@@ -88,6 +93,7 @@ namespace TheRavine.Base
         public const int HistoryCapacity = 256;
 
         public static readonly ProfilerMarker HorizonBuildMarker = new("Visibility.HorizonBuild");
+        public static readonly ProfilerMarker NearCullMarker = new("Visibility.NearCull");
         public static readonly ProfilerMarker FarCullMarker = new("Visibility.FarCull");
         public static readonly ProfilerMarker FarGpuCullMarker = new("Visibility.FarGpuCull");
         public static readonly ProfilerMarker GrassCullMarker = new("Visibility.GrassCull");
@@ -167,6 +173,8 @@ namespace TheRavine.Base
             var s = LastSnapshot;
             return $"Terrain {s.VisibleTerrainBlocks}/{s.CandidateTerrainBlocks} (rej {s.FrustumRejectedTerrainBlocks}, sh {s.ShadowOnlyTerrainBlocks}) · " +
                    $"Clusters {s.VisibleClusters}+{s.IntersectingClusters}/{s.CandidateClusters} (f {s.FrustumRejectedClusters}, occ {s.OccludedClusters}, px {s.ProjectedRejectedClusters}) · " +
+                   $"Near meshes hidden {s.HiddenNearMeshes}/{s.NearMeshes} · " +
+                   $"Far R1–4 retained/candidates {s.FarRingRetained}/{s.FarRingCandidates} (fallback slots {s.MeshFallbacks}) · " +
                    $"Far {s.SubmittedFarInstances}/{s.CandidateFarInstances} (sh {s.ShadowCastingFarInstances}, shOnly {s.ShadowOnlyFarInstances}, dc {s.FarDrawCalls}, gpu {s.FarGpuCullingActive}) · " +
                    $"Grass {s.VisibleGrassBlocks}/{s.CandidateGrassBlocks} (dc {s.GrassDrawCalls}, est {s.SubmittedGrassInstancesEstimated}) · " +
                    $"Agents {s.VisibleAgentBodies}/{s.CandidateAgents} (lbl {s.VisibleAgentLabels}, anim {s.ActiveVisualAnimations}, occ {s.OccludedAgents}) · " +
