@@ -26,9 +26,9 @@ MonoBehaviour:
   m_SupportsHDR: 1
   m_HDRColorBufferPrecision: 0
   m_MSAA: 1
-  m_RenderScale: 0.9
+  m_RenderScale: 1
   m_UpscalingFilter: 0
-  m_ScalingMode: 1
+  m_ScalingMode: 0
   m_SelectedUpscalerName: 
   m_UpscalerPriority:
   - upscalerId: unity.auto

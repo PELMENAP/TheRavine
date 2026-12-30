@@ -1,0 +1,123 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5493b4d393a52044842a86ba777ecd4, type: 3}
+  m_Name: MenuBakedLandscapeData
+  m_EditorClassIdentifier: Core::TheRavine.Base.MenuBakedLandscapeData
+  schemaVersion: 1
+  captureUtcIso: 2026-12-30T16:30:06.7815515Z
+  sourceSceneName: FirstAct
+  sourceOriginNote: 
+  worldSeed: 385176595
+  windowChunkX: 0
+  windowChunkZ: 0
+  windowOriginWorld: {x: 512, y: 0, z: 256}
+  waterHeight: 5
+  projectedHorizonViewportY: 0.43823618
+  cameraPosition: {x: 677.1571, y: 20.373524, z: 460.69458}
+  cameraRotation: {x: -0.024223188, y: 0.53909665, z: 0.015513632, w: 0.8417526}
+  baseVerticalFov: 50
+  captureVerticalFov: 64.95432
+  captureAspect: 1.7777778
+  overscanFraction: 0.18
+  nearClip: 0.01
+  farClip: 2500
+  viewMatrix:
+    e00: 0.4182682
+    e01: 0.0000000018626451
+    e02: -0.9083236
+    e03: 135.22647
+    e10: -0.05223456
+    e11: 0.99834514
+    e12: -0.024053168
+    e13: 26.112358
+    e20: -0.9068205
+    e21: -0.057506558
+    e22: -0.41757607
+    e23: 807.60657
+    e30: 0
+    e31: 0
+    e32: 0
+    e33: 1
+  projectionMatrix:
+    e00: 0.88372535
+    e01: 0
+    e02: 0
+    e03: 0
+    e10: 0
+    e11: 1.5710673
+    e12: 0
+    e13: 0
+    e20: 0
+    e21: 0
+    e22: -1.000008
+    e23: -0.02000008
+    e30: 0
+    e31: 0
+    e32: -1
+    e33: 0
+  viewProjectionMatrix:
+    e00: 0.3696342
+    e01: 0.0000000016460667
+    e02: -0.80270857
+    e03: 119.50306
+    e10: -0.08206401
+    e11: 1.5684674
+    e12: -0.037789147
+    e13: 41.024273
+    e20: 0.90682775
+    e21: 0.057507016
+    e22: 0.4175794
+    e23: -807.633
+    e30: 0.9068205
+    e31: 0.057506558
+    e32: 0.41757607
+    e33: -807.60657
+  centralSafeCropUv:
+    serializedVersion: 2
+    x: 0.13369966
+    y: 0.13369966
+    width: 0.7326007
+    height: 0.7326007
+  masterWidth: 3840
+  masterHeight: 2160
+  isLinearHdr: 0
+  skyBakedIntoPlate: 1
+  fogBakedIntoPlate: 0
+  tonemappingAppliedInPlate: 1
+  lighting:
+    sunColor: {r: 1, g: 0.8178275, b: 0.5549125, a: 1}
+    sunIntensity: 0.9423195
+    sunEuler: {x: 22.172829, y: 280.26123, z: 42.95039}
+    ambientSky: {r: 0.212, g: 0.227, b: 0.259, a: 1}
+    ambientEquator: {r: 0.114, g: 0.125, b: 0.133, a: 1}
+    ambientGround: {r: 0.047, g: 0.043, b: 0.035, a: 1}
+    fogEnabled: 0
+    fogColor: {r: 0.5, g: 0.5, b: 0.5, a: 1}
+    fogDensity: 0.01
+    nightBlend: 0
+    skyExposure: 1
+    skyTint: {r: 0.212, g: 0.227, b: 0.259, a: 1}
+    skyTintUpward: {r: 0.212, g: 0.227, b: 0.259, a: 1}
+    skyFogColor: {r: 0.5, g: 0.5, b: 0.5, a: 1}
+  rendererWarnings:
+  - "Active renderer feature 'VolumetricFogFeature' may bypass layer masks or bake fullscreen effects \u2014 temporarily disabled during capture."
+  - "Active renderer feature 'WaterUnderwaterFeature' may bypass layer masks or bake fullscreen effects \u2014 temporarily disabled during capture."
+  - "Active renderer feature 'Ravine Ambient Occlusion' may bypass layer masks or bake fullscreen effects \u2014 temporarily disabled during capture."
+  - "Active renderer feature 'Ravine Sun Shafts' may bypass layer masks or bake fullscreen effects \u2014 temporarily disabled during capture."
+  compareNotes: 
+  seasonPlates:
+  - season: 1
+    plateTexture: {fileID: 2800000, guid: 2662c254ce0b8ed479eec9fb67001488, type: 3}
+    silhouetteMask: {fileID: 0}
+    waterReflectionTexture: {fileID: 2800000, guid: c0450abaf44ff8e4983fd062d82f9d4b, type: 3}
+    lowCostFlattenedStill: {fileID: 0}
+    hasSeparateSky: 0

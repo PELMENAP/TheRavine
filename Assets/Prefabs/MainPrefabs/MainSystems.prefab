@@ -50,6 +50,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UIInventory::TheRavine.Inventory.UIInventory
   slotKinds: 0807070707070909090000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000060606060606060602030405000000000000000000000101010101010101y
+  pocketSlots: 10
   dataItems: {fileID: 11400000, guid: 1a8ccdc288b03dfc18c7290ab1bf481e, type: 2}
   craftService: {fileID: 5904280706743024116}
   uIDragger: {fileID: 5395616592926011355}
@@ -134,6 +135,7 @@ MonoBehaviour:
     - lens: elder
       label: To an elder
     neutralLensLabel: To one who looks
+  dragThreshold: 6
 --- !u!114 &5904280706743024116
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -643,6 +645,10 @@ PrefabInstance:
       propertyPath: GlobalObjectIdHash
       value: 3468601885
       objectReference: {fileID: 0}
+    - target: {fileID: 5549634100703667303, guid: 4482eb5d7d3bb3039a5775e105c8c90f, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 126
+      objectReference: {fileID: 0}
     - target: {fileID: 6400751825280318941, guid: 4482eb5d7d3bb3039a5775e105c8c90f, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
@@ -681,6 +687,22 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6400751825280318941, guid: 4482eb5d7d3bb3039a5775e105c8c90f, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7807735556410648605, guid: 4482eb5d7d3bb3039a5775e105c8c90f, type: 3}
+      propertyPath: m_CastShadows
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7807735556410648605, guid: 4482eb5d7d3bb3039a5775e105c8c90f, type: 3}
+      propertyPath: m_RayTracingMode
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7807735556410648605, guid: 4482eb5d7d3bb3039a5775e105c8c90f, type: 3}
+      propertyPath: m_LightProbeUsage
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7807735556410648605, guid: 4482eb5d7d3bb3039a5775e105c8c90f, type: 3}
+      propertyPath: m_StaticShadowCaster
       value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []

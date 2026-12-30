@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: MenuBakedPlate
+  m_Shader: {fileID: 4800000, guid: e53561e553455b74b9ddd038fafe2a9f, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _MainTex:
+        m_Texture: {fileID: 2800000, guid: 2662c254ce0b8ed479eec9fb67001488, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SilhouetteMask:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _EdgeSoftness: 0.015
+    - _HorizonY: 0.5
+    - _PlateExposure: 1
+    - _PlateSaturation: 1
+    - _UseSilhouetteMask: 0
+    m_Colors:
+    - _CropScaleOffset: {r: 0.7326007, g: 0.7326007, b: 0.13369966, a: 0.13369966}
+    - _HazeWash: {r: 0.72, g: 0.78, b: 0.8399999, a: 0}
+    - _PlateTint: {r: 1, g: 1, b: 1, a: 1}
+    - _SkyColorHorizon: {r: 0.68, g: 0.76, b: 0.8399999, a: 1}
+    - _SkyColorTop: {r: 0.21999997, g: 0.37999994, b: 0.6399999, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
