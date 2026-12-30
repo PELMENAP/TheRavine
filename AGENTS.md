@@ -64,7 +64,7 @@ If a task item contradicts the philosophy, do not perform it: describe the confl
 - PRs only on request. Only meaningful commits, no model IDs in messages.
 - Add or update a focused regression test for nontrivial logic changes. Never delete, skip or weaken an existing test to make it pass; change one only with the behaviour it checks.
 - If a change touches network code: the server is the source of truth; validate client requests on the server.
-- If a change removes code: first use git grep across Assets for the name and across .prefab/.unity/.asset for the .meta GUID. Delete a script together with its .meta. Do not hand-edit asset YAML.
+- On removal: git grep name in Assets and `.meta` GUID in `.prefab`/`.unity`/`.asset`; delete script with `.meta`. Edit asset YAML only when explicitly implied.
 
 ## Task procedure
 - Switch to existing `claude/practical-mendel` before editing. Commit and push only there. Never create other branches.
