@@ -24,7 +24,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Core/Utilities` | 10 | 973 |
 | `Assets/Scripts/DialogueSystem` | 2 | 38 |
 | `Assets/Scripts/Editor` | 49 | 9552 |
-| `Assets/Scripts/Editor/Menu` | 6 | 2172 |
+| `Assets/Scripts/Editor/Menu` | 6 | 2214 |
 | `Assets/Scripts/EntitySystem` | 10 | 1430 |
 | `Assets/Scripts/EntitySystem/AI` | 19 | 4399 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere` | 19 | 3785 |

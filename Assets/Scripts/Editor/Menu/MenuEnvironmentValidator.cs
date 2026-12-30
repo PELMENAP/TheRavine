@@ -86,6 +86,10 @@ namespace TheRavine.MenuEditor
 
             if (cam == null) return;
 
+            float groundUnderCam = MenuEnvironmentMeshBuilder.SampleShorelineHeight(cam.transform.position.x, cam.transform.position.z);
+            if (cam.transform.position.y < groundUnderCam + 0.35f)
+                errors.Add($"Menu camera (y={cam.transform.position.y:F2}) is below or too close to shoreline ground (y={groundUnderCam:F2}) — terrain will be backface-culled.");
+
             // Validate projection coverage & horizon alignment (Menu camera lives in local scene space,
             // whereas baked.cameraPosition records the source world-space capture origin).
             float camHorizon = MenuProjectionMath.ProjectedHorizonViewportY(cam.transform.rotation, cam.fieldOfView);

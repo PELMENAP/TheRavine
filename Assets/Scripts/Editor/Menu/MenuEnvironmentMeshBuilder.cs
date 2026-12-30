@@ -61,6 +61,37 @@ namespace TheRavine.MenuEditor
         }
 
         /// <summary>
+        /// Single source of truth for shoreline elevation so the assembler grounds camera, trolleybus,
+        /// poles, rocks, roots, vegetation, and waterline with exact contact.
+        /// </summary>
+        public static float SampleShorelineHeight(float px, float pz, int seed = 11)
+        {
+            const float width = 28f;
+            const float depth = 22f;
+            float ox = seed * 3.17f;
+            float oz = seed * 5.41f;
+            float vx = Mathf.Clamp01(px / width + 0.5f);
+            float vz = Mathf.Clamp01(pz / depth + 0.35f);
+
+            float shoreLine = 5.4f + Mathf.Sin(px * 0.22f + 0.6f) * 1.35f + Mathf.Cos(px * 0.09f) * 0.9f;
+            float shoreDist = shoreLine - pz;
+            float slope = Mathf.Clamp(shoreDist * 0.14f, -0.95f, 1.15f);
+
+            float flank = Mathf.Abs(vx - 0.5f) * 2f;
+            float terraceRaw = Mathf.SmoothStep(0.42f, 0.96f, flank) * Mathf.Clamp01(shoreDist * 0.15f);
+            float stepped = Mathf.Floor(terraceRaw * 3f + 0.35f) / 3f;
+            float terrace = Mathf.Lerp(terraceRaw, stepped, 0.55f) * 0.95f;
+
+            float pathCenter = -3.8f + vz * 5.2f + Mathf.Sin(vz * Mathf.PI) * 1.1f;
+            float pathMask = Mathf.Exp(-Mathf.Pow((px - pathCenter) / 1.15f, 2f)) * Mathf.Clamp01(1f - Mathf.Max(0f, pz - 4.8f) * 0.35f);
+
+            float micro = (Mathf.PerlinNoise(px * 0.28f + ox, pz * 0.28f + oz) - 0.5f) * 0.18f;
+            float y = slope + terrace - pathMask * 0.10f + micro;
+            if (shoreDist < 0f) y = Mathf.Lerp(y, -0.85f, Mathf.Clamp01(-shoreDist * 0.34f));
+            return y;
+        }
+
+        /// <summary>
         /// Compact shoreline terrain patch with worn path groove, bank slope into shallow water,
         /// and stepped rock shelf echoing the ravine strata.
         /// </summary>
@@ -83,24 +114,11 @@ namespace TheRavine.MenuEditor
                     float vx = x / (float)segX;
                     float px = (vx - 0.5f) * width;
 
-                    // Gentle curving shoreline dipping beneath water around pz > 5.5m.
                     float shoreLine = 5.4f + Mathf.Sin(px * 0.22f + 0.6f) * 1.35f + Mathf.Cos(px * 0.09f) * 0.9f;
                     float shoreDist = shoreLine - pz;
-                    float slope = Mathf.Clamp(shoreDist * 0.24f, -1.6f, 2.2f);
-
-                    // Stepped ravine-strata terrace along the outer left/right flanks.
-                    float flank = Mathf.Abs(vx - 0.5f) * 2f;
-                    float terraceRaw = Mathf.SmoothStep(0.35f, 0.95f, flank) * Mathf.Clamp01(shoreDist * 0.16f);
-                    float stepped = Mathf.Floor(terraceRaw * 3f + 0.35f) / 3f;
-                    float terrace = Mathf.Lerp(terraceRaw, stepped, 0.55f) * 1.45f;
-
-                    // Worn footpath leading from near-left toward the reeds/shoreline.
                     float pathCenter = -3.8f + vz * 5.2f + Mathf.Sin(vz * Mathf.PI) * 1.1f;
                     float pathMask = Mathf.Exp(-Mathf.Pow((px - pathCenter) / 1.15f, 2f)) * Mathf.Clamp01(1f - Mathf.Max(0f, pz - 4.8f) * 0.35f);
-
-                    float micro = (Mathf.PerlinNoise(px * 0.28f + ox, pz * 0.28f + oz) - 0.5f) * 0.24f;
-                    float y = slope + terrace - pathMask * 0.14f + micro;
-                    if (shoreDist < 0f) y = Mathf.Lerp(y, -0.85f, Mathf.Clamp01(-shoreDist * 0.32f));
+                    float y = SampleShorelineHeight(px, pz, seed);
 
                     float wetness = Mathf.Clamp01(1f - Mathf.Max(shoreDist, 0f) * 0.42f);
                     float mossMask = Mathf.Clamp01(Mathf.PerlinNoise(px * 0.35f + ox + 11f, pz * 0.35f + oz) * 1.3f - 0.35f);

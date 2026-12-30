@@ -39,8 +39,8 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Tests/EditMode/SoilGroundTests.cs` | 655 |
 | `Assets/Tests/EditMode/SparseSchedulingTests.cs` | 653 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 652 |
+| `Assets/Scripts/Editor/Menu/MenuEnvironmentMeshBuilder.cs` | 651 |
 | `Assets/Tests/EditMode/WillTests.cs` | 637 |
-| `Assets/Scripts/Editor/Menu/MenuEnvironmentMeshBuilder.cs` | 633 |
 | `Assets/Tests/EditMode/SkillGraphTests.cs` | 633 |
 | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 632 |
 | `Assets/Scripts/ObjectSystem/Particles/ParticlePool.cs` | 626 |
@@ -1830,6 +1830,34 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 635 Dispose
   - 45–49 struct WearMark
 
+## `Assets/Scripts/Editor/Menu/MenuEnvironmentMeshBuilder.cs`
+
+- 13–649 class MenuEnvironmentMeshBuilder
+  - 67 SampleShorelineHeight
+  - 98 BuildShorelinePatch
+  - 144 BuildErodedBank
+  - 183 BuildExposedRoot
+  - 221 BuildStratifiedStone
+  - 274 BuildGrassTussock
+  - 313 BuildReedCluster
+  - 353 BuildShoreShrub
+  - 374 BuildMossCushion
+  - 403 BuildFallenLeavesPatch
+  - 432 BuildSupportPole
+  - 453 BuildOverheadWireMesh
+  - 490 BuildWheelSoilMound
+  - 522 BuildWaterPatch
+  - 551 BuildBakedPlateQuad
+  - 573 AddLeafCard
+  - 591 AddTaperedBox
+  - 612 AddBox
+  - 647 Range
+  - 18–61 class Surface
+    - 26 Add
+    - 35 Tri
+    - 42 Quad
+    - 48 ToMesh
+
 ## `Assets/Tests/EditMode/WillTests.cs`
 
 - 10–198 class WillPriceTests
@@ -1877,33 +1905,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 592 ACompletedYieldClosesTheDecisionOfTheCoordinator
   - 604 TheWillFollowsWhatHoldingBrings
   - 623 AWarmContestDoesNotAllocate
-
-## `Assets/Scripts/Editor/Menu/MenuEnvironmentMeshBuilder.cs`
-
-- 13–631 class MenuEnvironmentMeshBuilder
-  - 67 BuildShorelinePatch
-  - 126 BuildErodedBank
-  - 165 BuildExposedRoot
-  - 203 BuildStratifiedStone
-  - 256 BuildGrassTussock
-  - 295 BuildReedCluster
-  - 335 BuildShoreShrub
-  - 356 BuildMossCushion
-  - 385 BuildFallenLeavesPatch
-  - 414 BuildSupportPole
-  - 435 BuildOverheadWireMesh
-  - 472 BuildWheelSoilMound
-  - 504 BuildWaterPatch
-  - 533 BuildBakedPlateQuad
-  - 555 AddLeafCard
-  - 573 AddTaperedBox
-  - 594 AddBox
-  - 629 Range
-  - 18–61 class Surface
-    - 26 Add
-    - 35 Tri
-    - 42 Quad
-    - 48 ToMesh
 
 ## `Assets/Tests/EditMode/SkillGraphTests.cs`
 
