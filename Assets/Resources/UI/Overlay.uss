@@ -27,7 +27,7 @@
 .hud-fps { position: absolute; top: 16px; left: 16px; padding: 12px; font-size: 16px; background-color: var(--ravine-bg-backdrop); }
 .ui-layer .hud-touch { position: absolute; margin: 0; background-color: var(--ravine-surface-slot); }
 .fade-screen { flex-grow: 1; background-color: var(--ravine-surface-canvas); align-items: center; justify-content: center; }
-.fade-icon { width: 96px; height: 96px; }
+.fade-icon { width: 192px; height: 192px; }
 .fade-tip { margin: 16px; max-width: 72%; white-space: normal; -unity-text-align: middle-center; }
 .fade-log { font-size: 12px; color: var(--ravine-ink-secondary); }
 .stick { position: absolute; bottom: 64px; left: 64px; width: 144px; height: 144px; background-color: var(--ravine-surface-panel); justify-content: center; align-items: center; }

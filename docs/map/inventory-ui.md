@@ -14,7 +14,7 @@ Assemblies: `Inventory`, `UIInventory`, `Info`. Tests: `Assets/Tests/EditMode/Pl
 | `ColdHintPresenter`, `ColdHintRule` | `Assets/Scripts/UI/Inventory/ColdHintPresenter.cs`, `ColdHintRule.cs` | One cold-night hint per session from state: night, outside a nest, drain above 1 |
 | `DamageFlash` | `Assets/Scripts/UI/Inventory/DamageFlash.cs` | Short flat tint on owner damage |
 | `InventoryMirror` | `Assets/Scripts/UI/Inventory/InventoryMirror.cs` | Prefers selected food and craft cells. `SpendReservation` holds stock for requests in flight |
-| `DevBlockGrant` | `Assets/Scripts/UI/Inventory/DevBlockGrant.cs` | Editor and development builds only: pure top-up of the `SolidBlock` item to `UIInventory.devBlockCount` |
+| `DevBlockGrant` | `Assets/Scripts/UI/Inventory/DevBlockGrant.cs` | Editor and development builds only: pure helper to top up `SolidBlock` items (no longer granted automatically on load) |
 | `SolidBlockTool` | `Assets/Scripts/Editor/SolidBlockTool.cs` | Menu Tools/Ravine/Dev/Create Test Block: placeable `SolidBlock`, `SolidBlock2x1x1`, `SolidBlock2x2x2` |
 | `EmberTool` | `Assets/Scripts/Editor/EmberTool.cs` | Menu Tools/Ravine/Dev/Create Ember: unplaceable item `Ember` whose `ObjectInfo` has `emitsWhenHeld` (held in the active hotbar cell) |
 | `BranchMenu` | `Assets/Scripts/Editor/BranchMenu.cs` | Menu Tools/Ravine/World/Create Branches: fuel item `Branch`, spawn profiles under birch and spruce, one more object in their death patterns |
@@ -145,6 +145,5 @@ None.
 - `SolidBlockTool` creates the prefab, material, icon, `InventoryItemInfo` and `ObjectInfo` (`buildGrid`) by `SerializedObject`; sizes in `BuildScale` and `levelHeight` steps; a rerun changes nothing.
 - Sizes are in grid steps (cell = `MapGenerator.TerrainScale`, level = `levelHeight`): `Levels` = y, `additionalOccupiedCells` = the other x*z cells, box `collisionSteps` = size.
 - A cell is `MapGenerator.TerrainScale` = 2 world units and a block step equals it, so blocks on neighbouring cells touch.
-- `UIInventory.GrantDevBlocks` runs after the local inventory loads for the host or a single player when `Debug.isDebugBuild` is true.
-- It tops up every block size to `devBlockCount` (active hotbar slot first, other hotbar slots, then bag) and never exceeds it; no `PlayerItemLedger` credit, remote owners are untouched.
+- Automatic starter inventory and dev block granting on load are disabled; `DevBlockGrant` remains as a tested helper.
 - Tests: `SolidBlockAssetTests`, `DevBlockGrantTests`, `SolidBlockPitTests`.

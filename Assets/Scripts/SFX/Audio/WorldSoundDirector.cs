@@ -145,7 +145,6 @@ namespace TheRavine.SFX.Audio
             var request = SoundRequest.Create(SoundCue.Breath, position);
             request.BreathSource = source;
             request.BreathGain = Mathf.Clamp01(gain);
-            if (gain <= 0.5f) request.Flags |= SoundRequest.FlagHalfVolume;
             if (Submit(in request) == SubmitResult.Accepted) breaths[source] = default;
         }
 

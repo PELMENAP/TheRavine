@@ -25,7 +25,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/DialogueSystem` | 2 | 38 |
 | `Assets/Scripts/Editor` | 49 | 9479 |
 | `Assets/Scripts/Editor/Menu` | 6 | 2148 |
-| `Assets/Scripts/EntitySystem` | 10 | 1425 |
+| `Assets/Scripts/EntitySystem` | 10 | 1430 |
 | `Assets/Scripts/EntitySystem/AI` | 19 | 4381 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere` | 19 | 3782 |
 | `Assets/Scripts/EntitySystem/AI/Buildings` | 9 | 899 |
@@ -106,7 +106,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/ObjectSystem/TreeGenerator` | 3 | 192 |
 | `Assets/Scripts/ObjectSystem/Wind` | 1 | 239 |
 | `Assets/Scripts/SFX/AmbientSounds` | 12 | 1329 |
-| `Assets/Scripts/SFX/Audio` | 19 | 2374 |
+| `Assets/Scripts/SFX/Audio` | 19 | 2373 |
 | `Assets/Scripts/SFX/MusicSoudns` | 3 | 206 |
 | `Assets/Scripts/SFX/RadioSounds` | 3 | 313 |
 | `Assets/Scripts/SFX/SFXSounds` | 2 | 241 |
@@ -127,7 +127,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Fight` | 5 | 702 |
 | `Assets/Scripts/UI/Guide` | 10 | 929 |
 | `Assets/Scripts/UI/Hints` | 6 | 854 |
-| `Assets/Scripts/UI/Inventory` | 22 | 2998 |
+| `Assets/Scripts/UI/Inventory` | 22 | 2930 |
 | `Assets/Scripts/UI/Log` | 3 | 168 |
 | `Assets/Scripts/UI/Market` | 8 | 1262 |
 | `Assets/Scripts/UI/Overlay` | 2 | 188 |

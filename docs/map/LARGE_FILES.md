@@ -16,12 +16,12 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs` | 902 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 890 |
 | `Assets/Scripts/EntitySystem/AI/Population/ColonyPopulation.cs` | 887 |
-| `Assets/Scripts/UI/Inventory/UIInventory.cs` | 861 |
 | `Assets/Scripts/EntitySystem/Virology/VirologyComponent.cs` | 859 |
 | `Assets/Tests/EditMode/CellTests.cs` | 859 |
 | `Assets/Tests/EditMode/PlayerLineageTests.cs` | 848 |
 | `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 846 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereSystem.cs` | 842 |
+| `Assets/Scripts/UI/Inventory/UIInventory.cs` | 837 |
 | `Assets/Tests/EditMode/BiosphereBatchTests.cs` | 802 |
 | `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs` | 796 |
 | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 786 |
@@ -735,72 +735,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 856 TickPredators
   - 44–48 struct PendingJoin
 
-## `Assets/Scripts/UI/Inventory/UIInventory.cs`
-
-- 19–860 class UIInventory
-  - 65 FindItem
-  - 85 HasItem
-  - 90 SetUpAsync
-  - 135 OnPlayerRegistered
-  - 137 BindPlayerAsync
-  - 148 OnPlayerUnregistered
-  - 154 UnbindPlayer
-  - 200 DefaultSlotKinds
-  - 221 LoadInventoryDataAsync
-  - 292 GrantDevBlocks
-  - 308 TryGetActiveCell
-  - 321 HasPlaceableInActiveCell
-  - 324 GetActivePlaceableInfo
-  - 354 IndexOfSlot
-  - 373 GetActiveInfo
-  - 380 HasRoomFor
-  - 386 OnMine
-  - 417 PlaceObjectEvent
-  - 441 OnOwnerDamaged
-  - 448 OnBodyChanged
-  - 456 PlayEditSound
-  - 468 MaterialOf
-  - 473 OnPlaceResult
-  - 496 AvailableSound
-  - 513 TryReserveObjects
-  - 529 ReleaseObjects
-  - 535 ItemIdOf
-  - 537 OnDepositResult
-  - 547 OnMarketResult
-  - 557 OnMarketGoods
-  - 564 CanUse
-  - 566 TryUse
-  - 573 CanTakeApart
-  - 575 TryTakeApart
-  - 578 TryResolveProduct
-  - 585 TryResolveEdible
-  - 592 OnBuildResult
-  - 594 OnMarkResult
-  - 596 OnNothingHeld
-  - 598 OnRestResult
-  - 600 OnCourtResult
-  - 602 OnCourtOutcome
-  - 604 OnEatResult
-  - 614 OnCraftResult
-  - 631 OnThingBroke
-  - 639 OnTakenApart
-  - 662 OnCraftForeseen
-  - 670 OnCraftOutcome
-  - 678 OnForageResult
-  - 680 OnDeed
-  - 686 OnBlueprintResult
-  - 702 OnInventoryStateChanged
-  - 711 LateUpdate
-  - 725 PickUpEvent
-  - 750 OnPickUpResult
-  - 777 TryFindSlotRect
-  - 795 SaveInventory
-  - 811 TryGrant
-  - 819 DrainAll
-  - 828 BreakUp
-  - 71–75 struct PendingPickUp
-  - 77–83 struct PendingPlace
-
 ## `Assets/Scripts/EntitySystem/Virology/VirologyComponent.cs`
 
 - 6–858 class VirologyComponent
@@ -1094,6 +1028,71 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 823 Dispose
   - 51–51 struct Drop
   - 57–57 struct GrazeAsk
+
+## `Assets/Scripts/UI/Inventory/UIInventory.cs`
+
+- 19–836 class UIInventory
+  - 62 FindItem
+  - 82 HasItem
+  - 87 SetUpAsync
+  - 132 OnPlayerRegistered
+  - 134 BindPlayerAsync
+  - 145 OnPlayerUnregistered
+  - 151 UnbindPlayer
+  - 197 DefaultSlotKinds
+  - 218 LoadInventoryDataAsync
+  - 284 TryGetActiveCell
+  - 297 HasPlaceableInActiveCell
+  - 300 GetActivePlaceableInfo
+  - 330 IndexOfSlot
+  - 349 GetActiveInfo
+  - 356 HasRoomFor
+  - 362 OnMine
+  - 393 PlaceObjectEvent
+  - 417 OnOwnerDamaged
+  - 424 OnBodyChanged
+  - 432 PlayEditSound
+  - 444 MaterialOf
+  - 449 OnPlaceResult
+  - 472 AvailableSound
+  - 489 TryReserveObjects
+  - 505 ReleaseObjects
+  - 511 ItemIdOf
+  - 513 OnDepositResult
+  - 523 OnMarketResult
+  - 533 OnMarketGoods
+  - 540 CanUse
+  - 542 TryUse
+  - 549 CanTakeApart
+  - 551 TryTakeApart
+  - 554 TryResolveProduct
+  - 561 TryResolveEdible
+  - 568 OnBuildResult
+  - 570 OnMarkResult
+  - 572 OnNothingHeld
+  - 574 OnRestResult
+  - 576 OnCourtResult
+  - 578 OnCourtOutcome
+  - 580 OnEatResult
+  - 590 OnCraftResult
+  - 607 OnThingBroke
+  - 615 OnTakenApart
+  - 638 OnCraftForeseen
+  - 646 OnCraftOutcome
+  - 654 OnForageResult
+  - 656 OnDeed
+  - 662 OnBlueprintResult
+  - 678 OnInventoryStateChanged
+  - 687 LateUpdate
+  - 701 PickUpEvent
+  - 726 OnPickUpResult
+  - 753 TryFindSlotRect
+  - 771 SaveInventory
+  - 787 TryGrant
+  - 795 DrainAll
+  - 804 BreakUp
+  - 68–72 struct PendingPickUp
+  - 74–80 struct PendingPlace
 
 ## `Assets/Tests/EditMode/BiosphereBatchTests.cs`
 

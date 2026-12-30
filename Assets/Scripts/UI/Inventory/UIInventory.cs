@@ -35,9 +35,6 @@ namespace TheRavine.Inventory
         [SerializeField] private MineBarStyle mineBarStyle = MineBarStyle.Default;
         [SerializeField] private NestZoneCueSettings nestCue = NestZoneCueSettings.Default;
         [SerializeField] private WellbeingSettings wellbeingSettings = WellbeingSettings.Default;
-#if UNITY_EDITOR || UNITY_ASSERTIONS || UNITY_ENABLE_CHECKS
-        [SerializeField, Min(0)] private int devBlockCount = 100;
-#endif
 
         private InventoryTester tester;
         private EventDrivenInventoryProxy eventDrivenInventoryProxy;
@@ -238,7 +235,6 @@ namespace TheRavine.Inventory
                 var state = worldRegistry.GetCurrentState();
                 if (state.starterKitIssued != true)
                 {
-                    tester.FillSlots(true);
                     worldRegistry.UpdateState(s =>
                     {
                         s.starterKitIssued = true;
@@ -253,9 +249,6 @@ namespace TheRavine.Inventory
                 {
                     tester.SetDataFromSerializableList(playerData.ProfileInventory ?? state.inventory);
                 }
-#if UNITY_EDITOR || UNITY_ASSERTIONS || UNITY_ENABLE_CHECKS
-                GrantDevBlocks();
-#endif
             }
 
             if (!ReferenceEquals(player, playerData) || playerData.IsDisposed) return;
@@ -287,23 +280,6 @@ namespace TheRavine.Inventory
             craftService.OnInventoryCraftCheck(this);
             RefreshInspection();
         }
-
-#if UNITY_EDITOR || UNITY_ASSERTIONS || UNITY_ENABLE_CHECKS
-        private void GrantDevBlocks()
-        {
-            if (!Debug.isDebugBuild) return;
-            int index = inventoryInputHandler.ActiveCellIndex - 1;
-            InventorySlot preferred = index >= 0 && index < activeCells.Length ? activeCells[index].slot : null;
-            for (int i = 0; i < DevBlockGrant.ItemIds.Length; i++)
-            {
-                IInventoryItemInfo info = infoManager.FindInfo(DevBlockGrant.ItemIds[i]);
-                if (info == null) continue;
-
-                int granted = DevBlockGrant.TopUp(eventDrivenInventoryProxy, this, info, amount => infoManager.GetInventoryItem(info.id, amount), devBlockCount, i == 0 ? preferred : null);
-                if (granted > 0) logger.LogInfo($"[UIInventory] Тестовая выдача · {granted} {info.id}");
-            }
-        }
-#endif
 
         private bool TryGetActiveCell(out UIInventorySlot cell)
         {

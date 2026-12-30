@@ -20,51 +20,7 @@ namespace TheRavine.Inventory
             inventoryProxy.OnInventoryStateChangedEvent += OnInventoryStateChanged;
         }
 
-        private void FillRandomItems(List<string> titles, int itemsPerTitle)
-        {
-            var inventorySlots = inventoryProxy.Slots;
-            var freeSlots = new List<int>(inventorySlots.Count);
-            for (int i = 0; i < inventorySlots.Count; i++)
-                if (inventorySlots[i].isEmpty && inventorySlots[i].kind.IsStorage())
-                    freeSlots.Add(i);
-
-            foreach (var title in titles)
-            {
-                for (int i = 0; i < itemsPerTitle && freeSlots.Count > 0; i++)
-                {
-                    int randIndex = RavineRandom.RangeInt(0, freeSlots.Count);
-                    int slotIdx = freeSlots[randIndex];
-                    freeSlots.RemoveAt(randIndex);
-
-                    var item = infoManager.GetInventoryItem(title, RavineRandom.RangeInt(1, 10));
-
-                    if (item != null)
-                    {
-                        inventoryProxy.TryToAddSlot(this, inventorySlots[slotIdx], item);
-                    }
-                }
-            }
-            
-            RefreshAllSlots();
-        }
-
-        public void FillSlots(bool filling)
-        {
-            if (!filling) return;
-
-            FillRandomItems(
-                new List<string> {
-                    "Porchini", "Toadstool",
-                    "BirchBolete", "AspenBolete", "Battery",
-                    "Politics", "Kirieshky", "Saffron"
-                },
-                itemsPerTitle: 5
-            );
-            FillRandomItems(
-                new List<string> { "Isa", "AndrewNovichenko", "Jirinovskiy" },
-                itemsPerTitle: 2
-            );
-        }
+        public void FillSlots(bool filling) { }
 
         public void SetDataFromSerializableList(SerializableInventorySlot[] data)
         {

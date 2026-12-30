@@ -41,6 +41,11 @@ namespace TheRavine.EntityControl
                     level = (byte)math.clamp((int)math.round((position.y - terrain) / map.Settings.levelHeight), 1, byte.MaxValue);
                 }
                 request = request.WithSurface(surface, level).WithSpeed(speed);
+                request.Flags |= SoundRequest.FlagHalfVolume;
+            }
+            else if (cue == SoundCue.BodyImpact)
+            {
+                request.Flags |= SoundRequest.FlagHalfVolume;
             }
             director.Submit(in request);
         }
@@ -51,7 +56,7 @@ namespace TheRavine.EntityControl
             WorldSoundDirector director = WorldSoundDirector.Instance;
             if (!Heard(director, position)) return;
             var request = SoundRequest.Create(cue, position, intensity).WithSurface(surface, 0);
-            if (halfVolume) request.Flags |= SoundRequest.FlagHalfVolume;
+            if (halfVolume || cue != SoundCue.LightningHit) request.Flags |= SoundRequest.FlagHalfVolume;
             director.Submit(in request);
         }
 
@@ -80,7 +85,7 @@ namespace TheRavine.EntityControl
                 float target = injured ? 1f : math.max(effort, cold ? 0.6f : 0f);
                 strain = Mathf.MoveTowards(strain, target, target > strain ? dt * 2 : dt / recovery);
                 float stress = strain;
-                Gain = gasp ? 1 : math.lerp(0.5f, 0.9f, stress);
+                Gain = (gasp ? 1f : math.lerp(0.5f, 0.9f, stress)) * 0.5f;
                 float interval = math.lerp(BreathSeconds, 1.5f, stress);
                 countdown = math.min(countdown, interval) - dt;
                 if (!gasp && (countdown > 0 || (!resting && stress <= 0))) return false;
