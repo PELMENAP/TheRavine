@@ -75,7 +75,8 @@ public static class SolidBlockTool
         Material material = ItemModelAssets.SharedMaterial();
         for (int i = 0; i < blocks.Length; i++)
         {
-            changed |= CreateBlock(db, blocks[i], material, buildStep, levelHeight);
+            bool appearance = IsPaletteBlock(blocks[i]);
+            changed |= CreateBlock(db, blocks[i], material, buildStep, levelHeight, appearance);
             db = ItemPipelineValidator.Load();
         }
 
@@ -83,11 +84,19 @@ public static class SolidBlockTool
         db.Registries[0].Rebuild();
     }
 
-    private static bool CreateBlock(ItemPipelineValidator.Database db, BlockSize block, Material material, float buildStep, float levelHeight)
+    private static bool IsPaletteBlock(BlockSize size)
+    {
+        for (int i = 0; i < Blocks.Length; i++)
+            if (Blocks[i].Id == size.Id && Blocks[i].Steps == size.Steps) return true;
+        return false;
+    }
+
+    private static bool CreateBlock(ItemPipelineValidator.Database db, BlockSize block, Material material, float buildStep, float levelHeight, bool appearance)
     {
         bool changed = false;
         GameObject prefab = LoadOrCreate(block.PrefabPath, () => CreatePrefab(block, material, buildStep, levelHeight), ref changed);
         changed |= FitPrefab(block, buildStep, levelHeight);
+        if (appearance) changed |= ApplyAppearanceAssets(block);
         InventoryItemInfo item = FindItem(db, block.Id) ?? LoadOrCreateAsset<InventoryItemInfo>(block.ItemPath, ref changed);
         bool missingIcon = item.spriteIcon == null || ItemPipelineStubs.IsStub(item.spriteIcon);
         bool missingInfo = item.infoSprite == null || ItemPipelineStubs.IsStub(item.infoSprite);
@@ -95,7 +104,7 @@ public static class SolidBlockTool
         changed |= ApplyItem(item, block, prefab, icon);
 
         ObjectInfo info = FindInfo(db, item) ?? LoadOrCreateAsset<ObjectInfo>(block.ObjectPath, ref changed);
-        changed |= ApplyInfo(info, block, prefab, item);
+        changed |= ApplyInfo(info, block, prefab, item, appearance);
 
         ObjectInfoRegistry registry = db.Registries[0];
         DataItems items = db.ItemDatabases[0];
@@ -132,6 +141,68 @@ public static class SolidBlockTool
         var so = new SerializedObject(db.Generators[0]);
         SerializedProperty height = so.FindProperty("chunkGenerationSettings.levelHeight");
         return height != null && height.floatValue > 0f ? height.floatValue : 1f;
+    }
+
+    private static bool ApplyAppearanceAssets(BlockSize block)
+    {
+        if (!ConstructionAppearanceCatalog.TryFind(ConstructionAppearanceCatalog.Forms.Unit, ConstructionAppearanceCatalog.Stone, out var appearance))
+            return false;
+        var shader = Resources.Load<Shader>("Rendering/ConstructionBlock");
+        if (shader == null) return false;
+
+        bool changed = false;
+        const string folder = "Assets/Material/Items/";
+        Texture2DArray layers = ConstructionAppearanceCatalog.Active?.Textures;
+        if (layers == null)
+            layers = LoadOrCreate(folder + "ConstructionPatterns.asset", () =>
+            {
+                var texture = ConstructionAppearanceCatalog.CreateBuiltInTextures(keepReadable: true);
+                AssetDatabase.CreateAsset(texture, folder + "ConstructionPatterns.asset");
+                return texture;
+            }, ref changed);
+
+        Material material = LoadOrCreate(folder + "Construction.mat", () =>
+        {
+            var created = new Material(shader) { enableInstancing = true };
+            AssetDatabase.CreateAsset(created, folder + "Construction.mat");
+            return created;
+        }, ref changed);
+        if (material.GetTexture("_Layers") != layers)
+        {
+            material.SetTexture("_Layers", layers);
+            EditorUtility.SetDirty(material);
+            changed = true;
+        }
+
+        const string meshPath = ItemModelAssets.MeshFolder + "/ConstructionCube.mesh";
+        var complete = ConstructionAppearanceCatalog.CreateDefaultMesh(in appearance);
+        Mesh mesh = AssetDatabase.LoadAssetAtPath<Mesh>(meshPath);
+        if (mesh == null)
+        {
+            mesh = complete;
+            AssetDatabase.CreateAsset(mesh, meshPath);
+        }
+        else
+        {
+            EditorUtility.CopySerialized(complete, mesh);
+            Object.DestroyImmediate(complete);
+        }
+        EditorUtility.SetDirty(mesh);
+        changed = true;
+
+        GameObject root = PrefabUtility.LoadPrefabContents(block.PrefabPath);
+        try
+        {
+            Transform view = root.transform.Find("View");
+            if (view == null || !view.TryGetComponent(out MeshFilter filter) || !view.TryGetComponent(out MeshRenderer renderer))
+                return changed;
+            if (filter.sharedMesh == mesh && renderer.sharedMaterial == material) return changed;
+            filter.sharedMesh = mesh;
+            renderer.sharedMaterial = material;
+            PrefabUtility.SaveAsPrefabAsset(root, block.PrefabPath);
+            return true;
+        }
+        finally { PrefabUtility.UnloadPrefabContents(root); }
     }
 
     private static bool FitPrefab(BlockSize block, float buildStep, float levelHeight)
@@ -191,7 +262,7 @@ public static class SolidBlockTool
         return Commit(so, item);
     }
 
-    private static bool ApplyInfo(ObjectInfo info, BlockSize block, GameObject prefab, InventoryItemInfo item)
+    private static bool ApplyInfo(ObjectInfo info, BlockSize block, GameObject prefab, InventoryItemInfo item, bool appearance)
     {
         var so = new SerializedObject(info);
         so.FindProperty("objectPrefab").objectReferenceValue = prefab;
@@ -208,6 +279,8 @@ public static class SolidBlockTool
         so.FindProperty("collisionSteps").vector3IntValue = block.Steps;
         so.FindProperty("collisionOffsetSteps").vector3Value = block.OffsetSteps;
         so.FindProperty("objectCanBurn").boolValue = false;
+        if (appearance && so.FindProperty("defaultAppearanceId").intValue == 0)
+            so.FindProperty("defaultAppearanceId").intValue = ConstructionAppearanceCatalog.Stone;
         return Commit(so, info);
     }
 

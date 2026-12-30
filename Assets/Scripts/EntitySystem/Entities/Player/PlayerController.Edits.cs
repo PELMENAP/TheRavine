@@ -27,6 +27,7 @@ namespace TheRavine.EntityControl
 
         private static readonly Func<float> Roll = RavineRandom.RangeFloat;
         private readonly PlayerHandling handling = new();
+        private ushort constructionAppearance;
 
         private void OnActionStarted(InputAction.CallbackContext ctx) => isHolding = CanControl;
         private void OnActionCanceled(InputAction.CallbackContext ctx) => isHolding = false;
@@ -254,9 +255,45 @@ namespace TheRavine.EntityControl
 
         public bool RequestPlace(long position, int objectId, byte level = 0)
         {
+            ushort appearance = 0;
+            if (constructionAppearance != 0 && ServiceLocator.Services.TryGet(out ObjectSystem objects)
+                && ConstructionAppearanceCatalog.Allows(objects.GetInfo(objectId), constructionAppearance))
+                appearance = constructionAppearance;
+            return RequestPlace(position, objectId, level, appearance);
+        }
+
+        public bool RequestPlace(long position, int objectId, byte level, ushort appearance)
+        {
             if (!IsSpawned || !IsOwner) return false;
-            PlaceRequestServerRpc(position, objectId, level);
+            PlaceRequestServerRpc(position, objectId, level, appearance);
             return true;
+        }
+
+        public bool RequestRepaint(long position, byte level, ushort appearance)
+        {
+            if (!IsSpawned || !IsOwner) return false;
+            RepaintRequestServerRpc(position, level, appearance);
+            return true;
+        }
+
+        private void ConstructionPaintInput()
+        {
+            Keyboard keyboard = Keyboard.current;
+            if (keyboard == null || !keyboard.pKey.wasPressedThisFrame || !AimRaised || aimCell == AimSnap.NoCell
+                || map == null || aimObjects == null) return;
+            if (keyboard.leftShiftKey.isPressed || keyboard.rightShiftKey.isPressed)
+            {
+                RequestRepaint(aimCell, (byte)aimLevel, constructionAppearance);
+                return;
+            }
+
+            ObjectInfo type = aimInfo;
+            if (type == null && map.TryGetObject(aimCell, aimLevel, out ObjectInstInfo target))
+                type = aimObjects.GetInfo(target.PrefabID);
+            ushort next = ConstructionAppearanceCatalog.Next(type, ConstructionAppearanceCatalog.ResolveId(type, constructionAppearance));
+            if (next == 0) return;
+            constructionAppearance = next;
+            RavineLog.Info($"[Construction] Appearance {next}");
         }
 
         public bool RequestPickUp(long position, byte level = 0)
@@ -267,7 +304,7 @@ namespace TheRavine.EntityControl
         }
 
         [ServerRpc]
-        private void PlaceRequestServerRpc(long position, int objectId, byte level)
+        private void PlaceRequestServerRpc(long position, int objectId, byte level, ushort appearance)
         {
             WorldEditResult result = WorldEditResult.Refused;
             PlacementResult placement = PlacementResult.Ok;
@@ -281,6 +318,14 @@ namespace TheRavine.EntityControl
                 Vector3 self = transform.position;
                 var at = new float2(self.x, self.z);
                 ObjectInfo target = item != null ? objects.GetInfo(objectId) : null;
+                if (!ConstructionAppearanceCatalog.Allows(target, appearance))
+                {
+                    result = WorldEditResult.InvalidAppearance;
+                    placement = PlacementResult.InvalidAppearance;
+                    Refuse(position, EditRefusal.Place, result, placement);
+                    PlaceResultClientRpc(position, level, objectId, (byte)result, (byte)placement, quality.Flaw, quality.Defect, OwnerTarget());
+                    return;
+                }
                 if (target == null || level >= ObjectInfo.MaxLevels ||
                     !CanReachBuildHeight(self.y, generator.PlacementY(position, target, level)))
                 {
@@ -293,7 +338,7 @@ namespace TheRavine.EntityControl
                     : WorldEdits.CanPlace(generator, objects.infoRegistry, at, reach, position, level, objectId, 1, stock, out placement);
                 if (result == WorldEditResult.Ok)
                     result = CraftLaw.Settle(quality, Roll())
-                        ? WorldEdits.TryPlace(generator, objects.infoRegistry, at, reach, position, level, objectId, 1, stock, true, out placement)
+                        ? WorldEdits.TryPlace(generator, objects.infoRegistry, at, reach, position, level, objectId, 1, stock, true, out placement, appearance)
                         : WorldEditResult.FellApart;
 
                 if (UsesLedger && (result == WorldEditResult.Ok || result == WorldEditResult.FellApart)) ledger.TryDebit(item, 1, quality);
@@ -301,6 +346,30 @@ namespace TheRavine.EntityControl
                 if (result != WorldEditResult.Ok) Refuse(position, EditRefusal.Place, result, placement);
             }
             PlaceResultClientRpc(position, level, objectId, (byte)result, (byte)placement, quality.Flaw, quality.Defect, OwnerTarget());
+        }
+
+        [ServerRpc]
+        private void RepaintRequestServerRpc(long position, byte level, ushort appearance)
+        {
+            WorldEditResult result = WorldEditResult.Refused;
+            if (aimComponent != null && TryResolveEditor(position, aimComponent.CrosshairDistance,
+                out MapGenerator generator, out ObjectSystem objects, out float reach))
+            {
+                Vector3 self = transform.position;
+                if (!generator.TryGetObject(position, level, out ObjectInstInfo target))
+                    result = WorldEditResult.NoObject;
+                else if (CanReachBuildHeight(self.y, target.Position.y))
+                    result = WorldEdits.TryRepaint(generator, objects.infoRegistry, new float2(self.x, self.z),
+                        reach, position, level, appearance, true);
+                if (result != WorldEditResult.Ok) Refuse(position, EditRefusal.Place, result);
+            }
+            RepaintResultClientRpc((byte)result, OwnerTarget());
+        }
+
+        [ClientRpc]
+        private void RepaintResultClientRpc(byte result, ClientRpcParams rpcParams = default)
+        {
+            if (result != (byte)WorldEditResult.Ok) RavineLog.Warning($"[Construction] Repaint refused ({(WorldEditResult)result})");
         }
 
         [ServerRpc]

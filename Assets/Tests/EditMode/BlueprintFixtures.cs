@@ -2,6 +2,17 @@ using UnityEngine;
 
 public static class BlueprintFixtures
 {
+    public static void EnableConstructionAppearance(ObjectInfo info, Vector3Int size = default)
+    {
+        if (size == default) size = Vector3Int.one;
+        const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+        var type = typeof(ObjectInfo);
+        type.GetField("placementKind", flags).SetValue(info, PlacementKind.Construction3D);
+        type.GetField("collisionKind", flags).SetValue(info, TheRavine.Generator.CollisionKind.Box);
+        type.GetField("collisionSteps", flags).SetValue(info, size);
+        type.GetField("defaultAppearanceId", flags).SetValue(info, TheRavine.Generator.ConstructionAppearanceCatalog.Stone);
+    }
+
     public static ObjectInfo MakeObject(ushort id, int levels = 1, bool placeable = true, Vector2Int[] extra = null, bool buildGrid = true)
     {
         var info = ScriptableObject.CreateInstance<ObjectInfo>();

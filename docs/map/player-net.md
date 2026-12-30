@@ -8,7 +8,7 @@ Read `docs/SECURITY.md` before changing an RPC. Its section 14 is the RPC regist
 
 ## Entry points
 
-Connections use protocol version 15; the world snapshot carries build-cell object indices. World baselines are queued once per chunk subscription token; accepted edits queue fresh state.
+Protocol 17 world snapshots carry build-cell object indices and appearance IDs. One baseline is queued per chunk subscription token; accepted edits queue fresh state.
 
 | Type | File | Role |
 |---|---|---|

@@ -9,7 +9,7 @@ using TheRavine.ObjectControl;
 
 namespace TheRavine.Generator.EndlessGenerators
 {
-    public sealed class EndlessObjects : IEndless, IObjectViewMotionHost
+    public sealed partial class EndlessObjects : IEndless, IObjectViewMotionHost, ConstructionCoverage.IWorld
     {
         private const int ViewCapacity = MapGenerator.WindowSide * MapGenerator.WindowSide;
         private const int LevelMask = ObjectInfo.MaxLevels - 1;
@@ -18,6 +18,12 @@ namespace TheRavine.Generator.EndlessGenerators
         {
             public PooledObject Object;
             public int Stamp;
+            public MeshRenderer BlockRenderer;
+            public MeshFilter BlockFilter;
+            public ushort AppearanceId;
+            public bool Batchable;
+            public ConstructionAppearanceCatalog.Appearance Appearance;
+            public ConstructionCoverage.Box Box;
         }
 
         // The ground has a slot for every cell, a level above it only where something stands.
@@ -28,6 +34,10 @@ namespace TheRavine.Generator.EndlessGenerators
             public readonly NearObjectVisibility Visibility = new();
             public readonly List<int> Pending = new();
             public bool RebuildVisibility = true;
+            public bool ConstructionDirty = true;
+            public readonly List<int> Blocks = new();
+            public Mesh ConstructionMesh;
+            public MeshRenderer ConstructionRenderer;
             public readonly List<int> Cells = new(256);
             private readonly Slot[] ground = new Slot[ChunkData.BuildCells];
             private readonly Dictionary<int, Slot> upper = new();
@@ -58,12 +68,16 @@ namespace TheRavine.Generator.EndlessGenerators
         private readonly Dictionary<long, Vector3> growthRatios = new(16);
         private readonly List<Renderer> measured = new(8);
         private int stamp;
+        private bool hasCenter;
+        private long center;
 
         public EndlessObjects(MapGenerator generator, ObjectSystem objectSystem, ObjectViewMotionSettings motionSettings = null)
         {
             this.generator = generator;
             registry = objectSystem.infoRegistry;
             motion = new ObjectViewMotion(motionSettings, this);
+            generator.ChunkLoaded += OnChunkLoaded;
+            generator.ChunkUnloaded += OnChunkUnloaded;
 
             int count = registry.Count;
             poolByDense = new PoolManager.Pool[count];
@@ -77,6 +91,8 @@ namespace TheRavine.Generator.EndlessGenerators
 
         public void UpdateChunk(long center)
         {
+            this.center = center;
+            hasCenter = true;
             int stale = 0;
             foreach (var kv in views)
             {
@@ -86,9 +102,7 @@ namespace TheRavine.Generator.EndlessGenerators
 
             for (int i = 0; i < stale; i++)
             {
-                if (!views.TryRemove(staleKeys[i], out ChunkView view)) continue;
-                ReleaseView(view);
-                freeViews.Push(view);
+                RemoveView(staleKeys[i]);
             }
 
             for (int gz = 0; gz < MapGenerator.WindowSide; gz++)
@@ -103,11 +117,7 @@ namespace TheRavine.Generator.EndlessGenerators
                     continue;
                 }
 
-                view = freeViews.Count > 0 ? freeViews.Pop() : new ChunkView();
-                view.Key = key;
-                views[key] = view;
-
-                Refresh(view, cd, false);
+                AddView(key, cd);
             }
         }
 
@@ -118,6 +128,31 @@ namespace TheRavine.Generator.EndlessGenerators
             if (view.Version != cd.Version) Refresh(view, cd, true);
         }
 
+        private void AddView(long key, ChunkData chunk)
+        {
+            var view = freeViews.Count > 0 ? freeViews.Pop() : new ChunkView();
+            view.Key = key;
+            views[key] = view;
+            Refresh(view, chunk, false);
+        }
+
+        private void RemoveView(long key)
+        {
+            if (!views.TryRemove(key, out ChunkView view)) return;
+            ReleaseView(view);
+            freeViews.Push(view);
+            InvalidateConstructionAround(key);
+        }
+
+        private void OnChunkLoaded(long key)
+        {
+            if (hasCenter && MapGenerator.IsInWindow(center, key, MapGenerator.chunkScale)
+                && !views.TryGetValue(key, out _) && generator.TryGetChunk(key, out ChunkData chunk))
+                AddView(key, chunk);
+        }
+
+        private void OnChunkUnloaded(long key) => RemoveView(key);
+
         private CameraFrustumState cameraState;
         private int lastConfig = -1;
         private int lastHorizon = -1;
@@ -125,6 +160,7 @@ namespace TheRavine.Generator.EndlessGenerators
 
         public void Tick(long deadline)
         {
+            UpdateConstruction(deadline);
             using var marker = VisibilityDiagnostics.NearCullMarker.Auto();
             ref readonly var eff = ref VisibilityRuntime.Effective;
             bool enabled = eff.Active && eff.SpatialGrouping &&
@@ -159,6 +195,8 @@ namespace TheRavine.Generator.EndlessGenerators
                         int cell = view.Cells[i];
                         if (!RegisterMeshes(view, cell)) view.Pending.Add(cell);
                     }
+                    if (view.ConstructionRenderer != null && view.ConstructionRenderer.enabled)
+                        view.Visibility.AddChunkMesh(view.ConstructionRenderer);
                     view.RebuildVisibility = false;
                 }
                 else
@@ -174,7 +212,7 @@ namespace TheRavine.Generator.EndlessGenerators
                 }
 
                 if (update)
-                    view.Visibility.Apply(in cameraState.Frustum, eff.HierarchicalFrustum, horizon,
+                    view.Visibility.Apply(in cameraState.Frustum, cameraState.Valid && eff.HierarchicalFrustum, horizon,
                         cfg.BoundsMargin + cfg.AnimationMargin, eff.ShadowPassPreserveOffCamera);
                 if (diag)
                 {
@@ -211,7 +249,12 @@ namespace TheRavine.Generator.EndlessGenerators
         public void OnGrowthFinished(long viewKey, int cell, PooledObject grown, PoolManager.Pool next, Vector3 nextPosition)
         {
             views.TryGetValue(viewKey, out ChunkView view);
-            if (view != null) InvalidateVisibility(view);
+            if (view != null)
+            {
+                InvalidateVisibility(view);
+                InvalidateConstructionAround(viewKey);
+            }
+            constructionVisuals.Restore(grown);
             grown.Owner.Release(grown);
             if (view == null) return;
             Slot slot = view[cell];
@@ -223,6 +266,7 @@ namespace TheRavine.Generator.EndlessGenerators
         private void Refresh(ChunkView view, ChunkData cd, bool animate)
         {
             int s = ++stamp;
+            view.Blocks.Clear();
 
             for (int i = 0; i < cd.Objects.Length; i++)
             {
@@ -236,19 +280,37 @@ namespace TheRavine.Generator.EndlessGenerators
                 int cell = (info.PrimaryIdx << ObjectInfo.LevelShift) | info.BaseLevel;
                 Vector3 position = info.Position;
 
-                PooledObject current = view[cell].Object;
+                Slot entry = view[cell];
+                PooledObject current = entry.Object;
                 if (current != null)
                 {
                     if (current.Owner == pool)
                     {
                         if (motion.TryGetSlot(current, out ObjectViewMotion.Slot running) && running.Kind == ObjectViewMotion.Kind.Grow)
                             motion.Cancel(current);
-                        if (current.Position != position)
+                        if (current.Position != position || (entry.BlockRenderer != null && !current.Position.Equals(position)))
                         {
                             InvalidateVisibility(view);
+                            if (entry.BlockRenderer != null) InvalidateConstructionAround(view.Key);
                             pool.Move(current, position);
+                            if (!motion.TryGetSlot(current, out _)) ReadBlock(view, current, in info, ref entry);
+                            if (entry.BlockRenderer != null) InvalidateConstructionAround(view.Key);
                         }
-                        view[cell] = new Slot { Object = current, Stamp = s };
+                        else if (entry.BlockRenderer != null && !BlockMatches(view.Key, in info, in entry.Box))
+                        {
+                            InvalidateConstructionAround(view.Key);
+                            constructionVisuals.Restore(current);
+                            entry.BlockRenderer = null;
+                            entry.BlockFilter = null;
+                        }
+                        if (entry.BlockRenderer != null && info.AppearanceId != entry.AppearanceId)
+                        {
+                            InvalidateConstruction(view.Key);
+                            ApplyAppearance(in info, ref entry);
+                        }
+                        entry.Stamp = s;
+                        view[cell] = entry;
+                        if (entry.BlockRenderer != null) view.Blocks.Add(cell);
                         continue;
                     }
 
@@ -258,6 +320,7 @@ namespace TheRavine.Generator.EndlessGenerators
                         view[cell] = new Slot { Object = current, Stamp = s };
                         continue;
                     }
+                    if (entry.BlockRenderer != null) InvalidateConstructionAround(view.Key);
                     Dismiss(view, current, animate);
                 }
                 else
@@ -267,8 +330,15 @@ namespace TheRavine.Generator.EndlessGenerators
                 }
 
                 PooledObject created = pool.Get(position);
-                view[cell] = new Slot { Object = created, Stamp = s };
-                if (animate) motion.PopIn(created, view.Key);
+                entry = new Slot { Object = created, Stamp = s };
+                ReadBlock(view, created, in info, ref entry);
+                view[cell] = entry;
+                if (entry.BlockRenderer != null)
+                {
+                    view.Blocks.Add(cell);
+                    InvalidateConstructionAround(view.Key);
+                }
+                if (animate) motion.PopIn(created, view.Key, cell);
             }
 
             int write = 0;
@@ -283,6 +353,7 @@ namespace TheRavine.Generator.EndlessGenerators
                 }
 
                 InvalidateVisibility(view);
+                if (slot.BlockRenderer != null) InvalidateConstructionAround(view.Key);
                 if (slot.Object != null) Dismiss(view, slot.Object, animate);
                 view[cell] = default;
             }
@@ -295,6 +366,7 @@ namespace TheRavine.Generator.EndlessGenerators
         {
             if (animate && motion.ShrinkOut(obj, view.Key)) return;
             motion.Cancel(obj);
+            constructionVisuals.Restore(obj);
             obj.Owner.Release(obj);
         }
 
@@ -366,11 +438,18 @@ namespace TheRavine.Generator.EndlessGenerators
         private void ReleaseView(ChunkView view)
         {
             InvalidateVisibility(view);
+            view.Visibility.ClearConstruction();
+            if (buildingView == view) buildingView = null;
+            if (view.ConstructionRenderer != null) view.ConstructionRenderer.enabled = false;
+            if (view.ConstructionMesh != null) view.ConstructionMesh.Clear(false);
+            view.ConstructionDirty = true;
+            view.Blocks.Clear();
             motion.CancelView(view.Key);
             for (int k = 0; k < view.Cells.Count; k++)
             {
                 int cell = view.Cells[k];
                 PooledObject obj = view[cell].Object;
+                constructionVisuals.Restore(obj);
                 obj?.Owner.Release(obj);
                 view[cell] = default;
             }
@@ -380,8 +459,16 @@ namespace TheRavine.Generator.EndlessGenerators
 
         public void Dispose()
         {
-            foreach (var kv in views) InvalidateVisibility(kv.Value);
+            generator.ChunkLoaded -= OnChunkLoaded;
+            generator.ChunkUnloaded -= OnChunkUnloaded;
+            foreach (var kv in views)
+            {
+                ReleaseView(kv.Value);
+                DestroyConstruction(kv.Value);
+            }
+            foreach (var free in freeViews) DestroyConstruction(free);
             motion.CancelAll();
+            constructionVisuals.Dispose();
             views.Clear();
             freeViews.Clear();
         }
@@ -407,21 +494,43 @@ namespace TheRavine.Generator.EndlessGenerators
             public int Next;
         }
 
-        private readonly Group[] groups = new Group[Across * Across];
+        private readonly Group[] groups = new Group[Across * Across + 1];
         private readonly List<Entry> entries = new(256);
+        private readonly List<MeshRenderer> hiddenConstruction = new();
+
+        internal void HideConstruction(MeshRenderer mesh)
+        {
+            if (mesh == null || mesh.forceRenderingOff) return;
+            mesh.forceRenderingOff = true;
+            hiddenConstruction.Add(mesh);
+        }
+
+        internal void ClearConstruction()
+        {
+            for (int i = 0; i < hiddenConstruction.Count; i++)
+                if (hiddenConstruction[i] != null) hiddenConstruction[i].forceRenderingOff = false;
+            hiddenConstruction.Clear();
+        }
         public int Count => entries.Count;
         public int HiddenCount { get; private set; }
 
         public void Add(int primary, MeshRenderer mesh)
         {
-            if ((uint)primary >= MapGenerator.BuildCells || mesh == null || !mesh.enabled || mesh.forceRenderingOff ||
-                mesh.shadowCastingMode == ShadowCastingMode.ShadowsOnly) return;
-            Bounds bounds = mesh.bounds;
-            if (!math.all(math.isfinite((float3)bounds.min)) || !math.all(math.isfinite((float3)bounds.max))) return;
+            if ((uint)primary >= MapGenerator.BuildCells) return;
             const int side = MapGenerator.BuildSide / Across;
             int x = (primary & MapGenerator.BuildRowMask) / side;
             int z = (primary >> MapGenerator.BuildRowShift) / side;
-            ref Group group = ref groups[z * Across + x];
+            AddToGroup(z * Across + x, mesh);
+        }
+
+        internal void AddChunkMesh(MeshRenderer mesh) => AddToGroup(Across * Across, mesh);
+
+        private void AddToGroup(int index, MeshRenderer mesh)
+        {
+            if (mesh == null || !mesh.enabled || mesh.forceRenderingOff || mesh.shadowCastingMode == ShadowCastingMode.ShadowsOnly) return;
+            Bounds bounds = mesh.bounds;
+            if (!math.all(math.isfinite((float3)bounds.min)) || !math.all(math.isfinite((float3)bounds.max))) return;
+            ref Group group = ref groups[index];
             if (group.Hidden)
             {
                 HiddenCount -= group.Count;

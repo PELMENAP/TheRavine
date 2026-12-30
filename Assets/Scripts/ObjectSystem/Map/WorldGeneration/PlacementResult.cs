@@ -10,6 +10,7 @@ namespace TheRavine.Generator
         CrossChunk = 5,
         TooManyCells = 6,
         InvalidLevels = 7,
-        ChunkFull = 8
+        ChunkFull = 8,
+        InvalidAppearance = 9
     }
 }

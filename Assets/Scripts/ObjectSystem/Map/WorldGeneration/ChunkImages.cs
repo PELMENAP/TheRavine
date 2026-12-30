@@ -143,6 +143,7 @@ namespace TheRavine.Generator
             writer.Write(obj.BaseLevel);
             writer.Write((byte)Math.Max((int)obj.Levels, 1));
             writer.Write((byte)obj.SecondaryCount);
+            writer.Write(obj.AppearanceId);
             for (int k = 0; k < obj.SecondaryCount; k++) writer.Write((int)obj.SecondaryIdxs[k]);
         }
     }

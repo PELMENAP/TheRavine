@@ -429,6 +429,7 @@ namespace TheRavine.EntityControl
             if (!CanControl || currentController == null) return;
             Move();
             Aim();
+            ConstructionPaintInput();
             TryJump();
         }
 

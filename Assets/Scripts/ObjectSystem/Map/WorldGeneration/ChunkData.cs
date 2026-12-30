@@ -412,6 +412,26 @@ namespace TheRavine.Generator
             return false;
         }
 
+        internal bool TrySetAppearance(int cell, int level, ushort appearance, out bool changed)
+        {
+            changed = false;
+            if ((uint)cell >= BuildCells || (uint)level >= ObjectInfo.MaxLevels) return false;
+
+            int handle = level == 0 ? Math.Abs(Occupancy[cell])
+                : UpperHandles.TryGetValue(UpperKey(cell, level), out int upper) ? upper : 0;
+            int index = handle - 1;
+            if ((uint)index >= (uint)Objects.Length) return false;
+            ObjectInstInfo info = Objects[index];
+            if (info.AppearanceId != appearance)
+            {
+                info.AppearanceId = appearance;
+                Objects[index] = info;
+                IsDirty = changed = true;
+                Version++;
+            }
+            return true;
+        }
+
         public bool TryAddObjectAmount(int cellIdx, int prefabId, int amount, int maxStack, out int added)
         {
             added = 0;

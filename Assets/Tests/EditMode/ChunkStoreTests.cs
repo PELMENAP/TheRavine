@@ -145,14 +145,62 @@ public class ChunkStoreTests
         Assert.AreEqual(1, info.PrefabID);
     }
 
+    // Header and one object record through the secondary-cell count.
+    private const int SingleAppearanceOffset = 45 + 4 + 12 + 4 + 4 + 4 + 3;
+
+    private static byte[] OlderSingleObjectFile(byte[] source, int version, int trimTail = 0)
+    {
+        var older = new byte[source.Length - sizeof(ushort) - trimTail];
+        Array.Copy(source, 0, older, 0, SingleAppearanceOffset);
+        Array.Copy(source, SingleAppearanceOffset + sizeof(ushort), older, SingleAppearanceOffset, older.Length - SingleAppearanceOffset);
+        BitConverter.GetBytes(version).CopyTo(older, 4);
+        return older;
+    }
+
+    [Test]
+    public void AppearanceRoundTripsAndOldOrUnknownIdsResolveToTheBlockDefault()
+    {
+        var block = BlueprintFixtures.MakeObject(1);
+        using var defaults = new ChunkData();
+        var catalog = ScriptableObject.CreateInstance<ObjectInfoRegistry>();
+        long key = Position2Int.Pack(0, 0);
+        try
+        {
+            BlueprintFixtures.EnableConstructionAppearance(block);
+            catalog.objectInfos.Add(block);
+            catalog.Rebuild();
+            ObjectInstInfo source = Info(1);
+            source.AppearanceId = 3;
+            Assert.IsTrue(_source.TryAddObject(10, in source));
+            Assert.IsTrue(_store.TrySave(key, _source));
+            Assert.IsTrue(_store.TryRestore(key, _restored, catalog: catalog));
+            Assert.AreEqual(3, _restored.Objects[0].AppearanceId);
+
+            byte[] data = File.ReadAllBytes(FileOf(key));
+            byte[] older = OlderSingleObjectFile(data, 16);
+            File.WriteAllBytes(FileOf(key), older);
+            Assert.IsTrue(_store.TryRestore(key, defaults, catalog: catalog));
+            Assert.AreEqual(ConstructionAppearanceCatalog.Stone, defaults.Objects[0].AppearanceId);
+
+            BitConverter.GetBytes(ushort.MaxValue).CopyTo(data, SingleAppearanceOffset);
+            File.WriteAllBytes(FileOf(key), data);
+            Assert.IsTrue(_store.TryRestore(key, defaults, catalog: catalog));
+            Assert.AreEqual(ConstructionAppearanceCatalog.Stone, defaults.Objects[0].AppearanceId);
+        }
+        finally
+        {
+            BlueprintFixtures.Destroy(block);
+            UnityEngine.Object.DestroyImmediate(catalog);
+        }
+    }
+
     [Test]
     public void AFileOfTheLowerWorldKeepsItsLevels()
     {
         long key = Position2Int.Pack(2, 3);
         Assert.IsTrue(_source.TryAddObject(10, Info(1), default, 1, 7));
         Assert.IsTrue(_store.TrySave(key, _source));
-        byte[] data = File.ReadAllBytes(FileOf(key));
-        BitConverter.GetBytes(15).CopyTo(data, 4);
+        byte[] data = OlderSingleObjectFile(File.ReadAllBytes(FileOf(key)), 15);
         File.WriteAllBytes(FileOf(key), data);
 
         Assert.IsTrue(_store.TryRestore(key, _restored));
@@ -191,11 +239,8 @@ public class ChunkStoreTests
         Assert.AreEqual(31, _restored.Ecology.TreeSeeds[0].Sapling);
         Assert.AreEqual(4.5f, _restored.Ecology.TreeSeeds[0].Seeds);
 
-        // Format 8 is the same file without the seed record at its end: a count and one entry of eight bytes.
-        byte[] file = File.ReadAllBytes(FileOf(key));
-        byte[] older = new byte[file.Length - 12];
-        Array.Copy(file, older, older.Length);
-        BitConverter.GetBytes(8).CopyTo(older, 4);
+        // Format 8 has neither the appearance field nor the seed record at its end.
+        byte[] older = OlderSingleObjectFile(File.ReadAllBytes(FileOf(key)), 8, trimTail: 12);
         File.WriteAllBytes(FileOf(key), older);
         using var restored = new ChunkData();
         Assert.IsTrue(_store.TryRestore(key, restored));

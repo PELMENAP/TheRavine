@@ -13,6 +13,7 @@ namespace TheRavine.Generator
         public int     Amount;
         public int     PrimaryIdx;
         public int     SpawnConfig;
+        public ushort  AppearanceId;
         public byte    BaseLevel;
         public byte    Levels;
         public byte    SecondaryCount;
@@ -26,6 +27,7 @@ namespace TheRavine.Generator
             PrimaryIdx     = -1;
             SecondaryCount = 0;
             SpawnConfig    = NoSpawnConfig;
+            AppearanceId   = 0;
             BaseLevel      = 0;
             Levels         = 1;
         }

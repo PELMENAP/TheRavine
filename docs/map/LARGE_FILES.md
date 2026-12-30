@@ -38,33 +38,34 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/AI/Biosphere/CellTickJob.cs` | 657 |
 | `Assets/Tests/EditMode/SoilGroundTests.cs` | 655 |
 | `Assets/Tests/EditMode/SparseSchedulingTests.cs` | 653 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 652 |
 | `Assets/Tests/EditMode/WillTests.cs` | 637 |
 | `Assets/Scripts/Editor/Menu/MenuEnvironmentMeshBuilder.cs` | 633 |
 | `Assets/Tests/EditMode/SkillGraphTests.cs` | 633 |
 | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 632 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 632 |
 | `Assets/Scripts/ObjectSystem/Particles/ParticlePool.cs` | 626 |
 | `Assets/Scripts/EntitySystem/Economy/CaravanTrade.cs` | 619 |
 | `Assets/Tests/EditMode/AgentRowsLifecycleTests.cs` | 614 |
 | `Assets/Scripts/Editor/HeadlessSimulation.cs` | 601 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/EndlessObjects.cs` | 598 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 587 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 586 |
 | `Assets/Tests/EditMode/CritterLifecycleTests.cs` | 586 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherView.cs` | 573 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkStore.cs` | 568 |
 | `Assets/Scripts/GameSceneManagerSystem/ClientGraphics.cs` | 567 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkStore.cs` | 565 |
 | `Assets/Scripts/SFX/Audio/AudioService.cs` | 565 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 564 |
+| `Assets/Tests/EditMode/ChunkStoreTests.cs` | 564 |
 | `Assets/Scripts/Terminal/Rive/Core/RiveExecutor.cs` | 561 |
-| `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | 553 |
+| `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | 554 |
 | `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Economy.cs` | 549 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 546 |
 | `Assets/Scripts/Core/Settings/WorldRegistry.cs` | 544 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/EndlessTerrain.cs` | 543 |
 | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreValidator.cs` | 539 |
 | `Assets/Scripts/EntitySystem/AI/Colony/ColonyState.cs` | 530 |
 | `Assets/Scripts/GameSceneManagerSystem/Menu/BoidsMenuBackground.cs` | 526 |
 | `Assets/Scripts/Editor/StructurePresetsMenu.cs` | 522 |
-| `Assets/Tests/EditMode/ChunkStoreTests.cs` | 519 |
 | `Assets/Scripts/Core/Settings/WorldData/PopulationRepository.cs` | 517 |
 | `Assets/Scripts/EntitySystem/AI/Critters/CritterStore.cs` | 516 |
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Objects.cs` | 516 |
@@ -1773,6 +1774,62 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 613 SparseSchedulingAllocatesNothing
   - 630 PromotionAndBatchMapAllocateNothing
 
+## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs`
+
+- 11–651 class ChunkData
+  - 40 SetFoodTable
+  - 52 SetGnawTable
+  - 57 IsGnawPrefab
+  - 60 WearOf
+  - 63 WearOf
+  - 72 IsFoodPrefab
+  - 122 ChunkData
+  - 139 CompactionAt
+  - 141 AddCompaction
+  - 152 RelaxCompaction
+  - 171 RestoreCompaction
+  - 187 TryAddObject
+  - 191 TryAddObject
+  - 194 TryAddObject
+  - 197 TryAddObject
+  - 240 UpperKey
+  - 243 CanAdd
+  - 246 Validate
+  - 271 UpperLevelsFree
+  - 279 UpperLevelsFree
+  - 287 RegisterUpper
+  - 302 UnregisterUpper
+  - 317 RemapUpper
+  - 328 AddVolume
+  - 347 TryGetBuilding
+  - 353 HasRoofAt
+  - 355 HasLevelAt
+  - 362 TryGetObject
+  - 376 TryGetObject
+  - 391 TerrainCellOccupied
+  - 399 TryGetTerrainCellObject
+  - 402 TryGetTerrainCellObject
+  - 415 TrySetAppearance
+  - 435 TryAddObjectAmount
+  - 455 RemoveTerrainCellObject
+  - 458 RemoveObject
+  - 460 RemoveObject
+  - 527 ClearDirty
+  - 529 ClearObjects
+  - 554 SetHeight
+  - 567 RestoreHeight
+  - 578 LevelsAt
+  - 580 MarkPersisted
+  - 581 MarkPersistedAt
+  - 582 MarkEcologyPersistedAt
+  - 584 CommitRestore
+  - 591 ResetForReuse
+  - 615 CommitErosion
+  - 622 InvalidateWater
+  - 630 CommitGeneration
+  - 635 Dispose
+  - 45–49 struct WearMark
+
 ## `Assets/Tests/EditMode/WillTests.cs`
 
 - 10–198 class WillPriceTests
@@ -1931,61 +1988,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 616 RemoveSwapBack
   - 624 Dispose
 
-## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs`
-
-- 11–631 class ChunkData
-  - 40 SetFoodTable
-  - 52 SetGnawTable
-  - 57 IsGnawPrefab
-  - 60 WearOf
-  - 63 WearOf
-  - 72 IsFoodPrefab
-  - 122 ChunkData
-  - 139 CompactionAt
-  - 141 AddCompaction
-  - 152 RelaxCompaction
-  - 171 RestoreCompaction
-  - 187 TryAddObject
-  - 191 TryAddObject
-  - 194 TryAddObject
-  - 197 TryAddObject
-  - 240 UpperKey
-  - 243 CanAdd
-  - 246 Validate
-  - 271 UpperLevelsFree
-  - 279 UpperLevelsFree
-  - 287 RegisterUpper
-  - 302 UnregisterUpper
-  - 317 RemapUpper
-  - 328 AddVolume
-  - 347 TryGetBuilding
-  - 353 HasRoofAt
-  - 355 HasLevelAt
-  - 362 TryGetObject
-  - 376 TryGetObject
-  - 391 TerrainCellOccupied
-  - 399 TryGetTerrainCellObject
-  - 402 TryGetTerrainCellObject
-  - 415 TryAddObjectAmount
-  - 435 RemoveTerrainCellObject
-  - 438 RemoveObject
-  - 440 RemoveObject
-  - 507 ClearDirty
-  - 509 ClearObjects
-  - 534 SetHeight
-  - 547 RestoreHeight
-  - 558 LevelsAt
-  - 560 MarkPersisted
-  - 561 MarkPersistedAt
-  - 562 MarkEcologyPersistedAt
-  - 564 CommitRestore
-  - 571 ResetForReuse
-  - 595 CommitErosion
-  - 602 InvalidateWater
-  - 610 CommitGeneration
-  - 615 Dispose
-  - 45–49 struct WearMark
-
 ## `Assets/Scripts/ObjectSystem/Particles/ParticlePool.cs`
 
 - 10–30 struct EmitterOverrides
@@ -2121,6 +2123,42 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 333–344 class RuntimeStats
   - 364–389 class RunMeta
 
+## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/EndlessObjects.cs`
+
+- 12–475 class EndlessObjects
+  - 74 EndlessObjects
+  - 92 UpdateChunk
+  - 124 OnChunkDirty
+  - 131 AddView
+  - 139 RemoveView
+  - 147 OnChunkLoaded
+  - 154 OnChunkUnloaded
+  - 161 Tick
+  - 225 RegisterMeshes
+  - 241 InvalidateVisibility
+  - 249 OnGrowthFinished
+  - 266 Refresh
+  - 365 Dismiss
+  - 373 TryGrow
+  - 391 GrowthRatioOf
+  - 406 CollisionHeight
+  - 415 TryMeasure
+  - 438 ReleaseView
+  - 460 Dispose
+  - 17–27 struct Slot
+  - 30–59 class ChunkView
+- 478–597 class NearObjectVisibility
+  - 501 HideConstruction
+  - 508 ClearConstruction
+  - 517 Add
+  - 526 AddChunkMesh
+  - 528 AddToGroup
+  - 546 Apply
+  - 564 SetHidden
+  - 587 Clear
+  - 481–488 struct Group
+  - 490–495 struct Entry
+
 ## `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs`
 
 - 12–19 struct FireCell
@@ -2243,6 +2281,36 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 538 Dispose
   - 76–82 struct ShaftInstance
 
+## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkStore.cs`
+
+- 14–567 class ChunkStore
+  - 58 ChunkStore
+  - 66 ForWorld
+  - 73 Readable
+  - 82 DirectoryFor
+  - 85 Rebind
+  - 117 TrySave
+  - 136 BeginWrites
+  - 150 WriteCaptured
+  - 205 Serialize
+  - 211 EncodeSingle
+  - 218 Encode
+  - 227 PeekErosionEpoch
+  - 252 TryRestore
+  - 288 IsNatural
+  - 297 MoveToNewTerrain
+  - 332 PathOf
+  - 335 ApplyObject
+  - 342 TryReadEcology
+  - 363 ReadHumusAndCompaction
+  - 390 ReadCorpses
+  - 424 ReadTreeSeeds
+  - 439 TryRead
+  - 33–42 struct ReadResult
+  - 92–114 struct Capture
+    - 99 Capture
+    - 107 Capture
+
 ## `Assets/Scripts/GameSceneManagerSystem/ClientGraphics.cs`
 
 - 12–567 class ClientGraphics
@@ -2274,36 +2342,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 518 ReleasePipeline
   - 528 ReleaseWorld
   - 542 Dispose
-
-## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkStore.cs`
-
-- 14–564 class ChunkStore
-  - 57 ChunkStore
-  - 65 ForWorld
-  - 72 Readable
-  - 81 DirectoryFor
-  - 84 Rebind
-  - 116 TrySave
-  - 135 BeginWrites
-  - 149 WriteCaptured
-  - 204 Serialize
-  - 210 EncodeSingle
-  - 217 Encode
-  - 226 PeekErosionEpoch
-  - 251 TryRestore
-  - 287 IsNatural
-  - 296 MoveToNewTerrain
-  - 331 PathOf
-  - 334 ApplyObject
-  - 341 TryReadEcology
-  - 362 ReadHumusAndCompaction
-  - 389 ReadCorpses
-  - 423 ReadTreeSeeds
-  - 438 TryRead
-  - 32–41 struct ReadResult
-  - 91–113 struct Capture
-    - 98 Capture
-    - 106 Capture
 
 ## `Assets/Scripts/SFX/Audio/AudioService.cs`
 
@@ -2349,6 +2387,91 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 563 DbToLinear
   - 121–130 struct ChannelConfig
 
+## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs`
+
+- 11–27 struct WorldCommand
+- 29–33 class WorldCommandStats
+- 35–53 interface IWorldCommandTarget
+  - 42 TryGetObject
+  - 49 RemoveObject
+  - 51 TryAddObject
+- 55–213 class WorldCommandBuffer
+  - 69 WorldCommandBuffer
+  - 78 Push
+  - 96 HasPendingRemove
+  - 100 Touch
+  - 102 TouchCell
+  - 109 TouchTerrainCell
+  - 118 StampMatches
+  - 121 CellKey
+  - 123 ReleasePendingRemove
+  - 136 Apply
+  - 163 ApplyOne
+  - 208 Dispose
+  - 59–63 struct PendingCell
+- 215–230 enum WorldEditResult
+- 232–235 interface IBlueprintStock
+- 237–240 struct UnlimitedStock
+  - 239 StockOf
+- 242–249 struct DelegateStock
+  - 246 DelegateStock
+  - 248 StockOf
+- 251–257 struct BlueprintResult
+- 259–563 class WorldEdits
+  - 261 InReach
+  - 267 TryPickUp
+  - 278 TryMine
+  - 287 TakeOff
+  - 318 HasObjectAbove
+  - 335 TryPlace
+  - 344 TryRepaint
+  - 356 CanPlace
+  - 365 Gate
+  - 372 Validate
+  - 391 Place
+  - 407 BlueprintCellPos
+  - 412 TryPlaceBlueprint
+  - 416 TryPlaceBlueprint
+  - 475 TryPlaceBlueprintCell
+  - 486 Remove
+  - 493 MirrorPickUp
+  - 496 MirrorPickUp
+  - 502 MirrorPlace
+  - 505 MirrorPlace
+  - 513 ApplyRemove
+  - 526 MirrorCommand
+  - 532 ApplyAdd
+  - 547 Spread
+
+## `Assets/Tests/EditMode/ChunkStoreTests.cs`
+
+- 12–564 class ChunkStoreTests
+  - 20 SetUp
+  - 29 TearDown
+  - 37 Info
+  - 39 RestoredChunkKeepsObjectsOccupancyAndLevels
+  - 70 RestoredLegacyFoodKeepsItsCellAndReceivesPickupAmount
+  - 104 EcologyAndCorpsesRoundTrip
+  - 131 AnObjectOnTheHighestLevelSurvivesFileAndSnapshot
+  - 151 OlderSingleObjectFile
+  - 160 AppearanceRoundTripsAndOldOrUnknownIdsResolveToTheBlockDefault
+  - 197 AFileOfTheLowerWorldKeepsItsLevels
+  - 210 FilesOfAnOlderFormatAreRefused
+  - 230 TreeSeedsRoundTripAndAFileWithoutThemStillLoads
+  - 251 LoadedEcologyRestoresIndexOnce
+  - 301 LoadedEcologyWaitsForFoodCatalog
+  - 348 CheckpointPersistsSoilWithoutWorldEdits
+  - 385 SnapshotFromAnotherSeedIsIgnored
+  - 398 FileOf
+  - 401 IndexOf
+  - 414 AssertRestoreRefused
+  - 422 NonFiniteObjectPositionIsRejected
+  - 447 NonFiniteTerrainEditHeightIsRejected
+  - 470 ObjectsMissingFromTheCatalogAreSkipped
+  - 499 OversizedFileIsRejectedWithoutReading
+  - 516 RandomTailsAfterAValidHeaderNeverThrow
+  - 540 PreBuildGridFilesAreRefusedEverywhere
+
 ## `Assets/Scripts/Terminal/Rive/Core/RiveExecutor.cs`
 
 - 9–534 class RiveExecutor
@@ -2385,7 +2508,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs`
 
-- 22–552 class PlayerController
+- 22–553 class PlayerController
   - 188 OnNetworkSpawn
   - 197 SetInitialValues
   - 222 SetUp
@@ -2397,11 +2520,11 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 396 GetPlayerComponents
   - 413 AttachViewOrientation
   - 427 ProcessInput
-  - 435 ApplyControlMode
-  - 449 CancelInput
-  - 465 ResetAim
-  - 482 OnNetworkDespawn
-  - 527 OnDisable
+  - 436 ApplyControlMode
+  - 450 CancelInput
+  - 466 ResetAim
+  - 483 OnNetworkDespawn
+  - 528 OnDisable
 
 ## `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Economy.cs`
 
@@ -2412,61 +2535,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 377 ValidateEconomy
   - 513 ValidateSlot
   - 537 HasSlotRoles
-
-## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs`
-
-- 11–27 struct WorldCommand
-- 29–33 class WorldCommandStats
-- 35–53 interface IWorldCommandTarget
-  - 42 TryGetObject
-  - 49 RemoveObject
-  - 51 TryAddObject
-- 55–213 class WorldCommandBuffer
-  - 69 WorldCommandBuffer
-  - 78 Push
-  - 96 HasPendingRemove
-  - 100 Touch
-  - 102 TouchCell
-  - 109 TouchTerrainCell
-  - 118 StampMatches
-  - 121 CellKey
-  - 123 ReleasePendingRemove
-  - 136 Apply
-  - 163 ApplyOne
-  - 208 Dispose
-  - 59–63 struct PendingCell
-- 215–229 enum WorldEditResult
-- 231–234 interface IBlueprintStock
-- 236–239 struct UnlimitedStock
-  - 238 StockOf
-- 241–248 struct DelegateStock
-  - 245 DelegateStock
-  - 247 StockOf
-- 250–256 struct BlueprintResult
-- 258–545 class WorldEdits
-  - 260 InReach
-  - 266 TryPickUp
-  - 277 TryMine
-  - 286 TakeOff
-  - 317 HasObjectAbove
-  - 334 TryPlace
-  - 343 CanPlace
-  - 352 Gate
-  - 359 Validate
-  - 378 Place
-  - 389 BlueprintCellPos
-  - 394 TryPlaceBlueprint
-  - 398 TryPlaceBlueprint
-  - 457 TryPlaceBlueprintCell
-  - 468 Remove
-  - 475 MirrorPickUp
-  - 478 MirrorPickUp
-  - 484 MirrorPlace
-  - 487 MirrorPlace
-  - 495 ApplyRemove
-  - 508 MirrorCommand
-  - 514 ApplyAdd
-  - 529 Spread
 
 ## `Assets/Scripts/Core/Settings/WorldRegistry.cs`
 
@@ -2656,33 +2724,6 @@ Line numbers are those of the last generation; after local edits treat them as a
     - 81 Fill
     - 89 Pin
     - 91 Border
-
-## `Assets/Tests/EditMode/ChunkStoreTests.cs`
-
-- 12–519 class ChunkStoreTests
-  - 20 SetUp
-  - 29 TearDown
-  - 37 Info
-  - 39 RestoredChunkKeepsObjectsOccupancyAndLevels
-  - 70 RestoredLegacyFoodKeepsItsCellAndReceivesPickupAmount
-  - 104 EcologyAndCorpsesRoundTrip
-  - 131 AnObjectOnTheHighestLevelSurvivesFileAndSnapshot
-  - 148 AFileOfTheLowerWorldKeepsItsLevels
-  - 162 FilesOfAnOlderFormatAreRefused
-  - 182 TreeSeedsRoundTripAndAFileWithoutThemStillLoads
-  - 206 LoadedEcologyRestoresIndexOnce
-  - 256 LoadedEcologyWaitsForFoodCatalog
-  - 303 CheckpointPersistsSoilWithoutWorldEdits
-  - 340 SnapshotFromAnotherSeedIsIgnored
-  - 353 FileOf
-  - 356 IndexOf
-  - 369 AssertRestoreRefused
-  - 377 NonFiniteObjectPositionIsRejected
-  - 402 NonFiniteTerrainEditHeightIsRejected
-  - 425 ObjectsMissingFromTheCatalogAreSkipped
-  - 454 OversizedFileIsRejectedWithoutReading
-  - 471 RandomTailsAfterAValidHeaderNeverThrow
-  - 495 PreBuildGridFilesAreRefusedEverywhere
 
 ## `Assets/Scripts/Core/Settings/WorldData/PopulationRepository.cs`
 

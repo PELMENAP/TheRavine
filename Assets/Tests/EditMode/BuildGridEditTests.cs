@@ -64,6 +64,48 @@ public class BuildGridEditTests
     }
 
     [Test]
+    public void CosmeticEditsReplicateAndRejectInvalidRequestsWithoutChangingRows()
+    {
+        BlueprintFixtures.EnableConstructionAppearance(_registry.Get(Block));
+        long position = Position2Int.Pack(20, 20);
+        int start = _chunk.Version;
+
+        Assert.AreEqual(WorldEditResult.InvalidAppearance, WorldEdits.TryPlace(_map, _registry, _self, 100f,
+            position, 0, Block, 1, 1, true, out _, ushort.MaxValue));
+        Assert.AreEqual(WorldEditResult.InvalidAppearance, WorldEdits.TryPlace(_map, _registry, _self, 100f,
+            position, 0, Tree, 1, 1, true, out _, 2));
+        Assert.AreEqual(start, _chunk.Version);
+        Assert.AreEqual(0, _chunk.Objects.Length);
+
+        Assert.AreEqual(WorldEditResult.Ok, WorldEdits.TryPlace(_map, _registry, _self, 100f,
+            position, 0, Block, 1, 1, true, out _, 2));
+        using var connectedClient = new ChunkData();
+        using var lateClient = new ChunkData();
+        Assert.IsTrue(ChunkSnapshotCodec.TryApply(connectedClient, ChunkSnapshotCodec.Capture(_chunk)));
+        Assert.AreEqual(2, connectedClient.Objects[0].AppearanceId);
+
+        int beforePaint = _chunk.Version;
+        Assert.AreEqual(WorldEditResult.InvalidAppearance,
+            WorldEdits.TryRepaint(_map, _registry, _self, 100f, position, 0, ushort.MaxValue, true));
+        Assert.AreEqual(WorldEditResult.Refused,
+            WorldEdits.TryRepaint(_map, _registry, _self + 200f, 10f, position, 0, 3, true));
+        Assert.AreEqual(beforePaint, _chunk.Version);
+        Assert.AreEqual(2, _chunk.Objects[0].AppearanceId);
+
+        Assert.AreEqual(WorldEditResult.Ok, WorldEdits.TryRepaint(_map, _registry, _self, 100f, position, 0, 3, true));
+        Assert.AreEqual(beforePaint + 1, _chunk.Version);
+        Assert.IsTrue(_chunk.NeedsSave);
+        Assert.AreEqual(1, Occupied());
+        Assert.IsTrue(ChunkSnapshotCodec.TryApply(connectedClient, ChunkSnapshotCodec.Capture(_chunk, includeHeights: false)));
+        Assert.IsTrue(ChunkSnapshotCodec.TryApply(lateClient, ChunkSnapshotCodec.Capture(_chunk)));
+        Assert.AreEqual(3, _chunk.Objects[0].AppearanceId);
+        Assert.AreEqual(3, connectedClient.Objects[0].AppearanceId);
+        Assert.AreEqual(3, lateClient.Objects[0].AppearanceId);
+        Assert.AreEqual(_chunk.Objects[0].PrefabID, lateClient.Objects[0].PrefabID);
+        Assert.AreEqual(_chunk.Objects[0].Position, lateClient.Objects[0].Position);
+    }
+
+    [Test]
     public void AimSnapsToWholeWorldUnitsOnTheBuildGrid()
     {
         Assert.AreEqual(Position2Int.Pack(10, 5), AimSnap.Resolve(new float2(10.7f, 5.2f), AimSnap.NoCell, Hysteresis));

@@ -35,6 +35,7 @@ public class ObjectInfo : ScriptableObject
     [SerializeField] private Vector2Int[] additionalOccupiedCells;
     [SerializeField] private bool buildGrid;
     [SerializeField] private PlacementKind placementKind;
+    [SerializeField] private ushort defaultAppearanceId;
     [ConditionalField(nameof(behaviourType), BehaviourType.NAL)]
     [SerializeField] private SpreadPattern onDeathPattern;
 
@@ -151,6 +152,23 @@ public class ObjectInfo : ScriptableObject
     public Vector2Int[] AdditionalOccupiedCells => additionalOccupiedCells;
     public bool BuildGrid => buildGrid;
     public PlacementKind PlacementKind => placementKind;
+    public ushort DefaultAppearanceId => ConstructionForm == ConstructionAppearanceCatalog.Forms.None ? (ushort)0
+        : defaultAppearanceId != 0 ? defaultAppearanceId : ConstructionAppearanceCatalog.Stone;
+    public ConstructionAppearanceCatalog.Forms ConstructionForm
+    {
+        get
+        {
+            if (!buildGrid || placementKind != PlacementKind.Construction3D || collisionKind != CollisionKind.Box) return 0;
+            if (defaultAppearanceId == 0 && inventoryItemInfo?.id is not ("SolidBlock" or "SolidBlock2x1x1" or "SolidBlock2x2x2"))
+                return 0;
+            if (levels != collisionSteps.y) return 0;
+            if (collisionSteps == Vector3Int.one) return ConstructionAppearanceCatalog.Forms.Unit;
+            if (collisionSteps == new Vector3Int(2, 1, 1)) return ConstructionAppearanceCatalog.Forms.Long;
+            if (collisionSteps == new Vector3Int(2, 2, 2)) return ConstructionAppearanceCatalog.Forms.Large;
+            return 0;
+        }
+    }
+
     public SpreadPattern OnDeathPattern => onDeathPattern;
     public SpreadPattern OnPickUpPattern => onPickUpPattern;
     public byte VisibleRings => (byte)Mathf.Clamp(visibleRings, 0, MaxVisibleRings);

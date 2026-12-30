@@ -23,7 +23,7 @@ Tests: `Assets/Tests/EditMode/` — `GrassLodBandsTests`.
 - `EndlessTerrain` keeps active `ViewWedge` meshes and `SunReach` shadow-only blocks, prioritizing frustum-visible builds and reporting diagnostics.
 - `EndlessObjects` partitions the near window into 8×8 groups per chunk. `NearObjectVisibility` uses
   world bounds of settled static meshes, keeps off-camera casters in the shadow pass and restores renderer state before reuse.
-  Spatial grouping off restores all managed meshes. Profile with `Visibility.NearCull`.
+  Spatial grouping off restores camera visibility. Profile with `Visibility.NearCull`. Construction geometry and materials: `docs/map/construction-rendering.md`.
 - `FarObjectRenderer` caches per-chunk tight bounds (`CachedChunk`) and classifies block→chunk frustum, horizon and projected size.
   Mesh batches validate LOD ranges against the full submesh descriptor. Incomplete tree slots use a supported billboard
   when allowed. `~gfx vis diag on` and `~gfx vis stats` show near hidden meshes and per-ring candidates retained

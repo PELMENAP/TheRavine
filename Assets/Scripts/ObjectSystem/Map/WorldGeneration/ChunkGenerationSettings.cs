@@ -92,6 +92,9 @@ namespace TheRavine.Generator
         [Min(0f)] public float skirtDepth = 1.5f;
         [Range(8, 128)] public int waterCells = 128;
 
+        [Header("Near Construction")]
+        public ConstructionRenderMode constructionRendering;
+
         [Header("Chunk Lifecycle")]
         [Min(2)] public int retainRadius = 3;
         [Min(0)] public int evictionHysteresis = 2;

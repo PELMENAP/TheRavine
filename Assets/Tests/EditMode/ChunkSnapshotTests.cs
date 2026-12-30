@@ -38,6 +38,22 @@ public class ChunkSnapshotTests
         Path.Combine(ChunkStore.DirectoryFor(_worldId), $"{Position2Int.GetX(key)}_{Position2Int.GetY(key)}.chunk");
 
     [Test]
+    public void SnapshotWithoutAppearanceFieldUsesTheDefaultSentinel()
+    {
+        var info = Info(21);
+        info.AppearanceId = 3;
+        Assert.IsTrue(_source.TryAddObject(10, in info));
+        byte[] current = ChunkSnapshotCodec.Capture(_source, includeHeights: false);
+        const int appearanceOffset = 5 + 4 + 4 + 4 + 12 + 4 + 4 + 4 + 3;
+        byte[] legacy = current[..appearanceOffset];
+        legacy[4] = 0;
+        Assert.IsTrue(ChunkSnapshotCodec.TryApply(_restored, legacy));
+        Assert.AreEqual(0, _restored.Objects[0].AppearanceId);
+        Assert.IsTrue(ChunkSnapshotCodec.TryApply(_restored, current));
+        Assert.AreEqual(3, _restored.Objects[0].AppearanceId);
+    }
+
+    [Test]
     public void FailedPacketLeavesNoObjectsOrHeightEditsInTheNextDecode()
     {
         using var staged = new ChunkData();

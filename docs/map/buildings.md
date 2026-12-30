@@ -3,6 +3,8 @@ Root: `Assets/Scripts/EntitySystem/AI/Buildings/`. Assembly: `EntitySystem`; `Bl
 Flag: `SimulationRules.buildingsEnabled` (on; world setting `featureBuildings`, see `docs/map/ai-experiments.md`). Rules: `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Buildings.cs`.
 Tests: `BuildingGeneTests`, `BuildingPlanTests`, `BuildingSiteTests`, `BuildingShieldTests`, `StoneTests`, `RockAssetTests` in `Assets/Tests/EditMode/`.
 
+Player-selected appearances and near construction meshes: `docs/map/construction-rendering.md`.
+
 ## Entry points
 | Type | File | Role |
 |---|---|---|

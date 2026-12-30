@@ -14,7 +14,8 @@ namespace TheRavine.Generator
     public sealed class ChunkStore
     {
         private const int Magic  = 0x4B435652;
-        private const int Format = 16;
+        private const int Format = 17;
+        private const int AppearanceFormat = 17;
         private const int MinFormat = 8;
         private const int RavineFormat = 5;
         private const int HumusFormat = 7;
@@ -27,7 +28,7 @@ namespace TheRavine.Generator
         public const float MaxCorpseEnergy = 1e6f;
         private const int MaxPayloadCodons = 96;
         private const int ReadBufferBytes = 1 << 16;
-        public const long MaxFileBytes = 80L + ChunkData.MaxObjects * 64L + ChunkData.TerrainCells * (8L + 32L + 2L * MaxPayloadCodons) + SoilGrid.Cells * (4L + 1L);
+        public const long MaxFileBytes = 80L + ChunkData.MaxObjects * 65L + ChunkData.TerrainCells * (8L + 32L + 2L * MaxPayloadCodons) + SoilGrid.Cells * (4L + 1L);
 
         private struct ReadResult
         {
@@ -487,6 +488,7 @@ namespace TheRavine.Generator
                         int baseLevel = format >= 2 ? reader.ReadByte() : 0;
                         int levels = reader.ReadByte();
                         int secondaryCount = reader.ReadByte();
+                        ushort appearance = format >= AppearanceFormat ? reader.ReadUInt16() : (ushort)0;
 
                         if (primary < 0 || primary >= ChunkData.BuildCells) return false;
                         if (levels < 1 || secondaryCount > ObjectInstInfo.MaxSecondary) return false;
@@ -504,6 +506,7 @@ namespace TheRavine.Generator
                         var info = new ObjectInstInfo(new Vector3(x, y, z), prefab, amount);
                         info.PrimaryIdx = primary;
                         info.SpawnConfig = spawnConfig;
+                        info.AppearanceId = catalog == null ? appearance : ConstructionAppearanceCatalog.ResolveId(objectInfo, appearance);
                         info.SecondaryCount = (byte)secondaryCount;
                         info.BaseLevel = (byte)baseLevel;
                         info.Levels = (byte)levels;

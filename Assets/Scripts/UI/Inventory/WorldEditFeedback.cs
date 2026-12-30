@@ -100,7 +100,8 @@ namespace TheRavine.Inventory
                 case WorldEditResult.NotPickable: return Loc.Get("inventory.cannot_pick_up");
                 case WorldEditResult.NeedsTool: return ToolRefusal;
                 case WorldEditResult.UnknownObject: return Loc.Get("inventory.unknown_object");
-                case WorldEditResult.NotPlaceable: return Loc.Get("inventory.cannot_place");
+                case WorldEditResult.NotPlaceable:
+                case WorldEditResult.InvalidAppearance: return Loc.Get("inventory.cannot_place");
                 case WorldEditResult.NotOwned: return Loc.Get("inventory.someone_else_s_item");
                 case WorldEditResult.FellApart: return Loc.Get("inventory.item_fell_apart");
                 case WorldEditResult.Supported: return Loc.Get("inventory.block_above");

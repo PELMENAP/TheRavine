@@ -9,7 +9,8 @@ namespace TheRavine.Generator
     {
         private const int Magic = 0x53565243;
         private const byte HeightsFlag = 1;
-        public const int MaxBytes = 4 + 1 + ChunkData.TerrainCells * (4 + 8) + ChunkData.MaxObjects * 64 + 8;
+        private const byte AppearanceFlag = 2;
+        public const int MaxBytes = 4 + 1 + ChunkData.TerrainCells * (4 + 8) + ChunkData.MaxObjects * 65 + 8;
 
         public static byte[] Capture(ChunkData chunk, bool includeHeights = true)
         {
@@ -22,7 +23,7 @@ namespace TheRavine.Generator
         internal static unsafe void Write(BinaryWriter writer, ChunkData chunk, bool includeHeights)
         {
             writer.Write(Magic);
-            writer.Write(includeHeights ? HeightsFlag : (byte)0);
+            writer.Write((byte)(AppearanceFlag | (includeHeights ? HeightsFlag : 0)));
             if (includeHeights)
                 for (int i = 0; i < ChunkData.TerrainCells; i++) writer.Write(chunk.HeightRaw[i]);
             writer.Write(chunk.HeightEdits.Count);
@@ -45,6 +46,7 @@ namespace TheRavine.Generator
                 writer.Write(obj.BaseLevel);
                 writer.Write(obj.Levels);
                 writer.Write((byte)obj.SecondaryCount);
+                writer.Write(obj.AppearanceId);
                 for (int j = 0; j < obj.SecondaryCount; j++) writer.Write((int)obj.SecondaryIdxs[j]);
             }
         }
@@ -71,7 +73,8 @@ namespace TheRavine.Generator
                 using var reader = new BinaryReader(stream);
                 if (reader.ReadInt32() != Magic) return false;
                 byte flags = reader.ReadByte();
-                if ((flags & ~HeightsFlag) != 0) return false;
+                if ((flags & ~(HeightsFlag | AppearanceFlag)) != 0) return false;
+                bool appearances = (flags & AppearanceFlag) != 0;
                 bool heights = (flags & HeightsFlag) != 0;
                 if (heights)
                 {
@@ -104,7 +107,7 @@ namespace TheRavine.Generator
                     var obj = new ObjectInstInfo(new Vector3(x, y, z), prefab, amount)
                     {
                         PrimaryIdx = primary, SpawnConfig = spawn, BaseLevel = baseLevel, Levels = levels,
-                        SecondaryCount = secondary
+                        SecondaryCount = secondary, AppearanceId = appearances ? reader.ReadUInt16() : (ushort)0
                     };
                     for (int j = 0; j < secondary; j++)
                     {

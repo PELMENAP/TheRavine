@@ -15,6 +15,8 @@ public sealed class ObjectViewMotionSettings
 
 public interface IObjectViewMotionHost
 {
+    void OnPopFinished(long viewKey, int cell);
+    void OnShrinkFinished(PooledObject obj);
     void OnGrowthFinished(long viewKey, int cell, PooledObject grown, PoolManager.Pool next, Vector3 nextPosition);
 }
 
@@ -87,7 +89,7 @@ public sealed class ObjectViewMotion
         return false;
     }
 
-    public bool PopIn(PooledObject obj, long viewKey)
+    public bool PopIn(PooledObject obj, long viewKey, int cell)
     {
         if (obj == null || byObject.ContainsKey(obj)) return false;
         Slot slot = Acquire(obj);
@@ -95,6 +97,7 @@ public sealed class ObjectViewMotion
 
         slot.Kind = Kind.Pop;
         slot.ViewKey = viewKey;
+        slot.Cell = cell;
         slot.From = obj.BaseScale * HiddenScale;
         slot.To = obj.BaseScale;
         Start(slot, settings.popDuration, TweenEase.OutBack);
@@ -196,9 +199,11 @@ public sealed class ObjectViewMotion
         if (obj.Transform != null) obj.Transform.localScale = obj.BaseScale;
 
         if (kind == Kind.Shrink)
-            obj.Owner.Release(obj);
+            FinishShrink(obj);
         else if (kind == Kind.Grow)
             host.OnGrowthFinished(viewKey, cell, obj, next, nextPosition);
+        else if (kind == Kind.Pop)
+            host.OnPopFinished(viewKey, cell);
     }
 
     private void Abort(Slot slot)
@@ -210,7 +215,13 @@ public sealed class ObjectViewMotion
 
         if (obj == null) return;
         if (obj.Transform != null) obj.Transform.localScale = obj.BaseScale;
-        if (kind == Kind.Shrink) obj.Owner.Release(obj);
+        if (kind == Kind.Shrink) FinishShrink(obj);
+    }
+
+    private void FinishShrink(PooledObject obj)
+    {
+        host.OnShrinkFinished(obj);
+        obj.Owner.Release(obj);
     }
 
     private void Release(Slot slot)

@@ -30,6 +30,7 @@ One map per subsystem. Open only the map of the area the task touches; the routi
 | `docs/map/buildings.md` | Building genes, run-time plans, build sites, upkeep, walls as shelter, player build RPC |
 | `docs/map/world.md` | Chunks, terrain, objects, collision, random ticks, NAL |
 | `docs/map/world-camera.md` | Camera rings and rendering |
+| `docs/map/construction-rendering.md` | Construction palette, world-space coverage, near chunk meshes |
 | `docs/map/structures.md` | Structures generated with the chunk: presets, greedy collapse, stamping |
 | `docs/map/soil.md` | Soil compaction from foot traffic, sub-chunk humus grid, chunk format 8, grass shader feed |
 | `docs/map/ravine.md` | Ravine: valley, mountain range, plateau generator, relative water, backdrop, explored land |

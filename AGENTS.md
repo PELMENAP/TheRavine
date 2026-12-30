@@ -12,7 +12,7 @@ Read relevant maps and local rules. Use `python3 tools/docmap.py sections docs/S
 | Money, exchange, colony trade, trading posts, lobbying, slot machine; shadow colonies | `docs/map/economy.md`, `docs/map/shadow-market.md` |
 | Virology; biosphere; critters; buildings | `docs/map/virology.md`, `docs/map/biosphere.md`, `docs/map/critters.md`, `docs/map/buildings.md` |
 | World, chunks, NAL, ticks; ravine; landforms; soil, humus | `docs/map/world.md`, `docs/map/ravine.md`, `docs/map/landforms.md`, `docs/map/soil.md` |
-| Camera, rendering, quality; aiming; structures | `docs/map/world-camera.md`, `docs/map/graphics.md`, `docs/map/aim.md`, `docs/map/structures.md` |
+| Camera, rendering, aiming, structures, construction | `docs/map/world-camera.md`, `docs/map/graphics.md`, `docs/map/aim.md`, `docs/map/structures.md`, `docs/map/construction-rendering.md` |
 | Sun, shadows, ambient light, sun shafts; water reflections | `docs/map/lighting.md`, `docs/map/water.md` |
 | Map events: fire, wild winds; weather, wind, fog, tornadoes | `docs/map/map-events.md`, `docs/map/weather.md` |
 | Player, Netcode; blows; mining; eating, chronicle | `docs/map/player-net.md`, `docs/map/combat.md`, `docs/map/mining.md`; `docs/map/player-needs.md` |

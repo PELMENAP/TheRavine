@@ -225,7 +225,8 @@ namespace TheRavine.Generator
         NeedsTool = 8,
         // The unit was flawed and did not survive being put down: it is spent and nothing stands.
         FellApart = 9,
-        Supported = 10
+        Supported = 10,
+        InvalidAppearance = 11
     }
 
     public interface IBlueprintStock
@@ -332,12 +333,24 @@ namespace TheRavine.Generator
         }
 
         public static WorldEditResult TryPlace(MapGenerator generator, ObjectInfoRegistry registry, float2 self, float reach,
-            long pos, int level, int objectId, int amount, int stock, bool flush, out PlacementResult placement)
+            long pos, int level, int objectId, int amount, int stock, bool flush, out PlacementResult placement, ushort appearanceId = 0)
         {
             placement = PlacementResult.Ok;
             WorldEditResult gate = Gate(self, reach, pos, amount, stock);
             if (gate != WorldEditResult.Ok) return gate;
-            return Place(generator, registry, pos, level, objectId, amount, flush, out placement);
+            return Place(generator, registry, pos, level, objectId, amount, flush, out placement, appearanceId);
+        }
+
+        public static WorldEditResult TryRepaint(MapGenerator generator, ObjectInfoRegistry registry, float2 self, float reach,
+            long pos, int level, ushort appearanceId, bool flush)
+        {
+            if (!InReach(self, pos, reach) || (uint)level >= ObjectInfo.MaxLevels) return WorldEditResult.Refused;
+            if (!generator.TryGetObject(pos, level, out ObjectInstInfo instance)) return WorldEditResult.NoObject;
+
+            ObjectInfo type = registry.Get(instance.PrefabID);
+            ushort stored = ConstructionAppearanceCatalog.ResolveId(type, appearanceId);
+            if (stored == 0 || !ConstructionAppearanceCatalog.Allows(type, appearanceId)) return WorldEditResult.InvalidAppearance;
+            return generator.RepaintConstruction(pos, level, stored, flush) ? WorldEditResult.Ok : WorldEditResult.NoObject;
         }
 
         public static WorldEditResult CanPlace(MapGenerator generator, ObjectInfoRegistry registry, float2 self, float reach,
@@ -375,15 +388,20 @@ namespace TheRavine.Generator
             return placement == PlacementResult.Ok ? WorldEditResult.Ok : WorldEditResult.Rejected;
         }
 
-        private static WorldEditResult Place(MapGenerator generator, ObjectInfoRegistry registry, long pos, int level, int objectId, int amount, bool flush, out PlacementResult placement)
+        private static WorldEditResult Place(MapGenerator generator, ObjectInfoRegistry registry, long pos, int level, int objectId, int amount, bool flush, out PlacementResult placement, ushort appearanceId = 0)
         {
             WorldEditResult valid = Validate(generator, registry, pos, level, objectId, out ObjectInfo info, out placement);
             if (valid != WorldEditResult.Ok) return valid;
 
-            placement = generator.TryPlaceSnapped(pos, info, amount, level);
+            placement = generator.TryPlaceSnapped(pos, info, amount, level, appearanceId);
             if (placement == PlacementResult.Ok && flush) generator.ExtraUpdate();
 
-            return placement == PlacementResult.Ok ? WorldEditResult.Ok : WorldEditResult.Rejected;
+            return placement switch
+            {
+                PlacementResult.Ok => WorldEditResult.Ok,
+                PlacementResult.InvalidAppearance => WorldEditResult.InvalidAppearance,
+                _ => WorldEditResult.Rejected
+            };
         }
 
         public static long BlueprintCellPos(long anchorWorldPos, Vector2Int offset) =>

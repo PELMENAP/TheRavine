@@ -78,8 +78,9 @@ namespace TheRavine.Generator
             return LevelSpace.SnapY(top, baseLevel, Settings.levelHeight);
         }
 
-        public PlacementResult TryPlaceSnapped(long worldPos, ObjectInfo info, int amount, int baseLevel)
+        public PlacementResult TryPlaceSnapped(long worldPos, ObjectInfo info, int amount, int baseLevel, ushort appearanceId = 0)
         {
+            if (!ConstructionAppearanceCatalog.Allows(info, appearanceId)) return PlacementResult.InvalidAppearance;
             worldPos = Footprint.Anchor(info, worldPos);
             Span<Vector2Int> cells = stackalloc Vector2Int[ObjectInstInfo.MaxSecondary];
             int count = Footprint.Resolve(info, Position2Int.UnpackToVector(worldPos), cells);
@@ -93,7 +94,8 @@ namespace TheRavine.Generator
             Vector3 realPos = GetRealPosition(worldPos);
             realPos.y = y;
 
-            PlacementResult result = TryAddObjectEx(worldPos, realPos, info.Id, amount, cells[..count], info.Levels, baseLevel);
+            ushort stored = ConstructionAppearanceCatalog.ResolveId(info, appearanceId);
+            PlacementResult result = TryAddObjectEx(worldPos, realPos, info.Id, amount, cells[..count], info.Levels, baseLevel, stored);
             if (result != PlacementResult.Ok) return result;
 
             FillGround(worldPos, y);
@@ -120,20 +122,34 @@ namespace TheRavine.Generator
             int amount,
             ReadOnlySpan<Vector2Int> additionalWorldCells = default,
             int levels = 1,
-            int baseLevel = 0)
+            int baseLevel = 0,
+            ushort appearanceId = 0)
         {
             Span<int> additionalLocalIdxs = stackalloc int[ObjectInstInfo.MaxSecondary];
             PlacementResult check = CheckAdd(worldPos, additionalWorldCells, levels, baseLevel, additionalLocalIdxs,
                 out ChunkData cd, out int primaryIdx, out int unique);
             if (check != PlacementResult.Ok) return check;
 
-            var info = new ObjectInstInfo(realPos, prefabID, amount);
+            var info = new ObjectInstInfo(realPos, prefabID, amount) { AppearanceId = appearanceId };
             if (!cd.TryAddObject(primaryIdx, in info, additionalLocalIdxs[..unique], levels, baseLevel, out PlacementResult result))
                 return result;
 
             MarkChunkDirty(WorldToChunk(worldPos));
             TouchEdited(worldPos, additionalWorldCells);
             return PlacementResult.Ok;
+        }
+
+        internal bool RepaintConstruction(long worldPos, int level, ushort appearance, bool flush)
+        {
+            long key = WorldToChunk(worldPos);
+            if (!mapData.TryGetValue(key, out ChunkData chunk)
+                || !chunk.TrySetAppearance(WorldToLocalIdxBuild(worldPos), level, appearance, out bool changed)) return false;
+            if (changed)
+            {
+                MarkChunkDirty(key);
+                if (flush) ExtraUpdate();
+            }
+            return true;
         }
 
         public PlacementResult CanPlaceSnapped(long worldPos, ObjectInfo info, int baseLevel)
