@@ -61,6 +61,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | 554 |
 | `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Economy.cs` | 549 |
 | `Assets/Scripts/Core/Settings/WorldRegistry.cs` | 544 |
+| `Assets/Scripts/Editor/Menu/MenuLandscapeCaptureWindow.cs` | 543 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/EndlessTerrain.cs` | 543 |
 | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreValidator.cs` | 539 |
 | `Assets/Scripts/EntitySystem/AI/Colony/ColonyState.cs` | 530 |
@@ -74,7 +75,6 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralKernels.cs` | 510 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI/SharedHierarchicalBrain.Decide.cs` | 509 |
 | `Assets/Tests/EditMode/SkillGraphAgentTests.cs` | 509 |
-| `Assets/Scripts/Editor/Menu/MenuLandscapeCaptureWindow.cs` | 504 |
 | `Assets/Tests/EditMode/CritterInteractionTests.cs` | 504 |
 | `Assets/Tests/EditMode/FoodWebTests.cs` | 501 |
 
@@ -2566,6 +2566,23 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 483 RefreshWorldListAsync
   - 532 Dispose
 
+## `Assets/Scripts/Editor/Menu/MenuLandscapeCaptureWindow.cs`
+
+- 20–530 class MenuLandscapeCaptureWindow
+  - 42 Open
+  - 45 OnGUI
+  - 85 RunValidation
+  - 110 ExecuteCapture
+  - 302 RenderCameraIsolated
+  - 322 PersistRenderTexture
+  - 385 SaveMetadataAsset
+  - 475 CompareAgainstActiveCamera
+  - 492 InspectRendererFeatures
+  - 517 ResolveSourceCamera
+  - 524 SetReport
+- 532–541 class ListStringExtensions
+  - 534 Combine
+
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/EndlessTerrain.cs`
 
 - 14–541 class EndlessTerrain
@@ -2942,23 +2959,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 503–508 class TopologyHandle
     - 506 TopologyHandle
     - 507 Dispose
-
-## `Assets/Scripts/Editor/Menu/MenuLandscapeCaptureWindow.cs`
-
-- 20–491 class MenuLandscapeCaptureWindow
-  - 42 Open
-  - 45 OnGUI
-  - 85 RunValidation
-  - 110 ExecuteCapture
-  - 263 RenderCameraIsolated
-  - 283 PersistRenderTexture
-  - 346 SaveMetadataAsset
-  - 436 CompareAgainstActiveCamera
-  - 453 InspectRendererFeatures
-  - 478 ResolveSourceCamera
-  - 485 SetReport
-- 493–502 class ListStringExtensions
-  - 495 Combine
 
 ## `Assets/Tests/EditMode/CritterInteractionTests.cs`
 

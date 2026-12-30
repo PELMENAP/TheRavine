@@ -24,7 +24,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Core/Utilities` | 10 | 973 |
 | `Assets/Scripts/DialogueSystem` | 2 | 38 |
 | `Assets/Scripts/Editor` | 49 | 9552 |
-| `Assets/Scripts/Editor/Menu` | 6 | 2214 |
+| `Assets/Scripts/Editor/Menu` | 6 | 2279 |
 | `Assets/Scripts/EntitySystem` | 10 | 1430 |
 | `Assets/Scripts/EntitySystem/AI` | 19 | 4399 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere` | 19 | 3785 |
@@ -70,7 +70,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/Virology` | 17 | 2572 |
 | `Assets/Scripts/GameSceneManagerSystem` | 10 | 1653 |
 | `Assets/Scripts/GameSceneManagerSystem/MainSceneManagerSystem` | 2 | 423 |
-| `Assets/Scripts/GameSceneManagerSystem/Menu` | 3 | 1077 |
+| `Assets/Scripts/GameSceneManagerSystem/Menu` | 3 | 1119 |
 | `Assets/Scripts/GameSceneManagerSystem/StateMachine` | 2 | 342 |
 | `Assets/Scripts/Model/ActionsEvents` | 3 | 85 |
 | `Assets/Scripts/Model/BehavioursMap` | 6 | 215 |
@@ -561,7 +561,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | LightingStatus | struct | `Assets/Scripts/Core/Lighting/LightingMode.cs` | 33 |
 | LightningViewSettings | class | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/LightningView.cs` | 11 |
 | LineageRecord | struct | `Assets/Scripts/EntitySystem/AI/Lineage/LineageStore.cs` | 4 |
-| ListStringExtensions | class | `Assets/Scripts/Editor/Menu/MenuLandscapeCaptureWindow.cs` | 493 |
+| ListStringExtensions | class | `Assets/Scripts/Editor/Menu/MenuLandscapeCaptureWindow.cs` | 532 |
 | LiteralNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 17 |
 | Loan | class | `Assets/Scripts/EntitySystem/Economy/LoanBook.cs` | 7 |
 | LoanCommand | class | `Assets/Scripts/Terminal/DealCommand.cs` | 259 |

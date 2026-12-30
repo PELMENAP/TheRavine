@@ -38,6 +38,8 @@ namespace TheRavine.Base
         private static readonly int FrostAmountId = Shader.PropertyToID("_FrostAmount");
         private static readonly int WetnessAmountId = Shader.PropertyToID("_WetnessAmount");
         private static readonly int WindStrengthId = Shader.PropertyToID("_WindStrength");
+        private static readonly int WaterLevelId = Shader.PropertyToID("_WaterLevel");
+        private static readonly int CameraUnderwaterId = Shader.PropertyToID("_CameraUnderwater");
 
         private static MenuEnvironmentController activeInstance;
 
@@ -81,6 +83,9 @@ namespace TheRavine.Base
         private float lastAspect = -1f;
         private float menuTime;
         private bool usingFlattenedStill;
+        private float prevWaterLevel;
+        private float prevCameraUnderwater;
+        private bool capturedWaterGlobals;
 
         public MenuSeasonKind ActiveSeason => activeSeason;
         public MenuQualityTier ActiveQualityTier => activeTier;
@@ -102,6 +107,17 @@ namespace TheRavine.Base
             plateProps = new MaterialPropertyBlock();
             waterProps = new MaterialPropertyBlock();
             foliageProps = new MaterialPropertyBlock();
+
+            if (!capturedWaterGlobals)
+            {
+                capturedWaterGlobals = true;
+                prevWaterLevel = Shader.GetGlobalFloat(WaterLevelId);
+                prevCameraUnderwater = Shader.GetGlobalFloat(CameraUnderwaterId);
+            }
+            // Prevent underwater/fog globals leaked from FirstAct (e.g. _WaterLevel = 5m > Menu camera Y)
+            // from submerging Menu in WaterUnderwaterFeature / VolumetricFogFeature.
+            Shader.SetGlobalFloat(CameraUnderwaterId, 0f);
+            Shader.SetGlobalFloat(WaterLevelId, -10000f);
 
             UpdateViewCamera();
         }
@@ -412,6 +428,11 @@ namespace TheRavine.Base
             }
 
             RestoreCameraPose();
+            if (capturedWaterGlobals)
+            {
+                Shader.SetGlobalFloat(CameraUnderwaterId, prevCameraUnderwater);
+                Shader.SetGlobalFloat(WaterLevelId, prevWaterLevel);
+            }
         }
     }
 }

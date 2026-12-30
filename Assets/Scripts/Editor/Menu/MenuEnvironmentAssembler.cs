@@ -368,6 +368,32 @@ namespace TheRavine.MenuEditor
             var shape = ps.shape;
             shape.shapeType = ParticleSystemShapeType.Box;
             shape.scale = new Vector3(22f, 3f, 12f);
+
+            var psr = go.GetComponent<ParticleSystemRenderer>();
+            if (psr != null)
+            {
+                var leafMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Material/Effects/Falling Leaves.mat");
+                if (leafMat != null)
+                {
+                    psr.sharedMaterial = leafMat;
+                }
+                else
+                {
+                    var particleShader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
+                    if (particleShader != null)
+                    {
+                        var matPath = $"{MenuEnvironmentKitBuilder.MaterialFolder}/MenuAmbientParticle.mat";
+                        var mat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
+                        if (mat == null)
+                        {
+                            mat = new Material(particleShader);
+                            mat.SetColor("_BaseColor", new Color(0.9f, 0.85f, 0.7f, 0.6f));
+                            AssetDatabase.CreateAsset(mat, matPath);
+                        }
+                        psr.sharedMaterial = mat;
+                    }
+                }
+            }
             return ps;
         }
     }

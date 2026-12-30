@@ -28,7 +28,7 @@ namespace TheRavine.MenuEditor
         [SerializeField, Range(0f, 0.5f)] private float overscanFraction = 0.18f;
         [SerializeField, Range(25f, 85f)] private float baseVerticalFov = 50f;
         [SerializeField] private float farClip = 2000f;
-        [SerializeField] private bool saveLinearHdrExr = true;
+        [SerializeField] private bool saveLinearHdrExr;
         [SerializeField] private bool captureWaterReflection = true;
         [SerializeField] private bool captureSilhouetteMask;
         [SerializeField] private bool captureLowCostStill;
@@ -135,6 +135,7 @@ namespace TheRavine.MenuEditor
             RenderTexture maskRt = null;
             GameObject camGo = null;
             Camera capCam = null;
+            Action savedCameraState = null;
 
             try
             {
@@ -160,20 +161,57 @@ namespace TheRavine.MenuEditor
                 foreach (var feat in disabledFeatures)
                     feat.SetActive(false);
 
-                // 3. Create isolated capture camera matching source pose & overscanned projection.
-                camGo = new GameObject("MenuCaptureCamera_Temp") { hideFlags = HideFlags.HideAndDontSave };
-                capCam = camGo.AddComponent<Camera>();
-                capCam.CopyFrom(sourceCam);
-                capCam.transform.SetPositionAndRotation(sourceCam.transform.position, sourceCam.transform.rotation);
-                capCam.fieldOfView = captureFov;
-                capCam.aspect = captureAspect;
-                capCam.farClipPlane = Mathf.Max(farClip, sourceCam.farClipPlane);
-                capCam.allowHDR = true;
-                capCam.allowMSAA = false;
-                capCam.enabled = false;
+                // 3. Render through sourceCam directly (NOT a detached temp camera) so procedural draws bound
+                // to Camera.main — notably RavineBackdrop (mountains/ridges), WeatherView, and TornadoView —
+                // actually render into the baked plate. Restore every property in finally.
+                capCam = sourceCam;
+                Vector3 prevPos = capCam.transform.position;
+                Quaternion prevRot = capCam.transform.rotation;
+                float prevFov = capCam.fieldOfView;
+                float prevAspect = capCam.aspect;
+                float prevFar = capCam.farClipPlane;
+                float prevNear = capCam.nearClipPlane;
+                bool prevAllowHdr = capCam.allowHDR;
+                bool prevAllowMsaa = capCam.allowMSAA;
+                CameraClearFlags prevClear = capCam.clearFlags;
+                Color prevBg = capCam.backgroundColor;
+                bool prevEnabled = capCam.enabled;
+                RenderTexture prevTargetTex = capCam.targetTexture;
+                bool prevResetAspect = true;
 
                 var urpData = capCam.GetUniversalAdditionalCameraData();
-                urpData.renderType = CameraRenderType.Base;
+                bool prevPost = urpData.renderPostProcessing;
+                CameraOverrideOption prevColorOpt = urpData.requiresColorOption;
+                CameraOverrideOption prevDepthOpt = urpData.requiresDepthOption;
+
+                savedCameraState = () =>
+                {
+                    if (capCam == null) return;
+                    capCam.transform.SetPositionAndRotation(prevPos, prevRot);
+                    capCam.fieldOfView = prevFov;
+                    if (prevResetAspect) capCam.ResetAspect();
+                    else capCam.aspect = prevAspect;
+                    capCam.farClipPlane = prevFar;
+                    capCam.nearClipPlane = prevNear;
+                    capCam.allowHDR = prevAllowHdr;
+                    capCam.allowMSAA = prevAllowMsaa;
+                    capCam.clearFlags = prevClear;
+                    capCam.backgroundColor = prevBg;
+                    capCam.targetTexture = prevTargetTex;
+                    capCam.enabled = prevEnabled;
+                    if (urpData != null)
+                    {
+                        urpData.renderPostProcessing = prevPost;
+                        urpData.requiresColorOption = prevColorOpt;
+                        urpData.requiresDepthOption = prevDepthOpt;
+                    }
+                };
+
+                capCam.fieldOfView = captureFov;
+                capCam.aspect = captureAspect;
+                capCam.farClipPlane = Mathf.Max(farClip, prevFar);
+                capCam.allowHDR = true;
+                capCam.allowMSAA = false;
                 urpData.renderPostProcessing = !saveLinearHdrExr;
                 urpData.requiresColorOption = CameraOverrideOption.Off;
                 urpData.requiresDepthOption = CameraOverrideOption.Off;
@@ -207,14 +245,14 @@ namespace TheRavine.MenuEditor
                         antiAliasing = 1
                     };
                     reflRt.Create();
-                    MenuProjectionMath.ComputeMirroredPose(sourceCam.transform.position, sourceCam.transform.rotation, waterHeight, out Vector3 mPos, out Quaternion mRot);
+                    MenuProjectionMath.ComputeMirroredPose(prevPos, prevRot, waterHeight, out Vector3 mPos, out Quaternion mRot);
                     capCam.transform.SetPositionAndRotation(mPos, mRot);
                     RenderCameraIsolated(capCam, reflRt, warnings);
                     reflPath = saveLinearHdrExr
                         ? $"{BakedTexturesFolder}/MenuWaterRefl_{targetSeason}.exr"
                         : $"{BakedTexturesFolder}/MenuWaterRefl_{targetSeason}.png";
                     PersistRenderTexture(reflRt, reflPath, saveLinearHdrExr, false, warnings);
-                    capCam.transform.SetPositionAndRotation(sourceCam.transform.position, sourceCam.transform.rotation);
+                    capCam.transform.SetPositionAndRotation(prevPos, prevRot);
                 }
 
                 // 6. Optional silhouette mask (depth-thresholded alpha for separate live/procedural sky).
@@ -246,6 +284,7 @@ namespace TheRavine.MenuEditor
             }
             finally
             {
+                savedCameraState?.Invoke();
                 RenderTexture.active = prevActiveRt;
                 foreach (var feat in disabledFeatures)
                     if (feat != null) feat.SetActive(true);
