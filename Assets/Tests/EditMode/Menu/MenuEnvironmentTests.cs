@@ -6,6 +6,48 @@ namespace TheRavine.Tests.EditMode
 {
     public sealed class MenuEnvironmentTests
     {
+        [TestCase(4f / 3f)]
+        [TestCase(16f / 10f)]
+        [TestCase(16f / 9f)]
+        [TestCase(21f / 9f)]
+        public void SummerPlate_HorizonUsesOneCropAndPreservesAspect(float aspect)
+        {
+            var data = ScriptableObject.CreateInstance<MenuBakedLandscapeData>();
+            try
+            {
+                data.captureVerticalFov = 64.95432f;
+                data.cameraRotation = Quaternion.Euler(-3.2967f, 65f, 0f);
+                var entry = new MenuSeasonPlateEntry();
+                float y = data.ScreenHorizon(entry, 50f, aspect);
+                Assert.AreEqual(0.438236f, y, 0.0001f);
+                entry.RecordView(data);
+                data.cameraRotation = Quaternion.identity;
+                data.captureVerticalFov = 30f;
+                var crop = data.Crop(entry, 50f, aspect);
+                Assert.IsTrue(crop.StaysWithinUnitBounds());
+                Assert.AreEqual(aspect, crop.Scale.x * entry.aspect / crop.Scale.y, 0.0001f);
+                float pitch = data.AlignedPitch(entry, 50f, aspect);
+                Assert.AreEqual(y, MenuProjectionMath.ProjectedHorizonViewportY(Quaternion.Euler(pitch, 2f, 0f), 50f), 0.0001f);
+            }
+            finally { Object.DestroyImmediate(data); }
+        }
+
+        [Test]
+        public void EmptySeason_PrefersSummerOverFirstValidSlot()
+        {
+            var data = ScriptableObject.CreateInstance<MenuBakedLandscapeData>();
+            try
+            {
+                var spring = new MenuSeasonPlateEntry { season = MenuSeasonKind.Spring, plateTexture = Texture2D.whiteTexture };
+                var summer = new MenuSeasonPlateEntry { season = MenuSeasonKind.Summer, plateTexture = Texture2D.blackTexture };
+                data.seasonPlates = new[] { spring, null, new MenuSeasonPlateEntry { season = MenuSeasonKind.Winter }, summer };
+                Assert.AreSame(summer, data.GetPlateEntry(MenuSeasonKind.Winter));
+                Assert.AreSame(summer, data.GetPlateEntry(MenuSeasonKind.Autumn));
+                Assert.AreSame(spring, data.GetPlateEntry(MenuSeasonKind.Spring));
+            }
+            finally { Object.DestroyImmediate(data); }
+        }
+
         [Test]
         public void OverscanFov_ExpandsBaseFov()
         {

@@ -2,7 +2,11 @@ Shader "The Ravine/Menu/Water"
 {
     Properties
     {
-        [NoScaleOffset] _ReflectionTex ("Mirrored Reflection Plate", 2D) = "gray" {}
+        [NoScaleOffset] _ReflectionTex ("Captured Landscape", 2D) = "gray" {}
+        [NoScaleOffset] _WaterMask ("Visible Water", 2D) = "black" {}
+        _PlateTint ("Plate Tint", Color) = (1,1,1,1)
+        _PlateExposure ("Plate Exposure", Float) = 1
+        _PlateSaturation ("Plate Saturation", Float) = 1
         _HasReflectionTex ("Has Reflection Plate", Float) = 0
         _CropScaleOffset ("Crop Scale (xy) Offset (zw)", Vector) = (1, 1, 0, 0)
 
@@ -56,7 +60,13 @@ Shader "The Ravine/Menu/Water"
             TEXTURE2D(_ReflectionTex);
             SAMPLER(sampler_ReflectionTex);
 
+            TEXTURE2D(_WaterMask);
+            SAMPLER(sampler_WaterMask);
+
             CBUFFER_START(UnityPerMaterial)
+                float4 _PlateTint;
+                float _PlateExposure;
+                float _PlateSaturation;
                 float4 _CropScaleOffset;
                 float4 _ShallowColor;
                 float4 _DeepColor;
@@ -135,16 +145,22 @@ Shader "The Ravine/Menu/Water"
                 float fresnel = _FresnelF0 + (1.0 - _FresnelF0) * pow(1.0 - NdotV, 5.0);
                 fresnel *= _ReflectionStrength;
 
-                // Precomputed mirrored plate lookup (no live second world camera).
-                float2 screenUv = i.screenPos.xy / max(i.screenPos.w, 1e-5);
-                float2 reflUv = float2(screenUv.x, 1.0 - screenUv.y);
-                reflUv += normalWS.xz * _ReflectionDistort * (1.0 - iceMask);
-                reflUv = clamp(reflUv * _CropScaleOffset.xy + _CropScaleOffset.zw, 0.001, 0.999);
+                // Depth testing against the local bank masks submerged triangles. Only a
+                // feathered water mask authorizes motion inside the original photograph.
+                if (_HasReflectionTex > 0.5)
+                {
+                    float2 screenUv = i.screenPos.xy / i.screenPos.w;
+                    float2 uv = screenUv * _CropScaleOffset.xy + _CropScaleOffset.zw;
+                    float mask = SAMPLE_TEXTURE2D(_WaterMask, sampler_WaterMask, uv).r;
+                    float fade = smoothstep(0.0, 0.18, i.color.r) * mask;
+                    uv += normalWS.xz * _ReflectionDistort * fade * 0.25;
+                    half3 plate = SAMPLE_TEXTURE2D(_ReflectionTex, sampler_ReflectionTex, clamp(uv, 0.0005, 0.9995)).rgb;
+                    float lum = dot(plate, half3(0.2126, 0.7152, 0.0722));
+                    return half4(lerp(lum.xxx, plate, _PlateSaturation) * _PlateTint.rgb * _PlateExposure, 1);
+                }
 
                 float3 envRefl = SAMPLE_TEXTURECUBE(unity_SpecCube0, samplerunity_SpecCube0, reflect(-viewDir, normalWS)).rgb;
-                float3 reflColor = _HasReflectionTex > 0.5
-                    ? SAMPLE_TEXTURE2D(_ReflectionTex, sampler_ReflectionTex, reflUv).rgb
-                    : lerp(_SkyTint.rgb, envRefl, 0.35);
+                float3 reflColor = lerp(_SkyTint.rgb, envRefl, 0.35);
 
                 float depthT = saturate(i.color.r);
                 float3 body = lerp(_ShallowColor.rgb, _DeepColor.rgb, depthT);

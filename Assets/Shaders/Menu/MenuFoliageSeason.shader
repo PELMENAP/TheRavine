@@ -79,7 +79,95 @@ Shader "The Ravine/Menu/FoliageSeason"
             positionOS.y -= abs(amp) * 0.12;
             return positionOS;
         }
+
+        float3 _LightDirection;
+        float3 _LightPosition;
+
+        float3 WindPositionWS(Attributes v)
+        {
+            float3 originWS = TransformObjectToWorld(float3(0, 0, 0));
+            return TransformObjectToWorld(ApplyMenuWind(v.positionOS.xyz, v.color.a, originWS));
+        }
+
+        void ClipLeaves(half alpha, float shedMask)
+        {
+            if (_AlphaClip > 0.5)
+                clip(alpha * lerp(1.0, _LeafDensity, shedMask) - _Cutoff);
+        }
+
+
+        struct DepthVaryings
+        {
+            float4 positionCS : SV_POSITION;
+            float2 uv : TEXCOORD0;
+            float shedMask : TEXCOORD1;
+            float3 normalWS : TEXCOORD2;
+        };
+
+        DepthVaryings menuDepth(Attributes v, bool shadow)
+        {
+            DepthVaryings o;
+            UNITY_SETUP_INSTANCE_ID(v);
+            float3 posWS = WindPositionWS(v);
+            float3 normalWS = TransformObjectToWorldNormal(v.normalOS);
+            o.normalWS = normalWS;
+            if (shadow)
+            {
+                #if defined(_CASTING_PUNCTUAL_LIGHT_SHADOW)
+                    float3 lightDir = normalize(_LightPosition - posWS);
+                #else
+                    float3 lightDir = _LightDirection;
+                #endif
+                posWS = ApplyShadowBias(posWS, normalWS, lightDir);
+            }
+            o.positionCS = TransformWorldToHClip(posWS);
+            o.uv = TRANSFORM_TEX(v.uv, _BaseMap);
+            o.shedMask = v.color.b;
+            return o;
+        }
+
+        float depthFrag(DepthVaryings i) : SV_Target
+        {
+            ClipLeaves(SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).a * _BaseColor.a, i.shedMask);
+            return i.positionCS.z;
+        }
+
+        DepthVaryings vertDepth(Attributes v) { return menuDepth(v, false); }
+        DepthVaryings vertShadow(Attributes v) { return menuDepth(v, true); }
+        half4 normalFrag(DepthVaryings i) : SV_Target
+        {
+            depthFrag(i);
+            return half4(normalize(i.normalWS), 0);
+        }
         ENDHLSL
+
+        Pass
+        {
+            Name "DepthOnly"
+            Tags { "LightMode" = "DepthOnly" }
+            ZWrite On
+            ColorMask R
+            HLSLPROGRAM
+            #pragma target 3.0
+            #pragma vertex vertDepth
+            #pragma fragment depthFrag
+            #pragma multi_compile_instancing
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "DepthNormalsOnly"
+            Tags { "LightMode" = "DepthNormalsOnly" }
+            ZWrite On
+
+            HLSLPROGRAM
+            #pragma target 3.0
+            #pragma vertex vertDepth
+            #pragma fragment normalFrag
+            #pragma multi_compile_instancing
+            ENDHLSL
+        }
 
         Pass
         {
@@ -114,9 +202,7 @@ Shader "The Ravine/Menu/FoliageSeason"
                 UNITY_SETUP_INSTANCE_ID(v);
                 UNITY_TRANSFER_INSTANCE_ID(v, o);
 
-                float3 originWS = TransformObjectToWorld(float3(0, 0, 0));
-                float3 posOS = ApplyMenuWind(v.positionOS.xyz, v.color.a, originWS);
-                float3 posWS = TransformObjectToWorld(posOS);
+                float3 posWS = WindPositionWS(v);
                 o.positionWS = posWS;
                 o.positionCS = TransformWorldToHClip(posWS);
                 o.normalWS = TransformObjectToWorldNormal(v.normalOS);
@@ -133,10 +219,7 @@ Shader "The Ravine/Menu/FoliageSeason"
                 UNITY_SETUP_INSTANCE_ID(i);
                 half4 tex = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv) * _BaseColor;
 
-                // Shed deciduous foliage cleanly in winter using vertex blue mask.
-                float alphaKeep = lerp(1.0, _LeafDensity, i.color.b);
-                if (_AlphaClip > 0.5)
-                    clip(tex.a * alphaKeep - _Cutoff);
+                ClipLeaves(tex.a, i.color.b);
 
                 float3 seasonTint = lerp(_SeasonPrimary.rgb, _SeasonSecondary.rgb, i.color.g);
                 float3 albedo = lerp(tex.rgb, tex.rgb * seasonTint, saturate(i.color.g + i.color.b * 0.5));
@@ -175,41 +258,12 @@ Shader "The Ravine/Menu/FoliageSeason"
             ColorMask 0
 
             HLSLPROGRAM
+            #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
             #pragma vertex vertShadow
-            #pragma fragment fragShadow
+            #pragma fragment depthFrag
             #pragma multi_compile_instancing
             #pragma target 3.0
 
-            struct VaryingsShadow
-            {
-                float4 positionCS : SV_POSITION;
-                float2 uv : TEXCOORD0;
-                float shedMask : TEXCOORD1;
-            };
-
-            VaryingsShadow vertShadow(Attributes v)
-            {
-                VaryingsShadow o;
-                UNITY_SETUP_INSTANCE_ID(v);
-                float3 originWS = TransformObjectToWorld(float3(0, 0, 0));
-                float3 posOS = ApplyMenuWind(v.positionOS.xyz, v.color.a, originWS);
-                float3 posWS = TransformObjectToWorld(posOS);
-                float3 normalWS = TransformObjectToWorldNormal(v.normalOS);
-                o.positionCS = TransformWorldToHClip(ApplyShadowBias(posWS, normalWS, _MainLightPosition.xyz));
-                o.uv = TRANSFORM_TEX(v.uv, _BaseMap);
-                o.shedMask = v.color.b;
-                return o;
-            }
-
-            half4 fragShadow(VaryingsShadow i) : SV_Target
-            {
-                if (_AlphaClip > 0.5)
-                {
-                    float a = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).a * _BaseColor.a;
-                    clip(a * lerp(1.0, _LeafDensity, i.shedMask) - _Cutoff);
-                }
-                return 0;
-            }
             ENDHLSL
         }
     }

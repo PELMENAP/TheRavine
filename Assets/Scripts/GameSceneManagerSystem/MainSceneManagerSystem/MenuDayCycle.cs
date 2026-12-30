@@ -54,6 +54,7 @@ namespace TheRavine.Base
         private Color prevAmbientEquator;
         private Color prevAmbientGround;
         private UnityEngine.Rendering.AmbientMode prevAmbientMode;
+        private Vector4 prevSunDirection, prevSunColor;
         private bool capturedGlobals;
 
         public bool IsFixedArtDirected => fixedArtDirectedMode;
@@ -82,6 +83,8 @@ namespace TheRavine.Base
         {
             if (capturedGlobals) return;
             capturedGlobals = true;
+            prevSunDirection = Shader.GetGlobalVector(SunDirectionId);
+            prevSunColor = Shader.GetGlobalVector(SunLightColorId);
             prevSkybox = RenderSettings.skybox;
             prevFog = RenderSettings.fog;
             prevFogColor = RenderSettings.fogColor;
@@ -202,10 +205,10 @@ namespace TheRavine.Base
             isDay?.Dispose();
             normalizedTime?.Dispose();
 
-            if (GraphicsDeviceAvailability.HasDevice)
+            if (capturedGlobals && GraphicsDeviceAvailability.HasDevice)
             {
-                Shader.SetGlobalVector(SunDirectionId, Vector4.zero);
-                Shader.SetGlobalVector(SunLightColorId, Vector4.zero);
+                Shader.SetGlobalVector(SunDirectionId, prevSunDirection);
+                Shader.SetGlobalVector(SunLightColorId, prevSunColor);
             }
             if (restoreGlobalLightingOnDestroy && capturedGlobals)
             {

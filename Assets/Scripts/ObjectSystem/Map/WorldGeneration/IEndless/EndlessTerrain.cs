@@ -71,6 +71,19 @@ namespace TheRavine.Generator
             public int ShadowOnlyBlocks { get; private set; }
             public int FrustumRejectedBlocks { get; private set; }
 
+#if UNITY_EDITOR
+            internal bool CaptureReady
+            {
+                get
+                {
+                    if (centralDirty || !Rendering(central)) return false;
+                    foreach (var block in pool)
+                        if (block.Active && (block.Dirty || !block.HasContent)) return false;
+                    return true;
+                }
+            }
+#endif
+
             public int ActiveBlocks
             {
                 get

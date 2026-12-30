@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 
 namespace TheRavine.Base
 {
@@ -38,9 +39,6 @@ namespace TheRavine.Base
         private static readonly int FrostAmountId = Shader.PropertyToID("_FrostAmount");
         private static readonly int WetnessAmountId = Shader.PropertyToID("_WetnessAmount");
         private static readonly int WindStrengthId = Shader.PropertyToID("_WindStrength");
-        private static readonly int WaterLevelId = Shader.PropertyToID("_WaterLevel");
-        private static readonly int CameraUnderwaterId = Shader.PropertyToID("_CameraUnderwater");
-
         private static MenuEnvironmentController activeInstance;
 
         [Header("Baked Data & Presets")]
@@ -59,6 +57,14 @@ namespace TheRavine.Base
         [SerializeField] private Renderer[] seasonalRenderers = Array.Empty<Renderer>();
         [SerializeField] private GameObject[] nearFieldRoots = Array.Empty<GameObject>();
         [SerializeField] private ParticleSystem seasonalParticles;
+
+        [SerializeField] private bool seasonalGrading;
+        [SerializeField] private bool alignHorizon = true;
+        [SerializeField] private float pitchCorrection;
+        private MenuSeasonPlateEntry currentPlate;
+        private UniversalAdditionalCameraData cameraData;
+        private bool savedPost;
+        private Quaternion originalRotation;
 
         [Header("Motion & Quality")]
         [SerializeField] private bool enableCameraSway = true;
@@ -83,11 +89,9 @@ namespace TheRavine.Base
         private float lastAspect = -1f;
         private float menuTime;
         private bool usingFlattenedStill;
-        private float prevWaterLevel;
-        private float prevCameraUnderwater;
-        private bool capturedWaterGlobals;
-        private Func<Vector3, float> prevWaterHeightProvider;
-        private static float MenuWaterHeight(Vector3 _) => -10000f;
+
+        public static bool IsBakedView(Camera camera) =>
+            activeInstance != null && activeInstance.viewCamera == camera && activeInstance.currentPlate != null;
 
         public MenuSeasonKind ActiveSeason => activeSeason;
         public MenuQualityTier ActiveQualityTier => activeTier;
@@ -110,20 +114,6 @@ namespace TheRavine.Base
             waterProps = new MaterialPropertyBlock();
             foliageProps = new MaterialPropertyBlock();
 
-            if (!capturedWaterGlobals)
-            {
-                capturedWaterGlobals = true;
-                prevWaterLevel = Shader.GetGlobalFloat(WaterLevelId);
-                prevCameraUnderwater = Shader.GetGlobalFloat(CameraUnderwaterId);
-                if (WaterUnderwaterFeature.WaterHeightProvider != MenuWaterHeight)
-                    prevWaterHeightProvider = WaterUnderwaterFeature.WaterHeightProvider;
-            }
-            // WaterUnderwaterFeature overwrites _WaterLevel/_CameraUnderwater every frame from WaterHeightProvider.
-            // Override it while Menu is active so underwater post/darkness and caustics never run in Menu.
-            WaterUnderwaterFeature.WaterHeightProvider = MenuWaterHeight;
-            Shader.SetGlobalFloat(CameraUnderwaterId, 0f);
-            Shader.SetGlobalFloat(WaterLevelId, -10000f);
-
             UpdateViewCamera();
         }
 
@@ -137,15 +127,18 @@ namespace TheRavine.Base
 
         private void UpdateViewCamera()
         {
-            Camera camera = targetCamera != null && targetCamera.isActiveAndEnabled ? targetCamera : Camera.main;
+            Camera camera = targetCamera != null ? targetCamera : Camera.main;
+            if (camera != null && camera.gameObject.scene != gameObject.scene) camera = null;
             if (ReferenceEquals(camera, viewCamera)) return;
-            RestoreCameraPose();
+            ReleaseCamera();
             viewCamera = camera;
             hasSavedCameraPose = camera != null;
             lastAspect = -1f;
             if (!hasSavedCameraPose) return;
             baseCameraPos = camera.transform.position;
-            baseCameraRot = camera.transform.rotation;
+            originalRotation = baseCameraRot = camera.transform.rotation;
+            if (camera.TryGetComponent(out cameraData)) savedPost = cameraData.renderPostProcessing;
+            lastAspect = -1f;
             baseCameraFov = camera.fieldOfView;
         }
 
@@ -173,6 +166,7 @@ namespace TheRavine.Base
             activeSeason = MenuSeasonResolver.Resolve(fallbackSeason, useUiSeasonProvider, false, fallbackSeason);
             activePreset = FindPreset(activeSeason);
 
+            currentPlate = bakedData != null ? bakedData.GetPlateEntry(activeSeason) : null;
             ApplyLighting();
             ApplyPlateAndWater(activeTier == MenuQualityTier.LowCost);
             ApplySeasonalFoliage();
@@ -200,7 +194,12 @@ namespace TheRavine.Base
         {
             if (dayCycle == null) return;
 
-            if (activePreset != null)
+            if (!seasonalGrading && currentPlate != null)
+            {
+                var lighting = currentPlate.captureFov > 0f ? currentPlate.lighting : bakedData.lighting;
+                dayCycle.ApplyFixedLighting(in lighting);
+            }
+            else if (activePreset != null)
                 dayCycle.ApplyFixedLighting(in activePreset.lighting);
             else if (bakedData != null && bakedData.HasValidPlate(activeSeason))
                 dayCycle.ApplyFixedLighting(in bakedData.lighting);
@@ -208,7 +207,7 @@ namespace TheRavine.Base
 
         private void ApplyPlateAndWater(bool preferFlattenedStill)
         {
-            MenuSeasonPlateEntry entry = bakedData != null ? bakedData.GetPlateEntry(activeSeason) : null;
+            var entry = currentPlate;
             Texture2D plateTex = null;
             usingFlattenedStill = false;
 
@@ -246,7 +245,7 @@ namespace TheRavine.Base
                     plateProps.SetFloat(UseSilhouetteId, useMask ? 1f : 0f);
                     if (useMask) plateProps.SetTexture(SilhouetteMaskId, entry.silhouetteMask);
 
-                    if (activePreset != null)
+                    if (seasonalGrading && activePreset != null)
                     {
                         plateProps.SetColor(PlateTintId, activePreset.plateTint);
                         plateProps.SetFloat(PlateExposureId, activePreset.plateExposure);
@@ -272,9 +271,16 @@ namespace TheRavine.Base
                 if (!usingFlattenedStill)
                 {
                     waterProps.Clear();
-                    bool hasRefl = entry != null && entry.waterReflectionTexture != null;
+                    bool hasRefl = plateTex != null;
                     waterProps.SetFloat(HasReflectionId, hasRefl ? 1f : 0f);
-                    if (hasRefl) waterProps.SetTexture(ReflectionTexId, entry.waterReflectionTexture);
+                    if (hasRefl)
+                    {
+                        waterProps.SetTexture(ReflectionTexId, plateTex);
+                        waterProps.SetTexture("_WaterMask", entry.waterMask != null ? entry.waterMask : Texture2D.blackTexture);
+                        waterProps.SetColor(PlateTintId, plateProps.GetColor(PlateTintId));
+                        waterProps.SetFloat(PlateExposureId, plateProps.GetFloat(PlateExposureId));
+                        waterProps.SetFloat(PlateSaturationId, plateProps.GetFloat(PlateSaturationId));
+                    }
 
                     if (activePreset != null)
                     {
@@ -351,18 +357,22 @@ namespace TheRavine.Base
         {
             if (viewCamera == null || bakedData == null) return;
             float aspect = viewCamera.aspect;
-            if (Mathf.Approximately(aspect, lastAspect)) return;
+            if (Mathf.Approximately(aspect, lastAspect) && Mathf.Approximately(baseCameraFov, viewCamera.fieldOfView)) return;
+            baseCameraFov = viewCamera.fieldOfView;
+            if (cameraData != null) cameraData.renderPostProcessing = currentPlate == null && savedPost;
+            baseCameraRot = originalRotation;
+            if (alignHorizon && currentPlate != null)
+            {
+                float pitch = bakedData.AlignedPitch(currentPlate, baseCameraFov, aspect);
+                baseCameraRot = Quaternion.Euler(pitch + pitchCorrection, originalRotation.eulerAngles.y, 0f);
+            }
             lastAspect = aspect;
 
-            MenuCropRect crop = MenuProjectionMath.ComputeCropRect(
-                viewCamera.fieldOfView,
-                aspect,
-                bakedData.captureVerticalFov,
-                bakedData.captureAspect);
-
+            MenuCropRect crop = bakedData.Crop(currentPlate, baseCameraFov, aspect);
             Vector4 packed = new(crop.Scale.x, crop.Scale.y, crop.Offset.x, crop.Offset.y);
             if (plateRenderer != null && plateRenderer.gameObject.activeSelf)
             {
+                plateProps.SetFloat(HorizonYId, bakedData.ScreenHorizon(currentPlate, baseCameraFov, aspect));
                 plateProps.SetVector(CropScaleOffsetId, packed);
                 plateRenderer.SetPropertyBlock(plateProps);
             }
@@ -408,8 +418,8 @@ namespace TheRavine.Base
                 requested,
                 baseCameraFov,
                 viewCamera.aspect,
-                bakedData.captureVerticalFov,
-                bakedData.captureAspect,
+                currentPlate != null && currentPlate.captureFov > 0f ? currentPlate.captureFov : bakedData.captureVerticalFov,
+                currentPlate != null && currentPlate.captureFov > 0f ? currentPlate.aspect : bakedData.captureAspect,
                 0.015f);
 
             Quaternion swayRot = baseCameraRot * Quaternion.Euler(clamped.y, clamped.x, 0f);
@@ -422,6 +432,14 @@ namespace TheRavine.Base
                 viewCamera.transform.SetPositionAndRotation(baseCameraPos, baseCameraRot);
         }
 
+        private void ReleaseCamera()
+        {
+            baseCameraRot = originalRotation;
+            RestoreCameraPose();
+            if (cameraData != null) cameraData.renderPostProcessing = savedPost;
+            cameraData = null;
+        }
+
         private void OnDestroy()
         {
             if (activeInstance == this) activeInstance = null;
@@ -432,14 +450,7 @@ namespace TheRavine.Base
                 settingsController = null;
             }
 
-            RestoreCameraPose();
-            if (capturedWaterGlobals)
-            {
-                if (WaterUnderwaterFeature.WaterHeightProvider == MenuWaterHeight)
-                    WaterUnderwaterFeature.WaterHeightProvider = prevWaterHeightProvider;
-                Shader.SetGlobalFloat(CameraUnderwaterId, prevCameraUnderwater);
-                Shader.SetGlobalFloat(WaterLevelId, prevWaterLevel);
-            }
+            ReleaseCamera();
         }
     }
 }

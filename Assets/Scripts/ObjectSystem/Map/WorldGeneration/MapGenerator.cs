@@ -59,6 +59,16 @@ namespace TheRavine.Generator
         private const int BuildShiftCheck = 1 / ((1 << BuildShift) == BuildScale && (1 << BuildSubShift) == BuildSub && (1 << BuildRowShift) == BuildSide && BuildScale * BuildSide == chunkSize && BuildSub * BuildScale == TerrainScale ? 1 : 0);
 
 #if UNITY_EDITOR
+        public string CaptureWaitReason()
+        {
+            if (endless == null || endless.Length < 5 || endless[0] is not EndlessTerrain terrain || !terrain.CaptureReady)
+                return "terrain streaming";
+            if (endless[3] is FarObjectRenderer forest && !forest.CaptureReady) return "distant object chunks";
+            if (!Ravine.IsFlat && (endless[4] is not RavineBackdrop backdrop || backdrop.SubmittedFrame != Time.frameCount))
+                return "no ravine backdrop submitted for this frame";
+            return null;
+        }
+
         internal LongDictionary<ChunkData> TestChunks => mapData;
         internal Stack<ChunkData> TestChunkPool => chunkPool;
         internal void SetTestStore(ChunkStore store) => chunkStore = store;

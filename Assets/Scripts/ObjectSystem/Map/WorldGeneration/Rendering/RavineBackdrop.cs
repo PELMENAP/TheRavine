@@ -147,6 +147,10 @@ namespace TheRavine.Generator.EndlessGenerators
             far.MoveTo(centerX);
         }
 
+#if UNITY_EDITOR
+        internal int SubmittedFrame { get; private set; } = -1;
+#endif
+
         public void Tick(long deadline)
         {
             if (!hasCenter) return;
@@ -184,6 +188,9 @@ namespace TheRavine.Generator.EndlessGenerators
                 bounds.Encapsulate(eye);
                 draws[i].worldBounds = bounds;
                 draws[i].camera = camera;
+#if UNITY_EDITOR
+                SubmittedFrame = Time.frameCount;
+#endif
                 Graphics.RenderMesh(in draws[i], mesh, i, matrix);
             }
         }

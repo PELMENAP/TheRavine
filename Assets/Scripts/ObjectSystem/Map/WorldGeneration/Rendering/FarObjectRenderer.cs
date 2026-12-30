@@ -732,6 +732,10 @@ namespace TheRavine.Generator.EndlessGenerators
                 contentChanged = true;
         }
 
+#if UNITY_EDITOR
+        internal bool CaptureReady => batchCount == 0 || (hasCenter && !dirty && !waitingForChunks);
+#endif
+
         public void Tick(long deadline)
         {
             if (!hasCenter || batchCount == 0) return;

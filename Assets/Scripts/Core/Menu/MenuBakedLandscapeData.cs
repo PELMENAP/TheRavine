@@ -12,6 +12,20 @@ namespace TheRavine.Base
         public Texture2D waterReflectionTexture;
         public Texture2D lowCostFlattenedStill;
         public bool hasSeparateSky;
+        [Tooltip("Optional feathered white water mask in uncropped plate UVs")]
+        public Texture2D waterMask;
+        public float captureFov;
+        public float aspect;
+        public Quaternion rotation;
+        public MenuSeasonLighting lighting;
+
+        public void RecordView(MenuBakedLandscapeData data)
+        {
+            captureFov = data.captureVerticalFov;
+            aspect = data.captureAspect;
+            rotation = data.cameraRotation;
+            lighting = data.lighting;
+        }
     }
 
     [CreateAssetMenu(fileName = "MenuBakedLandscapeData", menuName = "TheRavine/Menu/Baked Landscape Data")]
@@ -66,13 +80,37 @@ namespace TheRavine.Base
         public MenuSeasonPlateEntry GetPlateEntry(MenuSeasonKind season)
         {
             if (seasonPlates == null) return null;
-            for (int i = 0; i < seasonPlates.Length; i++)
-                if (seasonPlates[i] != null && seasonPlates[i].season == season)
-                    return seasonPlates[i];
-            for (int i = 0; i < seasonPlates.Length; i++)
-                if (seasonPlates[i] != null && seasonPlates[i].plateTexture != null)
-                    return seasonPlates[i];
-            return null;
+            MenuSeasonPlateEntry first = null, summer = null;
+            foreach (var entry in seasonPlates)
+            {
+                if (entry == null || entry.plateTexture == null) continue;
+                if (entry.season == season) return entry;
+                if (entry.season == MenuSeasonKind.Summer) summer = entry;
+                first ??= entry;
+            }
+            return summer ?? first;
+        }
+
+        public MenuCropRect Crop(MenuSeasonPlateEntry entry, float fov, float aspect)
+        {
+            return entry != null && entry.captureFov > 0f
+                ? MenuProjectionMath.ComputeCropRect(fov, aspect, entry.captureFov, entry.aspect)
+                : MenuProjectionMath.ComputeCropRect(fov, aspect, captureVerticalFov, captureAspect);
+        }
+
+        public float ScreenHorizon(MenuSeasonPlateEntry entry, float fov, float aspect)
+        {
+            var crop = Crop(entry, fov, aspect);
+            float y = entry != null && entry.captureFov > 0f
+                ? MenuProjectionMath.ProjectedHorizonViewportY(entry.rotation, entry.captureFov)
+                : MenuProjectionMath.ProjectedHorizonViewportY(cameraRotation, captureVerticalFov);
+            return (y - crop.Offset.y) / crop.Scale.y;
+        }
+
+        public float AlignedPitch(MenuSeasonPlateEntry entry, float fov, float aspect)
+        {
+            float ndc = 2f * ScreenHorizon(entry, fov, aspect) - 1f;
+            return Mathf.Atan(ndc * Mathf.Tan(0.5f * fov * Mathf.Deg2Rad)) * Mathf.Rad2Deg;
         }
 
         public bool HasValidPlate(MenuSeasonKind season)

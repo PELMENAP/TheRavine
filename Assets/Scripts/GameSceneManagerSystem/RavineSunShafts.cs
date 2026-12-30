@@ -8,6 +8,9 @@ using UnityEngine.Rendering.Universal;
 
 public sealed class RavineSunShafts : ScriptableRendererFeature
 {
+#if UNITY_EDITOR
+    public static Camera CaptureCamera;
+#endif
     [Serializable]
     public sealed class Settings
     {
@@ -54,7 +57,12 @@ public sealed class RavineSunShafts : ScriptableRendererFeature
         var data = renderingData.cameraData;
         Camera camera = data.camera;
         if (data.cameraType != CameraType.Game || data.renderType == CameraRenderType.Overlay || !data.postProcessEnabled ||
-            camera.orthographic || camera.targetTexture != null) return;
+            camera.orthographic) return;
+        if (camera.targetTexture != null
+#if UNITY_EDITOR
+            && camera != CaptureCamera
+#endif
+        ) return;
 
         Light sun = WorldDayPhase.Sun != null ? WorldDayPhase.Sun : RenderSettings.sun;
         if (sun == null || !sun.isActiveAndEnabled) return;

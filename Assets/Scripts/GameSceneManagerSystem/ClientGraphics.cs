@@ -461,7 +461,7 @@ public sealed class ClientGraphics : IClientGraphics
             RestoreCamera();
             return;
         }
-        if (!cameras.Contains(camera)) return;
+        if (!cameras.Contains(camera) || MenuEnvironmentController.IsBakedView(camera)) return;
         if (selectUpscaler && runtime != null && RenderPipelineManager.currentPipeline is UniversalRenderPipeline urp)
         {
             selectUpscaler = false;

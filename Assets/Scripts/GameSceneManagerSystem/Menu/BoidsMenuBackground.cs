@@ -269,8 +269,15 @@ public sealed class BoidsMenuBackground : MonoBehaviour
         props.SetVector(UiExitRectId, MenuSafeArea.ExitFadeRectForShader(aspect));
     }
 
+#if UNITY_EDITOR
+    public bool HideForInspection { get; set; }
+#endif
+
     private void Update()
     {
+#if UNITY_EDITOR
+        if (HideForInspection) return;
+#endif
         if (reducedMotion) return;
 
         float dt = Mathf.Min(Time.unscaledDeltaTime, maxDeltaTime);

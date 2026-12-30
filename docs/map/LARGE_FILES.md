@@ -9,7 +9,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 2340 |
 | `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 2141 |
 | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1935 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/FarObjectRenderer.cs` | 1775 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/FarObjectRenderer.cs` | 1779 |
 | `Assets/Tests/EditMode/ItemDescriberTests.cs` | 1552 |
 | `Assets/Scripts/EntitySystem/AI/Critters/CritterSystem.cs` | 1026 |
 | `Assets/Tests/EditMode/PopulationCheckpointTests.cs` | 905 |
@@ -33,7 +33,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs` | 702 |
 | `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs` | 694 |
 | `Assets/Tests/EditMode/RiveInterpreterSecurityTests.cs` | 690 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs` | 677 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs` | 687 |
 | `Assets/Scripts/EntitySystem/Economy/WorldEconomy.cs` | 666 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere/CellTickJob.cs` | 657 |
 | `Assets/Tests/EditMode/SoilGroundTests.cs` | 655 |
@@ -48,6 +48,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Tests/EditMode/AgentRowsLifecycleTests.cs` | 614 |
 | `Assets/Scripts/Editor/HeadlessSimulation.cs` | 601 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/EndlessObjects.cs` | 598 |
+| `Assets/Scripts/Editor/Menu/MenuLandscapeCaptureWindow.cs` | 590 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 587 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 586 |
 | `Assets/Tests/EditMode/CritterLifecycleTests.cs` | 586 |
@@ -58,14 +59,13 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 564 |
 | `Assets/Tests/EditMode/ChunkStoreTests.cs` | 564 |
 | `Assets/Scripts/Terminal/Rive/Core/RiveExecutor.cs` | 561 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/EndlessTerrain.cs` | 556 |
 | `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | 554 |
 | `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Economy.cs` | 549 |
 | `Assets/Scripts/Core/Settings/WorldRegistry.cs` | 544 |
-| `Assets/Scripts/Editor/Menu/MenuLandscapeCaptureWindow.cs` | 543 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/EndlessTerrain.cs` | 543 |
 | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreValidator.cs` | 539 |
+| `Assets/Scripts/GameSceneManagerSystem/Menu/BoidsMenuBackground.cs` | 533 |
 | `Assets/Scripts/EntitySystem/AI/Colony/ColonyState.cs` | 530 |
-| `Assets/Scripts/GameSceneManagerSystem/Menu/BoidsMenuBackground.cs` | 526 |
 | `Assets/Scripts/Editor/StructurePresetsMenu.cs` | 522 |
 | `Assets/Scripts/Core/Settings/WorldData/PopulationRepository.cs` | 517 |
 | `Assets/Scripts/EntitySystem/AI/Critters/CritterStore.cs` | 516 |
@@ -396,7 +396,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/FarObjectRenderer.cs`
 
-- 19–1723 class FarObjectRenderer
+- 19–1727 class FarObjectRenderer
   - 225 FarObjectRenderer
   - 471 ClassifyCategory
   - 479 Supported
@@ -412,34 +412,34 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 711 SetSector
   - 719 SetSunReach
   - 726 OnChunkDirty
-  - 735 Tick
-  - 867 UpdateCommandShadowModes
-  - 877 CollectSources
-  - 933 CollectBlock
-  - 982 RebuildChunkCache
-  - 1039 DefaultWorldBounds
-  - 1050 RebuildBaseline
-  - 1107 RebuildSpatialCpu
-  - 1228 RebuildGpuSource
-  - 1290 EvaluateClustersAndDispatchGpu
-  - 1423 ClassifyCluster
-  - 1499 RecordDebugEntriesOnly
-  - 1512 CountShadowTotals
-  - 1531 Render
-  - 1588 Dispose
+  - 739 Tick
+  - 871 UpdateCommandShadowModes
+  - 881 CollectSources
+  - 937 CollectBlock
+  - 986 RebuildChunkCache
+  - 1043 DefaultWorldBounds
+  - 1054 RebuildBaseline
+  - 1111 RebuildSpatialCpu
+  - 1232 RebuildGpuSource
+  - 1294 EvaluateClustersAndDispatchGpu
+  - 1427 ClassifyCluster
+  - 1503 RecordDebugEntriesOnly
+  - 1516 CountShadowTotals
+  - 1535 Render
+  - 1592 Dispose
   - 57–64 struct ChunkSource
   - 66–78 struct TypeInfo
   - 80–88 struct BatchCullMeta
   - 90–106 class Command
   - 108–127 class CachedChunk
-  - 1623–1722 struct CollectJob
-    - 1646 BatchOf
-    - 1671 Execute
-- 1725–1774 class FarBatchMath
-  - 1731 TryMeshRange
-  - 1757 ValidTriangleRange
-  - 1761 ShadowOnlyBatchIndex
-  - 1768 BatchIndex
+  - 1627–1726 struct CollectJob
+    - 1650 BatchOf
+    - 1675 Execute
+- 1729–1778 class FarBatchMath
+  - 1735 TryMeshRange
+  - 1761 ValidTriangleRange
+  - 1765 ShadowOnlyBatchIndex
+  - 1772 BatchIndex
 
 ## `Assets/Tests/EditMode/ItemDescriberTests.cs`
 
@@ -1570,40 +1570,41 @@ Line numbers are those of the last generation; after local edits treat them as a
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs`
 
 - 23–23 enum WeatherKind
-- 25–676 class MapGenerator
-  - 64 SetTestStore
-  - 65 SetTestSettings
-  - 66 SetTestObservers
-  - 67 NotifyTestChunksChanged
-  - 201 TryGetTerrainHorizon
-  - 251 InvalidateTerrainHorizon
-  - 257 SetUpAsync
-  - 338 SetupEndless
-  - 362 CreateBackdrop
-  - 382 CreateExplored
-  - 389 BindFirstPlayer
-  - 399 BindPlayer
-  - 414 UnbindPlayer
-  - 423 OnSectorChanged
-  - 438 UpdateSunReach
-  - 457 TryGetViewerPosition
-  - 468 TryGetViewerChunk
-  - 475 ApplyImmediate
-  - 478 ApplyWorldCommands
-  - 494 Update
-  - 526 ExtraUpdate
-  - 528 PlateauSettings
-  - 545 EditorUpgradeTerrain
-  - 554 BreakUp
-  - 559 OnDisable
-  - 584 IgniteNearViewer
-  - 591 IgniteAround
-  - 606 SpawnRainNearViewer
-  - 609 SpawnThunderstormNearViewer
-  - 612 SpawnDryThunderstormNearViewer
-  - 615 SpawnWeatherNearViewer
-  - 621 SpawnWeather
-  - 635 OnDestroy
+- 25–686 class MapGenerator
+  - 62 CaptureWaitReason
+  - 74 SetTestStore
+  - 75 SetTestSettings
+  - 76 SetTestObservers
+  - 77 NotifyTestChunksChanged
+  - 211 TryGetTerrainHorizon
+  - 261 InvalidateTerrainHorizon
+  - 267 SetUpAsync
+  - 348 SetupEndless
+  - 372 CreateBackdrop
+  - 392 CreateExplored
+  - 399 BindFirstPlayer
+  - 409 BindPlayer
+  - 424 UnbindPlayer
+  - 433 OnSectorChanged
+  - 448 UpdateSunReach
+  - 467 TryGetViewerPosition
+  - 478 TryGetViewerChunk
+  - 485 ApplyImmediate
+  - 488 ApplyWorldCommands
+  - 504 Update
+  - 536 ExtraUpdate
+  - 538 PlateauSettings
+  - 555 EditorUpgradeTerrain
+  - 564 BreakUp
+  - 569 OnDisable
+  - 594 IgniteNearViewer
+  - 601 IgniteAround
+  - 616 SpawnRainNearViewer
+  - 619 SpawnThunderstormNearViewer
+  - 622 SpawnDryThunderstormNearViewer
+  - 625 SpawnWeatherNearViewer
+  - 631 SpawnWeather
+  - 645 OnDestroy
 
 ## `Assets/Scripts/EntitySystem/Economy/WorldEconomy.cs`
 
@@ -2160,6 +2161,34 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 481–488 struct Group
   - 490–495 struct Entry
 
+## `Assets/Scripts/Editor/Menu/MenuLandscapeCaptureWindow.cs`
+
+- 20–577 class MenuLandscapeCaptureWindow
+  - 39 Open
+  - 42 OnGUI
+  - 97 DrawDiagnostics
+  - 112 Isolate
+  - 154 RestoreIsolation
+  - 160 RunValidation
+  - 200 ResolveSourceCamera
+  - 209 ExecuteCapture
+  - 292 HideVisuals
+  - 309 CheckTimeout
+  - 317 OnRendered
+  - 361 FinishPreview
+  - 367 StopCapture
+  - 381 OnEnable
+  - 382 PlayModeChanged
+  - 387 OnDisable
+  - 393 Cancel
+  - 404 Fail
+  - 410 Snapshot
+  - 467 CommitPreview
+  - 554 CompareAgainstActiveCamera
+  - 571 SetReport
+- 579–588 class ListStringExtensions
+  - 581 Combine
+
 ## `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs`
 
 - 12–19 struct FireCell
@@ -2507,6 +2536,37 @@ Line numbers are those of the last generation; after local edits treat them as a
 - 536–551 struct ExecutionResult
 - 553–560 enum ExecutionAction
 
+## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/EndlessTerrain.cs`
+
+- 14–554 class EndlessTerrain
+  - 97 Rendering
+  - 100 EndlessTerrain
+  - 143 CreateBlock
+  - 162 ValidStep
+  - 168 CreateLevel
+  - 188 BoundsAt
+  - 196 CreateMesh
+  - 204 UpdateChunk
+  - 225 SetSector
+  - 233 SetSunReach
+  - 240 ApplySector
+  - 289 IndexOfWanted
+  - 296 FindActive
+  - 303 TakeSlot
+  - 317 OnTerrainChanged
+  - 335 Tick
+  - 410 IsBlockInFrustum
+  - 419 RecordTerrainVisibility
+  - 494 OnChunkDirty
+  - 496 BlockCenter
+  - 499 BlockOffset
+  - 502 BlockPosition
+  - 505 Schedule
+  - 537 Apply
+  - 544 Dispose
+  - 22–30 class MeshLevel
+  - 32–45 class MeshTarget
+
 ## `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs`
 
 - 22–553 class PlayerController
@@ -2566,54 +2626,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 483 RefreshWorldListAsync
   - 532 Dispose
 
-## `Assets/Scripts/Editor/Menu/MenuLandscapeCaptureWindow.cs`
-
-- 20–530 class MenuLandscapeCaptureWindow
-  - 42 Open
-  - 45 OnGUI
-  - 85 RunValidation
-  - 110 ExecuteCapture
-  - 302 RenderCameraIsolated
-  - 322 PersistRenderTexture
-  - 385 SaveMetadataAsset
-  - 475 CompareAgainstActiveCamera
-  - 492 InspectRendererFeatures
-  - 517 ResolveSourceCamera
-  - 524 SetReport
-- 532–541 class ListStringExtensions
-  - 534 Combine
-
-## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/EndlessTerrain.cs`
-
-- 14–541 class EndlessTerrain
-  - 84 Rendering
-  - 87 EndlessTerrain
-  - 130 CreateBlock
-  - 149 ValidStep
-  - 155 CreateLevel
-  - 175 BoundsAt
-  - 183 CreateMesh
-  - 191 UpdateChunk
-  - 212 SetSector
-  - 220 SetSunReach
-  - 227 ApplySector
-  - 276 IndexOfWanted
-  - 283 FindActive
-  - 290 TakeSlot
-  - 304 OnTerrainChanged
-  - 322 Tick
-  - 397 IsBlockInFrustum
-  - 406 RecordTerrainVisibility
-  - 481 OnChunkDirty
-  - 483 BlockCenter
-  - 486 BlockOffset
-  - 489 BlockPosition
-  - 492 Schedule
-  - 524 Apply
-  - 531 Dispose
-  - 22–30 class MeshLevel
-  - 32–45 class MeshTarget
-
 ## `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreValidator.cs`
 
 - 6–538 class ItemLoreValidator
@@ -2644,6 +2656,28 @@ Line numbers are those of the last generation; after local edits treat them as a
     - 59 Error
     - 64 Warn
     - 69 Format
+
+## `Assets/Scripts/GameSceneManagerSystem/Menu/BoidsMenuBackground.cs`
+
+- 8–533 class BoidsMenuBackground
+  - 126 ResetStatic
+  - 129 ApplySeasonPresentation
+  - 146 OnEnable
+  - 185 InitGpuFlock
+  - 219 InitCpuFallback
+  - 251 ApplyVisualProperties
+  - 262 UpdateUiSafeRects
+  - 276 Update
+  - 330 UpdateCpuFallback
+  - 362 WindVelocity
+  - 374 UpdateCursorRay
+  - 382 UpdateCursor
+  - 409 SetCursorGoal
+  - 422 StartShock
+  - 434 OnDisable
+  - 454 SeedGpu
+  - 480 BuildMenuBirdMesh
+  - 83–89 struct CpuBird
 
 ## `Assets/Scripts/EntitySystem/AI/Colony/ColonyState.cs`
 
@@ -2686,28 +2720,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 500 RemoveMember
   - 516 RemapMember
   - 521 Dispose
-
-## `Assets/Scripts/GameSceneManagerSystem/Menu/BoidsMenuBackground.cs`
-
-- 8–526 class BoidsMenuBackground
-  - 126 ResetStatic
-  - 129 ApplySeasonPresentation
-  - 146 OnEnable
-  - 185 InitGpuFlock
-  - 219 InitCpuFallback
-  - 251 ApplyVisualProperties
-  - 262 UpdateUiSafeRects
-  - 272 Update
-  - 323 UpdateCpuFallback
-  - 355 WindVelocity
-  - 367 UpdateCursorRay
-  - 375 UpdateCursor
-  - 402 SetCursorGoal
-  - 415 StartShock
-  - 427 OnDisable
-  - 447 SeedGpu
-  - 473 BuildMenuBirdMesh
-  - 83–89 struct CpuBird
 
 ## `Assets/Scripts/Editor/StructurePresetsMenu.cs`
 

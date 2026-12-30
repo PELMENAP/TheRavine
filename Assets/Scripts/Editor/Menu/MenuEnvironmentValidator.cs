@@ -16,6 +16,52 @@ namespace TheRavine.MenuEditor
     {
         private const string Tag = "[MenuValidator]";
 
+        internal static string Describe(MenuEnvironmentController ctrl, SerializedObject so)
+        {
+            var data = so.FindProperty("bakedData").objectReferenceValue as MenuBakedLandscapeData;
+            var cam = so.FindProperty("targetCamera").objectReferenceValue as Camera;
+            var plate = so.FindProperty("plateRenderer").objectReferenceValue as Renderer;
+            if (data == null || cam == null || plate == null || plate.sharedMaterial == null)
+                return "Missing baked data, camera, plate renderer or material.";
+            var season = Application.isPlaying ? ctrl.ActiveSeason : (MenuSeasonKind)so.FindProperty("fallbackSeason").intValue;
+            var entry = data.GetPlateEntry(season);
+            if (entry == null) return $"No valid plate for {season} or fallback.";
+            var block = new MaterialPropertyBlock();
+            plate.GetPropertyBlock(block);
+            var tex = block.GetTexture("_MainTex") ?? plate.sharedMaterial.GetTexture("_MainTex");
+            string path = AssetDatabase.GetAssetPath(tex);
+            string expected = $"{MenuLandscapeCaptureWindow.BakedTexturesFolder}/MenuFarPlate_{entry.season}";
+            bool standard = path == expected + ".png" || path == expected + ".exr";
+            float delta = MenuProjectionMath.ProjectedHorizonViewportY(cam.transform.rotation, cam.fieldOfView)
+                - data.ScreenHorizon(entry, cam.fieldOfView, cam.aspect);
+            return $"{season} → {entry.season} {(season != entry.season ? "(fallback)" : "")}   Δ horizon {delta:P2}\n" +
+                $"Bound: {path} {(standard ? "" : "(nonstandard path)")}\nSlot: {AssetDatabase.GetAssetPath(entry.plateTexture)}";
+        }
+
+        private static void CheckPasses(MenuEnvironmentController ctrl, Camera cam, List<string> errors)
+        {
+            var checkedMaterials = new HashSet<Material>();
+            foreach (var renderer in ctrl.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                if (cam != null && (cam.cullingMask & (1 << renderer.gameObject.layer)) == 0)
+                    errors.Add($"Camera excludes {renderer.name}.");
+                foreach (var mat in renderer.sharedMaterials)
+                {
+                    if (mat == null || mat.shader == null || !mat.shader.isSupported)
+                    {
+                        errors.Add($"Missing or unsupported material on {renderer.name}.");
+                        continue;
+                    }
+                    if (!checkedMaterials.Add(mat)) continue;
+                    bool plate = mat.shader.name == "The Ravine/Menu/BakedPlate";
+                    if (!plate && mat.shader.name != "The Ravine/Menu/FoliageSeason") continue;
+                    if (mat.renderQueue > 2500 || mat.FindPass("DepthOnly") < 0 || mat.FindPass("DepthNormalsOnly") < 0 ||
+                        mat.FindPass(plate ? "BakedPlate" : "ForwardLit") < 0 || (!plate && mat.FindPass("ShadowCaster") < 0))
+                        errors.Add($"{mat.name} has an incompatible queue or missing URP pass.");
+                }
+            }
+        }
+
         [MenuItem("Tools/Ravine/Menu/Validate Menu Scene")]
         public static void ValidateActiveScene()
         {
@@ -42,7 +88,16 @@ namespace TheRavine.MenuEditor
 
                 var baked = so.FindProperty("bakedData").objectReferenceValue as MenuBakedLandscapeData;
                 if (baked == null) warnings.Add("No MenuBakedLandscapeData assigned yet — Menu will run in fallback lighting/sky mode until captured.");
-                else ValidateBakedData(baked, Camera.main, errors, warnings);
+                var camera = so.FindProperty("targetCamera").objectReferenceValue as Camera;
+                var season = Application.isPlaying ? ctrl.ActiveSeason : (MenuSeasonKind)so.FindProperty("fallbackSeason").intValue;
+                if (baked != null) ValidateBakedData(baked, baked.GetPlateEntry(season), camera, errors, warnings);
+                CheckPasses(ctrl, camera, errors);
+                if (camera != null) CheckTrolleybus(ctrl, camera, warnings);
+                Debug.Log($"{Tag} {Describe(ctrl, so)}");
+                var plate = so.FindProperty("plateRenderer").objectReferenceValue as Renderer;
+                if (plate != null && (!plate.enabled || !plate.gameObject.activeInHierarchy ||
+                    (camera != null && !GeometryUtility.TestPlanesAABB(GeometryUtility.CalculateFrustumPlanes(camera), plate.bounds))))
+                    warnings.Add("Plate disabled, inactive or outside camera bounds.");
 
                 if (so.FindProperty("plateRenderer").objectReferenceValue == null) warnings.Add("plateRenderer is unassigned.");
                 if (so.FindProperty("waterRenderer").objectReferenceValue == null) warnings.Add("waterRenderer is unassigned.");
@@ -79,9 +134,35 @@ namespace TheRavine.MenuEditor
             }
         }
 
-        private static void ValidateBakedData(MenuBakedLandscapeData baked, Camera cam, List<string> errors, List<string> warnings)
+        private static void CheckTrolleybus(MenuEnvironmentController ctrl, Camera camera, List<string> warnings)
         {
-            if (baked.seasonPlates == null || baked.seasonPlates.Length == 0)
+            var body = ctrl.transform.Find("NearField/MenuTrolleybus/Body");
+            if (body == null) { warnings.Add("Missing trolleybus body."); return; }
+            var min = Vector2.one * float.PositiveInfinity;
+            var max = Vector2.one * float.NegativeInfinity;
+            foreach (var renderer in body.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                Bounds bounds = renderer.localBounds;
+                for (int i = 0; i < 8; i++)
+                {
+                    Vector3 sign = new((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1);
+                    Vector3 point = renderer.transform.TransformPoint(bounds.center + Vector3.Scale(sign, bounds.extents));
+                    Vector3 vp = camera.WorldToViewportPoint(point);
+                    if (vp.z <= 0f) continue;
+                    min = Vector2.Min(min, vp);
+                    max = Vector2.Max(max, vp);
+                }
+            }
+            if (min.x > max.x) { warnings.Add("No trolleybus bounds in front of camera."); return; }
+            var rect = Rect.MinMaxRect(min.x, min.y, max.x, max.y);
+            Debug.Log($"{Tag} Bus projected width {rect.width:P1} at aspect {camera.aspect:F3}.");
+            if (rect.Overlaps(MenuSafeArea.TitleAndActionsViewport(camera.aspect)))
+                warnings.Add("Trolleybus bounds overlap title/actions guide.");
+        }
+
+        private static void ValidateBakedData(MenuBakedLandscapeData baked, MenuSeasonPlateEntry entry, Camera cam, List<string> errors, List<string> warnings)
+        {
+            if (entry == null)
                 warnings.Add("MenuBakedLandscapeData contains no baked season plate textures yet.");
 
             if (cam == null) return;
@@ -93,14 +174,15 @@ namespace TheRavine.MenuEditor
             // Validate projection coverage & horizon alignment (Menu camera lives in local scene space,
             // whereas baked.cameraPosition records the source world-space capture origin).
             float camHorizon = MenuProjectionMath.ProjectedHorizonViewportY(cam.transform.rotation, cam.fieldOfView);
-            float horizonDelta = Mathf.Abs(camHorizon - baked.projectedHorizonViewportY);
-            if (horizonDelta > 0.08f)
-                warnings.Add($"Horizon mismatch: Menu camera horizonY={camHorizon:F3} vs baked horizonY={baked.projectedHorizonViewportY:F3} (Δ={horizonDelta:F3}). Adjust Menu camera pitch or re-capture.");
+            float target = baked.ScreenHorizon(entry, cam.fieldOfView, cam.aspect);
+            float horizonDelta = Mathf.Abs(camHorizon - target);
+            if (horizonDelta > 0.01f)
+                warnings.Add($"Horizon mismatch: Menu camera horizonY={camHorizon:F3} vs baked horizonY={target:F3} (Δ={horizonDelta:F3}). Adjust Menu camera pitch or re-capture.");
 
             // Check safe crop coverage across 4:3, 16:10, 16:9, and 21:9.
             foreach (float aspect in new[] { 4f / 3f, 16f / 10f, 16f / 9f, 21f / 9f })
             {
-                if (!MenuProjectionMath.CoversAspect(cam.fieldOfView, aspect, baked.captureVerticalFov, baked.captureAspect, 0.002f))
+                if (!baked.Crop(entry, cam.fieldOfView, aspect).StaysWithinUnitBounds(0.002f))
                     warnings.Add($"Baked plate FOV ({baked.captureVerticalFov:F1}°) does not fully cover aspect {aspect:F2}:1 without cropping outside bounds.");
             }
         }

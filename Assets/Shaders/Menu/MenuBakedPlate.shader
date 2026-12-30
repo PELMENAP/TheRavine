@@ -30,16 +30,7 @@ Shader "The Ravine/Menu/BakedPlate"
         ZWrite On
         ZTest LEqual
 
-        Pass
-        {
-            Name "BakedPlate"
-            Tags { "LightMode" = "UniversalForward" }
-
-            HLSLPROGRAM
-            #pragma vertex vert
-            #pragma fragment frag
-            #pragma target 3.0
-
+        HLSLINCLUDE
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 
             TEXTURE2D(_MainTex);
@@ -74,17 +65,59 @@ Shader "The Ravine/Menu/BakedPlate"
             Varyings vert(Attributes v)
             {
                 Varyings o;
-                // Draw directly in clip space at the far plane so any real opaque foreground draws in front
-                // and ZWrite On blocks the Skybox from painting over the baked plate.
+                // Keep at least one D16 step ahead of the skybox, including GL's half-range mapping.
+                // All passes use this same literal clip depth.
                 #if UNITY_REVERSED_Z
-                    float4 clip = float4(v.positionOS.xy, 0.0001, 1.0);
+                    float4 clip = float4(v.positionOS.xy, 0.00004, 1.0);
                 #else
-                    float4 clip = float4(v.positionOS.xy, 0.9999, 1.0);
+                    float4 clip = float4(v.positionOS.xy, 0.99996, 1.0);
                 #endif
                 o.positionCS = clip;
                 o.screenPos = ComputeScreenPos(clip);
                 return o;
             }
+
+            float depthFrag(Varyings i) : SV_Target { return i.positionCS.z; }
+            half4 normalFrag(Varyings i) : SV_Target { return half4(UNITY_MATRIX_V[2].xyz, 0); }
+        ENDHLSL
+
+        Pass
+        {
+            Name "DepthOnly"
+            Tags { "LightMode" = "DepthOnly" }
+            ZWrite On
+            ColorMask R
+            HLSLPROGRAM
+            #pragma target 3.0
+            #pragma vertex vert
+            #pragma fragment depthFrag
+
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "DepthNormalsOnly"
+            Tags { "LightMode" = "DepthNormalsOnly" }
+            ZWrite On
+
+            HLSLPROGRAM
+            #pragma target 3.0
+            #pragma vertex vert
+            #pragma fragment normalFrag
+
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "BakedPlate"
+            Tags { "LightMode" = "UniversalForward" }
+
+            HLSLPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            #pragma target 3.0
 
             half4 frag(Varyings i) : SV_Target
             {

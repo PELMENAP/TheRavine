@@ -36,6 +36,7 @@ public sealed class WaterUnderwaterFeature : ScriptableRendererFeature
 
     public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData renderingData)
     {
+        if (TheRavine.Base.MenuEnvironmentController.IsBakedView(renderingData.cameraData.camera)) return;
         var camType = renderingData.cameraData.cameraType;
         if (camType != CameraType.Game && camType != CameraType.SceneView) return;
 

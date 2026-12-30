@@ -56,11 +56,6 @@ namespace TheRavine.MenuEditor
                     preset.ApplyDefaults(s);
                     AssetDatabase.CreateAsset(preset, path);
                 }
-                else
-                {
-                    preset.ApplyDefaults(s);
-                    EditorUtility.SetDirty(preset);
-                }
                 entries.Add(NewEntry(path, $"season_preset_{s}", (int)s, "code_defaults"));
             }
 
@@ -73,7 +68,10 @@ namespace TheRavine.MenuEditor
             });
             Material waterMat = EnsureMaterial($"{MaterialFolder}/MenuWater.mat", "The Ravine/Menu/Water", locked, m =>
             {
-                m.SetFloat("_HasReflectionTex", 0f);
+                var data = AssetDatabase.LoadAssetAtPath<MenuBakedLandscapeData>(MenuLandscapeCaptureWindow.BakedDataAssetPath);
+                var plate = data?.GetPlateEntry(MenuSeasonKind.Summer);
+                m.SetFloat("_HasReflectionTex", plate != null ? 1f : 0f);
+                if (plate != null) m.SetTexture("_ReflectionTex", plate.plateTexture);
                 m.SetFloat("_RippleScale", 0.26f);
                 m.SetFloat("_ReflectionStrength", 0.78f);
             });

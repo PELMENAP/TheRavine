@@ -45,6 +45,7 @@ public sealed class VolumetricFogFeature : ScriptableRendererFeature
 
     public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData renderingData)
     {
+        if (TheRavine.Base.MenuEnvironmentController.IsBakedView(renderingData.cameraData.camera)) return;
         Material mat = settings.fogMaterial;
         if (mat == null) return;
 
