@@ -47,7 +47,7 @@ public partial class EntityModel : ISkillPractice
         needs[(int)SkillNeed.Danger] = threatened ? 1f : injury;
         needs[(int)SkillNeed.Mind] = math.saturate(Stress);
         needs[(int)SkillNeed.Thermal] = _winter && !IsAtNest ? 1f : 0f;
-        needs[(int)SkillNeed.Mobility] = Travelling || GroundSpeedMul < 1f ? fatigue : 0f;
+        needs[(int)SkillNeed.Mobility] = Travelling || CurrentGroundSpeed < 1f ? fatigue : 0f;
         needs[(int)SkillNeed.Storage] = Carrying > 0f || HasHeldObject ? 1f : 0f;
         needs[(int)SkillNeed.Industry] = HasBuildingMaterial || HeldIsStone ? 1f : 0f;
         needs[(int)SkillNeed.Craft] = HasHeldObject && !HeldQuality.IsSound ? 1f : 0f;

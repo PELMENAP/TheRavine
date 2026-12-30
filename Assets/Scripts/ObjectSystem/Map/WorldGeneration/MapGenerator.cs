@@ -187,7 +187,14 @@ namespace TheRavine.Generator
         private Camera horizonOwner;
         private CameraFrustumState horizonCamera;
 
-        public TerrainHorizonOcclusion TerrainHorizon => terrainHorizon;
+        public TerrainHorizonOcclusion TerrainHorizon
+        {
+            get
+            {
+                Camera camera = Camera.main;
+                return camera != null && horizonOwner == camera ? terrainHorizon : null;
+            }
+        }
 
         // Returns a conservative opaque-terrain horizon buffer for the camera when enabled and available.
         // Never uses water, grass, foliage, props, or unloaded chunks as occluders.
@@ -205,6 +212,7 @@ namespace TheRavine.Generator
                 horizon = terrainHorizon.IsValid ? terrainHorizon : null;
                 return horizon != null;
             }
+            if (horizonOwner != cam) terrainHorizon.Invalidate();
             horizonLastFrame = currentFrame;
             horizonOwner = cam;
 

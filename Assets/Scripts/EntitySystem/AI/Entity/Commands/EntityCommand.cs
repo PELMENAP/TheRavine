@@ -141,8 +141,9 @@ public abstract class EntityCommand : IEntityCommand
             view.Surface.Penalty = model.Practice.SlopePenalty;
             view.Surface.Running = speed >= model.Tuning.RunSpeed;
         }
-        if (model.FamiliarTrip || model.GroundSpeedMul > 1f) energyCostPerSec /= model.Practice.SpatialMemory;
-        model.Motor.BeginMove(target, speed * model.SpeedMul, energyCostPerSec, _moveCut ? _watchdog : limit);
+        float ground = model.CurrentGroundSpeed;
+        if (model.FamiliarTrip || ground > 1f) energyCostPerSec /= model.Practice.SpatialMemory;
+        model.Motor.BeginMove(target, speed * model.SpeedMulOn(ground), energyCostPerSec, _moveCut ? _watchdog : limit);
     }
 
     protected void StartPlannedMove(MoveIntent intent, float2 direction, float2 target, bool hasTarget,
@@ -182,7 +183,7 @@ public abstract class EntityCommand : IEntityCommand
             Boid        = intent == MoveIntent.Flee ? float2.zero : model.FlockSteer,
             AvoidSick   = model.IsSick ? (byte)0 : (byte)1,
         };
-        _planSpeed    = speed * model.SpeedMul;
+        _planSpeed    = speed;
         _planCost     = energyCostPerSec;
         _planDeadline = _moveCut ? _watchdog : limit;
 

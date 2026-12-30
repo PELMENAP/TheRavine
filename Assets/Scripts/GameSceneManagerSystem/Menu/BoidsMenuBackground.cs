@@ -261,7 +261,7 @@ public sealed class BoidsMenuBackground : MonoBehaviour
 
     private void UpdateUiSafeRects()
     {
-        if (cam == null) cam = Camera.main;
+        cam = Camera.main;
         float aspect = cam != null ? cam.aspect : (16f / 9f);
         if (Mathf.Approximately(aspect, lastAspect)) return;
         lastAspect = aspect;
@@ -374,7 +374,6 @@ public sealed class BoidsMenuBackground : MonoBehaviour
 
     private void UpdateCursor()
     {
-        if (cam == null) cam = Camera.main;
         Mouse mouse = Mouse.current;
         if (mouse == null || cam == null)
         {

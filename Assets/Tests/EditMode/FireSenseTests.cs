@@ -1,8 +1,11 @@
+using System.Collections.Generic;
+using System.Reflection;
 using NUnit.Framework;
 using Unity.Collections;
 using Unity.Mathematics;
 using TheRavine.Extensions;
 using TheRavine.Generator;
+using UnityEngine;
 
 public class FireSenseTests
 {
@@ -146,5 +149,106 @@ public class FireSenseTests
             map.Dispose();
             dense.Dispose();
         }
+    }
+
+    [TestCase(0)]
+    [TestCase(1)]
+    [TestCase(49)]
+    public void AgentFirePassMatchesSquareQueriesAfterSwapBack(int burning)
+    {
+        var oldRules = SimulationRules.IsBound ? SimulationRules.Active : null;
+        var simulation = TestRules.Bind();
+        var go = new GameObject("fire pass");
+        var map = go.AddComponent<MapGenerator>();
+        var rules = new FireRules();
+        using var fire = new FireEvent(null, map, null, rules);
+        var cells = new FireSnapshotCell[burning];
+        float4 bounds = new float4(float.MaxValue, float.MaxValue, float.MinValue, float.MinValue);
+        float radius = FireMath.HeatRadius(2f, rules);
+        for (int i = 0; i < burning; i++)
+        {
+            long key = Position2Int.Pack(8 + i % 7, 8 + i / 7);
+            cells[i] = new FireSnapshotCell { Cell = key, Left = 1f, Total = 1f, Size = 2f };
+            float2 at = FireEvent.CellCenter(key);
+            bounds.xy = math.min(bounds.xy, at - radius);
+            bounds.zw = math.max(bounds.zw, at + radius);
+        }
+        Assert.IsTrue(fire.ApplyChunkSnapshot(0, 1, cells, cells.Length));
+        const float step = 0.5f;
+        const int senseCells = 3;
+        typeof(FireEvent).GetField("_heatBounds", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(fire, bounds);
+        typeof(FireEvent).GetProperty(nameof(FireEvent.LastStep)).SetValue(fire, step);
+
+        float sense = senseCells * MapGenerator.TerrainScale;
+        float2 source = FireEvent.CellCenter(Position2Int.Pack(8, 8));
+        float2[] points = { source + 100f, source - new float2(radius, 0), source - new float2(sense, 0),
+            source - new float2(sense - 0.5f, 0), source - new float2(sense + 0.1f, 0), source - 100f, source };
+        using var motion = new MotionSystem(points.Length);
+        var agents = new List<EntityModel>(points.Length);
+        try
+        {
+            for (int i = 0; i < points.Length; i++)
+            {
+                var body = new GameObject("fire test agent");
+                body.transform.SetParent(go.transform);
+                var motor = body.AddComponent<SurfaceMotor>();
+                motor.BindMotion(motion);
+                motor.BindSlot(i);
+                motion.SetPosition(i, new float3(points[i].x, 0f, points[i].y));
+                var agent = new EntityModel { ManagerIndex = i };
+                var stats = new StatsComponent();
+                stats.FillComponent(100f, 100f);
+                typeof(EntityModel).GetProperty(nameof(EntityModel.Stats)).SetValue(agent, stats);
+                typeof(EntityModel).GetProperty(nameof(EntityModel.Motor)).SetValue(agent, motor);
+                agents.Add(agent);
+            }
+
+            agents[0].Dispose();
+            int last = agents.Count - 1;
+            motion.RemoveSwapBack(0, last);
+            agents[0] = agents[last];
+            agents[0].ManagerIndex = 0;
+            agents.RemoveAt(last);
+
+            float hpWhenReported = -1f;
+            agents[0].OnUrgentTick += e => hpWhenReported = e.Stats.Hp;
+            EntityManager.ApplyFireHeat(fire, agents, motion.Positions, senseCells);
+            Assert.AreEqual(burning > 0 ? 50f : -1f, hpWhenReported);
+            for (int i = 0; i < agents.Count; i++)
+            {
+                float2 p = motion.PositionOf(i).xz;
+                bool sensed = FireEvent.FindNearestBurning(fire.Burning, p, senseCells, out float2 nearest, out float distance);
+                float stress = sensed ? math.saturate(SimulationRules.Frame.FireStress * (1f - distance / sense)) : 0f;
+                Assert.AreEqual(stress, agents[i].Stress, 1e-6f);
+                if (stress > 0f)
+                    Assert.AreEqual(nearest, typeof(EntityModel).GetField("_hazardSource", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(agents[i]));
+                Assert.AreEqual(50f - step * ReferenceHeat(fire, p), agents[i].Stats.Hp, 1e-6f);
+            }
+        }
+        finally
+        {
+            foreach (var agent in agents) agent.Dispose();
+            UnityEngine.Object.DestroyImmediate(go);
+            SimulationRules.Bind(oldRules);
+            UnityEngine.Object.DestroyImmediate(simulation);
+        }
+    }
+
+    private static float ReferenceHeat(FireEvent fire, float2 p)
+    {
+        float4 b = fire.HeatBounds;
+        if (p.x < b.x || p.y < b.y || p.x > b.z || p.y > b.w) return 0f;
+        var rules = fire.Rules;
+        int reach = (int)math.ceil(FireMath.HeatRadius(rules.maxSize, rules) / MapGenerator.TerrainScale);
+        long cell = FireEvent.CellOf(p.x, p.y);
+        float best = 0f;
+        for (int z = -reach; z <= reach; z++)
+        for (int x = -reach; x <= reach; x++)
+        {
+            long key = Position2Int.Pack(Position2Int.GetX(cell) + x, Position2Int.GetY(cell) + z);
+            if (fire.Burning.TryGetValue(key, out FireCell burn))
+                best = math.max(best, FireMath.HeatCover(math.distance(p, FireEvent.CellCenter(key)), FireMath.HeatRadius(burn.Size, rules)));
+        }
+        return best * rules.damagePerSecond;
     }
 }

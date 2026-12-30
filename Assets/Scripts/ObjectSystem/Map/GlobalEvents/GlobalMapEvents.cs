@@ -14,7 +14,6 @@ namespace TheRavine.Generator
         private const double SeasonPublishInterval = 1d;
 
         private readonly Camera[] _cameraBuffer = new Camera[8];
-        private Camera _camera;
         private double _nextSeasonPublish;
         private readonly bool _render = GraphicsDeviceAvailability.HasDevice;
         private bool _disposed;
@@ -71,15 +70,13 @@ namespace TheRavine.Generator
             if (!_render) return;
             PublishSeason();
 
-            if (_camera == null) _camera = FindCamera();
-            for (int i = 0; i < _count; i++) _events[i].Render(_camera);
+            Camera camera = Camera.main;
+            if (camera == null) camera = FindFallbackCamera();
+            for (int i = 0; i < _count; i++) _events[i].Render(camera);
         }
 
-        private Camera FindCamera()
+        private Camera FindFallbackCamera()
         {
-            Camera main = Camera.main;
-            if (main != null) return main;
-
             int n = Camera.GetAllCameras(_cameraBuffer);
             Camera best = null;
             for (int i = 0; i < n; i++)
@@ -115,7 +112,6 @@ namespace TheRavine.Generator
             if (!_render) return;
             Shader.SetGlobalFloat(SeasonId, 0f);
             Shader.SetGlobalFloat(WinterTintId, 0f);
-            _camera = null;
         }
     }
 }

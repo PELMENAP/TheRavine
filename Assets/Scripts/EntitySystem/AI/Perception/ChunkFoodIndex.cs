@@ -319,18 +319,17 @@ public sealed partial class ChunkFoodIndex : ISeedSite
 
     public float Tread(float2 position, float2 velocity, float maxEnergy, float dt)
     {
+        float speedSq = math.lengthsq(velocity);
+        if (!(speedSq > 0f)) return GroundSpeedAt(position);
         long runKey = long.MinValue;
         ChunkData runChunk = null;
-        return Tread(position, velocity, maxEnergy, dt, ref runKey, ref runChunk);
+        return TreadMoving(position, math.sqrt(speedSq), maxEnergy, dt, ref runKey, ref runChunk);
     }
 
-    internal float Tread(float2 position, float2 velocity, float maxEnergy, float dt, ref long runKey, ref ChunkData runChunk)
+    internal float TreadMoving(float2 position, float speed, float maxEnergy, float dt, ref long runKey, ref ChunkData runChunk)
     {
         if (_map == null) return 1f;
-        float speedSq = math.lengthsq(velocity);
-        if (!(speedSq > 0f)) return 1f;
 
-        ref readonly var r = ref SimulationRules.Frame;
         long key = SoilGrid.ChunkOfWorld(position.x, position.y);
         if (key != runKey)
         {
@@ -339,9 +338,13 @@ public sealed partial class ChunkFoodIndex : ISeedSite
         }
         if (runChunk == null) return 1f;
 
-        int sub = SoilGrid.OfWorld(position.x, position.y);
-        runChunk.AddCompaction(sub, Compaction.TreadAmount(maxEnergy, math.sqrt(speedSq), dt, in r));
-        return GroundSpeed(runChunk.Compaction[sub], in r);
+        return TreadCell(runChunk, SoilGrid.OfWorld(position.x, position.y), speed, maxEnergy, dt, in SimulationRules.Frame);
+    }
+
+    private static float TreadCell(ChunkData chunk, int sub, float speed, float maxEnergy, float dt, in SimulationRules.RulesFrame r)
+    {
+        chunk.AddCompaction(sub, Compaction.TreadAmount(maxEnergy, speed, dt, in r));
+        return GroundSpeed(chunk.Compaction[sub], in r);
     }
 
     public void TreadBatch(NativeArray<int2> cells, NativeArray<float> speed, NativeArray<float> maxEnergy, NativeArray<float> seconds, int count,
@@ -362,8 +365,7 @@ public sealed partial class ChunkFoodIndex : ISeedSite
             if (cd == null) { groundSpeed[i] = 1f; continue; }
 
             int sub = SoilGrid.OfLocalCell(cell.x & (Size - 1), cell.y & (Size - 1));
-            cd.AddCompaction(sub, Compaction.TreadAmount(maxEnergy[i], speed[i], seconds[i], in r));
-            groundSpeed[i] = GroundSpeed(cd.Compaction[sub], in r);
+            groundSpeed[i] = TreadCell(cd, sub, speed[i], maxEnergy[i], seconds[i], in r);
         }
     }
 

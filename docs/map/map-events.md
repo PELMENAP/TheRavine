@@ -36,6 +36,7 @@ Weather, wind, tornadoes, fog and their rendering: [weather.md](weather.md).
 7. A cell of a multi-cell object resolves to its primary cell; the burning key is always the primary cell.
 8. Heat: `HeatDamageAt(p)` is `damagePerSecond` scaled by cover inside `HeatRadius(size)`; `HeatBounds` bounds all heat.
 9. Agents take heat once per fire step (`EntityManager.ApplyFireHeat`, `StepIndex`, `LastStep`); players in `PlayerEntity` metabolism.
+   Fire and wild wind scan live motion rows in manager order. The perception grid holds the start-of-window snapshot. Heat queries use the burning-cell list when smaller than their search square.
    In the same pass `FindNearestBurning` (`TryFindNearestBurning`) gives an agent within `fireSenseRadius` cells the nearest burning cell,
    and `EntityModel.ReportHazard` turns it into a threat source before any damage.
 10. `FireEvent` keeps the burning keys in a dense list in step with the hash (`FireCell.Slot`, swap-back);

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
 using NUnit.Framework;
@@ -8,6 +9,7 @@ using TheRavine.EntitySystem.Critters;
 using TheRavine.Extensions;
 using TheRavine.Generator;
 using TheRavine.ObjectControl;
+using Unity.Collections;
 using Unity.Mathematics;
 using UnityEngine;
 
@@ -186,6 +188,108 @@ public class SoilGroundTests
             sink += _index.GroundSpeedAt(at);
         }, 2000, "ChunkFoodIndex.Tread");
         Assert.Greater(sink, 0f);
+    }
+
+    [Test]
+    public void RestartUsesCurrentSoilAndRulesAfterStandingStill()
+    {
+        using var motion = new MotionSystem(1);
+        motion.Inject(_map);
+        using var agent = new EntityModel { ManagerIndex = 0 };
+        var motor = AttachMotor(agent, motion, 0, 100f);
+        var agents = new List<EntityModel> { agent };
+        var command = new GroundMoveCommand(agent);
+        int sub = SoilGrid.OfWorld(100f, 100f);
+
+        SetRule("compactionSpeedMul", 1.5f);
+        Assert.IsTrue(motion.Start(motor, motor.transform, new MotionState { Velocity = Walk }));
+        EntityManager.StampAndTreadAgents(agents, motion, _index, null, 1f);
+        Assert.Greater(agent.GroundSpeedMul, 1f);
+        motor.Stop();
+        _chunk.AddCompaction(sub, 1f);
+        SetRule("compactionSpeedMul", 0.6f);
+        int version = _chunk.CompactionVersion;
+        EntityManager.StampAndTreadAgents(agents, motion, _index, null, 1f);
+        Assert.AreEqual(version, _chunk.CompactionVersion);
+        Assert.AreEqual(0.6f, agent.CurrentGroundSpeed, 1e-6f);
+        Assert.AreEqual(agent.SpeedMulOn(0.6f), agent.SpeedMul, 1e-6f);
+        Assert.AreEqual(0.6f, _index.Tread(agent.Position2D, float2.zero, 100f, 1f), 1e-6f);
+
+        var decision = new BrainDecision(0, 1, 0, default, SimulationClock.Time, 10f, float2.zero);
+        command.Begin(in decision, default);
+        Assert.IsTrue(motor.IsMoving);
+        var flags = BindingFlags.Instance | BindingFlags.NonPublic;
+        var states = (NativeList<MotionState>)typeof(MotionSystem).GetField("_states", flags).GetValue(motion);
+        Assert.AreEqual(3f * agent.SpeedMulOn(0.6f), states[motor.MotionIndex].Speed, 1e-6f);
+        Assert.AreEqual(version, _chunk.CompactionVersion);
+    }
+
+    [Test]
+    public void ContactPassVisitsMovingRowsInOrderWithManyIdleCreatures()
+    {
+        const int count = 256;
+        using var motion = new MotionSystem(count);
+        using var trample = new GrassTrampleField(null, new GrassTrampleSettings { stampCapacity = 4096 });
+        trample.Recenter(Position2Int.Pack(1, 1));
+        motion.Inject(_map);
+        var agents = new List<EntityModel>(count);
+        for (int i = 0; i < count; i++) agents.Add(new EntityModel { ManagerIndex = i });
+
+        // Start in an order different from manager row order, including a different bit-mask word.
+        foreach (int i in new[] { count - 1, 5, 65 })
+        {
+            var motor = AttachMotor(agents[i], motion, i, 100f + i);
+            Assert.IsTrue(motion.Start(motor, motor.transform, new MotionState { Velocity = Walk }));
+        }
+        SetRule("compactionSpeedMul", 2f);
+        int sub = SoilGrid.OfWorld(100f, 100f);
+        float2 reference = new float2(20f, 20f);
+        int referenceSub = SoilGrid.OfWorld(reference.x, reference.y);
+
+        EntityManager.StampAndTreadAgents(agents, motion, _index, trample, 1f);
+        foreach (int i in new[] { 5, 65, count - 1 })
+            Assert.AreEqual(_index.Tread(reference, Walk, 100f + i, 1f), agents[i].GroundSpeedMul, 1e-6f);
+        Assert.AreEqual(_chunk.Compaction[referenceSub], _chunk.Compaction[sub], 1e-6f);
+        Assert.AreEqual(3, trample.StampCount);
+
+        motion.RemoveSwapBack(5, count - 1);
+        agents[5] = agents[count - 1];
+        agents[5].ManagerIndex = 5;
+        agents.RemoveAt(count - 1);
+        EntityManager.StampAndTreadAgents(agents, motion, _index, trample, 1f);
+        Assert.AreEqual(_index.Tread(reference, Walk, 100f + count - 1, 1f), agents[5].GroundSpeedMul, 1e-6f);
+        Assert.AreEqual(_index.Tread(reference, Walk, 165f, 1f), agents[65].GroundSpeedMul, 1e-6f);
+        Assert.AreEqual(5, trample.StampCount);
+        AllocationAssert.Zero(() => EntityManager.StampAndTreadAgents(agents, motion, _index, trample, 0.01f), 200,
+            "ground contact with mostly idle agents");
+    }
+
+    private SurfaceMotor AttachMotor(EntityModel agent, MotionSystem motion, int slot, float energy)
+    {
+        var body = new GameObject("ground test motor");
+        body.transform.SetParent(_go.transform);
+        var motor = body.AddComponent<SurfaceMotor>();
+        typeof(SurfaceMotor).GetField("_tr", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(motor, body.transform);
+        motor.BindMotion(motion);
+        motor.BindSlot(slot);
+        motion.SetPosition(slot, new float3(100f, 0f, 100f));
+        typeof(EntityModel).GetProperty(nameof(EntityModel.Motor)).SetValue(agent, motor);
+        typeof(EntityModel).GetField("_foodIndex", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(agent, _index);
+        var stats = new StatsComponent();
+        stats.FillComponent(100f, energy);
+        typeof(EntityModel).GetProperty(nameof(EntityModel.Stats)).SetValue(agent, stats);
+        return motor;
+    }
+
+    private sealed class GroundMoveCommand : EntityCommand
+    {
+        public GroundMoveCommand(EntityModel agent) : base(agent) { }
+
+        protected override EntityCommandStatus OnBegin()
+        {
+            StartMove(new Vector3(110f, 0f, 100f), 3f, 5f, 1f);
+            return EntityCommandStatus.Running;
+        }
     }
 
     [Test]

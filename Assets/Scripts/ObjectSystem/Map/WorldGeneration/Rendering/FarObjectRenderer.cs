@@ -758,7 +758,13 @@ namespace TheRavine.Generator.EndlessGenerators
             bool wantGpu = eff.GpuInstanceCulling && visualCommandCount > 0;
             bool useGpu = lastGpuMode;
 
-            if (cachedCamera == null) cachedCamera = Camera.main;
+            Camera main = Camera.main;
+            bool cameraChanged = !ReferenceEquals(cachedCamera, main);
+            if (cameraChanged)
+            {
+                cachedCamera = main;
+                for (int i = 0; i < activeClusters.Count; i++) activeClusters[i].WasProjCulled = false;
+            }
             float renderScale = 1f;
             if (cachedSettings == null) ServiceLocator.Services.TryGet(out cachedSettings);
             if (cachedSettings != null && cachedSettings.Graphics != null)
@@ -767,7 +773,7 @@ namespace TheRavine.Generator.EndlessGenerators
             bool camChanged = frustumState.Update(cachedCamera, renderScale);
             int horizonRevision = eff.TerrainHorizonOcclusion && cachedCamera != null &&
                 generator.TryGetTerrainHorizon(cachedCamera, out var currentHorizon) ? currentHorizon.Revision : -1;
-            if (camChanged || frustumState.Revision != seenCameraRevision || horizonRevision != seenHorizonRevision)
+            if (cameraChanged || camChanged || frustumState.Revision != seenCameraRevision || horizonRevision != seenHorizonRevision)
             {
                 seenCameraRevision = frustumState.Revision;
                 seenHorizonRevision = horizonRevision;

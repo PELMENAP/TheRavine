@@ -118,7 +118,6 @@ namespace TheRavine.Generator.EndlessGenerators
             if (view.Version != cd.Version) Refresh(view, cd, true);
         }
 
-        private Camera cachedCamera;
         private CameraFrustumState cameraState;
         private int lastConfig = -1;
         private int lastHorizon = -1;
@@ -130,12 +129,7 @@ namespace TheRavine.Generator.EndlessGenerators
             ref readonly var eff = ref VisibilityRuntime.Effective;
             bool enabled = eff.Active && eff.SpatialGrouping &&
                 (eff.HierarchicalFrustum || eff.TerrainHorizonOcclusion);
-            Camera cam = null;
-            if (enabled)
-            {
-                if (cachedCamera == null) cachedCamera = Camera.main;
-                cam = cachedCamera;
-            }
+            Camera cam = enabled ? Camera.main : null;
             bool changed = cameraState.Update(cam);
             TerrainHorizonOcclusion horizon = null;
             if (cam != null && eff.TerrainHorizonOcclusion)

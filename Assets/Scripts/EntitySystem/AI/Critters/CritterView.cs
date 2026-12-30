@@ -23,7 +23,6 @@ namespace TheRavine.EntitySystem.Critters
         private bool _ownsBase;
         private bool[] _groupWasProjCulled;
         private CameraFrustumState _frustum;
-        private Camera _cachedCamera;
 
         public static CritterView Create(CritterSystem system, CritterLook look)
         {
@@ -56,14 +55,18 @@ namespace TheRavine.EntitySystem.Critters
             bool diag = VisibilityDiagnostics.Enabled;
             if (diag) VisibilityDiagnostics.EnsureFrame(Time.frameCount);
 
-            if (_cachedCamera == null) _cachedCamera = Camera.main;
-            if (_cachedCamera != null)
+            Camera camera = Camera.main;
+            Camera previousCamera = _frustum.SourceCamera;
+            if (camera != null)
             {
                 float scale = 1f;
                 if (ServiceLocator.Services.TryGet(out GlobalSettingsController ctrl) && ctrl.Graphics != null)
                     scale = ctrl.Graphics.Current;
-                _frustum.Update(_cachedCamera, scale);
+                _frustum.Update(camera, scale);
             }
+            else _frustum.Update(null);
+            if (!ReferenceEquals(_frustum.SourceCamera, previousCamera) && _groupWasProjCulled != null)
+                System.Array.Clear(_groupWasProjCulled, 0, _groupWasProjCulled.Length);
 
             ref readonly var eff = ref VisibilityRuntime.Effective;
             ref readonly var cfg = ref VisibilityRuntime.Config;

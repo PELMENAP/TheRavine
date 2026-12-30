@@ -37,7 +37,6 @@ namespace TheRavine.EntitySystem.Biosphere
         private Matrix4x4[] _fallbackBatch;
         private bool[] _groupWasProjCulled;
         private CameraFrustumState _frustum;
-        private Camera _cachedCamera;
         private GlobalSettingsController _settingsCtrl;
         private int _seen = -1;
         private Vector3 _builtAt;
@@ -171,15 +170,19 @@ namespace TheRavine.EntitySystem.Biosphere
 
             bool diag = VisibilityDiagnostics.Enabled;
             if (diag) VisibilityDiagnostics.EnsureFrame(Time.frameCount);
-            if (_cachedCamera == null) _cachedCamera = Camera.main;
-            if (_cachedCamera != null)
+            Camera camera = Camera.main;
+            Camera previousCamera = _frustum.SourceCamera;
+            if (camera != null)
             {
                 float scale = 1f;
                 if (_settingsCtrl == null) ServiceLocator.Services.TryGet(out _settingsCtrl);
                 if (_settingsCtrl != null && _settingsCtrl.Graphics != null)
                     scale = _settingsCtrl.Graphics.Current;
-                _frustum.Update(_cachedCamera, scale);
+                _frustum.Update(camera, scale);
             }
+            else _frustum.Update(null);
+            if (!ReferenceEquals(_frustum.SourceCamera, previousCamera) && _groupWasProjCulled != null)
+                System.Array.Clear(_groupWasProjCulled, 0, _groupWasProjCulled.Length);
 
             EnsureMode();
             int drawCalls;

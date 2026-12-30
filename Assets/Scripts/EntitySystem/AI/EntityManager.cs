@@ -218,6 +218,9 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
     private static readonly ProfilerMarker CloseWindowMarker = new("EntityManager.CloseTickWindow");
     private static readonly ProfilerMarker SkillSweepMarker  = new("EntityManager.SkillDecaySweep");
     private static readonly ProfilerMarker NestsMarker       = new("EntityManager.TickNests");
+    private static readonly ProfilerMarker TreadMarker       = new("EntityManager.StampAndTreadAgents");
+    private static readonly ProfilerMarker FireHeatMarker    = new("EntityManager.ApplyFireHeat");
+    private static readonly ProfilerMarker WildWindMarker    = new("EntityManager.ApplyWildWind");
 
     public EntityModel GetRandomEntity()
         => _entities.Count == 0 ? null : _entities[RavineRandom.RangeInt(0, _entities.Count)];
@@ -374,36 +377,44 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
 
     private void StampAndTreadAgents(float dt)
     {
-        int count = _entities.Count;
-        if (dt <= 0f || count == 0) return;
-
-        NativeArray<float3> positions = _motion.Positions;
-        if (!positions.IsCreated) return;
-        int posLen = positions.Length;
-
+        if (dt <= 0f || _motion.Count == 0) return;
         var food = FoodIndex;
         bool hasTrample = (_trample != null && !_trample.IsDisposed) || ServiceLocator.Services.TryGet(out _trample);
         if (!hasTrample && food == null) return;
 
-        float4 bounds = hasTrample ? _trample.StampBounds : default;
+        StampAndTreadAgents(_entities, _motion, food, hasTrample ? _trample : null, dt);
+    }
+
+    internal static void StampAndTreadAgents(List<EntityModel> entities, MotionSystem motion, ChunkFoodIndex food, GrassTrampleField trample, float dt)
+    {
+        using var sample = TreadMarker.Auto();
+        var positions = motion.Positions;
+        var active = motion.ActiveSlots;
+        int count = math.min(entities.Count, positions.Length);
+        float4 bounds = trample != null ? trample.StampBounds : default;
         long runKey = long.MinValue;
         ChunkData runChunk = null;
 
-        for (int i = 0; i < count; i++)
+        // Motion slots are swap-backed. Walk manager rows in order so shared soil sees the same sequence of writes.
+        int words = (count + 63) >> 6;
+        for (int word = 0; word < words; word++)
+        for (ulong remaining = active[word]; remaining != 0; remaining &= remaining - 1)
         {
-            if ((uint)i >= (uint)posLen) continue;
-            var e = _entities[i];
+            int i = (word << 6) + math.tzcnt(remaining);
+            if (i >= count) break;
+            float speedSq = math.lengthsq(motion.VelocityBySlot(i));
+            if (!(speedSq > 0f)) continue;
+            var e = entities[i];
             if (e == null || e.IsDisposed || e.IsDeathPending) continue;
 
-            float3 p = positions[i];
-            float2 vel = _motion.VelocityBySlot(i);
+            float2 p = positions[i].xz;
+            bool stamp = trample != null && p.x >= bounds.x && p.y >= bounds.y && p.x <= bounds.z && p.y <= bounds.w;
+            if (!stamp && food == null) continue;
             float maxEnergy = e.Stats.MaxEnergy;
+            float speed = math.sqrt(speedSq);
 
-            if (hasTrample && p.x >= bounds.x && p.z >= bounds.y && p.x <= bounds.z && p.z <= bounds.w)
-                _trample.StampCreature(p.xz, vel, maxEnergy, dt);
-
-            if (food != null && math.lengthsq(vel) > 0f)
-                e.GroundSpeedMul = food.Tread(p.xz, vel, maxEnergy, dt, ref runKey, ref runChunk);
+            if (stamp) trample.StampCreature(p, speed, maxEnergy, dt);
+            if (food != null) e.GroundSpeedMul = food.TreadMoving(p, speed, maxEnergy, dt, ref runKey, ref runChunk);
         }
     }
 
@@ -413,24 +424,26 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         if (fire == null || fire.IsDisposed || fire.StepIndex == _fireStepSeen) return;
         _fireStepSeen = fire.StepIndex;
         if (fire.BurningCount == 0) return;
+        ApplyFireHeat(fire, _entities, _motion.Positions, SimulationRules.Frame.FireSenseRadius);
+    }
 
-        NativeArray<float3> positions = _motion.Positions;
+    internal static void ApplyFireHeat(FireEvent fire, List<EntityModel> entities, NativeArray<float3> positions, int senseCells)
+    {
+        using var sample = FireHeatMarker.Auto();
         if (!positions.IsCreated) return;
-        int posLen = positions.Length;
+        int count = math.min(entities.Count, positions.Length);
 
         float step = fire.LastStep;
         float4 bounds = fire.HeatBounds;
-        int senseCells = SimulationRules.Frame.FireSenseRadius;
         float sense = senseCells * MapGenerator.TerrainScale;
         float4 reach = new float4(bounds.x - sense, bounds.y - sense, bounds.z + sense, bounds.w + sense);
-        for (int i = 0; i < _entities.Count; i++)
+        // The perception grid is a tick-window snapshot. Motion positions are current at this step.
+        for (int i = 0; i < count; i++)
         {
-            if ((uint)i >= (uint)posLen) continue;
-            EntityModel e = _entities[i];
-            if (e.IsDisposed || e.IsDeathPending) continue;
-
             float2 p = positions[i].xz;
             if (p.x < reach.x || p.y < reach.y || p.x > reach.z || p.y > reach.w) continue;
+            EntityModel e = entities[i];
+            if (e.IsDisposed || e.IsDeathPending) continue;
             if (sense > 0f && fire.TryFindNearestBurning(p, senseCells, out float2 source, out float distance))
                 e.ReportHazard(source, 1f - distance / sense);
 
@@ -445,20 +458,22 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         WildWindEvent wind = _wind;
         if (wind == null || wind.IsDisposed || !wind.Active || wind.StepIndex == _windStepSeen) return;
         _windStepSeen = wind.StepIndex;
+        ApplyWildWind(wind, _entities, _motion.Positions);
+    }
 
-        NativeArray<float3> positions = _motion.Positions;
+    internal static void ApplyWildWind(WildWindEvent wind, List<EntityModel> entities, NativeArray<float3> positions)
+    {
+        using var sample = WildWindMarker.Auto();
         if (!positions.IsCreated) return;
-        int posLen = positions.Length;
+        int count = math.min(entities.Count, positions.Length);
 
         float step = wind.LastStep;
-        for (int i = 0; i < _entities.Count; i++)
+        for (int i = 0; i < count; i++)
         {
-            if ((uint)i >= (uint)posLen) continue;
-            EntityModel e = _entities[i];
-            if (e.IsDisposed || e.IsDeathPending) continue;
-
             float3 p = positions[i];
             if (!wind.InBand(p.y)) continue;
+            EntityModel e = entities[i];
+            if (e.IsDisposed || e.IsDeathPending) continue;
             wind.ReportCreature(p);
             float damage = wind.DamageAt(p) * step;
             if (damage > 0f) e.TakeDamage(damage, null, DeathCause.Wind);
@@ -1684,27 +1699,30 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
     {
         if (!cullOutsideActiveChunks || _map == null) return;
         int currentFrame = Time.frameCount;
-        if (currentFrame == _lastVisibilityFrame) return;
+        Camera camera = Camera.main;
+        bool cameraChanged = !ReferenceEquals(_cullCamera, camera);
+        if (currentFrame == _lastVisibilityFrame && !cameraChanged) return;
         _lastVisibilityFrame = currentFrame;
+        _cullCamera = camera;
 
         bool diag = TheRavine.Base.VisibilityDiagnostics.Enabled;
         long start = diag ? System.Diagnostics.Stopwatch.GetTimestamp() : 0L;
         if (diag) TheRavine.Base.VisibilityDiagnostics.EnsureFrame(currentFrame);
         if (TheRavine.Base.VisibilityDebugOverlay.IsEnabled) TheRavine.Base.VisibilityDebugOverlay.BeginFrame(currentFrame);
 
-        if (_cullCamera == null) _cullCamera = Camera.main;
-        if (_cullCamera != null)
+        if (camera != null)
         {
             if (TheRavine.Base.VisibilityRuntime.Effective.Agent3DCulling)
-                UpdateVisibility3D(_cullCamera, diag);
+                UpdateVisibility3D(camera, diag, cameraChanged);
             else
-                UpdateVisibilityByCamera(_cullCamera, diag);
+                UpdateVisibilityByCamera(camera, diag, cameraChanged);
             if (diag)
                 TheRavine.Base.VisibilityDiagnostics.Current.CpuAgentCullMs +=
                     (System.Diagnostics.Stopwatch.GetTimestamp() - start) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
             return;
         }
 
+        _agentFrustum.Update(null);
         bool hasViewer = _map.TryGetViewerChunk(out int vx, out int vz);
         int range = MapGenerator.chunkScale + cullChunkMargin;
 
@@ -1723,7 +1741,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         }
     }
 
-    private void UpdateVisibility3D(Camera cam, bool diag)
+    private void UpdateVisibility3D(Camera cam, bool diag, bool cameraChanged)
     {
         int count = _entities.Count;
         if (count == 0) return;
@@ -1739,7 +1757,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         _agentFrustum.Update(cam, renderScale);
         if (!_agentFrustum.Valid)
         {
-            UpdateVisibilityByCamera(cam, diag);
+            UpdateVisibilityByCamera(cam, diag, cameraChanged);
             return;
         }
 
@@ -1767,7 +1785,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
             {
                 var e = _entities[i];
                 _agentCullSlots[i] = e != null && !e.IsDisposed && !e.IsDeathPending ? e.ManagerIndex : -1;
-                _agentCullPrev[i] = e?.VisualCulling != null && e.VisualCulling.IsVisible ? (byte)1 : (byte)0;
+                _agentCullPrev[i] = !cameraChanged && e?.VisualCulling != null && e.VisualCulling.IsVisible ? (byte)1 : (byte)0;
             }
 
             new AgentVisibilityCuller.AgentFrustumJob
@@ -1817,7 +1835,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
             else
             {
                 state = AgentVisibilityCuller.ClassifyAgent(pos, radius, foot, height, in _agentFrustum.Frustum,
-                    camPos, maxDistSq, effHysteresis, culling.IsVisible, out boxMin, out boxMax);
+                    camPos, maxDistSq, effHysteresis, !cameraChanged && culling.IsVisible, out boxMin, out boxMax);
                 hasBox = true;
             }
 
@@ -1842,7 +1860,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
             if (state == AgentVisibilityCuller.FlagVisible)
             {
                 SetEntityVisible(e, true);
-                bool near = AgentVisibilityCuller.IsLabelNear(pos, camPos, effLabelRadius, effHysteresis, culling.IsLabelNear);
+                bool near = AgentVisibilityCuller.IsLabelNear(pos, camPos, effLabelRadius, effHysteresis, !cameraChanged && culling.IsLabelNear);
                 SetEntityLabelNear(e, near);
                 visibleBodies++;
                 if (culling.IsLabelShown) labels++;
@@ -1890,7 +1908,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         }
     }
 
-    private void UpdateVisibilityByCamera(Camera cam, bool diag = false)
+    private void UpdateVisibilityByCamera(Camera cam, bool diag, bool cameraChanged)
     {
         Vector3 cp = cam.transform.position;
         math.sincos(math.radians(cam.transform.eulerAngles.y), out float yawSin, out float yawCos);
@@ -1938,7 +1956,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
             visibleBodies++;
             var culling = e.VisualCulling;
             if (culling == null) continue;
-            bool near = !labelLod || math.lengthsq(rel) + labelHeight2 <= (culling.IsLabelNear ? labelHide2 : labelShow2);
+            bool near = !labelLod || math.lengthsq(rel) + labelHeight2 <= (!cameraChanged && culling.IsLabelNear ? labelHide2 : labelShow2);
             SetEntityLabelNear(e, near);
             if (culling.IsLabelShown) labels++;
             if (culling.HasActiveAnimation) animations++;

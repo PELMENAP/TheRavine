@@ -584,16 +584,17 @@ public partial class EntityModel : IEntity, IFoodReceiver, TheRavine.EntitySyste
 
     public float GroundSpeedMul = 1f;
 
-    public float SpeedMul
+    internal float CurrentGroundSpeed => _foodIndex != null && Motor != null ? _foodIndex.GroundSpeedAt(Position2D) : GroundSpeedMul;
+
+    public float SpeedMul => SpeedMulOn(CurrentGroundSpeed);
+
+    internal float SpeedMulOn(float groundSpeed)
     {
-        get
-        {
-            ref readonly var r = ref SimulationRules.Frame;
-            float lethargy = Virology != null ? Virology.Modifiers.Lethargy : 0f;
-            float mul = (1f - lethargy * r.LethargySlow) * (Carrying > 0f ? r.CarrySpeedMul : 1f) * HeldSpeedMul(in r)
-                      * CreatureCore.SenescenceSpeedMul(_senescence, in r) * SkillPractice.Ground(GroundSpeedMul, Practice.SlopePenalty);
-            return math.max(mul, r.MinSpeedMul);
-        }
+        ref readonly var r = ref SimulationRules.Frame;
+        float lethargy = Virology != null ? Virology.Modifiers.Lethargy : 0f;
+        float mul = (1f - lethargy * r.LethargySlow) * (Carrying > 0f ? r.CarrySpeedMul : 1f) * HeldSpeedMul(in r)
+                  * CreatureCore.SenescenceSpeedMul(_senescence, in r) * SkillPractice.Ground(groundSpeed, Practice.SlopePenalty);
+        return math.max(mul, r.MinSpeedMul);
     }
 
     public float AttackDamageMul

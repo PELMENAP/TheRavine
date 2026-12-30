@@ -152,7 +152,7 @@ public sealed class MovePlanner : IDisposable
     private NativeList<PlanRequest> _requests;
     private NativeArray<PlanResult> _results;
     private EntityModel[] _owners   = new EntityModel[32];
-    private float[]       _speed    = new float[32];
+    private float[]       _baseSpeed = new float[32];
     private float[]       _cost     = new float[32];
     private double[]      _deadline = new double[32];
     private float2[]      _points   = new float2[32];
@@ -170,7 +170,7 @@ public sealed class MovePlanner : IDisposable
 
     public void BindColonies(ColonyRegistry colonies) => _colonies = colonies;
 
-    public void Enqueue(EntityModel owner, in PlanRequest request, float speed, float energyCost, double deadline)
+    public void Enqueue(EntityModel owner, in PlanRequest request, float baseSpeed, float energyCost, double deadline)
     {
         int slot = owner.PlanSlot;
         if ((uint)slot >= (uint)_requests.Length || !ReferenceEquals(_owners[slot], owner))
@@ -182,7 +182,7 @@ public sealed class MovePlanner : IDisposable
         else _requests[slot] = request;
 
         _owners[slot]   = owner;
-        _speed[slot]    = speed;
+        _baseSpeed[slot] = baseSpeed;
         _cost[slot]     = energyCost;
         _deadline[slot] = deadline;
         owner.PlanSlot  = slot;
@@ -259,14 +259,16 @@ public sealed class MovePlanner : IDisposable
 
             var r = _results[i];
             float y = _motion.PositionOf(owner.ManagerIndex).y;
+            float ground = owner.CurrentGroundSpeed;
             if (owner.Motor is EntityViewModel view)
             {
                 view.Surface.Penalty = owner.Practice.SlopePenalty;
-                view.Surface.Running = _speed[i] >= owner.Tuning.RunSpeed * owner.SpeedMul;
+                view.Surface.Running = _baseSpeed[i] >= owner.Tuning.RunSpeed;
             }
-            if (owner.FamiliarTrip || owner.GroundSpeedMul > 1f) _cost[i] /= owner.Practice.SpatialMemory;
+            float cost = _cost[i];
+            if (owner.FamiliarTrip || ground > 1f) cost /= owner.Practice.SpatialMemory;
             owner.Motor.BeginMove(new Vector3(r.End.x, y, r.End.y), new Vector3(r.Control.x, y, r.Control.y),
-                _speed[i], _cost[i], _deadline[i]);
+                _baseSpeed[i] * owner.SpeedMulOn(ground), cost, _deadline[i]);
         }
 
         _requests.Clear();
@@ -277,7 +279,7 @@ public sealed class MovePlanner : IDisposable
         if (n <= _owners.Length) return;
         int cap = math.ceilpow2(n);
         Array.Resize(ref _owners, cap);
-        Array.Resize(ref _speed, cap);
+        Array.Resize(ref _baseSpeed, cap);
         Array.Resize(ref _cost, cap);
         Array.Resize(ref _deadline, cap);
         Array.Resize(ref _points, cap);

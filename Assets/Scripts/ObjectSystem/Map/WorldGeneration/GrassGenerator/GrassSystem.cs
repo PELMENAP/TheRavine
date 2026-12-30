@@ -114,6 +114,7 @@ public partial class GrassSystem : MonoBehaviour
     private float reliefHeight = MapGenerator.maxTerrainHeight;
 
     private Camera viewCamera;
+    private Camera placedCamera;
     private GlobalSettingsController settingsCtrl;
     private readonly Plane[] frustumPlanes = new Plane[6];
     private readonly Vector4[] cullPlaneVectors = new Vector4[6];
@@ -164,15 +165,7 @@ public partial class GrassSystem : MonoBehaviour
         if (diag) VisibilityDiagnostics.EnsureFrame(Time.frameCount);
         if (VisibilityDebugOverlay.IsEnabled) VisibilityDebugOverlay.BeginFrame(Time.frameCount);
 
-        Camera cam = ResolveCamera();
-        if (cam != null)
-        {
-            float scale = 1f;
-            if (settingsCtrl == null) ServiceLocator.Services.TryGet(out settingsCtrl);
-            if (settingsCtrl != null && settingsCtrl.Graphics != null)
-                scale = settingsCtrl.Graphics.Current;
-            grassFrustum.Update(cam, scale);
-        }
+        Camera cam = UpdateViewCamera();
 
         bool visChanged = seenVisRevision != VisibilityRuntime.Revision;
         if (visChanged) seenVisRevision = VisibilityRuntime.Revision;
@@ -180,7 +173,7 @@ public partial class GrassSystem : MonoBehaviour
         if (hasPending && instanceBuffer != null)
         {
             hasPending = false;
-            PlaceGrass(pendingMap, pendingCenter);
+            PlaceGrass(pendingMap, pendingCenter, cam);
         }
 
         if (hasFarCenter && far != null)
@@ -310,10 +303,10 @@ public partial class GrassSystem : MonoBehaviour
         if (!isGrass || instanceBuffer == null) return;
 
         hasPending = false;
-        PlaceGrass(map, center);
+        PlaceGrass(map, center, UpdateViewCamera());
     }
 
-    private void PlaceGrass(MapGenerator map, long center)
+    private void PlaceGrass(MapGenerator map, long center, Camera cam)
     {
         if (map == null || !map.TryBuildHeightWindow(center, out HeightWindow window)) return;
 
@@ -326,7 +319,7 @@ public partial class GrassSystem : MonoBehaviour
         nearWindowMin = MapGenerator.WindowOriginWorld(center);
         renderBounds = WindowBounds(nearWindowMin);
         windowReady = true;
-        DispatchNear(ResolveCamera());
+        DispatchNear(cam);
 
         farMap = map;
         farCenter = center;
@@ -407,9 +400,20 @@ public partial class GrassSystem : MonoBehaviour
             grassPlacementShader.Dispatch(kernelPlaceGrass, threadGroups, 1, 1);
     }
 
-    private Camera ResolveCamera()
+    private Camera UpdateViewCamera()
     {
-        if (viewCamera == null) viewCamera = Camera.main;
+        Camera camera = Camera.main;
+        if (!ReferenceEquals(camera, viewCamera) && far != null)
+            for (int i = 0; i < far.Length; i++) far[i].WasProjCulled = false;
+        viewCamera = camera;
+        float scale = 1f;
+        if (viewCamera != null)
+        {
+            if (settingsCtrl == null) ServiceLocator.Services.TryGet(out settingsCtrl);
+            if (settingsCtrl != null && settingsCtrl.Graphics != null)
+                scale = settingsCtrl.Graphics.Current;
+        }
+        grassFrustum.Update(viewCamera, scale);
         return viewCamera;
     }
 
@@ -425,7 +429,7 @@ public partial class GrassSystem : MonoBehaviour
     private bool ViewChanged(Camera cam)
     {
         if (cam == null) return placedWithCull;
-        if (!placedWithCull) return true;
+        if (!placedWithCull || placedCamera != cam) return true;
 
         Transform camTransform = cam.transform;
         Vector3 delta = camTransform.position - placedPosition;
@@ -446,6 +450,7 @@ public partial class GrassSystem : MonoBehaviour
         ref readonly var eff = ref VisibilityRuntime.Effective;
         bool cull = cam != null && (eff.HierarchicalFrustum || eff.GpuInstanceCulling);
         placedWithCull = cull;
+        placedCamera = cull ? cam : null;
 
         int gridMinX = Mathf.FloorToInt(nearWindowMin.x);
         int gridMinZ = Mathf.FloorToInt(nearWindowMin.z);

@@ -1,9 +1,11 @@
 using System;
+using System.Collections.Generic;
 using Unity.Burst;
 using Unity.Collections;
 using Unity.Collections.LowLevel.Unsafe;
 using Unity.Jobs;
 using Unity.Mathematics;
+using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.Jobs;
 using TheRavine.Extensions;
@@ -330,16 +332,18 @@ public sealed unsafe class MotionSystem : IDisposable
     private const int   JobBatch            = 16;
 
     private static readonly int4 Unwindowed = new int4(int.MinValue);
+    private static readonly ProfilerMarker AtlasMarker = new("MotionSystem.SyncAtlas");
 
     private NativeList<MotionState>          _states;
     private NativeList<int>                  _owners;
     private NativeArray<float3>              _positions;
     private NativeArray<int>                 _motionOf;
+    private readonly ulong[]                 _activeSlots;
     private NativeArray<float>               _soundTravel;
     private TransformAccessArray             _transforms;
     private NativeParallelHashMap<long, int> _atlasIndex;
     private NativeList<HeightChunk>          _atlasChunks;
-    private NativeList<long>                 _atlasKeys;
+    private readonly List<ChunkData>         _atlasSources;
     private NativeArray<CollisionShape>      _noShapes;
 
     private SurfaceMotor[] _motors;
@@ -357,7 +361,7 @@ public sealed unsafe class MotionSystem : IDisposable
         public float     Duration;
         public float     HeightOffset;
     }
-    private int            _lastTouchFrame;
+    private int            _lastTouchFrame = -1;
     private MapGenerator   _map;
     private int    _count;
     private double _lastTime;
@@ -377,12 +381,13 @@ public sealed unsafe class MotionSystem : IDisposable
         _owners      = new NativeList<int>(capacity, Allocator.Persistent);
         _positions   = new NativeArray<float3>(capacity, Allocator.Persistent);
         _motionOf    = new NativeArray<int>(capacity, Allocator.Persistent);
+        _activeSlots = new ulong[(capacity - 1) / 64 + 1];
         _soundTravel = new NativeArray<float>(capacity, Allocator.Persistent);
         for (int i = 0; i < capacity; i++) _motionOf[i] = -1;
         _transforms  = new TransformAccessArray(capacity);
         _atlasIndex  = new NativeParallelHashMap<long, int>(capacity, Allocator.Persistent);
         _atlasChunks = new NativeList<HeightChunk>(capacity, Allocator.Persistent);
-        _atlasKeys   = new NativeList<long>(capacity, Allocator.Persistent);
+        _atlasSources = new List<ChunkData>(capacity);
         _noShapes    = new NativeArray<CollisionShape>(1, Allocator.Persistent);
         _motors      = new SurfaceMotor[capacity];
         _windows     = new int4[capacity];
@@ -394,9 +399,11 @@ public sealed unsafe class MotionSystem : IDisposable
     {
         _map        = map;
         _atlasStamp = int.MinValue;
+        _lastTouchFrame = -1;
     }
 
     public NativeArray<float3> Positions => _positions;
+    internal ReadOnlySpan<ulong> ActiveSlots => _activeSlots;
 
     public float3 PositionOf(int slot)
         => _positions.IsCreated && (uint)slot < (uint)_positions.Length ? _positions[slot] : float3.zero;
@@ -424,9 +431,14 @@ public sealed unsafe class MotionSystem : IDisposable
             _soundTravel[index] = _soundTravel[last];
             int movedMotion = _motionOf[last];
             _motionOf[index] = movedMotion;
-            if (movedMotion >= 0) _owners[movedMotion] = index;
+            if (movedMotion >= 0)
+            {
+                _owners[movedMotion] = index;
+                _activeSlots[index >> 6] |= 1ul << (index & 63);
+            }
         }
         _motionOf[last]  = -1;
+        _activeSlots[last >> 6] &= ~(1ul << (last & 63));
         _positions[last] = default;
         _soundTravel[last] = 0f;
     }
@@ -459,6 +471,7 @@ public sealed unsafe class MotionSystem : IDisposable
         _owners.Add(slot);
         _transforms.Add(tr);
         _motionOf[slot] = _count;
+        _activeSlots[slot >> 6] |= 1ul << (slot & 63);
         _motors[_count] = motor;
         _windows[_count] = Unwindowed;
         motor.MotionIndex = _count;
@@ -555,6 +568,7 @@ public sealed unsafe class MotionSystem : IDisposable
     {
         const float margin = AtlasMarginCells * MapGenerator.TerrainScale;
         var obstacles = Obstacles;
+        int touchInterval = _map.EvictionTouchInterval;
         float bodyRadius = SimulationRules.Frame.AgentBodyRadius;
         float bodyHeight = SimulationRules.Frame.AgentBodyHeight;
         float stepUp = SimulationRules.Frame.AgentStepUp;
@@ -562,7 +576,7 @@ public sealed unsafe class MotionSystem : IDisposable
         {
             ref Knockback k = ref _knockbacks[i];
             float3 pos = _positions[k.Slot];
-            if (!AppendWindow(WindowOf(pos.x, pos.z, margin), true)) continue;
+            if (!AppendWindow(WindowOf(pos.x, pos.z, margin), true, touchInterval)) continue;
             var atlas = new HeightAtlas { Index = _atlasIndex, Chunks = _atlasChunks.AsArray() };
             float frac = k.Left / math.max(k.Duration, 1e-4f);
             float2 next = pos.xz + k.Velocity * (frac * dt);
@@ -588,12 +602,12 @@ public sealed unsafe class MotionSystem : IDisposable
         float  dt  = (float)(now - _lastTime);
         _lastTime = now;
 
-        if (_disposed || (_count == 0 && _knockbackCount == 0) || dt <= 0f) return;
+        if (!IsAlive || (_count == 0 && _knockbackCount == 0) || dt <= 0f) return;
 
         float maxDt = SimulationRules.Frame.MaxCycleDt;
         if (dt > maxDt) dt = maxDt;
 
-        SyncAtlas();
+        SyncAtlas(_map.EvictionTouchInterval);
 
         if (_count > 0)
         {
@@ -653,8 +667,9 @@ public sealed unsafe class MotionSystem : IDisposable
     {
         if (!_disposed && _map != null)
         {
-            SyncAtlas();
-            for (int i = 0; i < count; i++) AppendWindow(WindowOf(points[i].x, points[i].y, margin), false);
+            int touchInterval = _map.EvictionTouchInterval;
+            SyncAtlas(touchInterval);
+            for (int i = 0; i < count; i++) AppendWindow(WindowOf(points[i].x, points[i].y, margin), false, touchInterval);
         }
         return new HeightAtlas { Index = _atlasIndex, Chunks = _atlasChunks.AsArray() };
     }
@@ -669,14 +684,18 @@ public sealed unsafe class MotionSystem : IDisposable
             (int)math.floor((z + margin) * invChunk));
     }
 
-    private unsafe bool AppendWindow(int4 w, bool request)
+    private unsafe bool AppendWindow(int4 w, bool request, int touchInterval)
     {
         bool complete = true;
         for (int cz = w.y; cz <= w.w; cz++)
         for (int cx = w.x; cx <= w.z; cx++)
         {
             long key = Position2Int.Pack(cx, cz);
-            if (_atlasIndex.ContainsKey(key)) continue;
+            if (_atlasIndex.TryGetValue(key, out int slot))
+            {
+                _map.TouchChunk(_atlasSources[slot], touchInterval);
+                continue;
+            }
 
             if (!_map.TryGetChunk(key, out ChunkData chunk) || chunk == null)
             {
@@ -686,7 +705,8 @@ public sealed unsafe class MotionSystem : IDisposable
             }
 
             _atlasIndex.Add(key, _atlasChunks.Length);
-            _atlasKeys.Add(key);
+            _atlasSources.Add(chunk);
+            _map.TouchChunk(chunk, touchInterval);
             _atlasChunks.Add(new HeightChunk
             {
                 Heights   = (float*)chunk.HeightRaw.GetUnsafeReadOnlyPtr(),
@@ -705,9 +725,13 @@ public sealed unsafe class MotionSystem : IDisposable
         _states[motion] = s;
     }
 
-    private void SyncAtlas()
+    private void SyncAtlas(int touchInterval)
     {
+        using var sample = AtlasMarker.Auto();
         const float margin = AtlasMarginCells * MapGenerator.TerrainScale;
+        int frame = Time.frameCount;
+        bool refresh = _lastTouchFrame < 0 || frame - _lastTouchFrame >= touchInterval;
+        if (refresh) _lastTouchFrame = frame;
 
         int stamp;
         do
@@ -718,7 +742,7 @@ public sealed unsafe class MotionSystem : IDisposable
                 _atlasStamp = stamp;
                 _atlasIndex.Clear();
                 _atlasChunks.Clear();
-                _atlasKeys.Clear();
+                _atlasSources.Clear();
                 for (int i = 0; i < _count; i++) _windows[i] = Unwindowed;
             }
 
@@ -726,18 +750,13 @@ public sealed unsafe class MotionSystem : IDisposable
             {
                 float3 p = _positions[_owners[i]];
                 int4 w = WindowOf(p.x, p.z, margin);
-                if (math.all(w == _windows[i])) continue;
-                bool complete = AppendWindow(w, true);
+                if (!refresh && math.all(w == _windows[i])) continue;
+                bool complete = AppendWindow(w, true, touchInterval);
                 _windows[i] = complete ? w : Unwindowed;
                 SetHeld(i, !complete);
             }
         }
         while (stamp != _map.UnloadStamp);
-
-        int frame = Time.frameCount;
-        if (frame - _lastTouchFrame < _map.EvictionTouchInterval) return;
-        _lastTouchFrame = frame;
-        for (int i = 0; i < _atlasKeys.Length; i++) _map.TouchChunk(_atlasKeys[i]);
     }
 
     private void Finish(int idx)
@@ -746,7 +765,9 @@ public sealed unsafe class MotionSystem : IDisposable
         motor.OnMotionFinished(_states[idx]);
 
         int last = --_count;
-        _motionOf[_owners[idx]] = -1;
+        int owner = _owners[idx];
+        _motionOf[owner] = -1;
+        _activeSlots[owner >> 6] &= ~(1ul << (owner & 63));
         _states.RemoveAtSwapBack(idx);
         _owners.RemoveAtSwapBack(idx);
         _transforms.RemoveAtSwapBack(idx);
@@ -780,7 +801,7 @@ public sealed unsafe class MotionSystem : IDisposable
         if (_transforms.isCreated)   _transforms.Dispose();
         if (_atlasIndex.IsCreated)   _atlasIndex.Dispose();
         if (_atlasChunks.IsCreated)  _atlasChunks.Dispose();
-        if (_atlasKeys.IsCreated)    _atlasKeys.Dispose();
+        _atlasSources.Clear();
         if (_noShapes.IsCreated)     _noShapes.Dispose();
     }
 }

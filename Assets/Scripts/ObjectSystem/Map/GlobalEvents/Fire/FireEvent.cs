@@ -413,6 +413,10 @@ namespace TheRavine.Generator
 
             int cx = (int)math.floor(p.x * InvTerrainScale);
             int cz = (int)math.floor(p.y * InvTerrainScale);
+            long span = 2L * _heatReach + 1L;
+            if (_cells.Length < span * span)
+                return HeatDamageFromCells(p, cx, cz);
+
             float best = 0f;
 
             for (int dz = -_heatReach; dz <= _heatReach; dz++)
@@ -427,6 +431,25 @@ namespace TheRavine.Generator
                 if (best >= 1f) return _rules.damagePerSecond;
             }
 
+            return best * _rules.damagePerSecond;
+        }
+
+        private float HeatDamageFromCells(float2 p, int cx, int cz)
+        {
+            float best = 0f;
+            for (int i = 0; i < _cells.Length; i++)
+            {
+                long cell = _cells[i];
+                int x = Position2Int.GetX(cell);
+                int z = Position2Int.GetY(cell);
+                if (x < cx - _heatReach || x > cx + _heatReach || z < cz - _heatReach || z > cz + _heatReach) continue;
+
+                FireCell fire = _burning[cell];
+                float cover = FireMath.HeatCover(math.distance(p, CellCenter(cell)), FireMath.HeatRadius(fire.Size, _rules));
+                if (cover <= best) continue;
+                best = cover;
+                if (best >= 1f) return _rules.damagePerSecond;
+            }
             return best * _rules.damagePerSecond;
         }
 

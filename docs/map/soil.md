@@ -14,8 +14,8 @@ Tests: `Assets/Tests/EditMode/` — `SoilGroundTests`, `ChunkEcologyRecoveryTest
 | `SoilShaderFeed` | `Assets/Scripts/EntitySystem/AI/Perception/SoilShaderFeed.cs` | Fills `_SoilBuffer` and `_SoilGridBuffer` of `GrassSoilBuffer`, uploads only what changed |
 
 ## Data flow
-1. Every creature treads the same way: `EntityManager.StampAndTreadAgents` and `PlayerController.TreadSoil` call `ChunkFoodIndex.Tread`, critters `TreadBatch` (one `Compaction.TreadAmount`).
-2. `Tread` adds `CompactionPerSecond` scaled by body and walk to the sub-cell and returns `GroundSpeed`: `EntityModel.GroundSpeedMul` in `SpeedMul`, `groundSpeedMul` in the player speed.
+1. Agents use `TreadMoving`, players `Tread`, critters `TreadBatch`. All three share `TreadCell` and `Compaction.TreadAmount`.
+2. `StampAndTreadAgents` walks active motion rows in manager order and writes only for nonzero velocity. Movement decisions sample `GroundSpeedAt` when they need current soil and rules.
 3. `TickEcologySlice` (a round-robin slice per frame, at most `ecologyMaxChunksPerFrame` unless a full cycle would pass `ecologyMaxStep`)
    relaxes `Compaction` by `CompactionHalfLife`; `ChunkFoodIndex.GrowPlants` (from `ColonyFood.Tick`, each ecology step) adds plants at
    `foodGrowthRate` x season x fertility x (1 - depletion) x (1 - count / (`foodChunkCapacity` x fertility)), season = `foodGrowthWinter`..`foodGrowthSummer` by `SeasonClock.Value`.

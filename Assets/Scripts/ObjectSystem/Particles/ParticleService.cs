@@ -53,7 +53,6 @@ namespace TheRavine.Generator
 
         private readonly List<Channel> _channels = new(4);
         private readonly Camera[] _cameraBuffer = new Camera[8];
-        private Camera _camera;
         private WindField _windField;
         private NativeArray<float2> _windFallback;
         private MapGenerator _map;
@@ -245,8 +244,9 @@ namespace TheRavine.Generator
 
             using (TickMarker.Auto())
             {
-                if (_camera == null || !_camera.isActiveAndEnabled) _camera = FindCamera();
-                float3 eye = _camera != null ? (float3)_camera.transform.position : float3.zero;
+                Camera camera = Camera.main;
+                if (camera == null) camera = FindFallbackCamera();
+                float3 eye = camera != null ? (float3)camera.transform.position : float3.zero;
 
                 // Menu and standalone scenes may not run EntityManager, the only caller of SimulationClock.Advance.
                 if (SimulationClock.TimeD > 0d || SimulationClock.DeltaTime > 0f) _seenSimClock = true;
@@ -340,11 +340,8 @@ namespace TheRavine.Generator
             }
         }
 
-        private Camera FindCamera()
+        private Camera FindFallbackCamera()
         {
-            Camera main = Camera.main;
-            if (main != null) return main;
-
             int n = Camera.GetAllCameras(_cameraBuffer);
             Camera best = null;
             for (int i = 0; i < n; i++)

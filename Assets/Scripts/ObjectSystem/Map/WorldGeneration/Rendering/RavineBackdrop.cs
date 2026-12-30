@@ -39,7 +39,6 @@ namespace TheRavine.Generator.EndlessGenerators
         private float originX = float.NaN;
         private float centerX;
         private bool hasCenter;
-        private Camera cachedCamera;
 
         public RavineBackdrop(MapGenerator generator, ChunkGenerationSettings settings, ExploredRelief explored, Material material, bool ownsMaterial)
         {
@@ -155,8 +154,7 @@ namespace TheRavine.Generator.EndlessGenerators
             explored.Tick(Time.frameCount);
             far.Tick();
 
-            if (cachedCamera == null) cachedCamera = Camera.main;
-            Camera camera = cachedCamera;
+            Camera camera = Camera.main;
             float x = camera != null ? camera.transform.position.x : centerX;
             // Vertices keep their places in the world and lie on the texels of the explored land.
             float snapped = (math.floor(x / cell) + 0.5f) * cell;

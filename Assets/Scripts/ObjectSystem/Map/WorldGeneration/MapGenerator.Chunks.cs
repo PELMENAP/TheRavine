@@ -177,9 +177,10 @@ namespace TheRavine.Generator
         public bool TryGetChunk(long chunkKey, out ChunkData data) =>
             mapData.TryGetValue(chunkKey, out data);
 
-        public void TouchChunk(long chunkKey)
+        public void TouchChunk(ChunkData data, int interval)
         {
-            if (mapData.TryGetValue(chunkKey, out ChunkData cd)) cd.LastAccessFrame = frame;
+            // Overlapping consumers share the same access stamp.
+            if (frame - data.LastAccessFrame >= interval) data.LastAccessFrame = frame;
         }
 
         public void EnsureWaterDistance(long chunkKey, ChunkData cd, float level, int ring)
@@ -255,9 +256,9 @@ namespace TheRavine.Generator
             randomTicks?.OnChunkReleased(chunkKey);
             mapData.Remove(chunkKey);
             InvalidateTerrainHorizon();
-            ChunkUnloaded?.Invoke(chunkKey);
             chunkSetVersion++;
             UnloadStamp++;
+            ChunkUnloaded?.Invoke(chunkKey);
 
             if (ReferenceEquals(sampleChunk, cd))
             {

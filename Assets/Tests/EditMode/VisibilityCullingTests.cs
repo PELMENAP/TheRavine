@@ -23,6 +23,55 @@ public class VisibilityCullingTests
         Frustum6.FromPerspective(pos, new float3(0f, 0f, 1f), new float3(1f, 0f, 0f), new float3(0f, 1f, 0f), fov, aspect, near, far);
 
     [Test]
+    public void MainCameraHandoffInvalidatesFrustumEvenWhenThePoseMatches()
+    {
+        var existing = System.Array.FindAll(Camera.allCameras, camera => camera.CompareTag("MainCamera") && camera.isActiveAndEnabled);
+        foreach (var camera in existing) camera.enabled = false;
+        var first = new GameObject("camera A", typeof(Camera));
+        var second = new GameObject("camera B", typeof(Camera));
+        try
+        {
+            first.tag = second.tag = "MainCamera";
+            var a = first.GetComponent<Camera>();
+            var b = second.GetComponent<Camera>();
+            b.enabled = false;
+            var state = new CameraFrustumState();
+            var min = new float3(-1f, -1f, 20f);
+            var max = new float3(1f, 1f, 22f);
+            Assert.AreSame(a, Camera.main);
+            Assert.IsTrue(state.Update(Camera.main));
+            Assert.AreEqual(FrustumTestResult.Inside, state.Frustum.TestAabb(min, max));
+
+            a.enabled = false;
+            b.enabled = true;
+            Assert.AreSame(b, Camera.main);
+            int revision = state.Revision;
+            Assert.IsTrue(state.Update(Camera.main));
+            Assert.AreEqual(revision + 1, state.Revision);
+            Assert.IsFalse(state.Update(Camera.main));
+
+            b.transform.position = new Vector3(100f, 0f, 0f);
+            state.Update(Camera.main);
+            Assert.AreEqual(FrustumTestResult.Outside, state.Frustum.TestAabb(min, max));
+            b.enabled = false;
+            Assert.IsNull(Camera.main);
+            Assert.IsTrue(state.Update(Camera.main));
+            Assert.IsFalse(state.Valid);
+
+            b.enabled = true;
+            Assert.IsTrue(state.Update(Camera.main));
+            Assert.AreEqual((float3)b.transform.position, state.Position);
+            Assert.IsTrue(a != null && !a.enabled);
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(second);
+            UnityEngine.Object.DestroyImmediate(first);
+            foreach (var camera in existing) camera.enabled = true;
+        }
+    }
+
+    [Test]
     public void PerspectiveRejectsOutsideEveryIndividualPlaneAndKeepsInside()
     {
         Frustum6 f = ForwardPerspective(float3.zero, 60f, 16f / 9f, 5f, 100f);

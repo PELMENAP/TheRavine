@@ -19,7 +19,6 @@ public sealed class VisibilityDebugVisualizer : MonoBehaviour
     private readonly Vector3[] _frustumCorners = new Vector3[8];
     private CameraFrustumState _liveFrustum;
     private MapGenerator _map;
-    private Camera _camera;
 
     private void LateUpdate()
     {
@@ -79,9 +78,7 @@ public sealed class VisibilityDebugVisualizer : MonoBehaviour
             return;
         }
 
-        if (_camera == null) _camera = Camera.main;
-        if (_camera == null) return;
-        _liveFrustum.Update(_camera, 1f);
+        _liveFrustum.Update(Camera.main);
         if (!_liveFrustum.Valid) return;
 
         _liveFrustum.Frustum.GetCorners(_liveFrustum.Position, _liveFrustum.Forward, _liveFrustum.Right, _liveFrustum.Up,

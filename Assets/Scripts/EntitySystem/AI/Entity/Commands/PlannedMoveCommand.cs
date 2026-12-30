@@ -39,9 +39,11 @@ public abstract class PlannedMoveCommand : EntityCommand
         _start = model.Position2D;
         _aim = hasTarget ? target : _start + math.normalizesafe(direction) * radius;
         float remaining = math.max(0f, decision.EndTime - SimulationClock.Time);
-        float travel = radius / math.max(speed * model.SpeedMul, SimulationRules.Frame.TimingMinSpeed) * SimulationRules.Frame.LegTimeSlack;
+        float travelSpeed = math.max(speed * model.SpeedMul, SimulationRules.Frame.TimingMinSpeed);
+        float slack = SimulationRules.Frame.LegTimeSlack;
+        float travel = radius / travelSpeed * slack;
         if (model.Memory != null && hasTarget)
-            travel = math.max(travel, math.distance(_start, target) / math.max(speed * model.SpeedMul, SimulationRules.Frame.TimingMinSpeed) * SimulationRules.Frame.LegTimeSlack);
+            travel = math.max(travel, math.distance(_start, target) / travelSpeed * slack);
         if (travel > remaining)
         {
             remaining = travel;

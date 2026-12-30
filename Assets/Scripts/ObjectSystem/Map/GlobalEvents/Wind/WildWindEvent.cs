@@ -72,9 +72,15 @@ namespace TheRavine.Generator
             float fade = WildWindMath.BandFade(position.y, _rules.bandBottom, _rules.bandTop, _rules.fadeWidth);
             if (fade <= 0f) return 0f;
 
+            float radius = _rules.gustRadius;
+            float radiusSq = radius * radius;
             float sum = 0f;
             for (int g = 0; g < _count; g++)
-                sum += WildWindMath.GustDamage(math.distance(position, _position[g]), _rules.gustRadius, _rules.damagePerSecond, fade);
+            {
+                float distanceSq = math.distancesq(position, _position[g]);
+                if (distanceSq > radiusSq) continue;
+                sum += WildWindMath.GustDamage(math.sqrt(distanceSq), radius, _rules.damagePerSecond, fade);
+            }
             return sum * WorldEntropy.Lerp(_rules.lowEntropyDamageMul, _rules.highEntropyDamageMul, WorldEntropy.Current);
         }
 

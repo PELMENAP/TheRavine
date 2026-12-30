@@ -332,6 +332,7 @@ namespace TheRavine.Base
         public Matrix4x4 ViewProjection;
         public int Revision;
         public bool Valid;
+        public Camera SourceCamera { get; private set; }
 
         public float EffectivePixelHeight => math.max(1f, PixelHeight * math.clamp(RenderScale, 0.1f, 2f));
 
@@ -341,6 +342,7 @@ namespace TheRavine.Base
             {
                 if (!Valid) return false;
                 Valid = false;
+                SourceCamera = null;
                 Revision++;
                 return true;
             }
@@ -368,8 +370,7 @@ namespace TheRavine.Base
             float dynScale = ScalableBufferManager.heightScaleFactor;
             float effScale = math.clamp(renderScale * (dynScale > 0.01f ? dynScale : 1f), 0.1f, 2f);
             Matrix4x4 vp = cam.projectionMatrix * cam.worldToCameraMatrix;
-
-            bool changed = !Valid ||
+            bool changed = !Valid || !ReferenceEquals(SourceCamera, cam) ||
                 math.lengthsq(pos - Position) > 1e-4f ||
                 math.dot(fwd, Forward) < 0.999999f ||
                 math.dot(up, Up) < 0.999999f ||
@@ -400,6 +401,7 @@ namespace TheRavine.Base
             RenderScale = effScale;
             ViewProjection = vp;
             Frustum = Frustum6.FromViewProjection(vp);
+            SourceCamera = cam;
             Valid = true;
             Revision++;
             return true;

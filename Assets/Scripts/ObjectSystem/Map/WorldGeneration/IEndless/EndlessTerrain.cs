@@ -64,7 +64,6 @@ namespace TheRavine.Generator
             private ViewSector sector;
             private SunReach sunReach;
             private CameraFrustumState frustumState;
-            private Camera cachedCamera;
 
             public int BuiltBlocks { get; private set; }
             public int CandidateBlocks { get; private set; }
@@ -331,14 +330,9 @@ namespace TheRavine.Generator
                 if (diag) VisibilityDiagnostics.EnsureFrame(currentFrame);
                 if (debugVis) VisibilityDebugOverlay.BeginFrame(currentFrame);
 
-                if (cachedCamera == null) cachedCamera = Camera.main;
-                bool hasFrustum = (useFrustum || diag || debugVis) && cachedCamera != null;
-                if (hasFrustum)
-                {
-                    float renderScale = 1f;
-                    frustumState.Update(cachedCamera, renderScale);
-                    hasFrustum = frustumState.Valid;
-                }
+                Camera camera = useFrustum || diag || debugVis ? Camera.main : null;
+                frustumState.Update(camera);
+                bool hasFrustum = frustumState.Valid;
 
                 // Track per-block visibility without hiding active wedge meshes (avoids missing terrain / seams on fast turns).
                 if (diag || debugVis)

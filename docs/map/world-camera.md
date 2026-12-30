@@ -46,6 +46,7 @@ Tests: `Assets/Tests/EditMode/` — `GrassLodBandsTests`.
 - Far types with `CastShadowsFar` get three batches: within `ChunkGenerationSettings.farShadowDistance` of the window centre they cast shadows, beyond it they do not;
   the third casts from outside the wedge without being drawn (`SunReach`, [lighting.md](lighting.md)).
 - `Camera.main` is the camera of the local player: `PlayerModelView` tags it when the server has spawned it. The prefab stays untagged, because every machine spawns the cameras of all players.
+- Rendering resolves the active `Camera.main` at use. `CameraFrustumState` tracks camera identity as well as pose. The terrain horizon rebuilds when its camera owner changes.
 - `GrassSystem` ring 0: heights are uploaded when the window centre changes; the placement compute re-runs when `Camera.main` moves by `replaceMoveStep` or turns by `replaceTurnDegrees`.
 - Ring 0 placement culls by the camera frustum (`cullMargin`); with `drawDistance` above zero it also thins density to zero at that distance. Far blocks are not culled this way.
 - Ring 0 casts grass shadows only within `shadowDistance` of the camera (`_GrassView`, tested in the `ShadowCaster` vertex stage).

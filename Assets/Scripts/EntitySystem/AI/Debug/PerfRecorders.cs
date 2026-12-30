@@ -45,6 +45,7 @@ public sealed class PerfRecorders : IDisposable
 
     private static readonly string[] Phases =
     {
+        "MotionSystem.SyncAtlas", "EntityManager.StampAndTreadAgents", "EntityManager.ApplyFireHeat", "EntityManager.ApplyWildWind",
         "ColonyFood.Tick", "ChunkFoodIndex.TickEcology",
         "BiosphereSystem.Tick", "BiosphereSystem.Sync", "BiosphereSystem.Reseed", "BiosphereSystem.Schedule",
         "BiosphereSystem.Wait", "BiosphereSystem.Collect", "BiosphereSystem.View",

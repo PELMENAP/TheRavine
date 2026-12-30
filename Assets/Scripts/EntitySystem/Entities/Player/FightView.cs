@@ -69,7 +69,6 @@ namespace TheRavine.EntityControl
         private LabelSlot[] labels;
         private LineSlot[] lines;
         private Material material;
-        private Camera view;
 
         // Null where nothing is drawn, as on a dedicated server.
         public static FightView Shared
@@ -176,7 +175,7 @@ namespace TheRavine.EntityControl
 
         private bool Near(Vector3 at)
         {
-            if (view == null || !view.isActiveAndEnabled) view = Camera.main;
+            Camera view = Camera.main;
             return view != null && (view.transform.position - at).sqrMagnitude <= visibleRadius * visibleRadius;
         }
 

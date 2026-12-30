@@ -49,6 +49,7 @@ namespace TheRavine.Base
 
         [Header("Scene References")]
         [SerializeField] private Camera targetCamera;
+        private Camera viewCamera;
         [SerializeField] private MenuDayCycle dayCycle;
         [SerializeField] private BoidsMenuBackground birds;
         [SerializeField] private MeshRenderer plateRenderer;
@@ -102,8 +103,7 @@ namespace TheRavine.Base
             waterProps = new MaterialPropertyBlock();
             foliageProps = new MaterialPropertyBlock();
 
-            if (targetCamera == null) targetCamera = Camera.main;
-            CaptureCameraPose();
+            UpdateViewCamera();
         }
 
         private void Start()
@@ -114,13 +114,18 @@ namespace TheRavine.Base
             RefreshAll();
         }
 
-        private void CaptureCameraPose()
+        private void UpdateViewCamera()
         {
-            if (targetCamera == null) return;
-            hasSavedCameraPose = true;
-            baseCameraPos = targetCamera.transform.position;
-            baseCameraRot = targetCamera.transform.rotation;
-            baseCameraFov = targetCamera.fieldOfView;
+            Camera camera = targetCamera != null && targetCamera.isActiveAndEnabled ? targetCamera : Camera.main;
+            if (ReferenceEquals(camera, viewCamera)) return;
+            RestoreCameraPose();
+            viewCamera = camera;
+            hasSavedCameraPose = camera != null;
+            lastAspect = -1f;
+            if (!hasSavedCameraPose) return;
+            baseCameraPos = camera.transform.position;
+            baseCameraRot = camera.transform.rotation;
+            baseCameraFov = camera.fieldOfView;
         }
 
         private void OnSettingsChanged(GlobalSettings _) => RefreshAll();
@@ -311,7 +316,7 @@ namespace TheRavine.Base
 
         private void Update()
         {
-            if (targetCamera == null) targetCamera = Camera.main;
+            UpdateViewCamera();
 
             if (!activeReducedMotion)
                 menuTime += Mathf.Min(Time.unscaledDeltaTime, 0.05f);
@@ -323,13 +328,13 @@ namespace TheRavine.Base
 
         private void UpdateCropForCurrentAspect()
         {
-            if (targetCamera == null || bakedData == null) return;
-            float aspect = targetCamera.aspect;
+            if (viewCamera == null || bakedData == null) return;
+            float aspect = viewCamera.aspect;
             if (Mathf.Approximately(aspect, lastAspect)) return;
             lastAspect = aspect;
 
             MenuCropRect crop = MenuProjectionMath.ComputeCropRect(
-                targetCamera.fieldOfView,
+                viewCamera.fieldOfView,
                 aspect,
                 bakedData.captureVerticalFov,
                 bakedData.captureAspect);
@@ -367,10 +372,10 @@ namespace TheRavine.Base
 
         private void UpdateCameraSway()
         {
-            if (!hasSavedCameraPose || targetCamera == null) return;
+            if (!hasSavedCameraPose || viewCamera == null) return;
             if (!enableCameraSway || activeReducedMotion || usingFlattenedStill || bakedData == null)
             {
-                targetCamera.transform.SetPositionAndRotation(baseCameraPos, baseCameraRot);
+                RestoreCameraPose();
                 return;
             }
 
@@ -381,13 +386,19 @@ namespace TheRavine.Base
             Vector2 clamped = MenuProjectionMath.ClampSway(
                 requested,
                 baseCameraFov,
-                targetCamera.aspect,
+                viewCamera.aspect,
                 bakedData.captureVerticalFov,
                 bakedData.captureAspect,
                 0.015f);
 
             Quaternion swayRot = baseCameraRot * Quaternion.Euler(clamped.y, clamped.x, 0f);
-            targetCamera.transform.SetPositionAndRotation(baseCameraPos, swayRot);
+            viewCamera.transform.SetPositionAndRotation(baseCameraPos, swayRot);
+        }
+
+        private void RestoreCameraPose()
+        {
+            if (hasSavedCameraPose && viewCamera != null)
+                viewCamera.transform.SetPositionAndRotation(baseCameraPos, baseCameraRot);
         }
 
         private void OnDestroy()
@@ -400,8 +411,7 @@ namespace TheRavine.Base
                 settingsController = null;
             }
 
-            if (hasSavedCameraPose && targetCamera != null)
-                targetCamera.transform.SetPositionAndRotation(baseCameraPos, baseCameraRot);
+            RestoreCameraPose();
         }
     }
 }
