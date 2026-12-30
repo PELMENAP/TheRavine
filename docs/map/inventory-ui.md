@@ -21,7 +21,7 @@ Assemblies: `Inventory`, `UIInventory`, `Info`. Tests: `Assets/Tests/EditMode/Pl
 | `WorldEditFeedback` | `Assets/Scripts/UI/Inventory/WorldEditFeedback.cs` | Local human only: refusal marker with a short reason and `UISoundSystem.PlayDeny`; pick-up icon flight to the slot |
 | `CraftService` | `Assets/Scripts/UI/CraftService.cs` | The craft cells as one attempt: mix, surroundings, progress bar, request, delivery of the product, readout |
 | `CraftPresenter` | `Assets/Scripts/UI/CraftPresenter.cs` | Button and progress bar of the craft cells; tells when they come into view |
-| `CraftPanel` | `Assets/Scripts/UI/Craft/CraftPanel.cs` | Refusal, result and surroundings with expandable material axes in `docs/map/craft.md` |
+| `CraftPanel` | `Assets/Scripts/UI/Craft/CraftPanel.cs` | Mix axes below the ingredients, conditions and outcome alongside them. See `docs/map/craft.md` |
 | `UIDragger` | `Assets/Scripts/UI/Inventory/UIDragger.cs` | Press to inspect, move past `dragThreshold` to drag, tap or right click for actions |
 | `ItemDescriptionRegistry` | `Assets/Scripts/ScriptableData/Item/Description/ItemDescriptionRegistry.cs` | Per observer cache of procedural descriptions; falls back to `info.description` |
 | `ItemDescriber` | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemDescriber.cs` | Composes up to three sentences from lore phrases by observer expertise, doubt and lens |

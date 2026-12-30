@@ -86,7 +86,7 @@ Colony tests: `ColonyPhenotypeTests`, `KinObserverTests`, `NestZoneCueRuleTests`
 
 ## Invariants
 
-- The body UI reads `BodyReading` only and sends no RPC; the server stays the source of truth for vitals.
+- The portrait uses the local player sprite. Vitals come only from `BodyReading` and the UI sends no RPC. The server stays the source of truth for vitals.
 - A hidden view costs nothing; visible text is rewritten only when its displayed value changes.
 - `AmbientCue` is the single selection of Hungry, Cold and Hurt; the stack reuses it for the thermal row.
 

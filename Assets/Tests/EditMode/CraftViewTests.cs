@@ -47,6 +47,28 @@ public class CraftViewTests : RussianUiTests
     private static CraftMix BlockMix => Normalised((CraftFixtures.Rock, 2), (CraftFixtures.Bark, 1));
 
     [Test]
+    public void CompositionFollowsTheMixWithoutAnExtraClick()
+    {
+        var root = new VisualElement();
+        var panel = CraftPanel.Create(() => { }, _ => { }, root);
+        try
+        {
+            var axes = root.Q(className: "craft-axes");
+            Assert.AreEqual(DisplayStyle.None, axes.style.display.value);
+            var mix = Read(BlockMix, Knowing());
+            panel.SetReading(in mix, _things.Catalog, CraftRefusal.None, null);
+            Assert.AreEqual(DisplayStyle.Flex, axes.style.display.value);
+            var empty = Read(default, Knowing());
+            panel.SetReading(in empty, _things.Catalog, CraftRefusal.None, null);
+            Assert.AreEqual(DisplayStyle.None, axes.style.display.value);
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(panel.gameObject);
+        }
+    }
+
+    [Test]
     public void AMixIsNormalisedIntoItself()
     {
         CraftMix mix = CraftFixtures.Mix((CraftFixtures.Bark, 1), (CraftFixtures.Rock, 2));

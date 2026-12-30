@@ -46,20 +46,22 @@ namespace TheRavine.Inventory
             var pockets = Section(left, "inventory.pockets", "zone-pouch", SlavicMotifs.RuneKind.Seed);
             var pouch = Box(pockets, "inventory-grid");
 
-            var center = Scroll(body, "inventory-center");
+            var center = Box(body, "inventory-center");
             var crafting = Section(center, "inventory.craft", "zone-craft", SlavicMotifs.RuneKind.Loom);
             var bench = Box(crafting, "inventory-bench");
             var craft = Box(bench, "inventory-grid");
             var actions = Box(bench, "inventory-actions");
+            var readout = Box(crafting, "inventory-readout");
+            Show(readout, false);
             var returns = Box(crafting, "inventory-returns");
             TextKey(returns, "inventory.take", "inventory-hint");
-            var bag = Box(Section(center, "inventory.backpack", "zone-bag", SlavicMotifs.RuneKind.Bag), "inventory-grid");
+            // Keep ingredient targets in reach while scrolling through the backpack.
+            var storageView = Scroll(center, "inventory-storage");
+            var bag = Box(Section(storageView, "inventory.backpack", "zone-bag", SlavicMotifs.RuneKind.Bag), "inventory-grid");
 
             var right = Box(body, "inventory-right");
             var inspection = Section(right, "inventory.inspect", "zone-analysis", SlavicMotifs.RuneKind.Eye);
             var detail = Scroll(inspection, "inventory-detail");
-            var readout = Scroll(right, "inventory-readout");
-            Show(readout, false);
 
             // The final storage slots were a separate two-row pocket in the original layout.
             int bagCount = 0;

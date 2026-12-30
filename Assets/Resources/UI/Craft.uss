@@ -1,16 +1,15 @@
 .craft {
-    max-width: 100%;
-    width: 480px;
-    margin-bottom: 8px;
-    padding: 8px 12px;
-    background-color: var(--ravine-surface-panel);
+    flex-direction: row;
+    flex-shrink: 0;
+    padding: 0 4px;
     color: var(--ravine-ink-primary);
     font-size: 12px;
 }
 
-.craft-body {
-    flex-direction: row;
-}
+.craft--small { font-size: 10px; }
+.craft--large { font-size: 15px; }
+.craft--large .craft-axis__name { width: 124px; }
+.craft--large .craft-caption { width: 84px; }
 
 .craft-axes {
     width: 232px;
@@ -20,11 +19,12 @@
 .craft-axis {
     flex-direction: row;
     align-items: center;
-    height: 16px;
+    min-height: 16px;
 }
 
 .craft-axis__name {
-    width: 96px;
+    width: 104px;
+    white-space: normal;
     color: var(--ravine-ink-secondary);
 }
 
@@ -62,7 +62,7 @@
 .craft-hint {
     margin-bottom: 4px;
     white-space: normal;
-    color: var(--ravine-ink-secondary);
+    color: var(--ravine-signal-refusal);
 }
 
 .craft-line {
@@ -71,7 +71,8 @@
 }
 
 .craft-caption {
-    width: 64px;
+    width: 68px;
+    white-space: normal;
     flex-shrink: 0;
     color: var(--ravine-ink-secondary);
 }
@@ -95,13 +96,14 @@
 }
 
 .craft-choices {
+    flex-wrap: wrap;
     flex-direction: row;
     align-items: center;
     margin-top: 4px;
 }
 
-.craft-choice {
-    height: 24px;
-    margin-right: 8px;
+.craft-choices .craft-choice {
+    min-height: 32px;
+    margin: 2px;
     padding: 0 8px;
 }

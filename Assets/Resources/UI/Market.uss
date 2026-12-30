@@ -101,6 +101,7 @@
 
 .market-depth {
     flex-direction: row;
+    flex-shrink: 0;
     flex-grow: 1;
     margin-top: 16px;
 }
@@ -228,4 +229,3 @@
 .market-form__row { flex-wrap: wrap; height: auto; min-height: 44px; }
 .market-form__row .button { min-width: 40px; min-height: 40px; }
 .market-form__name { width: 100%; }
-.market-details { flex-shrink: 0; }

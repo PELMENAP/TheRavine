@@ -16,8 +16,7 @@ public sealed class MarketPanel : WindowPanel
     private readonly List<Button> _goods = new();
     private readonly List<Label> _goodPrices = new();
     private MarketChart _chart;
-    private Label _title, _quotes, _age, _range;
-    private bool _recent;
+    private Label _title;
     private int _pending = -1;
     private float _received;
     [UnityEngine.SerializeField, UnityEngine.Min(1)] private float quoteLifetime = 10;
@@ -154,8 +153,6 @@ public sealed class MarketPanel : WindowPanel
         for (int i = 0; i < _goods.Count; i++) _goods[i].EnableInClassList(SelectedClass, rules.GoodAt(i).objectId == good);
         _title.text = GoodName(good);
         _chart.Show(null);
-        _range.text = string.Empty;
-        _quotes.text = _age.text = "";
         _own.Clear();
         Show(_ownTitle, false);
         _scarcity.text = string.Empty;
@@ -183,14 +180,7 @@ public sealed class MarketPanel : WindowPanel
 
         _packet = packet;
         _received = UnityEngine.Time.unscaledTime;
-        ShowHistory();
-        int index = SimulationRules.Active.EconomyGoodIndex(_good);
-        long bid = packet.Bids.Length == 0 ? 0 : packet.Bids[0].Price;
-        long ask = packet.Asks.Length == 0 ? 0 : packet.Asks[0].Price;
-        long trade = MarketView.LastTrade(packet.History);
-        _quotes.text = Loc.Get("ui.reference") + "  " + MarketView.Price(packet.References[index]) +
-            "    " + Loc.Get("ui.last") + "  " + MarketView.Price(trade) + "\n" +
-            Loc.Get("market.demand") + "  " + MarketView.Price(bid) + "    " + Loc.Get("market.supply") + "  " + MarketView.Price(ask);
+        _chart.Show(packet.History);
         _scarcity.text = MarketView.Scarcity(packet.Density, packet.Average);
         long scale = System.Math.Max(MarketView.Total(packet.Bids), MarketView.Total(packet.Asks));
         ShowDepth(_bids, packet.Bids, scale);
@@ -257,15 +247,6 @@ public sealed class MarketPanel : WindowPanel
 
     private bool Stale => UnityEngine.Time.unscaledTime - _received > quoteLifetime;
 
-    private void ShowHistory()
-    {
-        if (_packet == null) return;
-        var history = _packet.History;
-        if (_recent && history.Length > 1) history = history[(history.Length / 2)..];
-        _chart.Show(history);
-        _range.text = Loc.Get("ui.buckets") + "  " + history.Length + " · ▥ " + Loc.Get("market.volume");
-    }
-
     private void ShowForm()
     {
         MarketResult state = _packet != null ? _packet.Trade : MarketResult.NotReady;
@@ -288,8 +269,6 @@ public sealed class MarketPanel : WindowPanel
             var inventory = ServiceLocator.Services.TryGet(out IInventoryDrain drain) ? drain as UIInventory : null;
             int stock = inventory != null ? inventory.AvailableSound(_good) : -1;
             long depth = MarketView.VisibleVolume(_side, _price, buy ? _packet.Asks : _packet.Bids);
-            _age.text = Loc.Get("ui.stock") + "  " + (stock < 0 ? "—" : stock.ToString()) + " · " +
-                Loc.Get("ui.age") + "  " + (int)(UnityEngine.Time.unscaledTime - _received);
             bool valid = MarketView.Estimate(_side, _quantity, _price, _packet.Fee, out long amount, out _);
             var reason = PlayerMarket.CheckOrder(true, true, true, true, (byte)_side, (int)_quantity, _price,
                 stock < 0 ? int.MaxValue : stock, _packet.Balance, !buy || inventory == null || inventory.HasRoomFor(_good, (int)_quantity), SimulationRules.Active);
@@ -387,17 +366,9 @@ public sealed class MarketPanel : WindowPanel
         head.Add(_title);
         _scarcity = Text(string.Empty, "market__note");
         head.Add(_scarcity);
-        _quotes = Sentence("", "reading");
-        middle.Add(_quotes);
-        _age = Sentence("", "reading");
-        middle.Add(_age);
         _chart = new MarketChart();
         middle.Add(_chart);
-        var details = Box("market-details", middle);
-        _range = Sentence("", "reading");
-        details.Add(_range);
-        details.Add(PressKey("ui.buckets", () => { _recent = !_recent; ShowHistory(); }));
-        var depth = Box("market-depth", details);
+        var depth = Box("market-depth", middle);
         _bids = DepthColumn(depth, "market.demand");
         _asks = DepthColumn(depth, "market.supply");
     }

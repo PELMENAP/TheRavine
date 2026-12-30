@@ -45,9 +45,16 @@ public sealed class BodyReasonsPanel : WindowPanel
         _content.RegisterCallback<GeometryChangedEvent>(e =>
             _content.EnableInClassList("body-stacked", e.newRect.width < 820));
         var vitals = Scroll("body-vitals", _content);
-        var figure = Box("body-figure", vitals.contentContainer);
-        figure.pickingMode = PickingMode.Ignore;
-        figure.generateVisualContent += DrawBody;
+        var model = Player.GetEntityComponent<TransformComponent>()?.GetModelTransform();
+        var animator = model != null ? model.GetComponentInChildren<PlayerAnimator>(true) : null;
+        var renderer = animator != null ? animator.GetComponentInChildren<SpriteRenderer>(true) : null;
+        if (renderer != null && renderer.sprite != null)
+            UiKit.Add(vitals, new Image
+            {
+                sprite = renderer.sprite,
+                scaleMode = ScaleMode.ScaleToFit,
+                pickingMode = PickingMode.Ignore
+            }, "body-figure");
         _health = new StatRow("body.health", "body-fill--vitality", true);
         _energy = new StatRow("body.energy", "body-fill--energy", true);
         _stress = new StatRow("body.stress", string.Empty, true);
@@ -66,10 +73,6 @@ public sealed class BodyReasonsPanel : WindowPanel
 
         var side = Scroll("body-side", _content);
         var answers = Box("body-answers", side.contentContainer);
-        var causes = Box("ui-row", answers);
-        causes.Add(PressKey("body.nutrition", () => FocusCause(1)));
-        causes.Add(PressKey("body.warmth", () => FocusCause(2)));
-        causes.Add(PressKey("body.courtship", () => FocusCause(3)));
         _food = new AdviceCard("body.nutrition", answers);
         _loss = new AdviceCard("body.warmth", answers);
         _court = new AdviceCard("body.courtship", answers);
@@ -92,47 +95,9 @@ public sealed class BodyReasonsPanel : WindowPanel
         Show(_numbers, false);
     }
 
-    private int _cause;
-
-    private static void DrawBody(MeshGenerationContext context)
-    {
-        var p = context.painter2D;
-        var origin = context.visualElement.contentRect.center;
-        p.lineWidth = 3;
-        p.strokeColor = SlavicMotifs.Palette.Bone;
-        p.BeginPath();
-        p.Arc(origin + new UnityEngine.Vector2(0, -36), 8, 0, 360);
-        p.Stroke();
-        void Line(float x, float y, float toX, float toY)
-        {
-            p.BeginPath();
-            p.MoveTo(origin + new UnityEngine.Vector2(x, y));
-            p.LineTo(origin + new UnityEngine.Vector2(toX, toY));
-            p.Stroke();
-        }
-        Line(0, -28, 0, 12);
-        for (int i = -1; i <= 1; i += 2)
-        {
-            Line(0, -22, i * 16, -18);
-            Line(i * 16, -18, i * 24, 10);
-            Line(0, 12, i * 12, 44);
-        }
-        p.strokeColor = SlavicMotifs.Palette.Gold;
-        Line(-7, -12, 7, -12);
-        Line(-5, 2, 5, 2);
-    }
-
-    private void FocusCause(int cause)
-    {
-        _cause = _cause == cause ? 0 : cause;
-        if (!_numbersShown) ToggleNumbers();
-        else Refresh();
-    }
-
     private void ToggleNumbers()
     {
         _numbersShown = !_numbersShown;
-        if (!_numbersShown) _cause = 0;
         _numbersButton.text = _numbersShown ? Loc.Get("body.hide_calculation") : Loc.Get("body.show_calculation");
         Show(_numbers, _numbersShown);
         Refresh();
@@ -184,8 +149,7 @@ public sealed class BodyReasonsPanel : WindowPanel
             if (!BodyReasonsView.HasRow(reason.Kind)) continue;
             int index = (int)reason.Kind;
             _rows[index].Bind(in reason);
-            int group = reason.Kind == ReasonKind.Hunger ? 1 : reason.Kind >= ReasonKind.ColdWellFed && reason.Kind <= ReasonKind.ReliefShelter ? 2 : 3;
-            _seen[index] = _cause == 0 || _cause == group;
+            _seen[index] = true;
         }
         for (int i = 0; i < _rows.Length; i++) _rows[i]?.Show(_seen[i]);
     }

@@ -9,7 +9,7 @@
 }
 .ui-frame.inventory {
     width: 1184px;
-    height: 532px;
+    height: 600px;
     max-width: none;
     max-height: none;
     flex-shrink: 0;
@@ -34,11 +34,11 @@
 .inventory-left, .inventory-right { width: 288px; }
 .inventory-center { width: 548px; }
 .inventory-right { overflow: hidden; }
-.ui-frame.inventory--portrait { width: 640px; height: 992px; }
+.ui-frame.inventory--portrait { width: 640px; height: 1060px; }
 .inventory--portrait .inventory-hint { display: none; }
 .inventory--portrait .inventory-body { flex-wrap: wrap; align-content: flex-start; }
 .inventory--portrait .inventory-left, .inventory--portrait .inventory-right { height: 444px; margin-bottom: 12px; }
-.inventory--portrait .inventory-center { height: 444px; margin: 0 28px; }
+.inventory--portrait .inventory-center { height: 512px; margin: 0 28px; }
 .inventory-section {
     flex-shrink: 0;
     padding: 12px;
@@ -68,7 +68,8 @@
     letter-spacing: 1px;
     font-size: 13px;
 }
-.inventory-section.zone-pouch, .inventory-section.zone-bag { margin-top: 12px; }
+.inventory-section.zone-pouch { margin-top: 12px; }
+.inventory-storage { flex-grow: 1; flex-basis: 0; min-height: 0; margin-top: 8px; }
 .inventory-suit, .inventory-bench, .inventory-returns, .inventory-summary {
     flex-direction: row;
     flex-shrink: 0;
@@ -97,21 +98,8 @@
 .inventory-preview { width: 80px; height: 80px; flex-shrink: 0; margin-right: 12px; background-color: var(--ravine-surface-canvas); }
 .inventory-name { font-size: 16px; white-space: normal; }
 .inventory-amount { margin-top: 8px; font-size: 13px; color: var(--ravine-ink-secondary); }
-.inventory-readout {
-    flex-grow: 0.72;
-    flex-basis: 0;
-    min-height: 0;
-    margin-top: 12px;
-    background-color: var(--ravine-surface-panel);
-}
-.inventory-readout.inventory-readout--expanded { flex-grow: 1.6; }
-.inventory-readout .craft-hint { color: var(--ravine-signal-refusal); }
-.inventory-readout .button { min-height: 32px; }
-.inventory-readout .craft { width: 100%; margin: 0; padding: 12px 16px; }
-.inventory-readout .craft-body { flex-direction: column; }
-.inventory-readout .craft-axes { width: 100%; margin-right: 0; }
-.inventory-readout .craft-words { flex-basis: auto; margin-top: 0; }
-.inventory-readout .craft-choices { flex-wrap: wrap; }
+.inventory-readout { flex-shrink: 0; margin-top: 4px; }
+.inventory-center .inventory-slot { margin-top: 2px; margin-bottom: 2px; }
 .inventory-bar {
     position: absolute;
     bottom: 16px;

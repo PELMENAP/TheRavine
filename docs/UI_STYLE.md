@@ -139,7 +139,7 @@ Two families with fixed roles, both in `Assets/Resources/UI/Fonts/`:
 | Player guide (one lesson, top centre) | UI Toolkit runtime, non-modal | `GuidePanel`, `GuideLauncher`, `GuideView`, `GuideRule` |
 | Body stack (health, energy, cold lines) | UI Toolkit runtime, non-modal | `BodyStackPanel`, `BodyStackLauncher`, `BodyStackRule` |
 | Held blow; recovery of strike, block, dodge | UI Toolkit runtime, non-modal | `RecoveryPanel`, `ChargePanel`, `RecoveryLauncher` |
-| Craft readout (below item inspection) | UI Toolkit runtime, non-modal | `CraftPanel`, `CraftView`, `CraftService` |
+| Craft readout (below ingredients) | UI Toolkit runtime, non-modal | `CraftPanel`, `CraftView`, `CraftService` |
 | F3 overlay | UI Toolkit, editor only | `F3Overlay` |
 | Terminal and Rive | UI Toolkit, plain text | `docs/map/terminal.md` |
 | Main menu, network and pause | UI Toolkit over the live scene | `WorldManagerUI`, `SettingsUI`, `NetworkUIController`, `PauseUI` |

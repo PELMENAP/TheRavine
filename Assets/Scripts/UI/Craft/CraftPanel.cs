@@ -6,7 +6,7 @@ using TheRavine.Base;
 
 namespace TheRavine.Inventory
 {
-    // The mix of the craft cells axis by axis, the last attempt and the choice of surroundings, beside the cells. Hidden, it runs nothing.
+    // The mix of the craft cells axis by axis, the last attempt and the choice of surroundings, below the cells. Hidden, it runs nothing.
     public sealed class CraftPanel : MonoBehaviour
     {
         private const int RefreshMs = 250;
@@ -17,9 +17,8 @@ namespace TheRavine.Inventory
         private readonly Row[] _rows = new Row[MaterialVector.Axes];
         private readonly Button[] _ambients = new Button[AmbientCount];
         private readonly int[] _strengths = new int[AmbientCount];
-        private VisualElement _box, _choices, _axes, _readout;
-        private Button _details;
-        private bool _hasMix, _expanded;
+        private VisualElement _box, _choices, _axes;
+        private bool _hasMix;
         private Label _hint, _diagnosis, _back;
         private Line _expected, _last;
         private IVisualElementScheduledItem _refresh;
@@ -40,9 +39,11 @@ namespace TheRavine.Inventory
         {
             _box = NewBox("craft", parent);
 
-            VisualElement body = NewBox("craft-body", _box);
+            _axes = NewBox("craft-axes", _box);
+            for (int i = 0; i < _rows.Length; i++) _rows[i] = new Row(i, _axes);
+            Show(_axes, false);
 
-            VisualElement words = NewBox("craft-words", body);
+            VisualElement words = NewBox("craft-words", _box);
             _hint = UiStyle.Reading(NewLabel("craft-hint", words));
             _expected = new Line("craft.forecast", words);
             _last = new Line("craft.result", words);
@@ -51,7 +52,7 @@ namespace TheRavine.Inventory
             Show(_diagnosis, false);
             Show(_back, false);
 
-            _choices = NewBox("craft-choices", _box);
+            _choices = NewBox("craft-choices", words);
             Loc.Bind(NewLabel("craft-caption", _choices), "craft.conditions");
             for (int i = 0; i < _ambients.Length; i++)
             {
@@ -64,31 +65,14 @@ namespace TheRavine.Inventory
                 _strengths[i] = Unset;
             }
 
-            _readout = parent;
-            _details = UiKit.Press(_box, Loc.Get("craft.show_ingredients"), () => Expand(!_expanded));
-            _axes = NewBox("craft-axes", _box);
-            for (int i = 0; i < _rows.Length; i++) _rows[i] = new Row(i, _axes);
-            Show(_details, false);
-            Show(_axes, false);
-
-            Loc.Watch(_details, () =>
+            Loc.Watch(_box, () =>
             {
-                _details.text = Loc.Get(_expanded ? "craft.hide_ingredients" : "craft.show_ingredients");
                 _hintKey = _expectedKey = Unset;
                 Array.Fill(_strengths, Unset);
             });
             _refresh = _box.schedule.Execute(refresh).Every(RefreshMs);
             _refresh.Pause();
             Show(_box, false);
-        }
-
-        private void Expand(bool expanded)
-        {
-            if (_expanded == expanded) return;
-            _expanded = expanded;
-            _readout.EnableInClassList("inventory-readout--expanded", expanded);
-            _details.text = expanded ? Loc.Get("craft.hide_ingredients") : Loc.Get("craft.show_ingredients");
-            Show(_axes, expanded);
         }
 
         public void Close()
@@ -102,7 +86,6 @@ namespace TheRavine.Inventory
         {
             if (!IsShown) return;
             IsShown = false;
-            Expand(false);
             _refresh.Pause();
             Show(_box, false);
         }
@@ -122,8 +105,7 @@ namespace TheRavine.Inventory
             if (_hasMix != reading.HasMix)
             {
                 _hasMix = reading.HasMix;
-                Show(_details, _hasMix);
-                if (!_hasMix) Expand(false);
+                Show(_axes, _hasMix);
             }
             for (int i = 0; i < _rows.Length; i++)
                 _rows[i].Apply(reading.HasMix && catalog.Weighs(i), CraftView.Hundredths(reading.Mix[i]), CraftView.TargetOf(in reading, catalog, i));
@@ -184,7 +166,9 @@ namespace TheRavine.Inventory
             _revision = state.Revision;
             UiLook look = state.Look(UiElement.CraftReadout);
             _box.style.opacity = look.Opacity;
-            _box.style.scale = new Scale(new Vector3(look.Scale, look.Scale, 1f));
+            // Let text size participate in layout so a larger readout cannot cover bag slots.
+            _box.EnableInClassList("craft--small", look.Scale < 1f);
+            _box.EnableInClassList("craft--large", look.Scale > 1f);
         }
 
         private static void SetNote(Label label, string text)

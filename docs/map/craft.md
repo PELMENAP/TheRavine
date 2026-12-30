@@ -14,7 +14,7 @@ Tests in `Assets/Tests/EditMode/`: `CraftLawTests.cs`, `CraftDataTests.cs`, `Cra
 | `RecipeMemory` | `Assets/Scripts/EntitySystem/AI/Craft/RecipeMemory.cs` | What a line or a colony knows how to make, a bit for each recipe number |
 | `ItemQuality` | `Assets/Scripts/Model/BehavioursMap/ItemQuality.cs` | `Flaw` and `Defect` of a unit; the default is sound |
 | `CraftSurroundings` | `Assets/Scripts/EntitySystem/AI/Craft/CraftSurroundings.cs` | Strength of the hearth and of the frost at a body, a byte each, as the owner is told |
-| `CraftPanel`, `CraftView` | `Assets/Scripts/UI/Craft/CraftPanel.cs`, `CraftView.cs` | The readout above the craft cells, sheet `Craft.uss`; the pure part: what is known, texts, tone |
+| `CraftPanel`, `CraftView` | `Assets/Scripts/UI/Craft/CraftPanel.cs`, `CraftView.cs` | The readout below the craft cells, sheet `Craft.uss`; the pure part: what is known, texts, tone |
 | `IItemStock` | `Assets/Scripts/Model/InventoryModel/IItemStock.cs` | Things by quality: the ledger of a remote player, the inventory of the host |
 | `PlayerCraft` | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerCraft.cs` | One attempt of a player body on the server; `TakeApart` of one made thing |
 | `CraftCommand` | `Assets/Scripts/EntitySystem/AI/Entity/Commands/CraftCommand.cs` | The verb `Craft` of the other creatures: waits, then `EntityModel.TryFinishCraft` |
