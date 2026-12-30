@@ -10,7 +10,7 @@ Filling rules (delete before sending):
   Claude Code and Gemini load it through the import line of `CLAUDE.md` and `GEMINI.md`. The single source is that file.
 - Describe the contract, not the implementation: what must hold and how it is checked. A reference file to imitate and a test
   say more than a paragraph of steps.
-- For a tool that does not load `AGENTS.md`: paste its sections from "Language" to "Response format" after TASK, unchanged.
+- For a tool that does not load `AGENTS.md`: include the current root instructions and applicable local rules once.
 
 ## CONTEXT
 

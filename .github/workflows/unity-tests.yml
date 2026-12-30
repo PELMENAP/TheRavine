@@ -55,23 +55,8 @@ jobs:
           customParameters: -testCategory "!Performance"
           artifactsPath: ${{ env.RESULTS }}
       - name: Verify EditMode results
-        run: |
-          python3 - <<'PY'
-          import os
-          import xml.etree.ElementTree as ET
-          from pathlib import Path
-
-          report = Path(os.environ["RESULTS"]) / "editmode-results.xml"
-          root = ET.parse(report).getroot()
-          counts = {key: int(root.get(key, "0")) for key in ("passed", "failed", "skipped", "inconclusive")}
-          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
-              print("### EditMode", file=summary)
-              print(", ".join(f"{key} = {value}" for key, value in counts.items()), file=summary)
-          if root.tag != "test-run" or root.get("result") != "Passed" or counts["failed"]:
-              raise SystemExit("EditMode run did not pass")
-          if counts["passed"] < 1 or root.find(".//test-case[@result='Passed']") is None:
-              raise SystemExit("No passing EditMode test cases found")
-          PY
+        if: always() && !cancelled()
+        run: python3 tools/unity_summary.py --editmode "$RESULTS/editmode-results.xml"
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@v4

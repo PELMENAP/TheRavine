@@ -44,7 +44,7 @@ One map per subsystem. Open only the map of the area the task touches; the routi
 | `docs/map/guide.md` | The player guide: one lesson at a time from the state of the body and the colony |
 | `docs/map/terminal.md` | Terminal, Rive interpreter, gestures |
 | `docs/map/HOT_PATHS.md` | Files and methods under the zero-allocation rule, tick order |
-| `docs/map/INDEX.md` | Generated: folders, assemblies, type → file |
+| `docs/map/INDEX.md` | Generated: folders, assemblies, top-level types with different file names |
 | `docs/map/LARGE_FILES.md` | Generated: member outline with line numbers for files over 500 lines |
 
 ## Tools
@@ -57,6 +57,14 @@ One map per subsystem. Open only the map of the area the task touches; the routi
 - CI runs both checks on every push: `.github/workflows/docs.yml`.
 - `python3 tools/verify.py` bundles the checks that need no Unity (`docs`, `meta`, `soa`, `scope`, `hot`, `release`); the skills in `.claude/skills/` call it.
 - `docs/AI_EVAL.md` describes the optional evaluation of contributor instructions (`tools/eval/run_eval.py`).
+
+## Reading a task
+
+- `python3 tools/docmap.py measure AGENTS.md docs/map/ai.md` sums selected files once. Default: root instructions. Estimates use four bytes per token. Soft targets do not block CI.
+- `python3 tools/docmap.py sections docs/OPTIMIZATION.md` lists inclusive ranges. Read the introduction, AI procedure, applicable rules and linked sections. Recompute ranges after edits.
+- Hot code: sections 1–2, 5 and 10, plus 6 for SoA and 7 for jobs. For RPCs use `docs/SECURITY.md` sections 1–6, 12–15 and applicable transport and input rules.
+- For saved logs use `python3 tools/unity_summary.py LOG`. It groups diagnostic lines, strips UTC timestamps and shows the first ten unique matches with source lines. Check full logs when needed.
+- `python3 tools/unity_summary.py --editmode REPORT` checks saved NUnit XML. CI keeps the full artifact and lists up to ten failed cases even when the runner fails.
 
 ## Rules for these files
 
