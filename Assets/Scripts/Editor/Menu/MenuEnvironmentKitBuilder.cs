@@ -400,6 +400,7 @@ namespace TheRavine.MenuEditor
                 Unwrapping.GenerateSecondaryUVSet(mesh);
             }
 
+            mesh.name = Path.GetFileNameWithoutExtension(path);
             var existing = AssetDatabase.LoadAssetAtPath<Mesh>(path);
             if (existing == null)
             {

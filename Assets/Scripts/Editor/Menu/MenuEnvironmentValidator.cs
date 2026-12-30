@@ -86,8 +86,12 @@ namespace TheRavine.MenuEditor
 
             if (cam == null) return;
 
-            if (baked.IsStaleFor(cam))
-                warnings.Add("Baked projection metadata is stale relative to active Camera.main (pose, FOV, or aspect mismatch).");
+            // Validate projection coverage & horizon alignment (Menu camera lives in local scene space,
+            // whereas baked.cameraPosition records the source world-space capture origin).
+            float camHorizon = MenuProjectionMath.ProjectedHorizonViewportY(cam.transform.rotation, cam.fieldOfView);
+            float horizonDelta = Mathf.Abs(camHorizon - baked.projectedHorizonViewportY);
+            if (horizonDelta > 0.08f)
+                warnings.Add($"Horizon mismatch: Menu camera horizonY={camHorizon:F3} vs baked horizonY={baked.projectedHorizonViewportY:F3} (Δ={horizonDelta:F3}). Adjust Menu camera pitch or re-capture.");
 
             // Check safe crop coverage across 4:3, 16:10, 16:9, and 21:9.
             foreach (float aspect in new[] { 4f / 3f, 16f / 10f, 16f / 9f, 21f / 9f })

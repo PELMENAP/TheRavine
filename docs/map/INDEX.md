@@ -12,7 +12,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Core` | 33 | 3373 |
 | `Assets/Scripts/Core/Interface` | 1 | 173 |
 | `Assets/Scripts/Core/Lighting` | 4 | 447 |
-| `Assets/Scripts/Core/Menu` | 5 | 834 |
+| `Assets/Scripts/Core/Menu` | 6 | 838 |
 | `Assets/Scripts/Core/NewInputSystem` | 2 | 2128 |
 | `Assets/Scripts/Core/Rendering` | 6 | 1818 |
 | `Assets/Scripts/Core/ServiceLocator` | 3 | 361 |
@@ -24,7 +24,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Core/Utilities` | 10 | 973 |
 | `Assets/Scripts/DialogueSystem` | 2 | 38 |
 | `Assets/Scripts/Editor` | 49 | 9552 |
-| `Assets/Scripts/Editor/Menu` | 6 | 2167 |
+| `Assets/Scripts/Editor/Menu` | 6 | 2172 |
 | `Assets/Scripts/EntitySystem` | 10 | 1430 |
 | `Assets/Scripts/EntitySystem/AI` | 19 | 4399 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere` | 19 | 3785 |
@@ -594,7 +594,6 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | MenuSafeZoneKind | enum | `Assets/Scripts/Core/Menu/MenuSafeArea.cs` | 5 |
 | MenuSeasonLighting | struct | `Assets/Scripts/Core/Menu/MenuSeasonKind.cs` | 58 |
 | MenuSeasonPlateEntry | class | `Assets/Scripts/Core/Menu/MenuBakedLandscapeData.cs` | 6 |
-| MenuSeasonPreset | class | `Assets/Scripts/Core/Menu/MenuSeasonKind.cs` | 149 |
 | MenuSeasonResolver | class | `Assets/Scripts/Core/Menu/MenuSeasonKind.cs` | 20 |
 | MimicWork | struct | `Assets/Scripts/EntitySystem/Entities/Mimic/Scripts/MimicLegJob.cs` | 6 |
 | MineBarStyle | struct | `Assets/Scripts/UI/Inventory/MineBar.cs` | 8 |
