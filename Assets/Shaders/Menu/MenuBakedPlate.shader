@@ -27,7 +27,7 @@ Shader "The Ravine/Menu/BakedPlate"
         }
 
         Cull Off
-        ZWrite Off
+        ZWrite On
         ZTest LEqual
 
         Pass
@@ -74,12 +74,12 @@ Shader "The Ravine/Menu/BakedPlate"
             Varyings vert(Attributes v)
             {
                 Varyings o;
-                float4 clip = TransformObjectToHClip(v.positionOS.xyz);
-                // Place at the far plane (preserving exact reversed-Z behaviour) so any real opaque foreground draws in front.
+                // Draw directly in clip space at the far plane so any real opaque foreground draws in front
+                // and ZWrite On blocks the Skybox from painting over the baked plate.
                 #if UNITY_REVERSED_Z
-                    clip.z = clip.w * 0.0001;
+                    float4 clip = float4(v.positionOS.xy, 0.0001, 1.0);
                 #else
-                    clip.z = clip.w * 0.9999;
+                    float4 clip = float4(v.positionOS.xy, 0.9999, 1.0);
                 #endif
                 o.positionCS = clip;
                 o.screenPos = ComputeScreenPos(clip);

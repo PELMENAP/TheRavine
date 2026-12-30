@@ -37,6 +37,8 @@ namespace TheRavine.MenuEditor
                 Debug.LogError($"{Tag} No valid active scene.");
                 return;
             }
+            if (scene.path != MenuScenePath)
+                Debug.LogWarning($"{Tag} Active scene is '{scene.path}', expected '{MenuScenePath}'. Make sure to open {MenuScenePath} and save after assembling.");
 
             // Remove any previous generated root to avoid duplicate objects on rebuild.
             foreach (var rootGo in scene.GetRootGameObjects())
@@ -124,7 +126,24 @@ namespace TheRavine.MenuEditor
             // Wire MenuEnvironmentController.
             var controller = envRoot.AddComponent<MenuEnvironmentController>();
             var so = new SerializedObject(controller);
-            so.FindProperty("bakedData").objectReferenceValue = AssetDatabase.LoadAssetAtPath<MenuBakedLandscapeData>(MenuLandscapeCaptureWindow.BakedDataAssetPath);
+            var bakedData = AssetDatabase.LoadAssetAtPath<MenuBakedLandscapeData>(MenuLandscapeCaptureWindow.BakedDataAssetPath);
+            so.FindProperty("bakedData").objectReferenceValue = bakedData;
+            if (bakedData != null && plateGo != null)
+            {
+                var entry = bakedData.GetPlateEntry(MenuSeasonKind.Summer);
+                var plateMat = plateGo.GetComponent<MeshRenderer>()?.sharedMaterial;
+                if (entry != null && entry.plateTexture != null && plateMat != null)
+                {
+                    plateMat.SetTexture("_MainTex", entry.plateTexture);
+                    var crop = MenuProjectionMath.ComputeCropRect(
+                        mainCam != null ? mainCam.fieldOfView : bakedData.baseVerticalFov,
+                        16f / 9f,
+                        bakedData.captureVerticalFov,
+                        bakedData.captureAspect);
+                    plateMat.SetVector("_CropScaleOffset", new Vector4(crop.Scale.x, crop.Scale.y, crop.Offset.x, crop.Offset.y));
+                    EditorUtility.SetDirty(plateMat);
+                }
+            }
             so.FindProperty("targetCamera").objectReferenceValue = mainCam;
             so.FindProperty("dayCycle").objectReferenceValue = UnityEngine.Object.FindAnyObjectByType<MenuDayCycle>();
             so.FindProperty("birds").objectReferenceValue = UnityEngine.Object.FindAnyObjectByType<BoidsMenuBackground>();
