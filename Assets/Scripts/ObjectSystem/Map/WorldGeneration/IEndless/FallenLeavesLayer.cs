@@ -30,7 +30,6 @@ namespace TheRavine.Generator.EndlessGenerators
 
         private readonly MapGenerator _map;
         private readonly ObjectSystem _objects;
-        private readonly int _chunkRadius;
         private readonly int _leavesPerTree;
         private readonly float _spreadRadius;
         private readonly float _minSize;
@@ -60,7 +59,6 @@ namespace TheRavine.Generator.EndlessGenerators
         {
             _map = map;
             _objects = objects;
-            _chunkRadius = math.clamp(settings.fallenLeavesChunkRadius, 0, 4);
             _leavesPerTree = math.clamp(settings.fallenLeavesPerTree, 1, 32);
             _spreadRadius = math.max(0.5f, settings.fallenLeavesSpreadRadius);
             _minSize = math.max(0.05f, settings.fallenLeavesMinSize);
@@ -108,14 +106,14 @@ namespace TheRavine.Generator.EndlessGenerators
         public void OnChunkDirty(long chunkKey)
         {
             if (!_hasCenter) return;
-            if (MapGenerator.IsInWindow(_center, chunkKey, _chunkRadius))
+            if (MapGenerator.IsInWindow(_center, chunkKey, MapGenerator.chunkScale))
                 _dirty = true;
         }
 
         public void OnTerrainChanged(long chunkKey)
         {
             if (!_hasCenter) return;
-            if (MapGenerator.IsInWindow(_center, chunkKey, _chunkRadius + 1))
+            if (MapGenerator.IsInWindow(_center, chunkKey, MapGenerator.chunkScale + 1))
                 _dirty = true;
         }
 
@@ -149,64 +147,13 @@ namespace TheRavine.Generator.EndlessGenerators
             float3 amber = new float3(0.58f, 0.38f, 0.14f);
             float3 russet = new float3(0.46f, 0.25f, 0.12f);
 
-            for (int dz = -_chunkRadius; dz <= _chunkRadius && written < _maxCount; dz++)
-            for (int dx = -_chunkRadius; dx <= _chunkRadius && written < _maxCount; dx++)
+            // Fill the center active chunk first so budget limits never starve the area around the viewer.
+            RebuildChunk(cx0, cz0, in greenDry, in amber, in russet, ref written, ref missing, ref minB, ref maxB);
+            for (int dz = -MapGenerator.chunkScale; dz <= MapGenerator.chunkScale && written < _maxCount; dz++)
+            for (int dx = -MapGenerator.chunkScale; dx <= MapGenerator.chunkScale && written < _maxCount; dx++)
             {
-                int cx = cx0 + dx;
-                int cz = cz0 + dz;
-                long key = Position2Int.Pack(cx, cz);
-                if (!_map.TryGetChunk(key, out ChunkData chunk) || !chunk.Objects.IsCreated)
-                {
-                    missing++;
-                    continue;
-                }
-
-                int objCount = chunk.Objects.Length;
-                for (int i = 0; i < objCount && written < _maxCount; i++)
-                {
-                    ObjectInstInfo obj = chunk.Objects[i];
-                    if (obj.PrefabID == ObjectInstInfo.PlaceholderId || obj.BaseLevel > 0) continue;
-                    ObjectInfo info = _objects.GetInfo(obj.PrefabID);
-                    if (info == null || info.WoodKind != WoodKind.Living) continue;
-
-                    uint baseSeed = Hash((uint)cx * 73856093u ^ (uint)cz * 19349663u ^ (uint)obj.PrimaryIdx * 83492791u);
-                    float treeX = obj.Position.x;
-                    float treeZ = obj.Position.z;
-
-                    for (int k = 0; k < _leavesPerTree && written < _maxCount; k++)
-                    {
-                        uint rng = Hash(baseSeed ^ ((uint)(k + 1) * 0x9E3779B9u));
-                        float angle = Next01(ref rng) * TwoPi;
-                        float radius = math.sqrt(Next01(ref rng)) * _spreadRadius;
-                        float wx = treeX + math.cos(angle) * radius;
-                        float wz = treeZ + math.sin(angle) * radius;
-
-                        if (!_map.TrySampleHeightBilinear(wx, wz, out float y)) continue;
-                        if (y <= _map.WaterSurfaceY(wz) + WaterMargin) continue;
-
-                        float3 normal = _map.SampleNormal(wx, wz);
-                        if (normal.y < _minSlopeNormalY) continue;
-
-                        float size = math.lerp(_minSize, _maxSize, Next01(ref rng));
-                        float yaw = Next01(ref rng) * TwoPi;
-                        float seed = Next01(ref rng);
-                        float tintT = Next01(ref rng);
-                        float3 col = tintT < 0.5f
-                            ? math.lerp(greenDry, amber, tintT * 2f)
-                            : math.lerp(amber, russet, (tintT - 0.5f) * 2f);
-                        float3 p = new float3(wx, y, wz) + normal * _surfaceOffset;
-
-                        _leaves[written++] = new FallenLeafGpu
-                        {
-                            PosSize = new float4(p, size),
-                            NormalYaw = new float4(normal, yaw),
-                            ColorSeed = new float4(col, seed)
-                        };
-
-                        minB = math.min(minB, p);
-                        maxB = math.max(maxB, p);
-                    }
-                }
+                if (dx == 0 && dz == 0) continue;
+                RebuildChunk(cx0 + dx, cz0 + dz, in greenDry, in amber, in russet, ref written, ref missing, ref minB, ref maxB);
             }
 
             _missingChunks = missing;
@@ -218,6 +165,64 @@ namespace TheRavine.Generator.EndlessGenerators
                 minB -= pad;
                 maxB += pad;
                 _bounds = new Bounds((minB + maxB) * 0.5f, maxB - minB);
+            }
+        }
+
+        private void RebuildChunk(int cx, int cz, in float3 greenDry, in float3 amber, in float3 russet,
+            ref int written, ref int missing, ref float3 minB, ref float3 maxB)
+        {
+            long key = Position2Int.Pack(cx, cz);
+            if (!_map.TryGetChunk(key, out ChunkData chunk) || !chunk.Objects.IsCreated)
+            {
+                missing++;
+                return;
+            }
+
+            int objCount = chunk.Objects.Length;
+            for (int i = 0; i < objCount && written < _maxCount; i++)
+            {
+                ObjectInstInfo obj = chunk.Objects[i];
+                if (obj.PrefabID == ObjectInstInfo.PlaceholderId || obj.BaseLevel > 0) continue;
+                ObjectInfo info = _objects.GetInfo(obj.PrefabID);
+                if (info == null || info.WoodKind != WoodKind.Living) continue;
+
+                uint baseSeed = Hash((uint)cx * 73856093u ^ (uint)cz * 19349663u ^ (uint)obj.PrimaryIdx * 83492791u);
+                float treeX = obj.Position.x;
+                float treeZ = obj.Position.z;
+
+                for (int k = 0; k < _leavesPerTree && written < _maxCount; k++)
+                {
+                    uint rng = Hash(baseSeed ^ ((uint)(k + 1) * 0x9E3779B9u));
+                    float angle = Next01(ref rng) * TwoPi;
+                    float radius = math.sqrt(Next01(ref rng)) * _spreadRadius;
+                    float wx = treeX + math.cos(angle) * radius;
+                    float wz = treeZ + math.sin(angle) * radius;
+
+                    if (!_map.TrySampleHeightBilinear(wx, wz, out float y)) continue;
+                    if (y <= _map.WaterSurfaceY(wz) + WaterMargin) continue;
+
+                    float3 normal = _map.SampleNormal(wx, wz);
+                    if (normal.y < _minSlopeNormalY) continue;
+
+                    float size = math.lerp(_minSize, _maxSize, Next01(ref rng));
+                    float yaw = Next01(ref rng) * TwoPi;
+                    float seed = Next01(ref rng);
+                    float tintT = Next01(ref rng);
+                    float3 col = tintT < 0.5f
+                        ? math.lerp(greenDry, amber, tintT * 2f)
+                        : math.lerp(amber, russet, (tintT - 0.5f) * 2f);
+                    float3 p = new float3(wx, y, wz) + normal * _surfaceOffset;
+
+                    _leaves[written++] = new FallenLeafGpu
+                    {
+                        PosSize = new float4(p, size),
+                        NormalYaw = new float4(normal, yaw),
+                        ColorSeed = new float4(col, seed)
+                    };
+
+                    minB = math.min(minB, p);
+                    maxB = math.max(maxB, p);
+                }
             }
         }
 

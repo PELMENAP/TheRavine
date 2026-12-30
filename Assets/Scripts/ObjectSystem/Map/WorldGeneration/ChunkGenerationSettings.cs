@@ -141,7 +141,6 @@ namespace TheRavine.Generator
 
         [Header("Fallen Leaves")]
         public bool fallenLeavesEnabled = true;
-        [Range(0, 4)] public int fallenLeavesChunkRadius = 2;
         [Range(1, 32)] public int fallenLeavesPerTree = 12;
         [Min(0.5f)] public float fallenLeavesSpreadRadius = 5.5f;
         [Min(0.05f)] public float fallenLeavesMinSize = 0.22f;

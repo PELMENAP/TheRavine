@@ -90,11 +90,11 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather` | 16 | 4050 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Wind` | 5 | 839 |
 | `Assets/Scripts/ObjectSystem/Map/Tools` | 3 | 3139 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration` | 35 | 7620 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration` | 35 | 7619 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkJobs` | 10 | 1286 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Collision` | 7 | 397 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator` | 7 | 1338 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless` | 13 | 3067 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless` | 13 | 3072 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ObjectGenerator` | 4 | 418 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering` | 5 | 2542 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/RippleSystem` | 3 | 575 |
