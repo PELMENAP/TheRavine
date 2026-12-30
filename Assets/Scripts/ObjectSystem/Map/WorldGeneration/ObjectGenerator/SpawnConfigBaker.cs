@@ -5,6 +5,12 @@ namespace TheRavine.Generator
 {
     public static class SpawnConfigBaker
     {
+#if UNITY_EDITOR
+        // Every config before this prefix has already been considered, including removed trees.
+        public static int CaptureStart(int[] ends, byte detail) =>
+            detail == ChunkData.NotGenerated || detail >= ends.Length ? ends[0] : ends[detail];
+#endif
+
         public static NativeArray<ObjectSpawnConfig> BakeSpawnConfigs(
             ObjectSpawnProfileSO[] profiles,
             Allocator allocator,

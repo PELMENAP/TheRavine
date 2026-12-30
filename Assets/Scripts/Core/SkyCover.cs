@@ -2,6 +2,10 @@ namespace TheRavine.Base
 {
     public static class SkyCover
     {
+#if UNITY_EDITOR
+        // Hold only the presentation. Network time and weather simulation keep advancing.
+        public static UnityEngine.Camera CaptureCamera { get; set; }
+#endif
         public static float Value;
         public static float Rain;
         // The thickest fog of the simulated air around; HasFog is off where weather is not simulated.

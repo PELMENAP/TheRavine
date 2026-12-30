@@ -34,7 +34,8 @@ namespace TheRavine.MenuEditor
             bool standard = path == expected + ".png" || path == expected + ".exr";
             float delta = MenuProjectionMath.ProjectedHorizonViewportY(cam.transform.rotation, cam.fieldOfView)
                 - data.ScreenHorizon(entry, cam.fieldOfView, cam.aspect);
-            return $"{season} → {entry.season} {(season != entry.season ? "(fallback)" : "")}   Δ horizon {delta:P2}\n" +
+            return MenuLandscapeCaptureWindow.DescribePlate(data, season, entry) + $"\nΔ horizon {delta:P2} " +
+                (tex != entry.plateTexture ? "BOUND TEXTURE DIFFERS\n" : "\n") +
                 $"Bound: {path} {(standard ? "" : "(nonstandard path)")}\nSlot: {AssetDatabase.GetAssetPath(entry.plateTexture)}";
         }
 

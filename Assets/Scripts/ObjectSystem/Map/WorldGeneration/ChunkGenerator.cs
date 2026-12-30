@@ -592,10 +592,47 @@ namespace TheRavine.Generator
             chunkData.CommitGeneration(wasModified);
         }
 
-        private void RunSpawn(ChunkData chunkData, int2 chunkOrigin, uint hash, int firstConfig, int endConfig)
+#if UNITY_EDITOR
+        internal bool CaptureMissing(ChunkData data, long key, System.Collections.Generic.List<ObjectInstInfo> result,
+            System.Collections.Generic.HashSet<int> occupied)
         {
-            if (firstConfig >= endConfig) return;
+            result.Clear();
+            if (!spawnEnabled) return false;
+            int first = SpawnConfigBaker.CaptureStart(ringConfigEnd, data.DetailLevel);
+            if (first >= ringConfigEnd[0]) return false;
+            int2 origin = new(Position2Int.GetX(key), Position2Int.GetY(key));
+            SampleSpawn(data, origin, ChunkSeed(origin.x, origin.y), first, ringConfigEnd[0]);
 
+            // Same footprint tests as RaiseDetail, without touching live handles or persistence.
+            occupied.Clear();
+            Span<int> secondary = stackalloc int[ObjectInstInfo.MaxSecondary];
+            for (int i = 0; i < spawnCount.Value; i++)
+            {
+                var item = spawnOutput[i];
+                int n = SpawnSecondary(item.SpawnConfig, item.PrimaryIdx, secondary);
+                if (n < 0 || data.CanAdd(item.PrimaryIdx, secondary[..n], 1, 0) != PlacementResult.Ok ||
+                    occupied.Contains(item.PrimaryIdx)) continue;
+                bool overlaps = false;
+                for (int j = 0; j < n; j++) overlaps |= occupied.Contains(secondary[j]);
+                if (overlaps) continue;
+                occupied.Add(item.PrimaryIdx);
+                for (int j = 0; j < n; j++) occupied.Add(secondary[j]);
+                result.Add(item);
+            }
+
+            // Report the canonical world-generation limit, including RestoreGrid's prefix.
+            int placed = spawnCount.Value;
+            for (int i = 0; i < data.Objects.Length; i++)
+            {
+                var obj = data.Objects[i];
+                if ((uint)obj.PrimaryIdx < MapGenerator.BuildCells && (uint)obj.SpawnConfig < (uint)first) placed++;
+            }
+            return placed >= spawnOutput.Length;
+        }
+#endif
+
+        private void SampleSpawn(ChunkData chunkData, int2 chunkOrigin, uint hash, int firstConfig, int endConfig)
+        {
             spawnCount.Value = 0;
 
             new SpawnLayerJob
@@ -614,6 +651,13 @@ namespace TheRavine.Generator
                 outputCount = spawnCount,
                 gridBuffer = spawnGridBuffer
             }.Run();
+        }
+
+        private void RunSpawn(ChunkData chunkData, int2 chunkOrigin, uint hash, int firstConfig, int endConfig)
+        {
+            if (firstConfig >= endConfig) return;
+
+            SampleSpawn(chunkData, chunkOrigin, hash, firstConfig, endConfig);
 
             Span<int> secondary = stackalloc int[ObjectInstInfo.MaxSecondary];
             int finalCount = spawnCount.Value;

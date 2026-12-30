@@ -88,8 +88,18 @@ namespace TheRavine.EntityControl
             }
         }
 
+#if UNITY_EDITOR
+        public bool HoldCapturePose
+        {
+            get => cameraComponent != null && cameraComponent.HoldCapturePose;
+            set { if (cameraComponent != null) cameraComponent.HoldCapturePose = value; }
+        }
+#endif
         protected override void OnViewUpdate()
         {
+#if UNITY_EDITOR
+            if (HoldCapturePose) return;
+#endif
             cameraComponent?.CameraUpdate();
         }
         protected override void OnViewEnable()

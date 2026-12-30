@@ -3,11 +3,111 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.Rendering;
 using TheRavine.Base;
+using TheRavine.Generator;
+using TheRavine.Extensions;
+using TheRavine.ObjectControl;
 using Unity.Mathematics;
 using TheRavine.Generator.EndlessGenerators;
 
 public class FarBatchMathTests
 {
+    [Test]
+    public void CaptureRingsExcludeNearWindowAndVisitEveryFarChunkOnce()
+    {
+        long center = Position2Int.Pack(-19, -3);
+        int outer = ObjectInfo.MaxVisibleRings;
+        var seen = new HashSet<long>();
+        foreach (var chunk in FarObjectRenderer.CaptureChunks(center, outer))
+        {
+            Assert.IsTrue(seen.Add(chunk.key));
+            Assert.Greater(chunk.ring, 0);
+            Assert.AreEqual(chunk.ring, MapGenerator.SimRingOf(center, outer, chunk.key));
+        }
+        int side = MapGenerator.WindowSide;
+        int width = (2 * outer + 1) * side;
+        Assert.AreEqual(width * width - side * side, seen.Count);
+    }
+
+    [Test]
+    public void PreviewMatchesDetailUpgradeWithoutMutationsOrResurrectingRemovedTrees()
+    {
+        var info = ScriptableObject.CreateInstance<ObjectInfo>();
+        var profile = ScriptableObject.CreateInstance<ObjectSpawnProfileSO>();
+        try
+        {
+            info.EditorAssignId(1);
+            profile.objectInfo = info;
+            profile.layer = SpawnLayer.Vegetation;
+            profile.mask = new DensityMaskAuthoring
+            {
+                heightMin = -1, heightMax = 1, tempMin = -1, tempMax = 1, moistMin = -1, moistMax = 1
+            };
+            var settings = new ChunkGenerationSettings
+            {
+                endlessFlag = new[] { true, true, true }, regions = System.Array.Empty<TerrainType>(),
+                spawnProfiles = new[] { profile }
+            };
+            using var generator = new ChunkGenerator(settings, default, 123);
+            using var chunk = new ChunkData { DetailLevel = 2 };
+            long key = Position2Int.Pack(-2, 0);
+            int version = chunk.Version;
+            var items = new List<ObjectInstInfo>();
+            var occupied = new HashSet<int>();
+            generator.CaptureMissing(chunk, key, items, occupied);
+            Assert.IsNotEmpty(items);
+            var expected = items.ToArray();
+            generator.CaptureMissing(chunk, key, items, occupied);
+            Assert.AreEqual(expected.Length, items.Count);
+            Assert.AreEqual(0, chunk.Objects.Length);
+            Assert.AreEqual(version, chunk.Version);
+            Assert.AreEqual(2, chunk.DetailLevel);
+            Assert.IsFalse(chunk.NeedsSave);
+
+            generator.RaiseDetail(chunk, key, 0);
+            Assert.AreEqual(expected.Length, chunk.Objects.Length);
+            var cells = new HashSet<int>();
+            for (int i = 0; i < items.Count; i++)
+            {
+                Assert.IsTrue(cells.Add(items[i].PrimaryIdx));
+                Assert.AreEqual(expected[i].Position, items[i].Position);
+                Assert.AreEqual(chunk.Objects[i].Position, items[i].Position);
+                Assert.AreEqual(chunk.Objects[i].PrefabID, items[i].PrefabID);
+            }
+            Assert.IsTrue(chunk.RemoveObject(items[0].PrimaryIdx));
+            generator.CaptureMissing(chunk, key, items, occupied);
+            Assert.IsEmpty(items);
+        }
+        finally
+        {
+            Object.DestroyImmediate(profile);
+            Object.DestroyImmediate(info);
+        }
+    }
+
+    [Test]
+    public void OriginalVariantMatchesNearPlacementSeed()
+    {
+        var trees = ScriptableObject.CreateInstance<TreeMeshCollection>();
+        var a = new Mesh();
+        var b = new Mesh();
+        try
+        {
+            trees.SetBakeResult(new[] { new TreeMeshCollection.TreeVariant { mesh = a },
+                new TreeMeshCollection.TreeVariant { mesh = b } }, 1, null, null, 30f, 4);
+            for (int x = -10; x <= 10; x++)
+            {
+                int seed = PooledObject.SeedOf(new Vector3(x, 2, 8));
+                Assert.AreSame(trees.GetMesh(seed), trees.OriginalMesh(seed % trees.VariantCount));
+            }
+        }
+        finally
+        {
+            Object.DestroyImmediate(a);
+            Object.DestroyImmediate(b);
+            Object.DestroyImmediate(trees);
+        }
+    }
+
     [Test]
     public void TriangleRangesStayWithinTheirOwnSubmesh()
     {
@@ -81,6 +181,9 @@ public class FarBatchMathTests
             Assert.IsTrue(FarBatchMath.TryMeshRange(trees, mesh, 0, 1, 1, out uint start, out uint count));
             Assert.AreEqual(15u, start);
             Assert.AreEqual(3u, count);
+            Assert.IsTrue(FarBatchMath.TryMeshRange(trees, mesh, 0, 0, 1, out start, out count));
+            Assert.AreEqual(9u, start);
+            Assert.AreEqual(6u, count);
             Assert.IsFalse(FarBatchMath.TryMeshRange(trees, mesh, 0, 2, 1, out _, out _));
         }
         finally

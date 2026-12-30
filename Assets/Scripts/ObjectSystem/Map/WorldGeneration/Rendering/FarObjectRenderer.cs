@@ -16,7 +16,7 @@ using TheRavine.ViewControl;
 
 namespace TheRavine.Generator.EndlessGenerators
 {
-    public sealed class FarObjectRenderer : IEndless, IViewDirectional, ISunCaster
+    public sealed partial class FarObjectRenderer : IEndless, IViewDirectional, ISunCaster
     {
         private const int RingStride = ObjectInfo.MaxVisibleRings + 1;
         private const int BillboardSlot = int.MinValue;
@@ -733,11 +733,15 @@ namespace TheRavine.Generator.EndlessGenerators
         }
 
 #if UNITY_EDITOR
-        internal bool CaptureReady => batchCount == 0 || (hasCenter && !dirty && !waitingForChunks);
+        internal bool CaptureReady => (capture == null || capture.DrawFrame == Time.frameCount) &&
+            (batchCount == 0 || (hasCenter && !dirty && !waitingForChunks));
 #endif
 
         public void Tick(long deadline)
         {
+#if UNITY_EDITOR
+            if (capture != null) TickCapture();
+#endif
             if (!hasCenter || batchCount == 0) return;
 
             int frame = Time.frameCount;
@@ -896,6 +900,13 @@ namespace TheRavine.Generator.EndlessGenerators
             for (int i = 0; i < blocks; i++)
             {
                 ViewBlock block = wanted[i];
+#if UNITY_EDITOR
+                if (capture != null && capture.Uploaded && block.Ring <= capture.OuterRing)
+                {
+                    blockHasData[i] = false;
+                    continue;
+                }
+#endif
                 bool shadowOnly = i >= visible;
                 float3 bMin = new(float.PositiveInfinity);
                 float3 bMax = new(float.NegativeInfinity);
@@ -1591,6 +1602,9 @@ namespace TheRavine.Generator.EndlessGenerators
 
         public void Dispose()
         {
+#if UNITY_EDITOR
+            EndCapture();
+#endif
             ReleaseGpuResources();
 
             instanceBuffer?.Release();

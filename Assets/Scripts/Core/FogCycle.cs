@@ -139,6 +139,9 @@ namespace TheRavine.Base
 
         private void Apply()
         {
+#if UNITY_EDITOR
+            if (SkyCover.CaptureCamera != null) return;
+#endif
             if (fogMaterial == null) return;
 
             float ease = appear * appear * (3f - 2f * appear);

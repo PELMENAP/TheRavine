@@ -4,9 +4,11 @@ using System.Collections.Generic;
 using System.IO;
 using TheRavine.Base;
 using TheRavine.Generator;
+using TheRavine.EntityControl;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Experimental.Rendering;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.UIElements;
 
@@ -17,7 +19,7 @@ namespace TheRavine.MenuEditor
     /// Captures distant terrain, islands, and far forests from a prepared disposable world session
     /// without mutating gameplay state or leaking editor dependencies into player builds.
     /// </summary>
-    public sealed class MenuLandscapeCaptureWindow : EditorWindow
+    public sealed partial class MenuLandscapeCaptureWindow : EditorWindow
     {
         public const string BakedDataAssetPath = "Assets/Sprites/Textures/Menu/MenuBakedLandscapeData.asset";
         public const string BakedTexturesFolder = "Assets/Sprites/Textures/Menu";
@@ -32,6 +34,18 @@ namespace TheRavine.MenuEditor
         [SerializeField, Range(1, 30)] private int settleFrames = 6;
         [SerializeField, Range(5f, 120f)] private float timeoutSeconds = 30f;
 
+        private enum Detail { Gameplay, Original }
+        [SerializeField] private Detail detail = Detail.Original;
+        [SerializeField] private int outerRing;
+        [SerializeField] private int instanceLimit = 200000;
+        [SerializeField] private int triangleLimitMillions = 80;
+        private Texture2D live, reference;
+        private Coroutine liveReadback;
+        private float liveFov, liveAspect;
+        private bool replaced;
+        private Matrix4x4 initialView;
+        private int comparison;
+        private string frameReport;
         private Vector2 scroll;
         private string lastReport = "Ready. Open a disposable world session in Play Mode, frame the lakeshore/ridge, then capture.";
         private MessageType lastReportType = MessageType.Info;
@@ -39,152 +53,15 @@ namespace TheRavine.MenuEditor
         [MenuItem("Tools/Ravine/Menu/Landscape Capture")]
         public static void Open() => GetWindow<MenuLandscapeCaptureWindow>("Menu Landscape Capture");
 
-        private void OnGUI()
-        {
-            scroll = EditorGUILayout.BeginScrollView(scroll);
-            EditorGUILayout.LabelField("The Ravine — Real World Landscape Capture", EditorStyles.boldLabel);
-            EditorGUILayout.HelpBox(lastReport, lastReportType);
-
-            EditorGUILayout.Space(6);
-            DrawDiagnostics();
-            using (new EditorGUI.DisabledScope(restore != null || preview != null))
-            {
-                targetSeason = (MenuSeasonKind)EditorGUILayout.EnumPopup("Target Season Slot", targetSeason);
-                masterWidth = Mathf.Clamp(EditorGUILayout.IntField("Master Width", masterWidth), 640, 7680);
-                masterHeight = Mathf.Clamp(EditorGUILayout.IntField("Master Height", masterHeight), 360, 4320);
-                baseVerticalFov = EditorGUILayout.Slider("Base Vertical FOV", baseVerticalFov, 25f, 85f);
-                overscanFraction = EditorGUILayout.Slider("Overscan Fraction", overscanFraction, 0f, 0.5f);
-                farClip = Mathf.Max(200f, EditorGUILayout.FloatField("Capture Far Clip", farClip));
-
-                float captureAspect = masterWidth / (float)Mathf.Max(masterHeight, 1);
-                float minFovFor21x9 = MenuProjectionMath.MinimumCaptureFovForWidestAspect(baseVerticalFov, 21f / 9f, captureAspect, 0.04f);
-                float expandedFov = Mathf.Max(MenuProjectionMath.OverscannedVerticalFov(baseVerticalFov, overscanFraction), minFovFor21x9);
-                EditorGUILayout.LabelField("Computed Capture Vertical FOV", $"{expandedFov:F2}° (covers 4:3 → 21:9 + overscan)");
-
-                EditorGUILayout.Space(4);
-                saveLinearHdrExr = EditorGUILayout.Toggle("Save Linear HDR (.exr)", saveLinearHdrExr);
-                EditorGUILayout.HelpBox("Normal FirstAct output after camera effects, HUD hidden. PNG stores sRGB, EXR stores linear values at the same stage. Reflections stay in the image.", MessageType.Info);
-                settleFrames = EditorGUILayout.IntSlider("Settle Frames", settleFrames, 1, 30);
-                timeoutSeconds = EditorGUILayout.Slider("Timeout (s)", timeoutSeconds, 5f, 120f);
-
-                EditorGUILayout.Space(10);
-                if (GUILayout.Button("1. Validate Source Camera & Renderer Features", GUILayout.Height(28)))
-                    RunValidation();
-
-                if (GUILayout.Button("2. Capture Preview", GUILayout.Height(34)))
-                    ExecuteCapture(expandedFov, captureAspect);
-
-                if (GUILayout.Button("3. Compare Baked Metadata vs Active Camera", GUILayout.Height(26)))
-                    CompareAgainstActiveCamera();
-
-            }
-            if (restore != null && GUILayout.Button("Cancel capture")) Cancel();
-            if (preview != null && restore == null)
-            {
-                previewAspect = EditorGUILayout.Popup("Preview aspect", previewAspect, new[] { "4:3", "16:10", "16:9", "21:9" });
-                float aspect = MenuProjectionMath.SupportedAspects[previewAspect];
-                var crop = MenuProjectionMath.ComputeCropRect(pending.baseVerticalFov, aspect, pending.captureVerticalFov, pending.captureAspect);
-                GUI.DrawTextureWithTexCoords(GUILayoutUtility.GetAspectRect(aspect), preview,
-                    new Rect(crop.Offset, crop.Scale), false);
-                if (GUILayout.Button($"Replace {targetSeason} plate and metadata")) CommitPreview();
-                if (GUILayout.Button("Discard preview")) Cancel();
-            }
-            EditorGUILayout.EndScrollView();
-        }
-
-        private Action restoreIsolation;
-
-        private void DrawDiagnostics()
-        {
-            var ctrl = FindAnyObjectByType<MenuEnvironmentController>();
-            if (ctrl == null) return;
-            using var so = new SerializedObject(ctrl);
-            EditorGUILayout.HelpBox(MenuEnvironmentValidator.Describe(ctrl, so), MessageType.Info);
-            if (GUILayout.Button("Validate Menu Scene")) MenuEnvironmentValidator.ValidateActiveScene();
-            if (!Application.isPlaying) return;
-            if (GUILayout.Button("Restore all layers")) RestoreIsolation();
-            if (GUILayout.Button("Full scene without UI")) Isolate(ctrl, so, 3);
-            if (GUILayout.Button("Raw plate only")) Isolate(ctrl, so, 0);
-            if (GUILayout.Button("Water only")) Isolate(ctrl, so, 1);
-            if (GUILayout.Button("Foreground only")) Isolate(ctrl, so, 2);
-        }
-
-        private void Isolate(MenuEnvironmentController ctrl, SerializedObject so, int layer)
-        {
-            RestoreIsolation();
-            var plate = so.FindProperty("plateRenderer").objectReferenceValue as Renderer;
-            var water = so.FindProperty("waterRenderer").objectReferenceValue as Renderer;
-            var birds = so.FindProperty("birds").objectReferenceValue as BoidsMenuBackground;
-            if (birds != null && layer != 3)
-            {
-                birds.HideForInspection = true;
-                restoreIsolation += () => { if (birds != null) birds.HideForInspection = false; };
-            }
-            foreach (var r in ctrl.GetComponentsInChildren<Renderer>(true))
-            {
-                if (layer == 3) break;
-                bool wasOff = r.forceRenderingOff;
-                restoreIsolation += () => { if (r != null) r.forceRenderingOff = wasOff; };
-                r.forceRenderingOff = (r == plate ? 0 : r == water ? 1 : 2) != layer;
-            }
-            if (layer == 0 && plate != null)
-            {
-                var old = new MaterialPropertyBlock();
-                plate.GetPropertyBlock(old);
-                restoreIsolation += () => { if (plate != null) plate.SetPropertyBlock(old); };
-                var raw = new MaterialPropertyBlock();
-                plate.GetPropertyBlock(raw);
-                raw.SetColor("_PlateTint", Color.white);
-                raw.SetFloat("_PlateExposure", 1f);
-                raw.SetFloat("_PlateSaturation", 1f);
-                raw.SetFloat("_UseSilhouetteMask", 0f);
-                raw.SetColor("_HazeWash", Color.clear);
-                plate.SetPropertyBlock(raw);
-            }
-            foreach (var doc in FindObjectsByType<UIDocument>())
-            {
-                var root = doc.rootVisualElement;
-                if (root == null) continue;
-                var display = root.style.display;
-                restoreIsolation += () => root.style.display = display;
-                root.style.display = DisplayStyle.None;
-            }
-        }
-
-        private void RestoreIsolation()
-        {
-            restoreIsolation?.Invoke();
-            restoreIsolation = null;
-        }
-
-        private void RunValidation()
-        {
-            var issues = new List<string>();
-            Camera src = ResolveSourceCamera();
-            if (src == null)
-                issues.Add("No active source camera found (FirstAct Camera.main).");
-
-            int docCount = FindObjectsByType<UIDocument>().Length;
-
-            var map = FindAnyObjectByType<MapGenerator>();
-            if (map == null)
-                issues.Add("No MapGenerator in active scene. Enter a prepared disposable world session to capture real chunks.");
-            else if (map.LoadedChunkCount == 0 || map.TerrainBuiltBlocks == 0)
-                issues.Add($"MapGenerator has {map.LoadedChunkCount} chunks / {map.TerrainBuiltBlocks} built terrain blocks — wait for streaming to settle.");
-
-            if (issues.Count == 0)
-            {
-                var urp = src.GetUniversalAdditionalCameraData();
-                SetReport($"Renderer {urp.scriptableRenderer?.GetType().Name}, post processing {urp.renderPostProcessing}, " +
-                    $"{docCount} UI documents hidden during capture. Renderer features remain enabled.", MessageType.Info);
-            }
-            else
-                SetReport(string.Join("\n• ", new[] { "Validation findings:" }.Combine(issues)), MessageType.Warning);
-        }
-
         private Camera source;
         private MapGenerator map;
-        private Transform player;
+        private PlayerController player;
+        private readonly List<Transform> roots = new();
+        private readonly List<Renderer> components = new();
+        private readonly CaptureVisibility visibility = new();
+        private Light heldLight;
+        private bool heldWasEnabled;
+        private int resolvedRing;
         private RenderTexture target;
         private Texture2D preview;
         private MenuBakedLandscapeData pending;
@@ -213,6 +90,8 @@ namespace TheRavine.MenuEditor
             var network = Unity.Netcode.NetworkManager.Singleton;
             var local = network != null && network.IsConnectedClient ? network.LocalClient?.PlayerObject : null;
             if (source == null || source.targetTexture != null || map == null || local == null ||
+                !local.TryGetComponent(out player) || !player.IsOwner || player.LocalViewCamera != source ||
+                !local.TryGetComponent(out PlayerModelView model) || !model.IsOwner ||
                 !source.TryGetComponent(out Unity.Netcode.NetworkObject owner) || !owner.IsOwner ||
                 !UnityEngine.SceneManagement.SceneManager.GetSceneByName("FirstAct").isLoaded ||
                 !MenuProjectionMath.CoversAspect(baseVerticalFov, 21f / 9f, captureFov, captureAspect))
@@ -223,15 +102,23 @@ namespace TheRavine.MenuEditor
 
             try
             {
-                player = local.transform;
+                initialView = source.worldToCameraMatrix;
+                frameReport = "";
+                if (SkyCover.CaptureCamera != null) throw new InvalidOperationException("Another capture is active.");
+                resolvedRing = outerRing == 0 ? Mathf.Min(map.LodRingCount, ObjectInfo.MaxVisibleRings) : outerRing;
+                if (detail == Detail.Original && (resolvedRing < 1 || resolvedRing > map.LodRingCount))
+                    throw new InvalidOperationException($"Requested ring {resolvedRing}, loaded limit {map.LodRingCount}.");
+                bool held = model.HoldCapturePose;
                 var urp = source.GetUniversalAdditionalCameraData();
                 postProcessed = urp.renderPostProcessing;
                 float fov = source.fieldOfView, aspect = source.aspect, far = source.farClipPlane;
                 bool autoAspect = Mathf.Approximately(aspect, source.pixelWidth / (float)source.pixelHeight);
                 bool debug = VisibilityDebugOverlay.IsEnabled;
+                var previousSky = SkyCover.CaptureCamera;
                 var previousCapture = RavineSunShafts.CaptureCamera;
                 restore = () =>
                 {
+                    SkyCover.CaptureCamera = previousSky;
                     RavineSunShafts.CaptureCamera = previousCapture;
                     VisibilityDebugOverlay.SetEnabled(debug);
                     if (source == null) return;
@@ -241,28 +128,32 @@ namespace TheRavine.MenuEditor
                     if (autoAspect) source.ResetAspect();
                     else source.aspect = aspect;
                 };
+                restore += () =>
+                {
+                    if (model != null) model.HoldCapturePose = held;
+                    if (urp != null) urp.resetHistory = true;
+                };
+                model.HoldCapturePose = true;
+                urp.resetHistory = true;
                 target = new RenderTexture(masterWidth, masterHeight, 24,
                     saveLinearHdrExr ? RenderTextureFormat.ARGBHalf : RenderTextureFormat.ARGB32,
                     saveLinearHdrExr ? RenderTextureReadWrite.Linear : RenderTextureReadWrite.sRGB);
+                // Preserve the very narrow reverse-Z depth interval used by BackdropPositionCS.
+                if (SystemInfo.usesReversedZBuffer && SystemInfo.IsFormatSupported(
+                    GraphicsFormat.D32_SFloat_S8_UInt, GraphicsFormatUsage.Render))
+                    target.depthStencilFormat = GraphicsFormat.D32_SFloat_S8_UInt;
                 if (!target.Create() || target.width != masterWidth || target.height != masterHeight)
                     throw new InvalidOperationException("Cannot allocate the requested capture resolution.");
 
                 VisibilityDebugOverlay.SetEnabled(false);
                 RavineSunShafts.CaptureCamera = source;
-                source.targetTexture = target;
-                source.fieldOfView = expectedFov = captureFov;
-                source.aspect = expectedAspect = captureAspect;
-                source.farClipPlane = Mathf.Max(farClip, far);
-                HideVisuals(player);
-                HideVisuals(source.transform);
-                var outline = GameObject.Find("PlacementOutline");
-                if (outline != null) HideVisuals(outline.transform);
-                foreach (var light in player.GetComponentsInChildren<Light>(true))
-                {
-                    if (!light.enabled || light.name != "HeldFlameLight") continue;
-                    restore += () => { if (light != null) light.enabled = true; };
-                    light.enabled = false;
-                }
+                expectedFov = captureFov;
+                expectedAspect = captureAspect;
+                liveFov = fov;
+                liveAspect = aspect;
+                RefreshVisuals();
+                RenderPipelineManager.beginContextRendering += BeforeContext;
+                RenderPipelineManager.beginCameraRendering += BeforeCamera;
                 foreach (var canvas in FindObjectsByType<Canvas>())
                 {
                     if (!canvas.enabled) continue;
@@ -289,21 +180,49 @@ namespace TheRavine.MenuEditor
             catch (Exception ex) { Fail(ex.Message); }
         }
 
-        private void HideVisuals(Transform root)
+        private void BeforeContext(ScriptableRenderContext context, List<Camera> cameras) => BeforeCamera(context, source);
+
+        private void BeforeCamera(ScriptableRenderContext context, Camera camera)
         {
-            foreach (var renderer in root.GetComponentsInChildren<Renderer>(true))
+            try { RefreshVisuals(); }
+            catch (Exception ex) { Fail(ex.Message); }
+        }
+
+        private void RefreshVisuals()
+        {
+            if (player == null || !player.IsSpawned || !player.IsOwner || source == null || player.LocalViewCamera != source)
+                throw new InvalidOperationException("Local visual owner changed during capture.");
+
+            player.CollectCaptureRoots(roots);
+            roots.Add(source.transform);
+            visibility.BeginRefresh();
+            foreach (var root in roots)
             {
-                if (renderer.forceRenderingOff) continue;
-                var shadows = renderer.shadowCastingMode;
-                restore += () =>
+                if (root == null) continue;
+                root.GetComponentsInChildren(true, components);
+                foreach (var renderer in components)
                 {
-                    if (renderer == null) return;
-                    renderer.forceRenderingOff = false;
-                    renderer.shadowCastingMode = shadows;
-                };
-                renderer.shadowCastingMode = ShadowCastingMode.Off;
-                renderer.forceRenderingOff = true;
+                    if (root == source.transform && renderer is ParticleSystemRenderer) continue;
+                    if (visibility.Hide(renderer)) stableFrames = 0;
+                }
             }
+            visibility.EndRefresh();
+            if (heldLight != player.LocalHeldLight)
+            {
+                if (heldLight != null) heldLight.enabled = heldWasEnabled;
+                heldLight = player.LocalHeldLight;
+                heldWasEnabled = heldLight != null && heldLight.enabled;
+            }
+            if (heldLight != null) heldLight.enabled = false;
+        }
+
+        private void RestoreVisuals()
+        {
+            visibility.Dispose();
+            components.Clear();
+            roots.Clear();
+            if (heldLight != null) heldLight.enabled = heldWasEnabled;
+            heldLight = null;
         }
 
         private void CheckTimeout()
@@ -311,7 +230,34 @@ namespace TheRavine.MenuEditor
             if (source == null || source != ResolveSourceCamera() || map == null || player == null)
                 Fail("FirstAct camera, player or map lost.");
             else if (EditorApplication.timeSinceStartup >= deadline)
-                Fail($"Capture timed out — {waiting}.");
+                Fail($"Capture timed out — {waiting}. {map.BackdropTrace}");
+        }
+
+        // A screen read is diagnostic only. Never use it to create an asset.
+        private System.Collections.IEnumerator ReadLiveScreen()
+        {
+            yield return new WaitForEndOfFrame();
+            liveReadback = null;
+            if (restore == null || source == null || map == null) yield break;
+            try
+            {
+                bool singleView = source.targetDisplay == 0 && source.rect == new Rect(0f, 0f, 1f, 1f);
+                foreach (var other in Camera.allCameras)
+                    if (other != source && other.cameraType == CameraType.Game && other.targetTexture == null &&
+                        other.targetDisplay == 0) singleView = false;
+                if (singleView && lastFrame == Time.frameCount && source == ResolveSourceCamera())
+                    live = ScreenCapture.CaptureScreenshotAsTexture();
+                frameReport = $"Seed {map.Seed} · Live · " + map.BackdropTrace;
+                if (live == null) frameReport += " (screen comparison unavailable)";
+                SkyCover.CaptureCamera = source;
+                source.targetTexture = target;
+                source.fieldOfView = expectedFov;
+                source.aspect = expectedAspect;
+                source.farClipPlane = Mathf.Max(farClip, source.farClipPlane);
+                source.GetUniversalAdditionalCameraData().resetHistory = true;
+                stableFrames = 0;
+            }
+            catch (Exception ex) { Fail(ex.Message); }
         }
 
         private void OnRendered(ScriptableRenderContext context, Camera camera)
@@ -320,20 +266,34 @@ namespace TheRavine.MenuEditor
             lastFrame = Time.frameCount;
             try
             {
-                if (map == null || player == null || camera != ResolveSourceCamera() || camera.targetTexture != target ||
-                    !Mathf.Approximately(camera.fieldOfView, expectedFov) || !Mathf.Approximately(camera.aspect, expectedAspect))
+                bool screen = camera.targetTexture == null && string.IsNullOrEmpty(frameReport);
+                if (map == null || player == null || camera != ResolveSourceCamera() || initialView != camera.worldToCameraMatrix ||
+                    (!screen && camera.targetTexture != target) || !Mathf.Approximately(camera.fieldOfView, screen ? liveFov : expectedFov) ||
+                    !Mathf.Approximately(camera.aspect, screen ? liveAspect : expectedAspect))
                     throw new InvalidOperationException("FirstAct source or projection changed during capture.");
 
                 int loaded = map.LoadedChunkCount, built = map.TerrainBuiltBlocks;
-                string reason = map.CaptureWaitReason();
+                if (map.OriginalCaptureError != null) throw new InvalidOperationException(map.OriginalCaptureError);
+                string reason = map.CaptureWaitReason(camera);
+                if (Shader.GetGlobalFloat("_LightningFlash") > 0.001f) reason = "lightning flash";
                 bool ready = reason == null && loaded > 0 && map.TerrainActiveBlocks > 0 && loaded == chunks &&
                     built == blocks && map.WaterLevel > -10000f && camera.transform.position.y > map.WaterLevel;
                 chunks = loaded;
                 blocks = built;
                 stableFrames = ready ? stableFrames + 1 : 0;
-                waiting = $"{reason ?? "settling"}, {loaded} chunks, {built} built, {map.TerrainActiveBlocks} active, water {map.WaterLevel}, {stableFrames}/{settleFrames} stable frames";
-                if (stableFrames < settleFrames) return;
+                waiting = $"{reason ?? "settling"}, {loaded} chunks, {built} built, {map.TerrainActiveBlocks} active, water {map.WaterLevel}, {stableFrames}/{Mathf.Max(settleFrames, 8)} stable frames";
+                if (stableFrames < Mathf.Max(settleFrames, 8))
+                {
+                    Repaint();
+                    return;
+                }
 
+                if (screen)
+                {
+                    waiting = "waiting for Game View end of frame — keep the Game tab visible";
+                    if (liveReadback == null) liveReadback = player.StartCoroutine(ReadLiveScreen());
+                    return;
+                }
                 var previous = RenderTexture.active;
                 try
                 {
@@ -344,12 +304,34 @@ namespace TheRavine.MenuEditor
                     preview.Apply(false, false);
                 }
                 finally { RenderTexture.active = previous; }
+                if (reference == null)
+                {
+                    reference = preview;
+                    preview = null;
+                    frameReport += "\nGameplay · " + map.BackdropTrace;
+                    stableFrames = 0;
+                    if (detail == Detail.Original)
+                    {
+                        map.BeginOriginalCapture(source, resolvedRing, instanceLimit, triangleLimitMillions * 1000000L);
+                        restore += () => { if (map != null) map.EndOriginalCapture(); };
+                        source.GetUniversalAdditionalCameraData().resetHistory = true;
+                    }
+                    return;
+                }
+                comparison = 1;
+                frameReport += $"\nPreview · {map.BackdropTrace} · {visibility.Count} hidden renderers · {waiting}";
+                if (detail == Detail.Original) frameReport += "\n" + map.OriginalCaptureReport;
                 var existing = AssetDatabase.LoadAssetAtPath<MenuBakedLandscapeData>(BakedDataAssetPath);
                 if (existing == null && File.Exists(BakedDataAssetPath)) throw new IOException("Cannot read existing metadata.");
                 metadataAtPreview = existing != null ? EditorJsonUtility.ToJson(existing) : null;
                 pending = existing != null ? Instantiate(existing) : CreateInstance<MenuBakedLandscapeData>();
                 foreach (var entry in pending.seasonPlates ?? Array.Empty<MenuSeasonPlateEntry>())
-                    if (entry != null && entry.captureFov <= 0f) entry.RecordView(pending);
+                    if (entry != null)
+                    {
+                        if (entry.captureFov <= 0f) entry.RecordView(pending);
+                        if (string.IsNullOrEmpty(entry.capturedUtc)) entry.capturedUtc = pending.captureUtcIso;
+                        if (entry.framingFov <= 0f) entry.framingFov = pending.baseVerticalFov;
+                    }
                 Snapshot(pending, expectedFov, expectedAspect);
                 RenderPipelineManager.endCameraRendering -= OnRendered;
                 EditorApplication.update -= CheckTimeout;
@@ -366,9 +348,14 @@ namespace TheRavine.MenuEditor
 
         private void StopCapture()
         {
+            if (player != null && liveReadback != null) player.StopCoroutine(liveReadback);
+            liveReadback = null;
+            RenderPipelineManager.beginContextRendering -= BeforeContext;
+            RenderPipelineManager.beginCameraRendering -= BeforeCamera;
             EditorApplication.delayCall -= FinishPreview;
             EditorApplication.update -= CheckTimeout;
             RenderPipelineManager.endCameraRendering -= OnRendered;
+            if (restore != null) restore += RestoreVisuals;
             var actions = restore;
             restore = null;
             if (actions != null)
@@ -394,11 +381,16 @@ namespace TheRavine.MenuEditor
         {
             RestoreIsolation();
             StopCapture();
+            if (live != null) DestroyImmediate(live);
+            live = null;
+            if (reference != null) DestroyImmediate(reference);
+            reference = null;
             if (preview != null) DestroyImmediate(preview);
             if (pending != null) DestroyImmediate(pending);
             preview = null;
             pending = null;
-            SetReport("Capture discarded. Assets unchanged.", MessageType.Info);
+            SetReport(replaced ? "Comparison closed." : "Capture discarded. Assets unchanged.", MessageType.Info);
+            replaced = false;
         }
 
         private void Fail(string message)
@@ -440,7 +432,10 @@ namespace TheRavine.MenuEditor
             if (map != null)
             {
                 data.worldSeed = map.Seed;
-                data.windowOriginWorld = MapGenerator.WindowOriginWorld(map.WindowCenter);
+                var center = map.WindowCenter;
+                data.windowChunkX = TheRavine.Extensions.Position2Int.GetX(center);
+                data.windowChunkZ = TheRavine.Extensions.Position2Int.GetY(center);
+                data.windowOriginWorld = MapGenerator.WindowOriginWorld(center);
             }
 
             Light sun = RenderSettings.sun;
@@ -478,14 +473,26 @@ namespace TheRavine.MenuEditor
                     metadataAtPreview != (data != null ? EditorJsonUtility.ToJson(data) : null))
                     throw new InvalidOperationException("Season data changed after preview. Capture again.");
                 var entries = new List<MenuSeasonPlateEntry>(pending.seasonPlates ?? Array.Empty<MenuSeasonPlateEntry>());
+                bool References(Texture texture) => texture != null &&
+                    string.Equals(AssetDatabase.GetAssetPath(texture), path, StringComparison.OrdinalIgnoreCase);
                 foreach (var entry in entries)
-                    if (entry != null && entry.season != targetSeason && AssetDatabase.GetAssetPath(entry.plateTexture) == path)
+                    if (entry != null && entry.season != targetSeason &&
+                        (References(entry.plateTexture) || References(entry.lowCostFlattenedStill) ||
+                         References(entry.silhouetteMask) || References(entry.waterReflectionTexture) ||
+                         References(entry.waterMask)))
                         throw new InvalidOperationException("Another season references this file.");
                 byte[] bytes = saveLinearHdrExr ? preview.EncodeToEXR(Texture2D.EXRFlags.CompressZIP) : preview.EncodeToPNG();
                 if (bytes == null || bytes.Length == 0) throw new IOException("Image encoding failed.");
                 Directory.CreateDirectory(BakedTexturesFolder);
-                wrote = true;
-                File.WriteAllBytes(path, bytes);
+                string staging = path + "." + Guid.NewGuid().ToString("N") + "~";
+                try
+                {
+                    File.WriteAllBytes(staging, bytes);
+                    if (previous != null) File.Replace(staging, path, null);
+                    else File.Move(staging, path);
+                    wrote = true;
+                }
+                finally { if (File.Exists(staging)) File.Delete(staging); }
                 AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport | ImportAssetOptions.ForceUpdate);
                 if (AssetImporter.GetAtPath(path) is not TextureImporter importer) throw new IOException("Texture import failed.");
                 if (previous == null)
@@ -510,6 +517,10 @@ namespace TheRavine.MenuEditor
                 slot.plateTexture = texture;
                 slot.hasSeparateSky = false;
                 slot.RecordView(pending);
+                slot.sourcePath = path;
+                slot.imageHash = texture.imageContentsHash.ToString();
+                slot.quality = detail == Detail.Original ? $"Original · rings 1–{resolvedRing}" : "Gameplay";
+                slot.diagnostics = frameReport;
                 pending.seasonPlates = entries.ToArray();
                 pending.name = "MenuBakedLandscapeData";
                 if (data == null)
@@ -522,7 +533,12 @@ namespace TheRavine.MenuEditor
                 AssetDatabase.SaveAssetIfDirty(data);
                 if (!AssetDatabase.Contains(data) || EditorUtility.IsDirty(data))
                     throw new IOException("Unable to persist the landscape metadata.");
-                Cancel();
+                var saved = AssetDatabase.LoadAssetAtPath<MenuBakedLandscapeData>(BakedDataAssetPath)?.GetPlateEntry(targetSeason);
+                if (saved == null || saved.season != targetSeason || saved.ResolveTexture(true) != texture ||
+                    saved.ResolveTexture(false) != texture || saved.imageHash != texture.imageContentsHash.ToString())
+                    throw new IOException("Committed season did not resolve to the imported preview.");
+                replaced = true;
+                comparison = 2;
                 SetReport($"Saved {path}. Run Update Landscape Framing in Menu for the edit-time preview.", MessageType.Info);
             }
             catch (Exception ex)
@@ -551,40 +567,6 @@ namespace TheRavine.MenuEditor
             finally { if (backup != null) DestroyImmediate(backup); }
         }
 
-        private void CompareAgainstActiveCamera()
-        {
-            var data = AssetDatabase.LoadAssetAtPath<MenuBakedLandscapeData>(BakedDataAssetPath);
-            Camera cam = ResolveSourceCamera();
-            if (data == null || cam == null)
-            {
-                SetReport("Missing baked metadata asset or active camera.", MessageType.Warning);
-                return;
-            }
-            bool stale = data.IsStaleFor(cam);
-            float posDelta = Vector3.Distance(data.cameraPosition, cam.transform.position);
-            float rotDelta = Quaternion.Angle(data.cameraRotation, cam.transform.rotation);
-            SetReport($"Compare ({(stale ? "STALE" : "MATCHED")}): pos Δ={posDelta:F3}m, rot Δ={rotDelta:F2}°, " +
-                      $"bakedFOV={data.captureVerticalFov:F2}°, camFOV={cam.fieldOfView:F2}°, horizonY={data.projectedHorizonViewportY:F3}",
-                      stale ? MessageType.Warning : MessageType.Info);
-        }
-
-        private void SetReport(string message, MessageType type)
-        {
-            lastReport = message;
-            lastReportType = type;
-            Repaint();
-        }
-    }
-
-    internal static class ListStringExtensions
-    {
-        public static string[] Combine(this string[] head, List<string> tail)
-        {
-            var result = new string[head.Length + tail.Count];
-            Array.Copy(head, result, head.Length);
-            for (int i = 0; i < tail.Count; i++) result[head.Length + i] = tail[i];
-            return result;
-        }
     }
 }
 #endif

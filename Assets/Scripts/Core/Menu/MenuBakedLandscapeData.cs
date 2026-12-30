@@ -19,8 +19,23 @@ namespace TheRavine.Base
         public Quaternion rotation;
         public MenuSeasonLighting lighting;
 
+        public string capturedUtc;
+        public string quality;
+        public string sourcePath;
+        public string imageHash;
+        public string diagnostics;
+        public float framingFov;
+
+        public bool UsesFlattenedStill(bool lowCost) =>
+            lowCost && string.IsNullOrEmpty(quality) && lowCostFlattenedStill != null;
+
+        public Texture2D ResolveTexture(bool lowCost) =>
+            UsesFlattenedStill(lowCost) ? lowCostFlattenedStill : plateTexture;
+
         public void RecordView(MenuBakedLandscapeData data)
         {
+            capturedUtc = data.captureUtcIso;
+            framingFov = data.baseVerticalFov;
             captureFov = data.captureVerticalFov;
             aspect = data.captureAspect;
             rotation = data.cameraRotation;

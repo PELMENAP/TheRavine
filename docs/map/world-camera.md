@@ -3,6 +3,16 @@
 Root: `Assets/Scripts/ObjectSystem/`. Assembly: `ObjectSystem`. World map: `docs/map/world.md`.
 Tests: `Assets/Tests/EditMode/` — `GrassLodBandsTests`.
 
+## FirstAct landscape capture (Editor)
+
+- `Assets/Scripts/Editor/Menu/MenuLandscapeCaptureWindow.cs` waits for ordinary camera frames and records backdrop diagnostics.
+  Its `MenuLandscapeCaptureWindow.Inspection.cs` partial compares the live view, Gameplay target, preview and imported texture at one crop. Only Replace updates the seasonal slot.
+- `Assets/Scripts/Core/Menu/CaptureVisibility.cs` restores local renderer and shadow state on pool transfer and capture exit.
+  `SkyCover.CaptureCamera` holds the visual sun, fog and weather maps between reference and preview while network time continues.
+- `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/FarObjectRenderer.Capture.cs` samples missing spawn rules in loaded far rings via `ChunkGenerator.CaptureMissing`.
+  It submits independent LOD 0 indirect lists. On exit the gameplay renderer recollects its sources. Ring statistics count gameplay candidates before GPU filtering.
+- EditMode coverage lives in `FarBatchMathTests.cs` and `Assets/Tests/EditMode/Menu/MenuEnvironmentTests.cs`.
+
 ## Camera view
 
 - `ViewSector` (`Assets/Scripts/Model/BehavioursMap/View/ViewSector.cs`): 16 sectors of 22.5° with 3° hysteresis, each with a central direction; 0 is +Z, 4 is +X.

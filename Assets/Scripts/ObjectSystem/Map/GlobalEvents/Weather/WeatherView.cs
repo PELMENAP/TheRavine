@@ -259,6 +259,10 @@ namespace TheRavine.Generator
                 layer = 0
             };
 
+#if UNITY_EDITOR
+        private double2 lastCloudOffset;
+        private bool hasSnapshot, lastDrops;
+#endif
         public void Render(Camera camera)
         {
             if (_disposed || _weather.IsDisposed || camera == null) return;
@@ -266,6 +270,16 @@ namespace TheRavine.Generator
             using (RenderMarker.Auto())
             {
 #if UNITY_EDITOR
+                if (SkyCover.CaptureCamera == camera && hasSnapshot)
+                {
+                    if (!WorldAuthority.IsAuthority) ViewMotion(SimulationClock.DeltaTime, out _);
+                    DrawClouds(camera, camera.transform.position, lastCloudOffset);
+                    DrawShafts(camera);
+                    if (lastDrops) DrawDrops(camera, camera.transform.position);
+                    _tornado?.Render(camera);
+                    _lightning?.Render(camera);
+                    return;
+                }
                 RefreshMaterial(_settings.rainMaterial, _ownedDrops, false, ref _rainMaterialDirty);
                 RefreshMaterial(_settings.shaftMaterial != null ? _settings.shaftMaterial : _settings.rainMaterial,
                     _ownedShafts, true, ref _shaftMaterialDirty);
@@ -304,6 +318,11 @@ namespace TheRavine.Generator
                                  && RainNear(eye.xz - drift);
                 DrawShafts(camera);
                 if (showDrops) DrawDrops(camera, eye);
+#if UNITY_EDITOR
+                lastCloudOffset = motion.At(since);
+                lastDrops = showDrops;
+                hasSnapshot = true;
+#endif
             }
 
             _tornado?.Render(camera);

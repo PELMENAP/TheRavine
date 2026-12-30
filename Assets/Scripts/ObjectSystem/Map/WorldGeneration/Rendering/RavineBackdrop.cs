@@ -148,7 +148,27 @@ namespace TheRavine.Generator.EndlessGenerators
         }
 
 #if UNITY_EDITOR
-        internal int SubmittedFrame { get; private set; } = -1;
+        private int evaluatedFrame = -1, sections;
+        private Camera evaluatedCamera;
+        private Matrix4x4 projection, view;
+        private RenderTexture destination;
+        private float viewFov, viewAspect, viewFar;
+        private Vector3 eyePosition;
+
+        internal string Trace => $"frame {evaluatedFrame} · {evaluatedCamera?.name} · sections {sections}/{draws.Length} · " +
+            $"eye {eyePosition:F2} · origin X {originX:F1} · FOV {viewFov:F2} · aspect {viewAspect:F3} · far {viewFar:F0} · " +
+            (destination != null ? $"{destination.width}×{destination.height} {destination.depthStencilFormat}" : "screen");
+
+        internal string WaitReason(Camera camera)
+        {
+            if (!far.Uploaded) return "backdrop height tiles pending";
+            if (evaluatedFrame != Time.frameCount || camera != evaluatedCamera) return "backdrop camera/frame mismatch";
+            if (destination != camera.targetTexture || projection != camera.nonJitteredProjectionMatrix ||
+                view != camera.worldToCameraMatrix) return "backdrop target or projection changed";
+            if ((camera.cullingMask & (1 << draws[0].layer)) == 0) return "camera excludes backdrop layer";
+            // A completed frustum evaluation may reject all sections when looking away.
+            return null;
+        }
 #endif
 
         public void Tick(long deadline)
@@ -178,6 +198,18 @@ namespace TheRavine.Generator.EndlessGenerators
             // The shader pulls distant vertices along their camera rays. Reject by the
             // side and near planes only, then enclose both original and pulled geometry.
             if (camera == null) return;
+#if UNITY_EDITOR
+            evaluatedFrame = Time.frameCount;
+            evaluatedCamera = camera;
+            projection = camera.nonJitteredProjectionMatrix;
+            view = camera.worldToCameraMatrix;
+            eyePosition = camera.transform.position;
+            destination = camera.targetTexture;
+            viewFov = camera.fieldOfView;
+            viewAspect = camera.aspect;
+            viewFar = camera.farClipPlane;
+            sections = 0;
+#endif
             Vector3 eye = camera.transform.position;
             Frustum6 frustum = Frustum6.FromViewProjection(camera.projectionMatrix * camera.worldToCameraMatrix);
             frustum.Far = new float4(0f, 0f, 0f, 1f);
@@ -188,10 +220,10 @@ namespace TheRavine.Generator.EndlessGenerators
                 bounds.Encapsulate(eye);
                 draws[i].worldBounds = bounds;
                 draws[i].camera = camera;
-#if UNITY_EDITOR
-                SubmittedFrame = Time.frameCount;
-#endif
                 Graphics.RenderMesh(in draws[i], mesh, i, matrix);
+#if UNITY_EDITOR
+                sections++;
+#endif
             }
         }
 

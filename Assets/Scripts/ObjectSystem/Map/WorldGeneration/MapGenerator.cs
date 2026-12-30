@@ -59,14 +59,29 @@ namespace TheRavine.Generator
         private const int BuildShiftCheck = 1 / ((1 << BuildShift) == BuildScale && (1 << BuildSubShift) == BuildSub && (1 << BuildRowShift) == BuildSide && BuildScale * BuildSide == chunkSize && BuildSub * BuildScale == TerrainScale ? 1 : 0);
 
 #if UNITY_EDITOR
-        public string CaptureWaitReason()
+        private FarObjectRenderer CaptureForest => endless != null && endless.Length > 3 ? endless[3] as FarObjectRenderer : null;
+        public string OriginalCaptureError => CaptureForest?.CaptureError;
+        public string OriginalCaptureReport => CaptureForest?.CaptureReport;
+
+        public void BeginOriginalCapture(Camera camera, int ring, int instances, long triangles)
+        {
+            var forest = CaptureForest ?? throw new InvalidOperationException("No distant object renderer in this world.");
+            forest.BeginCapture(camera, objectSystem.infoRegistry, ring, instances, triangles);
+        }
+
+        public void EndOriginalCapture() => CaptureForest?.EndCapture();
+
+        public string BackdropTrace => endless != null && endless.Length > 4 && endless[4] is RavineBackdrop ridge
+            ? ridge.Trace : "no backdrop";
+
+        public string CaptureWaitReason(Camera camera)
         {
             if (endless == null || endless.Length < 5 || endless[0] is not EndlessTerrain terrain || !terrain.CaptureReady)
                 return "terrain streaming";
-            if (endless[3] is FarObjectRenderer forest && !forest.CaptureReady) return "distant object chunks";
-            if (!Ravine.IsFlat && (endless[4] is not RavineBackdrop backdrop || backdrop.SubmittedFrame != Time.frameCount))
-                return "no ravine backdrop submitted for this frame";
-            return null;
+            if (endless[3] is FarObjectRenderer forest && !forest.CaptureReady)
+                return forest.CaptureReport ?? "distant object chunks";
+            if (Ravine.IsFlat) return null;
+            return endless[4] is RavineBackdrop backdrop ? backdrop.WaitReason(camera) : "missing ravine backdrop";
         }
 
         internal LongDictionary<ChunkData> TestChunks => mapData;

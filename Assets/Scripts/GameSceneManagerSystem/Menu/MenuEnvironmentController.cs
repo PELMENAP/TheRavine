@@ -85,7 +85,8 @@ namespace TheRavine.Base
         private bool hasSavedCameraPose;
         private Vector3 baseCameraPos;
         private Quaternion baseCameraRot;
-        private float baseCameraFov;
+        private float baseCameraFov, originalFov;
+        private bool framingApplied;
         private float lastAspect = -1f;
         private float menuTime;
         private bool usingFlattenedStill;
@@ -139,7 +140,7 @@ namespace TheRavine.Base
             originalRotation = baseCameraRot = camera.transform.rotation;
             if (camera.TryGetComponent(out cameraData)) savedPost = cameraData.renderPostProcessing;
             lastAspect = -1f;
-            baseCameraFov = camera.fieldOfView;
+            originalFov = baseCameraFov = camera.fieldOfView;
         }
 
         private void OnSettingsChanged(GlobalSettings _) => RefreshAll();
@@ -208,21 +209,8 @@ namespace TheRavine.Base
         private void ApplyPlateAndWater(bool preferFlattenedStill)
         {
             var entry = currentPlate;
-            Texture2D plateTex = null;
-            usingFlattenedStill = false;
-
-            if (entry != null)
-            {
-                if (preferFlattenedStill && entry.lowCostFlattenedStill != null)
-                {
-                    plateTex = entry.lowCostFlattenedStill;
-                    usingFlattenedStill = true;
-                }
-                else
-                {
-                    plateTex = entry.plateTexture;
-                }
-            }
+            Texture2D plateTex = entry?.ResolveTexture(preferFlattenedStill);
+            usingFlattenedStill = entry != null && entry.UsesFlattenedStill(preferFlattenedStill);
 
             // Hide near-field 3D props only when using a flattened still that already includes them.
             if (nearFieldRoots != null)
@@ -357,6 +345,14 @@ namespace TheRavine.Base
         {
             if (viewCamera == null || bakedData == null) return;
             float aspect = viewCamera.aspect;
+            bool useFraming = alignHorizon && currentPlate != null && !string.IsNullOrEmpty(currentPlate.quality)
+                && currentPlate.framingFov > 0f;
+            if (useFraming || framingApplied)
+            {
+                float fov = useFraming ? currentPlate.framingFov : originalFov;
+                if (!Mathf.Approximately(viewCamera.fieldOfView, fov)) viewCamera.fieldOfView = fov;
+                framingApplied = useFraming;
+            }
             if (Mathf.Approximately(aspect, lastAspect) && Mathf.Approximately(baseCameraFov, viewCamera.fieldOfView)) return;
             baseCameraFov = viewCamera.fieldOfView;
             if (cameraData != null) cameraData.renderPostProcessing = currentPlate == null && savedPost;
@@ -374,6 +370,16 @@ namespace TheRavine.Base
             {
                 plateProps.SetFloat(HorizonYId, bakedData.ScreenHorizon(currentPlate, baseCameraFov, aspect));
                 plateProps.SetVector(CropScaleOffsetId, packed);
+#if UNITY_EDITOR
+                if (inspectRaw)
+                {
+                    rawProps ??= new MaterialPropertyBlock();
+                    plateRenderer.GetPropertyBlock(rawProps);
+                    rawProps.SetVector(CropScaleOffsetId, packed);
+                    plateRenderer.SetPropertyBlock(rawProps);
+                }
+                else
+#endif
                 plateRenderer.SetPropertyBlock(plateProps);
             }
             if (waterRenderer != null && waterRenderer.gameObject.activeSelf)
@@ -401,9 +407,21 @@ namespace TheRavine.Base
             }
         }
 
+#if UNITY_EDITOR
+        private MaterialPropertyBlock rawProps;
+        private bool inspectRaw;
+        public bool InspectRaw
+        {
+            get => inspectRaw;
+            set { inspectRaw = value; lastAspect = -1f; }
+        }
+#endif
         private void UpdateCameraSway()
         {
             if (!hasSavedCameraPose || viewCamera == null) return;
+#if UNITY_EDITOR
+            if (inspectRaw) { RestoreCameraPose(); return; }
+#endif
             if (!enableCameraSway || activeReducedMotion || usingFlattenedStill || bakedData == null)
             {
                 RestoreCameraPose();
@@ -434,6 +452,8 @@ namespace TheRavine.Base
 
         private void ReleaseCamera()
         {
+            if (framingApplied && viewCamera != null) viewCamera.fieldOfView = originalFov;
+            framingApplied = false;
             baseCameraRot = originalRotation;
             RestoreCameraPose();
             if (cameraData != null) cameraData.renderPostProcessing = savedPost;

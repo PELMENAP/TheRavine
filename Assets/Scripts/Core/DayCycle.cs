@@ -157,6 +157,9 @@ namespace TheRavine.Base
 
         private void ApplyVisuals(float t)
         {
+#if UNITY_EDITOR
+            if (SkyCover.CaptureCamera != null) return;
+#endif
             float xAngle = t * rotationSpeedX;
             transform.localRotation = Quaternion.Euler(xAngle, 0, 0);
             if (secondSun != null) secondSun.localRotation = Quaternion.Euler(xAngle - 180f, 0, 0);

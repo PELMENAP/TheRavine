@@ -23,6 +23,9 @@ namespace TheRavine.EntityControl
         private Color blockedColor;
         private float width;
 
+#if UNITY_EDITOR
+        internal Transform VisualRoot => root != null ? root.transform : null;
+#endif
         public bool IsValid => material != null;
 
         public PlacementOutline(Color free, Color blocked, float lineWidth)

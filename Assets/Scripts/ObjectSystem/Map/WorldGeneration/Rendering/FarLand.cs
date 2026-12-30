@@ -30,6 +30,9 @@ namespace TheRavine.Generator.EndlessGenerators
         private int centerTile;
         private bool hasCenter;
         private bool dirty;
+#if UNITY_EDITOR
+        internal bool Uploaded => hasCenter && !dirty && pending.Count == 0;
+#endif
 
         public FarLand(MapGenerator generator, float reachX, float depth)
         {

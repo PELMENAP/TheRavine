@@ -57,8 +57,14 @@ public sealed class CameraComponent : IComponent
         return Mathf.Lerp(rules.CameraDistanceMax, rules.CameraDistanceMin, scale);
     }
 
+#if UNITY_EDITOR
+    public bool HoldCapturePose { get; set; }
+#endif
     private void ApplyView()
     {
+#if UNITY_EDITOR
+        if (HoldCapturePose) return;
+#endif
         Quaternion rotation = Quaternion.Euler(pitch, yaw, 0f);
         Vector3 position = pivot + rotation * new Vector3(0f, 0f, -distance);
 

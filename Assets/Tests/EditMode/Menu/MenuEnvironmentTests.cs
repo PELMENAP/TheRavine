@@ -1,11 +1,64 @@
 using NUnit.Framework;
 using TheRavine.Base;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace TheRavine.Tests.EditMode
 {
     public sealed class MenuEnvironmentTests
     {
+        [Test]
+        public void CancelRestoresPooledAndInitiallyHiddenRenderers()
+        {
+            var a = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            var b = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            try
+            {
+                var item = a.GetComponent<Renderer>();
+                var avatar = b.GetComponent<Renderer>();
+                item.shadowCastingMode = ShadowCastingMode.TwoSided;
+                avatar.forceRenderingOff = true;
+                avatar.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
+                using var capture = new CaptureVisibility();
+                capture.BeginRefresh();
+                capture.Hide(item);
+                capture.Hide(avatar);
+                capture.EndRefresh();
+                Assert.IsTrue(item.forceRenderingOff);
+                Assert.AreEqual(ShadowCastingMode.Off, item.shadowCastingMode);
+                avatar.forceRenderingOff = false;
+                capture.BeginRefresh();
+                capture.Hide(avatar);
+                capture.EndRefresh();
+                Assert.IsTrue(avatar.forceRenderingOff);
+                Assert.IsFalse(item.forceRenderingOff);
+                Assert.AreEqual(ShadowCastingMode.TwoSided, item.shadowCastingMode);
+                capture.Dispose();
+                Assert.IsTrue(avatar.forceRenderingOff);
+                Assert.AreEqual(ShadowCastingMode.ShadowsOnly, avatar.shadowCastingMode);
+                Assert.Zero(capture.Count);
+            }
+            finally
+            {
+                Object.DestroyImmediate(a);
+                Object.DestroyImmediate(b);
+            }
+        }
+
+        [Test]
+        public void ReplacementWinsOverLegacyFlattenedTextureAtBothTiers()
+        {
+            var entry = new MenuSeasonPlateEntry
+            {
+                plateTexture = Texture2D.whiteTexture,
+                lowCostFlattenedStill = Texture2D.blackTexture
+            };
+            Assert.AreSame(Texture2D.blackTexture, entry.ResolveTexture(true));
+            entry.quality = "Original";
+            Assert.AreSame(entry.plateTexture, entry.ResolveTexture(true));
+            Assert.AreSame(entry.plateTexture, entry.ResolveTexture(false));
+        }
+
         [TestCase(4f / 3f)]
         [TestCase(16f / 10f)]
         [TestCase(16f / 9f)]
