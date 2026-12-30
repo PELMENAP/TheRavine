@@ -70,7 +70,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/Virology` | 17 | 2572 |
 | `Assets/Scripts/GameSceneManagerSystem` | 10 | 1653 |
 | `Assets/Scripts/GameSceneManagerSystem/MainSceneManagerSystem` | 2 | 423 |
-| `Assets/Scripts/GameSceneManagerSystem/Menu` | 3 | 1119 |
+| `Assets/Scripts/GameSceneManagerSystem/Menu` | 3 | 1105 |
 | `Assets/Scripts/GameSceneManagerSystem/StateMachine` | 2 | 342 |
 | `Assets/Scripts/Model/ActionsEvents` | 3 | 85 |
 | `Assets/Scripts/Model/BehavioursMap` | 6 | 215 |

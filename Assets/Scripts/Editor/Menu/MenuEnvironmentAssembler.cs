@@ -119,9 +119,9 @@ namespace TheRavine.MenuEditor
             {
                 Undo.RecordObject(mainCam.transform, "Frame Menu Camera");
                 Undo.RecordObject(mainCam, "Configure Menu Camera");
-                float camGround = GroundY(-0.4f, -6.2f);
-                mainCam.transform.position = new Vector3(-0.4f, camGround + 2.05f, -6.2f);
-                mainCam.transform.rotation = Quaternion.Euler(3.0f, 2.5f, 0f);
+                float camGround = GroundY(-0.4f, -7.2f);
+                mainCam.transform.position = new Vector3(-0.4f, camGround + 3.4f, -7.2f);
+                mainCam.transform.rotation = Quaternion.Euler(5.0f, 2.0f, 0f);
                 mainCam.fieldOfView = 50f;
                 mainCam.nearClipPlane = 0.25f;
                 mainCam.farClipPlane = 260f;

@@ -86,6 +86,8 @@ namespace TheRavine.Base
         private float prevWaterLevel;
         private float prevCameraUnderwater;
         private bool capturedWaterGlobals;
+        private Func<Vector3, float> prevWaterHeightProvider;
+        private static float MenuWaterHeight(Vector3 _) => -10000f;
 
         public MenuSeasonKind ActiveSeason => activeSeason;
         public MenuQualityTier ActiveQualityTier => activeTier;
@@ -113,9 +115,12 @@ namespace TheRavine.Base
                 capturedWaterGlobals = true;
                 prevWaterLevel = Shader.GetGlobalFloat(WaterLevelId);
                 prevCameraUnderwater = Shader.GetGlobalFloat(CameraUnderwaterId);
+                if (WaterUnderwaterFeature.WaterHeightProvider != MenuWaterHeight)
+                    prevWaterHeightProvider = WaterUnderwaterFeature.WaterHeightProvider;
             }
-            // Prevent underwater/fog globals leaked from FirstAct (e.g. _WaterLevel = 5m > Menu camera Y)
-            // from submerging Menu in WaterUnderwaterFeature / VolumetricFogFeature.
+            // WaterUnderwaterFeature overwrites _WaterLevel/_CameraUnderwater every frame from WaterHeightProvider.
+            // Override it while Menu is active so underwater post/darkness and caustics never run in Menu.
+            WaterUnderwaterFeature.WaterHeightProvider = MenuWaterHeight;
             Shader.SetGlobalFloat(CameraUnderwaterId, 0f);
             Shader.SetGlobalFloat(WaterLevelId, -10000f);
 
@@ -430,6 +435,8 @@ namespace TheRavine.Base
             RestoreCameraPose();
             if (capturedWaterGlobals)
             {
+                if (WaterUnderwaterFeature.WaterHeightProvider == MenuWaterHeight)
+                    WaterUnderwaterFeature.WaterHeightProvider = prevWaterHeightProvider;
                 Shader.SetGlobalFloat(CameraUnderwaterId, prevCameraUnderwater);
                 Shader.SetGlobalFloat(WaterLevelId, prevWaterLevel);
             }
