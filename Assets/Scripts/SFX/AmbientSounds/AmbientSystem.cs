@@ -13,6 +13,7 @@ public class AmbientSystem : MonoBehaviour
     [SerializeField] private AmbientLibrary library;
     [SerializeField, Min(0.05f)] private float parameterInterval = 0.25f;
     [SerializeField, Min(0f)] private float earHeight = 0.65f;
+    [SerializeField, Min(0f)] private float muffleStartDepth = 0.05f;
     [SerializeField, Min(0.01f)] private float fullMuffleDepth = 0.45f;
     
     private AudioService audioService;
@@ -72,10 +73,11 @@ public class AmbientSystem : MonoBehaviour
         parameterTimer += dt;
         bool hasListener = director != null && director.HasListener;
         Vector3 position = hasListener ? director.ListenerPosition : default;
+        float headOffset = hasListener && director.HasListenerHeadOffset ? director.ListenerHeadOffset : earHeight;
         float depth = hasListener && environment != null
-            ? environment.WaterDepth(position + Vector3.up * earHeight)
+            ? environment.WaterDepth(position + Vector3.up * headOffset)
             : 0f;
-        submersion = Mathf.MoveTowards(submersion, Mathf.Clamp01(depth / fullMuffleDepth), dt * 5f);
+        submersion = Mathf.MoveTowards(submersion, ComputeSubmersion(depth, muffleStartDepth, fullMuffleDepth), dt * 5f);
         audioService.SetSubmersion(submersion);
         if (parameterTimer >= parameterInterval)
         {
@@ -88,6 +90,13 @@ public class AmbientSystem : MonoBehaviour
             thunder.Update(audioService, library.Thunder, position);
             UpdateRockfall(position);
         }
+    }
+
+    public static float ComputeSubmersion(float depth, float startDepth, float fullDepth)
+    {
+        if (depth <= startDepth) return 0f;
+        float span = Mathf.Max(fullDepth - startDepth, 0.01f);
+        return Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((depth - startDepth) / span));
     }
 
     // Stones let go of a steep slope now and then, sooner in the rain. Only a sound: nothing moves on the map.

@@ -731,6 +731,19 @@ public class SoundIntakeTests
     }
 
     [Test]
+    public void SubmersionStaysClearUntilEarsPassStartDepth()
+    {
+        Assert.AreEqual(0f, AmbientSystem.ComputeSubmersion(0f, 0.05f, 0.45f));
+        Assert.AreEqual(0f, AmbientSystem.ComputeSubmersion(0.05f, 0.05f, 0.45f));
+        float mid = AmbientSystem.ComputeSubmersion(0.25f, 0.05f, 0.45f);
+        Assert.Greater(mid, 0f);
+        Assert.Less(mid, 1f);
+        Assert.AreEqual(0.5f, mid, 0.001f);
+        Assert.AreEqual(1f, AmbientSystem.ComputeSubmersion(0.45f, 0.05f, 0.45f));
+        Assert.AreEqual(1f, AmbientSystem.ComputeSubmersion(2f, 0.05f, 0.45f));
+    }
+
+    [Test]
     public void ARestingBodyBreathesAtItsOwnPace()
     {
         float elapsed = 0f;

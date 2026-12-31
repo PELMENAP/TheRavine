@@ -25,7 +25,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 807 |
 | `Assets/Tests/EditMode/BiosphereBatchTests.cs` | 802 |
 | `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs` | 796 |
-| `Assets/Tests/EditMode/SoundIntakeTests.cs` | 783 |
+| `Assets/Tests/EditMode/SoundIntakeTests.cs` | 796 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron/DelayedPerceptron.cs` | 765 |
 | `Assets/Scripts/Editor/RemainsMeshBuilder.cs` | 750 |
 | `Assets/Scripts/Core/Rendering/VisibilityConfig.cs` | 725 |
@@ -1229,7 +1229,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Tests/EditMode/SoundIntakeTests.cs`
 
-- 11–783 class SoundIntakeTests
+- 11–796 class SoundIntakeTests
   - 13 ImmersionGaspAndRecoveryShareOneCadence
   - 38 Step
   - 43 Clip
@@ -1271,10 +1271,11 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 662 SurroundingsSoundOnlyWhenTheWorldHasThem
   - 705 BlazeWeighsBurningCellsByDistance
   - 722 SnowUnderFootFollowsHeightSlopeAndSeason
-  - 733 ARestingBodyBreathesAtItsOwnPace
-  - 744 ActCuesAreValidAndABodyImpactJoinsTheDamageFamily
-  - 755 SteadyLoopsOfAFullAmbienceDoNotPushEachOtherOut
-  - 772 LoudWorldCuesKeepTheirLoudnessNearAndEndAtTheirRadius
+  - 733 SubmersionStaysClearUntilEarsPassStartDepth
+  - 746 ARestingBodyBreathesAtItsOwnPace
+  - 757 ActCuesAreValidAndABodyImpactJoinsTheDamageFamily
+  - 768 SteadyLoopsOfAFullAmbienceDoNotPushEachOtherOut
+  - 785 LoudWorldCuesKeepTheirLoudnessNearAndEndAtTheirRadius
   - 84–169 class FakeEnvironment
     - 106 TryReadWind
     - 113 WaterDepth

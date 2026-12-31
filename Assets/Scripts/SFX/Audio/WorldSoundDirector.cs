@@ -45,6 +45,8 @@ namespace TheRavine.SFX.Audio
 
         public bool HasListener => listener != null && listener.IsBound;
         public Vector3 ListenerPosition => listener.Position;
+        public bool HasListenerHeadOffset => listener != null && listener.HasHeadOffset;
+        public float ListenerHeadOffset => listener != null ? listener.HeadOffset : 0f;
         public float MaxHearingRadius => maxHearingRadius;
         public int RelocationEpoch => relocationEpoch;
         public int Accepted => accepted;
@@ -110,12 +112,16 @@ namespace TheRavine.SFX.Audio
             return result;
         }
 
-        public void BindBody(Transform body)
+        public void BindBody(Transform body, float headOffset = -1f)
         {
             if (body == null || listener == null) return;
-            if (listener.IsBound && listener.Body == body) return;
+            if (listener.IsBound && listener.Body == body)
+            {
+                listener.SetHeadOffset(headOffset);
+                return;
+            }
             ResetTransient();
-            listener.Bind(body);
+            listener.Bind(body, headOffset);
         }
 
         public void UnbindBody(Transform body)

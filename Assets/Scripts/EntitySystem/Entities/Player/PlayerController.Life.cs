@@ -17,7 +17,9 @@ namespace TheRavine.EntityControl
     {
         private const int DropRing = 25;
 
-        private void BindWorldAudio() => WorldSoundDirector.Instance?.BindBody(transform);
+        private float HeadOffset => characterHalfHeight;
+
+        private void BindWorldAudio() => WorldSoundDirector.Instance?.BindBody(transform, HeadOffset);
 
         private void UnbindWorldAudio() => WorldSoundDirector.Instance?.UnbindBody(transform);
 

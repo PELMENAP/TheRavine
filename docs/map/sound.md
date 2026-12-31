@@ -5,7 +5,8 @@ Root: `Assets/Scripts/SFX/`. Assembly: `Audio`; the producers of world sounds ar
 ## Voices and intake
 
 - Folders under `Assets/Scripts/SFX/`: `Audio`, `UISounds`, `AmbientSounds`, `RadioSounds`, `MusicSoudns`, `SFXSounds`.
-- `AudioService` fades in low-pass and chorus on world SFX according to the depth of the listener's ears. Footsteps in shallow water use the `Water` surface, deeper ones the sand cue.
+- `AudioService` muffles world SFX by `AmbientSystem.ComputeSubmersion` (`muffleStartDepth` to `fullMuffleDepth`). Footsteps in shallow water use `Water`, deeper ones sand.
+- Submersion checks `WorldAudioListener.HeadOffset`, bound from `PlayerController.HeadOffset` (fallback: `AmbientSystem.earHeight`).
 - `AudioService` owns sources, mixer routing and `AudioHandle` leases (a stale handle is inert). Every play goes through `VoiceBudget`.
 - `VoiceBudget` (`Assets/Scripts/SFX/Audio/VoiceBudget.cs`): one allocator for categories Ui, Music, Speech, World, Cluster, Ambience. Rules: `VoiceBudgetSettings`.
 - Capacity is the real-voice setting minus headroom. A rule has Reserved, Max, CriticalSlots and BaseScore; score 0..1 maps to `AudioSource.priority` by `ToUnityPriority`.

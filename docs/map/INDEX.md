@@ -60,7 +60,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/Entities` | 1 | 158 |
 | `Assets/Scripts/EntitySystem/Entities/Mimic/Scripts` | 10 | 1006 |
 | `Assets/Scripts/EntitySystem/Entities/Mob` | 4 | 382 |
-| `Assets/Scripts/EntitySystem/Entities/Player` | 37 | 6954 |
+| `Assets/Scripts/EntitySystem/Entities/Player` | 37 | 6956 |
 | `Assets/Scripts/EntitySystem/Entities/Player/Components` | 32 | 3244 |
 | `Assets/Scripts/EntitySystem/Entities/Player/JoystickPack` | 2 | 144 |
 | `Assets/Scripts/EntitySystem/Entities/Player/Mind` | 6 | 198 |
@@ -105,8 +105,8 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/ObjectSystem/Particles` | 4 | 1383 |
 | `Assets/Scripts/ObjectSystem/TreeGenerator` | 3 | 196 |
 | `Assets/Scripts/ObjectSystem/Wind` | 1 | 239 |
-| `Assets/Scripts/SFX/AmbientSounds` | 12 | 1329 |
-| `Assets/Scripts/SFX/Audio` | 19 | 2373 |
+| `Assets/Scripts/SFX/AmbientSounds` | 12 | 1338 |
+| `Assets/Scripts/SFX/Audio` | 19 | 2393 |
 | `Assets/Scripts/SFX/MusicSoudns` | 3 | 206 |
 | `Assets/Scripts/SFX/RadioSounds` | 3 | 313 |
 | `Assets/Scripts/SFX/SFXSounds` | 2 | 241 |
@@ -136,7 +136,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Slot` | 5 | 857 |
 | `Assets/Scripts/UI/View` | 5 | 419 |
 | `Assets/Scripts/UI/Windows` | 2 | 357 |
-| `Assets/Tests/EditMode` | 279 | 62008 |
+| `Assets/Tests/EditMode` | 279 | 62021 |
 | `Assets/Tests/EditMode/Menu` | 1 | 207 |
 | `Assets/Tests/Performance` | 1 | 56 |
 

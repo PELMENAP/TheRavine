@@ -147,7 +147,7 @@ namespace TheRavine.EntityControl
                 StopBreathing();
                 return;
             }
-            bool submerged = map.TryGetWaterSurface(p.x, p.z, out float water) && p.y + characterHalfHeight < water;
+            bool submerged = map.TryGetWaterSurface(p.x, p.z, out float water) && p.y + HeadOffset < water;
             if (submerged) director.StopBreath(BreathSource);
             bool cold = player.Body.ColdForBreath(map, new float2(p.x, p.z));
             bool resting = IsOwner ? ownerResting : player.Resting;
