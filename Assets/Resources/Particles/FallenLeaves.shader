@@ -105,8 +105,6 @@ Shader "The Ravine/Terrain/FallenLeaves"
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
-            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
-            #pragma multi_compile_fragment _ _SHADOWS_SOFT
             #pragma multi_compile_fragment _ _SCREEN_SPACE_IRRADIANCE
             #pragma multi_compile_fog
 
@@ -150,10 +148,9 @@ Shader "The Ravine/Terrain/FallenLeaves"
                 albedo = lerp(albedo, _AutumnColor.rgb, saturate(_WinterTint * _SeasonTintStrength));
                 albedo *= (1.0 - vein) * (0.9 + 0.18 * i.uv.y);
 
-                float4 shadowCoord = TransformWorldToShadowCoord(i.positionWS);
-                Light mainLight = GetMainLight(shadowCoord);
+                Light mainLight = GetMainLight();
                 float cloudShade = WeatherCloudShade(i.positionWS);
-                float atten = mainLight.shadowAttenuation * mainLight.distanceAttenuation * cloudShade;
+                float atten = mainLight.distanceAttenuation * cloudShade;
                 half ndl = saturate(dot(i.normalWS, mainLight.direction));
                 half3 ambient = IndirectLight(i.normalWS, i.positionCS) * _AmbientGain * lerp(1.0, cloudShade, 0.35);
                 half3 rgb = albedo * (mainLight.color * (atten * ndl) + ambient);
@@ -217,6 +214,7 @@ Shader "The Ravine/Terrain/FallenLeaves"
             Tags { "LightMode" = "DepthNormals" }
 
             ZWrite On
+            ZTest LEqual
 
             HLSLPROGRAM
             #pragma vertex NormalsVert

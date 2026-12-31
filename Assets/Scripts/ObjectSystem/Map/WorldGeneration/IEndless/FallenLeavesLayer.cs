@@ -69,12 +69,25 @@ namespace TheRavine.Generator.EndlessGenerators
             _fadeStart = math.max(1f, settings.fallenLeavesFadeStart);
             _fadeEnd = math.max(_fadeStart + 1f, settings.fallenLeavesFadeEnd);
 
+            if (_objects == null)
+            {
+                RavineLog.Warning("[FallenLeaves] ObjectSystem is null; fallen leaves disabled");
+                _canRender = false;
+                return;
+            }
+
             _canRender = GraphicsDeviceAvailability.HasDevice && SystemInfo.supportsComputeShaders;
-            if (!_canRender) return;
+            if (!_canRender)
+            {
+                if (GraphicsDeviceAvailability.HasDevice)
+                    RavineLog.Warning("[FallenLeaves] Compute shaders are not supported; fallen leaves disabled");
+                return;
+            }
 
             Shader shader = Resources.Load<Shader>(ShaderResourcePath);
             if (shader == null || !shader.isSupported)
             {
+                RavineLog.Warning($"[FallenLeaves] Shader '{ShaderResourcePath}' is missing or unsupported; fallen leaves disabled");
                 _canRender = false;
                 return;
             }
@@ -91,7 +104,7 @@ namespace TheRavine.Generator.EndlessGenerators
             {
                 matProps = _props,
                 shadowCastingMode = ShadowCastingMode.Off,
-                receiveShadows = true,
+                receiveShadows = false,
                 layer = map.gameObject.layer
             };
         }
@@ -198,10 +211,10 @@ namespace TheRavine.Generator.EndlessGenerators
                     float wx = treeX + math.cos(angle) * radius;
                     float wz = treeZ + math.sin(angle) * radius;
 
-                    if (!_map.TrySampleHeightBilinear(wx, wz, out float y)) continue;
+                    if (!_map.TrySampleTerrainSurface(new float2(wx, wz), out float y, out float2 gradient)) continue;
                     if (y <= _map.WaterSurfaceY(wz) + WaterMargin) continue;
 
-                    float3 normal = _map.SampleNormal(wx, wz);
+                    float3 normal = math.normalize(new float3(-gradient.x, 1f, -gradient.y));
                     if (normal.y < _minSlopeNormalY) continue;
 
                     float size = math.lerp(_minSize, _maxSize, Next01(ref rng));

@@ -94,7 +94,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkJobs` | 10 | 1286 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Collision` | 7 | 397 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator` | 7 | 1338 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless` | 13 | 3072 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless` | 13 | 3085 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ObjectGenerator` | 4 | 424 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering` | 6 | 2927 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/RippleSystem` | 3 | 575 |

@@ -143,9 +143,9 @@ namespace TheRavine.Generator
         public bool fallenLeavesEnabled = true;
         [Range(1, 32)] public int fallenLeavesPerTree = 12;
         [Min(0.5f)] public float fallenLeavesSpreadRadius = 5.5f;
-        [Min(0.05f)] public float fallenLeavesMinSize = 0.22f;
-        [Min(0.05f)] public float fallenLeavesMaxSize = 0.42f;
-        [Min(0.005f)] public float fallenLeavesSurfaceOffset = 0.03f;
+        [Min(0.05f)] public float fallenLeavesMinSize = 0.44f;
+        [Min(0.05f)] public float fallenLeavesMaxSize = 0.84f;
+        [Min(0.005f)] public float fallenLeavesSurfaceOffset = 0.06f;
         [Range(0f, 1f)] public float fallenLeavesMinSlopeNormalY = 0.72f;
         [Min(64)] public int fallenLeavesMaxCount = 8192;
         [Min(1f)] public float fallenLeavesFadeStart = 45f;
