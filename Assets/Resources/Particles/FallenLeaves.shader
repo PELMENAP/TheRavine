@@ -14,7 +14,7 @@ Shader "The Ravine/Terrain/FallenLeaves"
         Tags
         {
             "RenderType" = "TransparentCutout"
-            "Queue" = "AlphaTest"
+            "Queue" = "Transparent-1"
             "RenderPipeline" = "UniversalPipeline"
             "IgnoreProjector" = "True"
         }
@@ -27,7 +27,6 @@ Shader "The Ravine/Terrain/FallenLeaves"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
         #include "Assets/Shaders/Effects/WeatherCommon.hlsl"
-        #include "Assets/Shaders/Include/IndirectLight.hlsl"
         #include "Assets/Shaders/Include/SnowLine.hlsl"
 
         struct FallenLeafGpu
@@ -105,7 +104,6 @@ Shader "The Ravine/Terrain/FallenLeaves"
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
-            #pragma multi_compile_fragment _ _SCREEN_SPACE_IRRADIANCE
             #pragma multi_compile_fog
 
             struct Varyings
@@ -113,8 +111,8 @@ Shader "The Ravine/Terrain/FallenLeaves"
                 float4 positionCS : SV_POSITION;
                 float3 positionWS : TEXCOORD0;
                 float2 uv : TEXCOORD1;
-                nointerpolation float4 colorSeed : TEXCOORD2;
-                nointerpolation float3 normalWS : TEXCOORD3;
+                float4 colorSeed : TEXCOORD2;
+                float3 normalWS : TEXCOORD3;
                 float fogFactor : TEXCOORD4;
             };
 
@@ -152,107 +150,10 @@ Shader "The Ravine/Terrain/FallenLeaves"
                 float cloudShade = WeatherCloudShade(i.positionWS);
                 float atten = mainLight.distanceAttenuation * cloudShade;
                 half ndl = saturate(dot(i.normalWS, mainLight.direction));
-                half3 ambient = IndirectLight(i.normalWS, i.positionCS) * _AmbientGain * lerp(1.0, cloudShade, 0.35);
+                half3 ambient = SampleSH(i.normalWS) * _AmbientGain * lerp(1.0, cloudShade, 0.35);
                 half3 rgb = albedo * (mainLight.color * (atten * ndl) + ambient);
                 rgb = MixFog(rgb, i.fogFactor);
                 return half4(rgb, 1.0);
-            }
-            ENDHLSL
-        }
-
-        Pass
-        {
-            Name "DepthOnly"
-            Tags { "LightMode" = "DepthOnly" }
-
-            ZWrite On
-            ZTest LEqual
-            ColorMask R
-
-            HLSLPROGRAM
-            #pragma vertex DepthVert
-            #pragma fragment DepthFrag
-
-            struct DepthVaryings
-            {
-                float4 positionCS : SV_POSITION;
-                float3 positionWS : TEXCOORD0;
-                float2 uv : TEXCOORD1;
-                nointerpolation float seed : TEXCOORD2;
-                nointerpolation float3 normalWS : TEXCOORD3;
-            };
-
-            DepthVaryings DepthVert(uint vid : SV_VertexID, uint iid : SV_InstanceID)
-            {
-                float3 positionWS, normalWS;
-                float2 uv;
-                float4 colorSeed;
-                ComputeFallenLeaf(vid, iid, positionWS, uv, colorSeed, normalWS);
-
-                DepthVaryings o;
-                o.positionCS = TransformWorldToHClip(positionWS);
-                o.positionWS = positionWS;
-                o.uv = uv;
-                o.seed = colorSeed.a;
-                o.normalWS = normalWS;
-                return o;
-            }
-
-            half DepthFrag(DepthVaryings i) : SV_Target
-            {
-                float vein;
-                clip(LeafShapeMask(i.uv, i.seed, vein));
-                clip(0.55 - SnowCover(i.positionWS, i.normalWS));
-                return i.positionCS.z;
-            }
-            ENDHLSL
-        }
-
-        Pass
-        {
-            Name "DepthNormals"
-            Tags { "LightMode" = "DepthNormals" }
-
-            ZWrite On
-            ZTest LEqual
-
-            HLSLPROGRAM
-            #pragma vertex NormalsVert
-            #pragma fragment NormalsFrag
-            #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
-            #include "Assets/Shaders/Include/DepthNormals.hlsl"
-
-            struct NormalsVaryings
-            {
-                float4 positionCS : SV_POSITION;
-                float3 positionWS : TEXCOORD0;
-                float2 uv : TEXCOORD1;
-                nointerpolation float seed : TEXCOORD2;
-                nointerpolation float3 normalWS : TEXCOORD3;
-            };
-
-            NormalsVaryings NormalsVert(uint vid : SV_VertexID, uint iid : SV_InstanceID)
-            {
-                float3 positionWS, normalWS;
-                float2 uv;
-                float4 colorSeed;
-                ComputeFallenLeaf(vid, iid, positionWS, uv, colorSeed, normalWS);
-
-                NormalsVaryings o;
-                o.positionCS = TransformWorldToHClip(positionWS);
-                o.positionWS = positionWS;
-                o.uv = uv;
-                o.seed = colorSeed.a;
-                o.normalWS = normalWS;
-                return o;
-            }
-
-            half4 NormalsFrag(NormalsVaryings i) : SV_Target
-            {
-                float vein;
-                clip(LeafShapeMask(i.uv, i.seed, vein));
-                clip(0.55 - SnowCover(i.positionWS, i.normalWS));
-                return EncodeDepthNormals(i.normalWS);
             }
             ENDHLSL
         }
