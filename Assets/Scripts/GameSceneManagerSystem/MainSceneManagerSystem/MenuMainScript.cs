@@ -95,10 +95,11 @@ namespace TheRavine.Base
             UiKit.Emblem(entranceLayer, "menu-ribbon", SlavicMotifs.DrawGrowth).AddToClassList("menu-ribbon--left");
             UiKit.Emblem(entranceLayer, "menu-ribbon", SlavicMotifs.DrawGrowth).AddToClassList("menu-ribbon--right");
             var entrance = UiKit.Box(entranceLayer, "menu-entrance");
+            var crest = UiKit.Box(entrance, "menu-crest");
             if (titleLogo != null)
-                UiKit.Add(entrance, new Image { sprite = titleLogo, scaleMode = ScaleMode.ScaleToFit, pickingMode = PickingMode.Ignore }, "menu-logo");
-            else UiKit.Emblem(entrance, "menu-logo", RavineMark.Draw);
-            UiKit.Text(entrance, "THE RAVINE", "menu-entrance-title");
+                UiKit.Add(crest, new Image { sprite = titleLogo, scaleMode = ScaleMode.ScaleToFit, pickingMode = PickingMode.Ignore }, "menu-logo");
+            else UiKit.Emblem(crest, "menu-logo", RavineMark.Draw);
+            UiKit.Text(crest, "THE RAVINE", "menu-entrance-title");
             var entranceActions = UiKit.Box(entrance, "menu-entrance-actions");
             var backdrop = UiKit.Box(layer.Root, "window-backdrop");
             var menu = UiKit.Window(backdrop, "menu");
@@ -143,12 +144,16 @@ namespace TheRavine.Base
                 ShowEntrance(false);
             }
             if (!TryGetComponent(out WorldManagerUI worldManager)) worldManager = gameObject.AddComponent<WorldManagerUI>();
-            var resume = UiKit.Press(entranceActions, Loc.Get("menu.continue"), () =>
+            var resume = UiKit.Press(entranceActions, "", () =>
             {
                 if (sceneLaunch.CanLaunch) worldManager.Continue(ShowWorlds);
             });
             UiKit.MarkAction(resume);
             resume.AddToClassList("menu-resume");
+            var resumeStack = UiKit.Box(resume, "menu-resume__stack");
+            resumeStack.pickingMode = PickingMode.Ignore;
+            UiKit.TextKey(resumeStack, "menu.continue", "menu-resume__action");
+            UiKit.Text(resumeStack, "", "menu-resume__world");
             var play = UiKit.Press(entranceActions, Loc.Get("menu.play"), () => Enter(true));
             UiKit.MarkAction(play);
             UiKit.PressKey(entranceLayer, "menu.quit", QuitGame).AddToClassList("menu-exit");

@@ -1046,3 +1046,19 @@ ui.pending	Awaiting reply
 ui.liquidity	At this limit
 ui.age	Quote age (s)
 ui.buckets	Intervals
+worlds.cycles	Cycles {0}
+worlds.seed	Seed {0}
+worlds.entropy	Entropy {0}
+worlds.no_preview	No preview data
+worlds.features_none	Standard terrain
+hints.market	Market
+item.Toadstool	Toadstool
+item.Porchini	Porcini
+item.Saffron	Saffron milk cap
+item.SolidBlock	Stone block
+market.time_span	Span {0}
+editor.status_show	Show output
+editor.status_hide	Hide output
+editor.console_show	Show console
+editor.console_hide	Hide console
+skills.manage_links	Manage links

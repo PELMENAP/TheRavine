@@ -29,6 +29,7 @@ public sealed class SkillNodeElement : VisualElement
     public SkillVertexState State { get; private set; }
 
     public event Action<int> Clicked;
+    public event Action<int> ContextClicked;
     public event Action<int> Hovered;
     public event Action<int> Unhovered;
 
@@ -60,7 +61,18 @@ public sealed class SkillNodeElement : VisualElement
 
         generateVisualContent += OnGenerate;
         RegisterCallback<NavigationSubmitEvent>(e => { Clicked?.Invoke(Skill); e.StopPropagation(); });
-        RegisterCallback<ClickEvent>(_ => Clicked?.Invoke(Skill));
+        RegisterCallback<ClickEvent>(e => { if (e.button == 0) Clicked?.Invoke(Skill); });
+        RegisterCallback<PointerDownEvent>(e =>
+        {
+            if (e.button != 1) return;
+            ContextClicked?.Invoke(Skill);
+            e.StopPropagation();
+        });
+        RegisterCallback<ContextClickEvent>(e =>
+        {
+            ContextClicked?.Invoke(Skill);
+            e.StopPropagation();
+        });
         RegisterCallback<PointerEnterEvent>(_ => Hovered?.Invoke(Skill));
         RegisterCallback<PointerLeaveEvent>(_ => Unhovered?.Invoke(Skill));
     }

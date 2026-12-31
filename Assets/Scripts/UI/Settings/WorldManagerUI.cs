@@ -35,22 +35,21 @@ namespace TheRavine.Base
             lastIdentity = PlayerPrefs.GetString(LastPlayed);
             page = parent;
             listPage = Box(page, "menu-page");
-            PressKey(listPage, "worlds.new_world", () => { Switch(createPage); nameInput.Focus(); });
             createPage = Box(page, "menu-page");
             var creation = Box(createPage, "ui-row");
             TextKey(creation, "worlds.new_world");
             nameInput = UiKit.Input(creation, WorldRegistry.MaxWorldNameLength);
             PressKey(creation, "menu.create", () => Run(Create));
             PressKey(createPage, "menu.cancel", ReturnToList);
-            var browser = Box(listPage, "menu-page");
-            browser.RegisterCallback<GeometryChangedEvent>(e =>
-                browser.style.flexDirection = e.newRect.width < 580 ? FlexDirection.Column : FlexDirection.Row);
-            list = Scroll(browser);
+            var browser = Box(listPage, "world-browser");
+            var listColumn = Box(browser, "world-list-col");
+            PressKey(listColumn, "worlds.new_world", () => { Switch(createPage); nameInput.Focus(); }).AddToClassList("world-new-button");
+            list = Scroll(listColumn);
             list.style.flexBasis = 0;
-            detail = Scroll(browser);
+            detail = Scroll(browser, "world-detail");
             detail.style.flexBasis = 0;
-            detail.style.flexGrow = 2;
-            detail.style.paddingLeft = 12;
+            browser.RegisterCallback<GeometryChangedEvent>(e =>
+                browser.EnableInClassList("world-browser--narrow", e.newRect.width < 580));
             page.RegisterCallback<KeyDownEvent>(e =>
             {
                 if (busy || e.keyCode != KeyCode.Escape || listPage.style.display.value != DisplayStyle.None ||
@@ -91,7 +90,7 @@ namespace TheRavine.Base
                 var row = Add(list, new Button { text = Limit(id, WorldRegistry.MaxWorldNameLength), enableRichText = false }, "button");
                 row.AddToClassList("world-choice");
                 row.SetEnabled(false);
-                WorldItemUI.Read(registry, id, (state, meta) =>
+                WorldItemUI.Read(registry, id, (state, config, meta) =>
                 {
                     if (this == null || revision != version) return;
                     ConsiderResume(id, state);
@@ -103,13 +102,14 @@ namespace TheRavine.Base
                         selection = id;
                         row.AddToClassList("button--selected");
                         detail.Clear();
-                        UiStyle.Reading(Text(detail, id));
-                        UiStyle.Reading(Text(detail, meta));
+                        BuildPreview(detail, id, state, config);
+                        UiStyle.Reading(Text(detail, meta, "world-detail__meta"));
                         if (state != null)
                         {
-                            var enter = PressKey(detail, "worlds.enter", () => Run(() => Launch(id, state.worldIdentity)));
+                            var actions = Box(detail, "world-detail__actions");
+                            var enter = PressKey(actions, "worlds.enter", () => Run(() => Launch(id, state.worldIdentity)));
                             MarkAction(enter);
-                            PressKey(detail, "worlds.edit", () => Run(() => Edit(id)));
+                            PressKey(actions, "worlds.edit", () => Run(() => Edit(id)));
                         }
                         PressKey(detail, "worlds.delete", () =>
                         {
@@ -154,10 +154,81 @@ namespace TheRavine.Base
             if (--pendingRows == 0) ShowResume(resumeId != null);
         }
 
+        private static void BuildPreview(VisualElement parent, string id, WorldState state, WorldConfiguration config)
+        {
+            Text(parent, Limit(id, WorldRegistry.MaxWorldNameLength), "world-detail__title");
+            var card = Box(parent, "world-preview");
+            var data = WorldPreviewData.From(state, config);
+            if (!data.HasData)
+            {
+                TextKey(card, "worlds.no_preview", "world-preview__empty");
+                return;
+            }
+            var horizon = Box(card, "world-preview__horizon");
+            int seed = data.Seed;
+            float entropy = data.Entropy;
+            horizon.generateVisualContent += ctx => DrawHorizon(ctx, seed, entropy);
+            var stats = Box(card, "world-preview__stats");
+            Text(stats, Loc.Format("worlds.seed", data.Seed), "world-preview__chip");
+            Text(stats, WorldPreviewData.DifficultyLabel(data.Difficulty), "world-preview__chip");
+            Text(stats, Loc.Format("worlds.entropy", WorldPreviewData.FormatPercent(data.Entropy)), "world-preview__chip");
+            var meter = Box(card, "meter");
+            var fill = Box(meter, "meter__fill");
+            fill.style.width = Length.Percent(data.Entropy * 100f);
+            Text(card, WorldPreviewData.FeaturesSummary(config), "world-preview__features");
+        }
+
+        private static void DrawHorizon(MeshGenerationContext context, int seed, float entropy)
+        {
+            Rect rect = context.visualElement.contentRect;
+            if (rect.width <= 0f || rect.height <= 0f) return;
+            var pen = context.painter2D;
+            pen.lineWidth = 1f;
+            const int steps = 28;
+            Color far = Color.Lerp(SlavicMotifs.Palette.BorderFrame, SlavicMotifs.Palette.Crimson, entropy * 0.25f);
+            for (int layer = 0; layer < 2; layer++)
+            {
+                pen.strokeColor = layer == 0 ? far : SlavicMotifs.Palette.Bone;
+                pen.BeginPath();
+                float offset = layer * 1.15f;
+                for (int i = 0; i <= steps; i++)
+                {
+                    float t = (float)i / steps;
+                    float y = rect.y + rect.height * (0.2f + 0.72f * (layer * 0.14f + WorldPreviewData.SampleRidge(seed, t, offset) * 0.85f));
+                    Vector2 p = new(rect.x + rect.width * t, y);
+                    if (i == 0) pen.MoveTo(p);
+                    else pen.LineTo(p);
+                }
+                pen.Stroke();
+            }
+            float markerX = rect.x + rect.width * (0.18f + 0.64f * WorldPreviewData.SampleRidge(seed, 0.5f, 2.3f));
+            float markerY = rect.y + rect.height * 0.24f;
+            pen.strokeColor = SlavicMotifs.Palette.Gold;
+            pen.BeginPath();
+            pen.MoveTo(new Vector2(markerX - 5f, markerY));
+            pen.LineTo(new Vector2(markerX + 5f, markerY));
+            pen.MoveTo(new Vector2(markerX, markerY - 5f));
+            pen.LineTo(new Vector2(markerX, markerY + 5f));
+            pen.Stroke();
+        }
+
         private void ShowResume(bool available)
         {
             Show(resume, available);
-            if (available) Set(resume, Loc.Get("worlds.continue_n") + Limit(resumeId, WorldRegistry.MaxWorldNameLength));
+            if (available)
+            {
+                var actionLabel = resume.Q<Label>(className: "menu-resume__action");
+                var worldLabel = resume.Q<Label>(className: "menu-resume__world");
+                if (actionLabel != null && worldLabel != null)
+                {
+                    Set(actionLabel, Loc.Get("menu.continue"));
+                    Set(worldLabel, Limit(resumeId, WorldRegistry.MaxWorldNameLength));
+                }
+                else
+                {
+                    Set(resume, Loc.Get("worlds.continue_n") + Limit(resumeId, WorldRegistry.MaxWorldNameLength));
+                }
+            }
             Set(play, available ? Loc.Get("worlds.menu") : Loc.Get("menu.play"));
             play.EnableInClassList("button--primary", !available);
         }

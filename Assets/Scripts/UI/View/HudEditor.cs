@@ -45,15 +45,20 @@ public sealed class HudEditor : VisualElement
         Cancel = close;
         AddToClassList("hud-editor");
         var top = UiKit.Box(this, "ui-row");
+        top.AddToClassList("hud-profiles");
         string[] names = { "hud.minimal", "hud.standard", "hud.detailed", "hud.custom" };
         for (int i = 0; i < names.Length; i++)
         {
             int value = i;
-            profiles[i] = UiKit.PressKey(top, names[i], () => Profile(value));
+            var btn = UiKit.PressKey(top, names[i], () => Profile(value));
+            var mark = UiKit.Box(btn, "hud-profile__mark");
+            mark.pickingMode = PickingMode.Ignore;
+            profiles[i] = btn;
         }
         profiles[0].name = "hud-first";
         var body = UiKit.Box(this, "hud-body");
         var list = UiKit.Scroll(body);
+        list.AddToClassList("hud-list");
         var right = UiKit.Scroll(body);
         list.style.flexBasis = right.style.flexBasis = 0;
         right.style.flexGrow = 2;
@@ -66,7 +71,14 @@ public sealed class HudEditor : VisualElement
             {
                 var element = (UiElement)i;
                 if (ViewText.GroupOf(element) != group) continue;
-                items[i] = UiKit.Press(list, ViewText.Name(element), () => Select(element));
+                var row = UiKit.Press(list, "", () => Select(element));
+                row.AddToClassList("hud-item");
+                var state = UiKit.Box(row, "hud-item__state");
+                state.pickingMode = PickingMode.Ignore;
+                UiKit.Emblem(row, "hud-glyph", ctx => HudElementGlyphs.Draw(ctx, element));
+                var label = UiKit.Text(row, ViewText.Name(element), "hud-item__label");
+                label.pickingMode = PickingMode.Ignore;
+                items[i] = row;
             }
         }
         preview = UiKit.Box(right, "hud-preview");
@@ -117,29 +129,46 @@ public sealed class HudEditor : VisualElement
         Render();
     }
 
+    private static VisualElement BuildZone(VisualElement parent, string header)
+    {
+        var zone = UiKit.Box(parent, "hud-zone");
+        UiKit.Text(zone, header, "hud-zone__header");
+        return UiKit.Box(zone, "hud-zone__items");
+    }
+
     private void Render()
     {
         for (int i = 0; i < profiles.Length; i++) profiles[i].EnableInClassList("button--selected", profile == i);
         preview.Clear();
         inspector.Clear();
-        var body = UiKit.Box(preview, "hud-zone");
-        var target = UiKit.Box(preview, "hud-zone");
-        var bar = UiKit.Box(preview, "hud-zone");
+        var body = BuildZone(preview, Loc.Get("hints.body"));
+        var target = BuildZone(preview, ViewText.Place(UiPlace.Body));
+        var bar = BuildZone(preview, ViewText.Place(UiPlace.Screen));
         for (var e = (UiElement)0; e < UiElement.Count; e++)
         {
             UiElement item = e;
             var look = draft.Look(e);
             bool on = UiElements.State.IsAvailable(e) && look.Shown;
             Button row = items[(int)e];
-            row.text = (on ? "◆  " : "◇  ") + ViewText.Name(e);
+            row.EnableInClassList("hud-item--on", on);
             row.EnableInClassList("button--selected", e == selected);
             if (!on || ViewText.GroupOf(e) is ViewGroup.Sound or ViewGroup.Windows) continue;
+            bool sharedBoth = ViewText.HasPlace(e) && look.Place == UiPlace.Both;
             void Draw(VisualElement zone)
             {
-                var button = UiKit.Press(zone, ViewText.Name(item), () => Select(item));
-                button.style.opacity = look.Opacity;
-                button.style.fontSize = 14 * look.Scale;
-                button.EnableInClassList("button--selected", item == selected);
+                var chip = UiKit.Press(zone, "", () => Select(item));
+                chip.AddToClassList("hud-chip");
+                chip.style.opacity = look.Opacity;
+                chip.EnableInClassList("button--selected", item == selected);
+                UiKit.Emblem(chip, "hud-glyph", ctx => HudElementGlyphs.Draw(ctx, item));
+                var label = UiKit.Text(chip, ViewText.Name(item), "hud-chip__label");
+                label.style.fontSize = 12 * look.Scale;
+                label.pickingMode = PickingMode.Ignore;
+                if (sharedBoth)
+                {
+                    var badge = UiKit.Text(chip, ViewText.Place(UiPlace.Both), "hud-chip__badge");
+                    badge.pickingMode = PickingMode.Ignore;
+                }
             }
             if (ViewText.HasPlace(e))
             {

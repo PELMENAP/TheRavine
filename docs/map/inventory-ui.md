@@ -103,11 +103,10 @@ None.
 
 - Runtime UI Toolkit (technology map: `docs/UI_STYLE.md` section 11): `Assets/Scripts/UI/SkillGraph/`, assembly `UIInventory`.
   Style: `Assets/Resources/UI/SkillGraph.uss` over the tokens of `Assets/Resources/UI/DesignTokens.uss`, loaded first; rules: `docs/UI_STYLE.md`.
-- `SkillGraphPanel`: the header shows link and XP meters. The card previews the change and enables investment for a funded, reachable skill.
+- `SkillGraphPanel`: link/XP meters; hover only highlights, click selects, right-click or card button opens `SkillGraphMenu`. `Fit graph` overlays the canvas corner.
 - `SkillGraphCanvas`: pan and zoom move the grid and rings with the root. `SkillGraphGeometry` fits visible bounds and picks edges with the same transform as the canvas.
 - `SkillNodeElement`: pooled node, progress ring by `Painter2D.Arc`, state classes `skill-node--open`, `--available`, `--silhouette`, `--island`, `--pruned`.
-- `SkillGraphMenu`: context menu opened by a click on a node or an edge (build, restore, prune, with the cost and the reason a command is refused);
-  `SkillGraphText`: effect and XP-source lines of the card.
+- `SkillGraphMenu`: build/restore/prune menu (cost, refusal reason) via node right-click, card links button, or edge click. `SkillGraphText`: card text lines.
 - `SkillNodeGlyphs` draws a vector icon and category ticks unless a sprite is registered. Names appear on hover, focus and in the card.
 - `SkillGraphPalette`: pixel sizes and the `Painter2D` colours, a mirror of the graph tokens; no simulation constant is repeated there.
 - Data: `SkillGraphQuery.Fill(ISkillGraphSource, SkillGraphSnapshot)` in `Assets/Scripts/EntitySystem/AI/Skills/`; the fog rule lives there, hidden vertices and edges are never written.
@@ -122,8 +121,8 @@ None.
 ## Market panel
 
 - `Assets/Scripts/UI/Market/`, sheet `Assets/Resources/UI/Market.uss`; data flow of the exchange: `docs/map/economy.md`.
-- `MarketLauncher` (made by `Terminal.Setup`, key `M`) toggles `MarketPanel`; with `economyEnabled` off the key does nothing.
-- The panel watches one good: list, `MarketChart`, scarcity, depth, order form, own lots. `MarketView` holds scaling, form steps and texts.
+- `MarketLauncher` (key `M`) toggles `MarketPanel`; top tab `Market` (`hints.market`) hosts `Exchange` (`hints.exchange`) and enabled deals tabs.
+- Shows good list (`MarketPanel.ResolveGoodName`), `MarketChart`, scarcity, depth, order form, own lots. `MarketView` holds scaling, steps, span caption and texts.
 - Away from a trading place the form is hidden, the cancel buttons are disabled and the reason is shown; a refusal shows `HudMessage` and `PlayDeny`.
 - Closing sends `RequestMarketWatch(-1)` and destroys the panel; nothing runs while it is closed.
 - Tests: `MarketViewTests`, `MarketViewDataTests`.

@@ -22,6 +22,7 @@ public sealed class MarketPanel : WindowPanel
     [UnityEngine.SerializeField, UnityEngine.Min(1)] private float quoteLifetime = 10;
 
     private Label _scarcity;
+    private Label _balance;
     private Label _reason;
     private Label _quantityLabel;
     private Label _priceLabel;
@@ -111,7 +112,7 @@ public sealed class MarketPanel : WindowPanel
     private void OnDeals(AEntity entity, DealViewEvent e)
     {
         if (e.Packet == null || _tab < 0 || (int)e.Packet.Tab != _tab) return;
-        SetNote(MarketView.Balance(e.Packet.Balance));
+        Set(_balance, MarketView.Balance(e.Packet.Balance));
         _deals.Show(e.Packet);
     }
 
@@ -175,12 +176,12 @@ public sealed class MarketPanel : WindowPanel
         MarketPacket packet = e.Packet;
         if (packet == null || _tab >= 0 || packet.Good != _good) return;
         for (int i = 0; i < _goodPrices.Count && i < packet.References.Length; i++) Set(_goodPrices[i], MarketView.Price(packet.References[i]));
-        SetNote(MarketView.Balance(packet.Balance));
+        Set(_balance, MarketView.Balance(packet.Balance));
         ShowOwn(packet);
 
         _packet = packet;
         _received = UnityEngine.Time.unscaledTime;
-        _chart.Show(packet.History);
+        _chart.Show(packet.History, SimulationRules.Active.PriceBucketSeconds);
         _scarcity.text = MarketView.Scarcity(packet.Density, packet.Average);
         long scale = System.Math.Max(MarketView.Total(packet.Bids), MarketView.Total(packet.Asks));
         ShowDepth(_bids, packet.Bids, scale);
@@ -309,12 +310,16 @@ public sealed class MarketPanel : WindowPanel
     {
         var content = Box("market", body);
         var tabs = Box("market__tabs", content);
-        AddTab(tabs, -1, DealPanelView.TabName(DealTab.Count));
+        var subTabs = Box("market__subtabs", tabs);
+        AddTab(subTabs, -1, DealPanelView.TabName(DealTab.Count));
         for (var tab = DealTab.Bounties; tab < DealTab.Count; tab++)
-            if (DealPanelView.Enabled(tab, SimulationRules.Active)) AddTab(tabs, (int)tab, DealPanelView.TabName(tab));
+            if (DealPanelView.Enabled(tab, SimulationRules.Active)) AddTab(subTabs, (int)tab, DealPanelView.TabName(tab));
         _tabs[0].AddToClassList(SelectedClass);
         // A lone tab leads nowhere.
-        Show(tabs, _tabs.Count > 1);
+        Show(subTabs, _tabs.Count > 1);
+        Box("ui-grow", tabs);
+        _balance = Text(string.Empty, "market__balance");
+        tabs.Add(_balance);
 
         _exchange = Box("market__columns", content);
         BuildGoods(Scroll("market__list", _exchange).contentContainer);
@@ -330,8 +335,11 @@ public sealed class MarketPanel : WindowPanel
     private void BuildGoods(VisualElement list)
     {
         list.Add(TextKey("market.goods", "section-title"));
-        var search = UiKit.Input(list, 80);
+        var searchRow = Box("market__search", list);
+        searchRow.Add(TextKey("ui.find", "market__search-label"));
+        var search = UiKit.Input(searchRow, 80);
         search.tooltip = Loc.Get("ui.find");
+        search.textEdition.placeholder = Loc.Get("ui.find");
         search.RegisterValueChangedCallback(e =>
         {
             foreach (var row in _goods)
@@ -446,10 +454,22 @@ public sealed class MarketPanel : WindowPanel
         return button;
     }
 
+    public static string ResolveGoodName(string id, string title, int objectId)
+    {
+        if (!string.IsNullOrEmpty(id))
+        {
+            string key = "item." + id;
+            if (Loc.Contains(key)) return Loc.Get(key);
+        }
+        if (!string.IsNullOrEmpty(title)) return title;
+        if (!string.IsNullOrEmpty(id)) return id;
+        return "#" + objectId;
+    }
+
     public static string GoodName(int objectId)
     {
         var item = ServiceLocator.Services.TryGet(out ObjectSystem objects) ? objects.GetInfo(objectId)?.InventoryItemInfo : null;
         if (item == null) return "#" + objectId;
-        return string.IsNullOrEmpty(item.title) ? item.id : item.title;
+        return ResolveGoodName(item.id, item.title, objectId);
     }
 }

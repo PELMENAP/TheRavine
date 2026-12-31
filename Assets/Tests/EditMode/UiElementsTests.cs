@@ -224,4 +224,41 @@ public class UiElementsTests : RussianUiTests
         facts.HiddenTopics = GuideRule.Bit(GuideTopic.Board);
         Assert.AreNotEqual(GuideLesson.Board, state.Step(in facts, 2d, in settings));
     }
+
+    [Test]
+    public void WorldPreviewAndMetaUseLocalizedCyclesWithoutRawSymbol()
+    {
+        var empty = WorldPreviewData.From(null, null);
+        Assert.IsFalse(empty.HasData);
+
+        var state = new WorldState { seed = 42, cycleCount = 7, lineGeneration = 2, entropy = 1.5f };
+        var config = new WorldConfiguration { difficulty = DifficultyLevel.Hard, timeScale = 1.5f, generateRivers = true, featureEconomy = true };
+        var preview = WorldPreviewData.From(state, config);
+        Assert.IsTrue(preview.HasData);
+        Assert.AreEqual(42, preview.Seed);
+        Assert.AreEqual(1f, preview.Entropy, 1e-6f);
+        Assert.AreEqual(WorldPreviewData.SampleRidge(42, 0.35f, 0f), WorldPreviewData.SampleRidge(42, 0.35f, 0f), 1e-6f);
+        Assert.GreaterOrEqual(WorldPreviewData.SampleRidge(42, 0.5f, 0f), 0f);
+        Assert.LessOrEqual(WorldPreviewData.SampleRidge(42, 0.5f, 0f), 1f);
+
+        string meta = WorldItemUI.FormatMeta(state, config);
+        StringAssert.DoesNotContain("↻", meta);
+        StringAssert.Contains(Loc.Format("worlds.cycles", 7), meta);
+        StringAssert.Contains(Loc.Get("worlds.rivers"), WorldPreviewData.FeaturesSummary(config));
+        StringAssert.Contains(Loc.Get("worlds.features_none"), WorldPreviewData.FeaturesSummary(null));
+    }
+
+    [Test]
+    public void EveryUiElementMapsToAHudGlyphRole()
+    {
+        for (int i = 0; i < UiElementState.Count; i++)
+        {
+            var element = (UiElement)i;
+            var glyph = HudElementGlyphs.GlyphFor(element);
+            Assert.IsTrue(System.Enum.IsDefined(typeof(HudGlyph), glyph), element.ToString());
+        }
+        Assert.AreNotEqual(HudElementGlyphs.GlyphFor(UiElement.HealthLine), HudElementGlyphs.GlyphFor(UiElement.ColdLine));
+        Assert.AreNotEqual(HudElementGlyphs.GlyphFor(UiElement.StrikeRecovery), HudElementGlyphs.GlyphFor(UiElement.BlockRecovery));
+        Assert.AreNotEqual(HudElementGlyphs.GlyphFor(UiElement.MusicSound), HudElementGlyphs.GlyphFor(UiElement.BodyWindow));
+    }
 }

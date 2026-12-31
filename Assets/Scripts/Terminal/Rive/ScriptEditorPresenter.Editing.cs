@@ -165,8 +165,8 @@ namespace TheRavine.Base
                 if (i + 1 != activeLine && !comment && !keyword) continue;
                 float y = area.y + h * (i + 0.5f);
                 pen.lineWidth = h;
-                pen.strokeColor = i + 1 == activeLine ? new Color32(145, 187, 208, 38)
-                    : comment ? new Color32(145, 175, 114, 32) : new Color32(217, 180, 88, 18);
+                pen.strokeColor = i + 1 == activeLine ? RiveEditorPalette.ActiveLine
+                    : comment ? RiveEditorPalette.CommentLine : RiveEditorPalette.KeywordLine;
                 pen.BeginPath();
                 pen.MoveTo(new Vector2(area.x, y));
                 pen.LineTo(new Vector2(area.xMax, y));
@@ -195,8 +195,10 @@ namespace TheRavine.Base
             foreach (string word in lines)
             {
                 if (++number > 1) gutter.Append('\n');
-                string colour = number == line ? "#F4EFE2" : word.StartsWith("&") ? "#91AF72" :
-                    word is "if" or "elif" or "else" or "for" or "while" or "end" ? "#D9B458" : "#91BBD0";
+                string colour = number == line ? RiveEditorPalette.GutterActiveHex
+                    : word.StartsWith("&") ? RiveEditorPalette.GutterCommentHex
+                    : word is "if" or "elif" or "else" or "for" or "while" or "end" ? RiveEditorPalette.GutterKeywordHex
+                    : RiveEditorPalette.GutterDefaultHex;
                 gutter.Append("<color=").Append(colour).Append('>').Append(number == line ? "›" : " ").Append(number).Append("</color>");
             }
             numbers.text = gutter.ToString();
@@ -223,7 +225,7 @@ namespace TheRavine.Base
 
         private void ShowOutput(string text)
         {
-            UiKit.Show(status, true);
+            SetStatusVisible(true);
             Report(text, text == errorText);
         }
 

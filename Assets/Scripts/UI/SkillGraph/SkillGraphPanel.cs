@@ -15,6 +15,7 @@ public sealed class SkillGraphPanel : WindowPanel
     private Label _pool, _preview;
     private VisualElement _poolMeter;
     private Button _invest;
+    private Button _linksButton;
     private ScrollView _reading;
     private Button _auto;
     private VisualElement _help;
@@ -71,10 +72,19 @@ public sealed class SkillGraphPanel : WindowPanel
         _body = body;
 
         _canvas = new SkillGraphCanvas();
-        _canvas.NodeHovered += ShowSkill;
+        _canvas.NodeHovered += OnNodeHovered;
+        _canvas.NodeUnhovered += OnNodeUnhovered;
         _canvas.NodeClicked += OnNodeClicked;
+        _canvas.NodeContextClicked += OnNodeContextClicked;
         _canvas.EdgeClicked += OnEdgeClicked;
         _canvas.BackgroundPressed += OnBackgroundPressed;
+        var fitButton = PressKey("skills.fit_graph", () =>
+        {
+            OnBackgroundPressed();
+            _canvas.ResetView();
+        });
+        fitButton.AddToClassList("skill-canvas__fit");
+        _canvas.Add(fitButton);
         body.Add(_canvas);
 
         var window = body.parent;
@@ -94,11 +104,6 @@ public sealed class SkillGraphPanel : WindowPanel
         BuildHelp(_reading);
         BuildCard(_reading);
         var tools = Box("skill-tools", side);
-        tools.Add(PressKey("skills.fit_graph", () =>
-        {
-            OnBackgroundPressed();
-            _canvas.ResetView();
-        }));
         _auto = Press(string.Empty, OnAutoClicked);
         tools.Add(_auto);
 
@@ -150,6 +155,12 @@ public sealed class SkillGraphPanel : WindowPanel
         });
         _invest.AddToClassList("skill-card__button");
         _card.Add(_invest);
+        _linksButton = PressKey("skills.manage_links", () =>
+        {
+            if (_shownSkill >= 0) OpenNodeMenu(_shownSkill);
+        });
+        _linksButton.AddToClassList("skill-card__button");
+        _card.Add(_linksButton);
         _card.Add(_numbersButton);
         _card.Add(_cardNumbers);
         Show(_card, false);
@@ -275,13 +286,31 @@ public sealed class SkillGraphPanel : WindowPanel
         Set(_cardNumbers, SkillGraphText.Numbers(_snapshot, slot));
     }
 
+    // Hover only highlights the node and its incident edges; selection stays locked for Invest.
+    private void OnNodeHovered(int skill) => _canvas.SetHovered(skill);
+
+    private void OnNodeUnhovered(int skill) => _canvas.ClearHovered(skill);
+
     private void OnNodeClicked(int skill)
+    {
+        if (_snapshot.SlotOf(skill) < 0) return;
+        _menu.Hide();
+        ShowSkill(skill);
+    }
+
+    private void OnNodeContextClicked(int skill)
+    {
+        if (_snapshot.SlotOf(skill) < 0) return;
+        ShowSkill(skill);
+        OpenNodeMenu(skill);
+    }
+
+    private void OpenNodeMenu(int skill)
     {
         int slot = _snapshot.SlotOf(skill);
         if (slot < 0) return;
 
         var state = _snapshot.State[slot];
-        ShowSkill(skill);
         _menu.Begin(Name(skill), SkillGraphText.EffectLine(_graph.Atlas, _snapshot, slot));
         if (state == SkillVertexState.Silhouette || state == SkillVertexState.Island || state == SkillVertexState.Pruned)
         {

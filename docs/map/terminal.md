@@ -36,7 +36,8 @@ Read `docs/SECURITY.md` section 8 before changing the interpreter.
 - Shift types `~`. `Terminal.EditLine` consumes the opening press, Up/Down, Tab and Enter. Escape closes the editor first, then the console.
 - `Terminal` and `ScriptEditorPresenter` share a UI Toolkit document and `Assets/Resources/UI/Terminal.uss`. Only the UI map is enabled while typing.
 - `CommandContext` buffers 256 lines of 512 characters with markup disabled. Newest entries appear at the top; scroll down for history.
-- Background output stays in the console. The editor keeps a separate run result and confirmation state in `Assets/Scripts/Terminal/Rive/ScriptEditorPresenter.Editing.cs`.
+- Background output stays in the console. While the editor is open, `.terminal-log` is collapsed by default behind the header console toggle.
+  Script output and errors live in the collapsible `.rive-status` pane (`ScriptEditorPresenter.Editing.cs`, colors in `RiveEditorPalette`).
 - `RiveInputUI` submits integers for waiting readers. The editor numbers source lines up to `RiveParser.MaxSourceLength` and shows parser or runtime errors.
 
 ## Commands

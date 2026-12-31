@@ -13,13 +13,14 @@ public sealed class SkillGraphCanvas : VisualElement
     private SkillGraphSnapshot _snapshot;
     private Vector2 _pan, _center;
     private float _scale = 1f;
-    private int _focus = -1;
+    private readonly SkillGraphSelection _selection = new();
     private float _zoom = 1f;
     private Vector2 _downPosition;
     private bool _dragging;
     private bool _moved;
 
     public event Action<int> NodeClicked;
+    public event Action<int> NodeContextClicked;
     public event Action<int> NodeHovered;
     public event Action<int> NodeUnhovered;
     public event Action<int, int, SkillEdgeKind> EdgeClicked;
@@ -54,15 +55,37 @@ public sealed class SkillGraphCanvas : VisualElement
             _nodes[i].style.display = used ? DisplayStyle.Flex : DisplayStyle.None;
             if (used) _nodes[i].Set(snapshot, i, atlas != null ? SkillGraphText.DisplayName(atlas.SkillAt(snapshot.Skill[i]).Name) : string.Empty, atlas);
         }
-        Highlight(snapshot.SlotOf(_focus) < 0 ? -1 : _focus);
+        _selection.Prune(snapshot);
+        ApplyNodeHighlights();
         FitBounds();
     }
 
     public void Highlight(int skill)
     {
-        _focus = skill;
+        _selection.Select(skill);
+        ApplyNodeHighlights();
+    }
+
+    public void SetHovered(int skill)
+    {
+        if (_selection.Hover(skill)) ApplyNodeHighlights();
+    }
+
+    public void ClearHovered(int skill)
+    {
+        if (_selection.Unhover(skill)) ApplyNodeHighlights();
+    }
+
+    private void ApplyNodeHighlights()
+    {
+        int selected = _selection.Selected;
+        int hovered = _selection.Hovered;
         for (int i = 0; i < _nodes.Count; i++)
-            _nodes[i].EnableInClassList("skill-node--focused", skill >= 0 && _nodes[i].Skill == skill);
+        {
+            int nodeSkill = _nodes[i].Skill;
+            _nodes[i].EnableInClassList("skill-node--focused", selected >= 0 && nodeSkill == selected);
+            _nodes[i].EnableInClassList("skill-node--hovered", hovered >= 0 && nodeSkill == hovered && nodeSkill != selected);
+        }
         MarkDirtyRepaint();
     }
 
@@ -90,6 +113,7 @@ public sealed class SkillGraphCanvas : VisualElement
     {
         var node = new SkillNodeElement();
         node.Clicked += skill => NodeClicked?.Invoke(skill);
+        node.ContextClicked += skill => NodeContextClicked?.Invoke(skill);
         node.Hovered += skill => NodeHovered?.Invoke(skill);
         node.Unhovered += skill => NodeUnhovered?.Invoke(skill);
         Add(node);
@@ -168,12 +192,31 @@ public sealed class SkillGraphCanvas : VisualElement
             SkillEdgeKind kind = _snapshot.EdgeKind[e];
             painter.lineWidth = SkillGraphPalette.EdgeWidthOf(kind);
             Color ink = SkillGraphPalette.EdgeColor(kind);
-            if (_focus >= 0)
+            if (_selection.HasFocus)
             {
-                bool incident = _snapshot.EdgeFrom[e] == _focus || _snapshot.EdgeTo[e] == _focus;
+                bool incident = _selection.IsIncident(_snapshot.EdgeFrom[e], _snapshot.EdgeTo[e]);
                 bool faint = kind is SkillEdgeKind.Frame or SkillEdgeKind.IslandLink;
-                if (incident && !faint) painter.lineWidth += 1f;
-                ink.a = incident ? Mathf.Min(1f, ink.a * 1.15f) : ink.a * (faint ? 0.35f : 0.52f);
+                if (incident && !faint)
+                {
+                    if (kind == SkillEdgeKind.Potential)
+                    {
+                        painter.lineWidth = SkillGraphPalette.PotentialFocusWidth;
+                        ink.a = SkillGraphPalette.PotentialFocusAlpha;
+                    }
+                    else
+                    {
+                        painter.lineWidth += 1f;
+                        ink.a = Mathf.Min(1f, ink.a * 1.15f);
+                    }
+                }
+                else if (incident && kind == SkillEdgeKind.IslandLink)
+                {
+                    ink.a = Mathf.Min(1f, ink.a * 1.8f);
+                }
+                else
+                {
+                    ink.a *= faint ? 0.35f : 0.52f;
+                }
             }
             painter.strokeColor = ink;
             Vector2 a = SlotToScreen(from), b = SlotToScreen(to);

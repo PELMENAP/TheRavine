@@ -108,6 +108,20 @@ public static class MarketView
 
     public static string Balance(long balance) => Loc.Get("market.balance") + balance.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
+    public static string TimeSpan(int bucketCount, float bucketSeconds)
+    {
+        if (bucketCount <= 0 || !float.IsFinite(bucketSeconds) || bucketSeconds <= 0f) return string.Empty;
+        long total = (long)System.Math.Round(bucketCount * (double)bucketSeconds);
+        if (total <= 0) return string.Empty;
+        long hours = total / 3600;
+        long minutes = (total % 3600) / 60;
+        long seconds = total % 60;
+        string clock = hours > 0
+            ? string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0}:{1:00}:{2:00}", hours, minutes, seconds)
+            : string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0}:{1:00}", minutes, seconds);
+        return Loc.Format("market.time_span", clock);
+    }
+
     // How much of the good the world holds now against its own average; empty before the first census.
     public static string Scarcity(float density, float average)
     {

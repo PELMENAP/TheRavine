@@ -37,7 +37,7 @@ public readonly struct WindowTab
         new(HintAction.BodyReadings, UiElement.BodyWindow, Loc.Get("hints.body_2"), BodyReasonsPanel.ToggleLocal),
         new(HintAction.Skills, UiElement.SkillsWindow, Loc.Get("hints.skills"), SkillGraphPanel.ToggleLocal, static () => SkillGraphPanel.TryGetLocalGraph(out _)),
         new(HintAction.Board, UiElement.ColonyWindow, Loc.Get("body.colony"), ColonyBoardLauncher.ToggleLocal),
-        new(HintAction.Market, UiElement.ExchangeWindow, Loc.Get("hints.exchange"), MarketPanel.ToggleLocal, static () => MarketPanel.Exists),
+        new(HintAction.Market, UiElement.ExchangeWindow, Loc.Get("hints.market"), MarketPanel.ToggleLocal, static () => MarketPanel.Exists),
         new(HintAction.Slot, UiElement.SlotWindow, Loc.Get("view.slot_machine"), SlotLauncher.ToggleLocal, static () => SlotPanel.Exists),
         new(HintAction.Chronicle, UiElement.ChronicleWindow, Loc.Get("view.chronicle"), ChroniclePanel.ToggleLocal),
         new(HintAction.EventLog, UiElement.EventsWindow, Loc.Get("view.events"), EventLogPanel.ToggleLocal),

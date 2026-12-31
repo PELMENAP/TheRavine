@@ -53,7 +53,7 @@
     --ravine-graph-island: rgba(156, 139, 166, 0.31);
     --ravine-graph-frozen: rgba(193, 113, 89, 0.75);
     --ravine-graph-mineral: rgba(128, 180, 182, 1);
-    --ravine-graph-potential: rgba(195, 190, 168, 0.84);
+    --ravine-graph-potential: rgba(195, 190, 168, 0.32);
     --ravine-graph-active: rgba(220, 215, 199, 1);
     --ravine-graph-frame: rgba(214, 210, 196, 0.16);
     --ravine-graph-bridge: #D17A42;
@@ -66,4 +66,8 @@
     --ravine-node-open: rgb(36, 56, 60);
     --ravine-node-island: rgb(46, 40, 52);
     --ravine-node-pruned: rgb(62, 36, 32);
+
+    --ravine-rive-line-active: rgba(145, 187, 208, 0.149);
+    --ravine-rive-line-comment: rgba(145, 175, 114, 0.125);
+    --ravine-rive-line-keyword: rgba(217, 180, 88, 0.071);
 }

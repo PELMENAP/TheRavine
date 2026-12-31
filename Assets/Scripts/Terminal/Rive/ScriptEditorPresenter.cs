@@ -14,6 +14,7 @@ namespace TheRavine.Base
         private TextField editorInputField, nameInput;
         public TextField Source => editorInputField;
         private Label numbers, status;
+        private Button statusToggle;
         private Action<bool> changed;
         private bool active;
         private int lineCount;
@@ -51,10 +52,26 @@ namespace TheRavine.Base
             UiKit.PressKey(output, "ui.output", () => ShowOutput(resultText));
             UiKit.PressKey(output, "ui.errors", () => { ShowOutput(errorText); GoToError(); });
             UiKit.PressKey(output, "ui.help", () => ShowOutput("Ctrl + S · Ctrl + Enter · Ctrl + F · Ctrl + Z / Y · Tab"));
-            UiKit.Press(output, "− / +", () => UiKit.Show(status, status.style.display.value == DisplayStyle.None));
+            statusToggle = UiKit.Press(output, "", () => SetStatusVisible(status.style.display.value == DisplayStyle.None));
             status = UiKit.Text(editorPanel, "", "rive-status");
+            SetStatusVisible(true);
+            Loc.Watch(editorPanel, UpdateStatusToggle);
             SetSource("", 0);
             UiKit.Show(editorPanel, false);
+        }
+
+        private void SetStatusVisible(bool visible)
+        {
+            UiKit.Show(status, visible);
+            UpdateStatusToggle();
+        }
+
+        private void UpdateStatusToggle()
+        {
+            if (statusToggle == null || status == null) return;
+            bool visible = status.style.display.value != DisplayStyle.None;
+            UiKit.Set(statusToggle, Loc.Get(visible ? "editor.status_hide" : "editor.status_show"));
+            statusToggle.EnableInClassList("button--selected", visible);
         }
 
         private void NumberLines(string source)
@@ -70,7 +87,7 @@ namespace TheRavine.Base
 
         private void Report(string message, bool error = true)
         {
-            UiKit.Show(status, true);
+            SetStatusVisible(true);
             UiKit.Set(status, message, 512);
             status.EnableInClassList("ui-note", error);
         }

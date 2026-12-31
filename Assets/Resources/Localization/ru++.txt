@@ -1044,3 +1044,19 @@ ui.pending	Ожидание ответа
 ui.liquidity	По этому лимиту
 ui.age	Возраст котировки (с)
 ui.buckets	Интервалы
+worlds.cycles	Кругов {0}
+worlds.seed	Зерно {0}
+worlds.entropy	Раздор {0}
+worlds.no_preview	Облик неведом
+worlds.features_none	Земля простая
+hints.market	Торг
+item.Toadstool	Мухомор
+item.Porchini	Боровик
+item.Saffron	Рыжик
+item.SolidBlock	Каменный блок
+market.time_span	Промежуток {0}
+editor.status_show	Явить исход
+editor.status_hide	Скрыть исход
+editor.console_show	Явить консоль
+editor.console_hide	Скрыть консоль
+skills.manage_links	Узы навыка

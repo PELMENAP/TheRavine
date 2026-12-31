@@ -89,7 +89,7 @@ public static class KeyHints
         new(HintAction.Build, HintGroup.Colony, Loc.Get("hints.build_or_repair_in_colony"), "N", null, nameof(PlayerController)),
         new(HintAction.Board, HintGroup.Windows, Loc.Get("hints.colony_board_near_nest"), "J", null, nameof(ColonyBoardLauncher)),
         new(HintAction.EventLog, HintGroup.Windows, Loc.Get("hints.event_log"), "L", null, nameof(EventLogLauncher)),
-        new(HintAction.Market, HintGroup.Windows, Loc.Get("hints.exchange"), "M", null, nameof(MarketLauncher)),
+        new(HintAction.Market, HintGroup.Windows, Loc.Get("hints.market"), "M", null, nameof(MarketLauncher)),
         new(HintAction.Eat, HintGroup.Body, Loc.Get("hints.eat"), "G", null, nameof(PlayerController)),
         new(HintAction.Chronicle, HintGroup.Windows, Loc.Get("hints.lineage_chronicle"), "K", null, nameof(ChronicleLauncher)),
         new(HintAction.Strike, HintGroup.Fight, Loc.Get("hints.strike_hold_until_peak"), Loc.Get("hints.lmb"), null, nameof(PlayerController)),

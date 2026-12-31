@@ -1,8 +1,8 @@
 .terminal { width: 920px; height: 480px; }
-.terminal--editing { width: 1120px; height: 680px; }
+.terminal--editing { width: 960px; height: 560px; }
 .terminal-touch { position: absolute; right: 16px; top: 72px; }
 .terminal-log { flex-basis: 0; min-height: 80px; background-color: var(--ravine-surface-canvas); padding: 16px; }
-.terminal--editing .terminal-log { flex-basis: 104px; flex-shrink: 0; flex-grow: 0; }
+.terminal--editing .terminal-log { flex-basis: 96px; flex-shrink: 0; flex-grow: 0; }
 .terminal-output { flex-shrink: 0; white-space: normal; font-size: 13px; }
 .terminal .ui-row > .ui-input { flex-basis: 0; white-space: nowrap; }
 .terminal .ui-row > .terminal-number { flex-basis: auto; width: 112px; flex-grow: 0; }

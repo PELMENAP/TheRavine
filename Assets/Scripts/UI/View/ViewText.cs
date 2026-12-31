@@ -41,7 +41,7 @@ public static class ViewText
         UiElement.BodyWindow => Loc.Get("hints.body_2"),
         UiElement.SkillsWindow => Loc.Get("hints.skills"),
         UiElement.ColonyWindow => Loc.Get("body.colony"),
-        UiElement.ExchangeWindow => Loc.Get("hints.exchange"),
+        UiElement.ExchangeWindow => Loc.Get("hints.market"),
         UiElement.ChronicleWindow => Loc.Get("view.chronicle"),
         UiElement.EventsWindow => Loc.Get("view.events"),
         UiElement.StrikeRecovery => Loc.Get("view.strike_readiness"),

@@ -98,4 +98,32 @@ public class MarketViewTests : RussianUiTests
         Assert.AreNotEqual(plenty, usual);
         Assert.AreNotEqual(rare, plenty);
     }
+
+    [Test]
+    public void MarketTabWrapsExchangeAndDealsAndLocalizesKnownGoods()
+    {
+        string topTab = System.Array.Find(WindowTab.All, t => t.Action == HintAction.Market).Name;
+        string exchangeSubTab = DealPanelView.TabName(DealTab.Count);
+        Assert.AreEqual("Рынок", topTab);
+        Assert.AreEqual("Биржа", exchangeSubTab);
+        Assert.AreNotEqual(topTab, exchangeSubTab);
+
+        Assert.AreEqual("Мухомор", MarketPanel.ResolveGoodName("Toadstool", "Toadstool", 12));
+        Assert.AreEqual("Белый гриб", MarketPanel.ResolveGoodName("Porchini", "Porchini", 13));
+        Assert.AreEqual("Рыжик", MarketPanel.ResolveGoodName("Saffron", "Saffron", 37));
+        Assert.AreEqual("Каменный блок", MarketPanel.ResolveGoodName("SolidBlock", "SolidBlock", 40));
+        Assert.AreEqual("Fallback Title", MarketPanel.ResolveGoodName("UnknownItem", "Fallback Title", 99));
+        Assert.AreEqual("UnknownItem", MarketPanel.ResolveGoodName("UnknownItem", "", 99));
+        Assert.AreEqual("#99", MarketPanel.ResolveGoodName("", "", 99));
+    }
+
+    [Test]
+    public void TimeSpanFormatsMinutesAndHoursAndRejectsInvalidValues()
+    {
+        Assert.AreEqual(string.Empty, MarketView.TimeSpan(0, 60f));
+        Assert.AreEqual(string.Empty, MarketView.TimeSpan(10, 0f));
+        Assert.AreEqual(string.Empty, MarketView.TimeSpan(10, float.NaN));
+        StringAssert.Contains("15:00", MarketView.TimeSpan(15, 60f));
+        StringAssert.Contains("1:00:00", MarketView.TimeSpan(60, 60f));
+    }
 }

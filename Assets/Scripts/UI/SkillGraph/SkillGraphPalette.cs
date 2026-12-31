@@ -6,7 +6,8 @@ public static class SkillGraphPalette
     public const float RingWidth = 4f;
     public const float EdgeWidth = 2f;
     public const float BridgeWidth = 4f;
-    public const float PotentialWidth = 2f;
+    public const float PotentialWidth = 1f;
+    public const float PotentialFocusWidth = 1.5f;
     public const float FrameWidth = 1f;
     public const float DashLength = 8f;
     public const float DashGap = 4f;
@@ -25,7 +26,8 @@ public static class SkillGraphPalette
     public static readonly Color EdgeIsland = new(156/255f, 139/255f, 166/255f, 0.31f);
     public static readonly Color EdgeFrozen = new(193/255f, 113/255f, 89/255f, 0.75f);
     public static readonly Color EdgeMineral = new(128/255f, 180/255f, 182/255f, 1f);
-    public static readonly Color EdgePotential = new(195/255f, 190/255f, 168/255f, 0.84f);
+    public static readonly Color EdgePotential = new(195/255f, 190/255f, 168/255f, 0.32f);
+    public const float PotentialFocusAlpha = 0.85f;
     public static readonly Color EdgeActive = new(220/255f, 215/255f, 199/255f, 1f);
     public static readonly Color EdgeFrame = new(214/255f, 210/255f, 196/255f, 0.16f);
     public static readonly Color EdgeBridge = new(0.820f, 0.478f, 0.259f, 1f);

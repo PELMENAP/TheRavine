@@ -1046,3 +1046,19 @@ ui.pending	Ожидание ответа
 ui.liquidity	По этому лимиту
 ui.age	Возраст котировки (с)
 ui.buckets	Интервалы
+worlds.cycles	Циклы {0}
+worlds.seed	Сид {0}
+worlds.entropy	Энтропия {0}
+worlds.no_preview	Нет данных предпросмотра
+worlds.features_none	Обычный рельеф
+hints.market	Рынок
+item.Toadstool	Мухомор
+item.Porchini	Белый гриб
+item.Saffron	Рыжик
+item.SolidBlock	Каменный блок
+market.time_span	Период {0}
+editor.status_show	Показать вывод
+editor.status_hide	Скрыть вывод
+editor.console_show	Показать консоль
+editor.console_hide	Скрыть консоль
+skills.manage_links	Связи навыка

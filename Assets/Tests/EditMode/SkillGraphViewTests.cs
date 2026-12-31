@@ -427,4 +427,33 @@ public class SkillGraphViewTests : RussianUiTests
             Assert.AreEqual(_atlas.SkillAt(node.Skill).IconId, node.IconId);
         }
     }
+
+    [Test]
+    public void HoverNeverOverwritesSelectedSkillAndPotentialEdgesStaySubtle()
+    {
+        var selection = new SkillGraphSelection();
+        Assert.IsFalse(selection.HasFocus);
+        Assert.IsTrue(selection.Select(3));
+        Assert.AreEqual(3, selection.Selected);
+        Assert.IsTrue(selection.Hover(7));
+        Assert.AreEqual(3, selection.Selected, "hovering another node must not change the selected card target");
+        Assert.AreEqual(7, selection.Hovered);
+        Assert.IsTrue(selection.IsIncident(3, 1));
+        Assert.IsTrue(selection.IsIncident(1, 7));
+        Assert.IsFalse(selection.IsIncident(1, 2));
+        Assert.IsFalse(selection.Unhover(3));
+        Assert.IsTrue(selection.Unhover(7));
+        Assert.AreEqual(3, selection.Selected);
+        Assert.AreEqual(-1, selection.Hovered);
+
+        var snapshot = new SkillGraphSnapshot();
+        snapshot.Clear();
+        snapshot.AddVertex(7);
+        selection.Prune(snapshot);
+        Assert.AreEqual(-1, selection.Selected);
+
+        Assert.Less(SkillGraphPalette.PotentialWidth, SkillGraphPalette.EdgeWidth);
+        Assert.Less(SkillGraphPalette.EdgePotential.a, SkillGraphPalette.EdgeActive.a);
+        Assert.Greater(SkillGraphPalette.PotentialFocusAlpha, SkillGraphPalette.EdgePotential.a);
+    }
 }

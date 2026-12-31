@@ -24,7 +24,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Core/Utilities` | 10 | 973 |
 | `Assets/Scripts/DialogueSystem` | 2 | 38 |
 | `Assets/Scripts/Editor` | 49 | 9552 |
-| `Assets/Scripts/Editor/Menu` | 7 | 2767 |
+| `Assets/Scripts/Editor/Menu` | 7 | 2762 |
 | `Assets/Scripts/EntitySystem` | 10 | 1430 |
 | `Assets/Scripts/EntitySystem/AI` | 19 | 4399 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere` | 19 | 3785 |
@@ -69,7 +69,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/Job` | 9 | 3423 |
 | `Assets/Scripts/EntitySystem/Virology` | 17 | 2572 |
 | `Assets/Scripts/GameSceneManagerSystem` | 10 | 1661 |
-| `Assets/Scripts/GameSceneManagerSystem/MainSceneManagerSystem` | 2 | 426 |
+| `Assets/Scripts/GameSceneManagerSystem/MainSceneManagerSystem` | 2 | 431 |
 | `Assets/Scripts/GameSceneManagerSystem/Menu` | 3 | 1143 |
 | `Assets/Scripts/GameSceneManagerSystem/StateMachine` | 2 | 342 |
 | `Assets/Scripts/Model/ActionsEvents` | 3 | 85 |
@@ -114,9 +114,9 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/ScriptableData/Item` | 5 | 161 |
 | `Assets/Scripts/ScriptableData/Item/Description` | 2 | 123 |
 | `Assets/Scripts/ScriptableData/Item/Description/Lore` | 8 | 1460 |
-| `Assets/Scripts/Terminal` | 17 | 2833 |
+| `Assets/Scripts/Terminal` | 17 | 2852 |
 | `Assets/Scripts/Terminal/PDollar/Scripts` | 8 | 979 |
-| `Assets/Scripts/Terminal/Rive` | 10 | 1702 |
+| `Assets/Scripts/Terminal/Rive` | 11 | 1742 |
 | `Assets/Scripts/Terminal/Rive/Core` | 13 | 2701 |
 | `Assets/Scripts/UI` | 2 | 315 |
 | `Assets/Scripts/UI/Body` | 10 | 1229 |
@@ -129,14 +129,14 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Hints` | 6 | 854 |
 | `Assets/Scripts/UI/Inventory` | 22 | 2933 |
 | `Assets/Scripts/UI/Log` | 3 | 168 |
-| `Assets/Scripts/UI/Market` | 8 | 1233 |
+| `Assets/Scripts/UI/Market` | 8 | 1277 |
 | `Assets/Scripts/UI/Overlay` | 2 | 188 |
-| `Assets/Scripts/UI/Settings` | 5 | 753 |
-| `Assets/Scripts/UI/SkillGraph` | 9 | 1295 |
+| `Assets/Scripts/UI/Settings` | 6 | 949 |
+| `Assets/Scripts/UI/SkillGraph` | 10 | 1433 |
 | `Assets/Scripts/UI/Slot` | 5 | 857 |
-| `Assets/Scripts/UI/View` | 4 | 322 |
+| `Assets/Scripts/UI/View` | 5 | 438 |
 | `Assets/Scripts/UI/Windows` | 2 | 357 |
-| `Assets/Tests/EditMode` | 279 | 61910 |
+| `Assets/Tests/EditMode` | 279 | 62004 |
 | `Assets/Tests/EditMode/Menu` | 1 | 207 |
 | `Assets/Tests/Performance` | 1 | 56 |
 
@@ -470,6 +470,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | HintAction | enum | `Assets/Scripts/UI/Hints/ControlHintsView.cs` | 4 |
 | HintGroup | enum | `Assets/Scripts/UI/Hints/ControlHintsView.cs` | 34 |
 | HostState | struct | `Assets/Scripts/EntitySystem/Virology/Ribosome.cs` | 72 |
+| HudGlyph | enum | `Assets/Scripts/UI/View/HudElementGlyphs.cs` | 5 |
 | IBlueprintSource | interface | `Assets/Scripts/ObjectSystem/ObjectInfo/BlueprintSource.cs` | 7 |
 | IBlueprintStock | interface | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 232 |
 | IBuildProbe | interface | `Assets/Scripts/EntitySystem/AI/Buildings/BuildingDevelopment.cs` | 5 |
@@ -898,6 +899,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | WorldCommandStats | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 29 |
 | WorldEditResult | enum | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 215 |
 | WorldEdits | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 259 |
+| WorldPreviewData | struct | `Assets/Scripts/UI/Settings/WorldPreviewInfo.cs` | 7 |
 | WorldRole | enum | `Assets/Scripts/Core/WorldAuthority.cs` | 6 |
 | WrongBelief | class | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreData.cs` | 22 |
 | XorShift32 | struct | `Assets/Scripts/EntitySystem/AI/GeneticParameters.cs` | 398 |

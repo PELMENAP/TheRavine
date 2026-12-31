@@ -18,6 +18,8 @@ namespace TheRavine.Base
         private Label outputWindow;
         private UiLayer layer;
         private VisualElement backdrop, console;
+        private ScrollView outputScroll;
+        private Button consoleToggle;
         private bool opened;
         private PlayerEntity typing;
         private int toggleFrame = -1;
@@ -55,12 +57,13 @@ namespace TheRavine.Base
             UiKit.TextKey(header, "terminal.title", "section-title");
             UiKit.Box(header, "ui-grow");
             UiKit.Press(header, "Rive", () => scriptEditor.SetEditorActive(!scriptEditor.IsEditorActive()));
+            consoleToggle = UiKit.Press(header, "", () => SetConsoleLogVisible(outputScroll == null || outputScroll.style.display.value == DisplayStyle.None));
             UiKit.PressKey(header, "window.close", SetActiveTerminal);
             scriptEditor.Build(console, EditorChanged);
-            var output = UiKit.Scroll(console);
-            output.AddToClassList("terminal-log");
-            UiKit.PressKey(header, "terminal.title", () => UiKit.Show(output, output.style.display.value == DisplayStyle.None));
-            outputWindow = UiKit.Text(output, "", "terminal-output");
+            outputScroll = UiKit.Scroll(console);
+            outputScroll.AddToClassList("terminal-log");
+            Loc.Watch(header, UpdateConsoleToggle);
+            outputWindow = UiKit.Text(outputScroll, "", "terminal-output");
             outputWindow.style.flexShrink = 0;
             outputWindow.style.whiteSpace = WhiteSpace.Normal;
             var row = UiKit.Box(console, "ui-row");
@@ -90,10 +93,26 @@ namespace TheRavine.Base
             else SetActiveTerminal();
         }
 
+        private void SetConsoleLogVisible(bool visible)
+        {
+            if (outputScroll == null) return;
+            UiKit.Show(outputScroll, visible);
+            UpdateConsoleToggle();
+        }
+
+        private void UpdateConsoleToggle()
+        {
+            if (consoleToggle == null || outputScroll == null) return;
+            bool visible = outputScroll.style.display.value != DisplayStyle.None;
+            UiKit.Set(consoleToggle, Loc.Get(visible ? "editor.console_hide" : "editor.console_show"));
+            consoleToggle.EnableInClassList("button--selected", visible);
+        }
+
         private void EditorChanged(bool active)
         {
             if (active && !opened) SetActiveTerminal();
             console.EnableInClassList("terminal--editing", active);
+            SetConsoleLogVisible(!active);
             if (!active && opened) AlwaysFocusedInput.Focus(inputField);
         }
 
