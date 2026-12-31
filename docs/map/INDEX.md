@@ -25,7 +25,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/DialogueSystem` | 2 | 38 |
 | `Assets/Scripts/Editor` | 49 | 9552 |
 | `Assets/Scripts/Editor/Menu` | 7 | 2762 |
-| `Assets/Scripts/EntitySystem` | 10 | 1430 |
+| `Assets/Scripts/EntitySystem` | 10 | 1427 |
 | `Assets/Scripts/EntitySystem/AI` | 19 | 4399 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere` | 19 | 3785 |
 | `Assets/Scripts/EntitySystem/AI/Buildings` | 9 | 899 |
@@ -37,7 +37,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/Debug` | 26 | 5967 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron` | 5 | 1180 |
 | `Assets/Scripts/EntitySystem/AI/Entity` | 38 | 5726 |
-| `Assets/Scripts/EntitySystem/AI/Entity/Commands` | 16 | 2257 |
+| `Assets/Scripts/EntitySystem/AI/Entity/Commands` | 16 | 2252 |
 | `Assets/Scripts/EntitySystem/AI/Entity/Components` | 9 | 796 |
 | `Assets/Scripts/EntitySystem/AI/Flock` | 2 | 258 |
 | `Assets/Scripts/EntitySystem/AI/Instinct` | 1 | 632 |
@@ -90,7 +90,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather` | 16 | 4069 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Wind` | 5 | 839 |
 | `Assets/Scripts/ObjectSystem/Map/Tools` | 3 | 3139 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration` | 35 | 7720 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration` | 35 | 7704 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkJobs` | 10 | 1286 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Collision` | 7 | 397 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator` | 7 | 1338 |
@@ -136,7 +136,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Slot` | 5 | 857 |
 | `Assets/Scripts/UI/View` | 5 | 419 |
 | `Assets/Scripts/UI/Windows` | 2 | 357 |
-| `Assets/Tests/EditMode` | 279 | 62004 |
+| `Assets/Tests/EditMode` | 279 | 62008 |
 | `Assets/Tests/EditMode/Menu` | 1 | 207 |
 | `Assets/Tests/Performance` | 1 | 56 |
 

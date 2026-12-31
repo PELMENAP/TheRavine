@@ -25,7 +25,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 807 |
 | `Assets/Tests/EditMode/BiosphereBatchTests.cs` | 802 |
 | `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs` | 796 |
-| `Assets/Tests/EditMode/SoundIntakeTests.cs` | 779 |
+| `Assets/Tests/EditMode/SoundIntakeTests.cs` | 783 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron/DelayedPerceptron.cs` | 765 |
 | `Assets/Scripts/Editor/RemainsMeshBuilder.cs` | 750 |
 | `Assets/Scripts/Core/Rendering/VisibilityConfig.cs` | 725 |
@@ -1229,65 +1229,65 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Tests/EditMode/SoundIntakeTests.cs`
 
-- 11–779 class SoundIntakeTests
+- 11–783 class SoundIntakeTests
   - 13 ImmersionGaspAndRecoveryShareOneCadence
-  - 34 Step
-  - 39 Clip
-  - 41 ThunderArrivesAfterTheFlashAndScalesWithDistance
-  - 49 AdjacentChunkUsesTheCrackForGroundStrikes
-  - 62 ThunderFadesToSilenceWithDistance
-  - 71 RipplesFadeGraduallyAsTheirSourceSinksBelowTheSurface
-  - 167 FootstepBurstLeavesCapacityForProtectedRequests
-  - 181 OrdinaryOverflowKeepsTheOldestAndReportsFull
-  - 194 CriticalOverflowKeepsTheNewest
-  - 209 ClearDropsPendingRequestsOfBothRings
-  - 222 SubmitAndDequeueDoNotAllocateOnceWarm
-  - 236 NeighbouringCellsWithTheSameZAreIndependent
-  - 248 NegativeCellsKeepTheirOwnIdentity
-  - 261 FamilyAndLevelSeparateTheIdentity
-  - 272 CollidingIdentitiesNeverAliasEachOther
-  - 285 CooldownExpiresAndADroppedRequestLeavesNoCooldown
-  - 298 DedupeChecksAndMarksDoNotAllocate
-  - 311 TopKStaysBoundedAndSortedAndReturnsLosers
-  - 331 TopKFindsIdentityAndRemovesIt
-  - 347 TopKOfferDoesNotAllocate
-  - 360 MissingSurfaceFallsBackToTheUnknownEntry
-  - 374 EntriesWithoutClipsAreSkippedSoTheFallbackStillWorks
-  - 384 ProfileOverrideReplacesTheDefaultForItsCue
-  - 394 NeutralModulationLeavesPitchAndVolumeUnchanged
-  - 404 BodyParametersMoveThePitchOnlyWhenTheEntryAsksForIt
-  - 415 OpposedCrowdsFillDifferentBucketsWithDifferentCentroids
-  - 439 ClusterLevelRespectsTheCeilingAndDecaysToSilence
-  - 455 ClusterBucketRefusesHitsBeyondItsBound
-  - 466 ClusterAddAndAdvanceDoNotAllocate
-  - 478 AmbienceGateKeepsItsStateBetweenTheTwoThresholds
-  - 494 AmbienceGateSmoothsUpAndFinishesAtZero
-  - 509 AmbienceWithoutClipsStaysSilentEvenInAStrongWind
-  - 528 AmbienceFollowsTheEnvironmentAndNeedsAListener
-  - 561 LowlandWindOnlyAudibleDuringGusts
-  - 592 ShoreGainSuppressesDryShorePopsAndRampsIntoShallowWater
-  - 604 TornadoAndWildWindUseWindFallbackAndRespectListener
-  - 645 NewActionAndDamageCuesAreValidAndGroupedForDedupe
-  - 658 SurroundingsSoundOnlyWhenTheWorldHasThem
-  - 701 BlazeWeighsBurningCellsByDistance
-  - 718 SnowUnderFootFollowsHeightSlopeAndSeason
-  - 729 ARestingBodyBreathesAtItsOwnPace
-  - 740 ActCuesAreValidAndABodyImpactJoinsTheDamageFamily
-  - 751 SteadyLoopsOfAFullAmbienceDoNotPushEachOtherOut
-  - 768 LoudWorldCuesKeepTheirLoudnessNearAndEndAtTheirRadius
-  - 80–165 class FakeEnvironment
-    - 102 TryReadWind
-    - 109 WaterDepth
-    - 111 TryReadFire
-    - 118 TryReadTornado
-    - 126 TryReadWildWind
-    - 133 TryReadWater
-    - 141 TryReadBlaze
-    - 148 ReadRain
-    - 150 ReadGreenery
-    - 152 ReadNightLife
-    - 154 TryFindRadio
-    - 160 TryPickCliff
+  - 38 Step
+  - 43 Clip
+  - 45 ThunderArrivesAfterTheFlashAndScalesWithDistance
+  - 53 AdjacentChunkUsesTheCrackForGroundStrikes
+  - 66 ThunderFadesToSilenceWithDistance
+  - 75 RipplesFadeGraduallyAsTheirSourceSinksBelowTheSurface
+  - 171 FootstepBurstLeavesCapacityForProtectedRequests
+  - 185 OrdinaryOverflowKeepsTheOldestAndReportsFull
+  - 198 CriticalOverflowKeepsTheNewest
+  - 213 ClearDropsPendingRequestsOfBothRings
+  - 226 SubmitAndDequeueDoNotAllocateOnceWarm
+  - 240 NeighbouringCellsWithTheSameZAreIndependent
+  - 252 NegativeCellsKeepTheirOwnIdentity
+  - 265 FamilyAndLevelSeparateTheIdentity
+  - 276 CollidingIdentitiesNeverAliasEachOther
+  - 289 CooldownExpiresAndADroppedRequestLeavesNoCooldown
+  - 302 DedupeChecksAndMarksDoNotAllocate
+  - 315 TopKStaysBoundedAndSortedAndReturnsLosers
+  - 335 TopKFindsIdentityAndRemovesIt
+  - 351 TopKOfferDoesNotAllocate
+  - 364 MissingSurfaceFallsBackToTheUnknownEntry
+  - 378 EntriesWithoutClipsAreSkippedSoTheFallbackStillWorks
+  - 388 ProfileOverrideReplacesTheDefaultForItsCue
+  - 398 NeutralModulationLeavesPitchAndVolumeUnchanged
+  - 408 BodyParametersMoveThePitchOnlyWhenTheEntryAsksForIt
+  - 419 OpposedCrowdsFillDifferentBucketsWithDifferentCentroids
+  - 443 ClusterLevelRespectsTheCeilingAndDecaysToSilence
+  - 459 ClusterBucketRefusesHitsBeyondItsBound
+  - 470 ClusterAddAndAdvanceDoNotAllocate
+  - 482 AmbienceGateKeepsItsStateBetweenTheTwoThresholds
+  - 498 AmbienceGateSmoothsUpAndFinishesAtZero
+  - 513 AmbienceWithoutClipsStaysSilentEvenInAStrongWind
+  - 532 AmbienceFollowsTheEnvironmentAndNeedsAListener
+  - 565 LowlandWindOnlyAudibleDuringGusts
+  - 596 ShoreGainSuppressesDryShorePopsAndRampsIntoShallowWater
+  - 608 TornadoAndWildWindUseWindFallbackAndRespectListener
+  - 649 NewActionAndDamageCuesAreValidAndGroupedForDedupe
+  - 662 SurroundingsSoundOnlyWhenTheWorldHasThem
+  - 705 BlazeWeighsBurningCellsByDistance
+  - 722 SnowUnderFootFollowsHeightSlopeAndSeason
+  - 733 ARestingBodyBreathesAtItsOwnPace
+  - 744 ActCuesAreValidAndABodyImpactJoinsTheDamageFamily
+  - 755 SteadyLoopsOfAFullAmbienceDoNotPushEachOtherOut
+  - 772 LoudWorldCuesKeepTheirLoudnessNearAndEndAtTheirRadius
+  - 84–169 class FakeEnvironment
+    - 106 TryReadWind
+    - 113 WaterDepth
+    - 115 TryReadFire
+    - 122 TryReadTornado
+    - 130 TryReadWildWind
+    - 137 TryReadWater
+    - 145 TryReadBlaze
+    - 152 ReadRain
+    - 154 ReadGreenery
+    - 156 ReadNightLife
+    - 158 TryFindRadio
+    - 164 TryPickCliff
 
 ## `Assets/Scripts/EntitySystem/AI/DelayedPerceptron/DelayedPerceptron.cs`
 

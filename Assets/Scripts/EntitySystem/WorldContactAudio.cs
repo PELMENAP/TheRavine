@@ -17,6 +17,9 @@ namespace TheRavine.EntityControl
         // Feet deeper than this no longer splash.
         private const float WadeDepth = 0.9f;
         private const float BreathSeconds = 5f;
+        private const float BreathMinSeconds = 2.5f;
+        private const float BreathMaxGain = 0.35f;
+        private const float BreathStaminaEpsilon = 0.005f;
 
         public static void Submit(WorldSoundDirector director, MapGenerator map, SoundCue cue, Vector3 position,
             bool built, float intensity, float speed)
@@ -62,8 +65,7 @@ namespace TheRavine.EntityControl
 
         public struct Breathing
         {
-            private float immersion, effort, countdown, previousEnergy, strain;
-            private bool primed;
+            private float immersion, countdown;
             public float Gain { get; private set; }
 
             public bool Step(float dt, bool alive, bool underwater, float stamina, float energy,
@@ -71,10 +73,6 @@ namespace TheRavine.EntityControl
             {
                 gasp = false;
                 if (!alive) { this = default; return false; }
-                if (!primed) { previousEnergy = energy; primed = true; }
-                float expense = math.max(0, previousEnergy - energy);
-                previousEnergy = energy;
-                effort = math.saturate(math.max(1 - stamina, effort - dt / recovery + expense * 4));
                 if (underwater)
                 {
                     immersion += dt;
@@ -82,13 +80,12 @@ namespace TheRavine.EntityControl
                 }
                 gasp = immersion > 0 && immersion >= immersionLimit;
                 immersion = 0;
-                float target = injured ? 1f : math.max(effort, cold ? 0.6f : 0f);
-                strain = Mathf.MoveTowards(strain, target, target > strain ? dt * 2 : dt / recovery);
-                float stress = strain;
-                Gain = (gasp ? 1f : math.lerp(0.5f, 0.9f, stress)) * 0.5f;
-                float interval = math.lerp(BreathSeconds, 1.5f, stress);
+                float spent = math.saturate(1f - stamina);
+                bool active = spent > BreathStaminaEpsilon;
+                Gain = gasp ? BreathMaxGain : active ? spent * BreathMaxGain : 0f;
+                float interval = math.lerp(BreathSeconds, BreathMinSeconds, spent);
                 countdown = math.min(countdown, interval) - dt;
-                if (!gasp && (countdown > 0 || (!resting && stress <= 0))) return false;
+                if (!gasp && (!active || countdown > 0)) return false;
                 countdown = interval;
                 return true;
             }

@@ -24,9 +24,13 @@ public class SoundIntakeTests
         Assert.True(gasp);
         Assert.False(StepBreath(0.1f, false, true, 0, out gasp));
         Assert.False(gasp);
-        Assert.Greater(b.Gain, 0.5f);
-        Assert.True(StepBreath(9, false, true, 1, out _));
-        Assert.AreEqual(0.5f, b.Gain);
+        float exhausted = b.Gain;
+        Assert.Greater(exhausted, 0f);
+        Assert.False(StepBreath(0.1f, false, true, 0.5f, out gasp));
+        Assert.Less(b.Gain, exhausted);
+        Assert.Greater(b.Gain, 0f);
+        Assert.False(StepBreath(9, false, true, 1, out _));
+        Assert.Zero(b.Gain);
         Assert.False(StepBreath(1, false, false, 0, out _));
         Assert.Zero(b.Gain);
     }
