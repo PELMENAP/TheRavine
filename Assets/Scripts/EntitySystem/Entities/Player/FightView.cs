@@ -12,7 +12,7 @@ namespace TheRavine.EntityControl
     public sealed class FightView : MonoBehaviour
     {
         private const int ArcPoints = 25;
-        private const float Lift = 0.12f;
+        private const float Lift = 0.35f;
 
         [SerializeField, Min(1)] private int labelSlots = 12;
         [SerializeField, Min(1)] private int lineSlots = 18;

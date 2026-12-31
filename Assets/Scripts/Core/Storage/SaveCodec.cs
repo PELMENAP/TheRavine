@@ -135,7 +135,7 @@ namespace TheRavine.Base
             if (n < 0) { v = null; return; }
             if (io.Reading) v = new WorldConfiguration
             {
-                startingSettlements = -1, featureEconomy = false, featureKnowledge = false, featureFission = false, featureMateLoci = false,
+                startingSettlements = -1, generateStructures = false, generateRivers = false, featureEconomy = false, featureKnowledge = false, featureFission = false, featureMateLoci = false,
                 featureStressSources = false, featureSocialRelief = false, featureStressContagion = false,
                 featurePlayerStress = false, featureShelters = false, featureBuildings = false,
                 featureTransplantTrainGuests = false, featurePeriodicGenotype = false,

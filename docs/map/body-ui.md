@@ -78,7 +78,7 @@ Colony tests: `ColonyPhenotypeTests`, `KinObserverTests`, `NestZoneCueRuleTests`
 - `CreatureTint.Bind` creates the shared material block on the first nonempty renderer binding.
 - The player body is tinted the same way by `PlayerController.UpdateBodyTint` (`PlayerController.Tint.cs`), on the server only, since colony and age are not replicated.
 - A creature label (`LabelView`) is empty at rest: within `nameRadius` of the player it names caste and colony, anywhere the one most pressing state.
-- `F3` brings the full telemetry (`LabelView.Full`).
+- `F3` brings the full telemetry (`LabelView.Full`), and members of the local player's own colony (`KinObserver.IsKin`) show it automatically once the player joins a colony.
 - `ColonyCuePresenter` publishes `KinObserver.ColonyId` and the player position (`LabelView.SetObserver`) every 0.25 s; `KinObserver.Clear` drops both.
 - `NestZoneCueRule.Evaluate` fires once on entering above `EnterThreshold`; leaving below `ExitThreshold` starts `ReenterCooldownSeconds`.
 - The first reading, a colony change and `Reset` (new body) never fire; an entry met while the display is busy is consumed.

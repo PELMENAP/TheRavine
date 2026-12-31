@@ -9,7 +9,7 @@ namespace TheRavine.EntityControl
     public sealed class PlacementOutline : IDisposable
     {
         private const int CellCount = ObjectInstInfo.MaxSecondary + 1;
-        private const float Lift = 0.05f;
+        private const float Lift = 0.35f;
 
         private readonly GameObject root;
         private readonly LineRenderer[] lines = new LineRenderer[CellCount];

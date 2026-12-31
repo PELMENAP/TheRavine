@@ -36,7 +36,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/Critters` | 16 | 3899 |
 | `Assets/Scripts/EntitySystem/AI/Debug` | 26 | 5967 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron` | 5 | 1180 |
-| `Assets/Scripts/EntitySystem/AI/Entity` | 38 | 5725 |
+| `Assets/Scripts/EntitySystem/AI/Entity` | 38 | 5726 |
 | `Assets/Scripts/EntitySystem/AI/Entity/Commands` | 16 | 2257 |
 | `Assets/Scripts/EntitySystem/AI/Entity/Components` | 9 | 796 |
 | `Assets/Scripts/EntitySystem/AI/Flock` | 2 | 258 |
@@ -710,7 +710,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | RestResultEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 22 |
 | Result | struct | `Assets/Scripts/Terminal/PDollar/Scripts/PointCloudRecognizer.cs` | 118 |
 | ReturnNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 74 |
-| RichTextExtensions | class | `Assets/Scripts/EntitySystem/AI/Entity/EntityView.cs` | 285 |
+| RichTextExtensions | class | `Assets/Scripts/EntitySystem/AI/Entity/EntityView.cs` | 286 |
 | RidgeBakeJob | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/RavineRidge.cs` | 93 |
 | RippleStampData | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/RippleSystem/RippleStampSystem.cs` | 20 |
 | RippleStampQueue | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/RippleSystem/RippleStampSystem.cs` | 29 |

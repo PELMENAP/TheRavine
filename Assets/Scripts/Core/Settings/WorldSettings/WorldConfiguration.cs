@@ -18,8 +18,8 @@ namespace TheRavine.Base
         public float timeScale = 1.0f;
         public int maxEntityCount = 1000;
         public int maxParticleCount = 500;
-        public bool generateStructures = false;
-        public bool generateRivers = false;
+        public bool generateStructures = true;
+        public bool generateRivers = true;
         public bool featureKnowledge = true;
         public bool featureFission = true;
         public bool featureMateLoci = true;

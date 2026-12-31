@@ -18,7 +18,7 @@ public struct ColonyNeedsSettings
         UrgentSeconds = 30f,
         MarkHalfSize = 1.5f,
         MarkArm = 0.6f,
-        MarkLift = 0.08f,
+        MarkLift = 0.35f,
         MarkRange = 96f,
         MarkWidth = 0.06f,
     };

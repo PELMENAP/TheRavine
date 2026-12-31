@@ -191,11 +191,12 @@ public class EntityView : AEntityView
 
     private void Render(EntityModel model)
     {
-        _tint.Apply(ColonyState.PhenotypeId(model.Colony), model.AgeFraction);
+        int phenotypeId = ColonyState.PhenotypeId(model.Colony);
+        _tint.Apply(phenotypeId, model.AgeFraction);
 
         if (!label.gameObject.activeInHierarchy) return;
 
-        bool full = LabelView.Full;
+        bool full = LabelView.Full || KinObserver.IsKin(phenotypeId);
         var key = full ? KeyOf(model) : ShortKeyOf(model);
         if (_hasKey && key.Equals(_key)) return;
         _key    = key;
