@@ -2,14 +2,21 @@
 .hud-overlay { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: var(--ravine-surface-canvas); }
 .hud-body { flex-grow: 1; flex-basis: 0; min-height: 0; flex-direction: row; margin: 8px 0; }
 .hud-body .section-title { margin: 8px 4px 4px 4px; }
-.hud-list { padding-right: 8px; }
+.hud-list { padding-right: 12px; border-right-width: 1px; border-right-color: var(--ravine-border-subtle); }
+.hud-inspector-scroll { padding-left: 12px; }
 .hud-editor .button { margin: 2px; min-height: 36px; }
 
+.hud-profiles {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+}
 .hud-profiles .button {
     flex-direction: row;
+    flex-shrink: 0;
     align-items: center;
-    padding-left: 12px;
-    padding-right: 12px;
+    padding: 4px 12px;
+    white-space: nowrap;
     background-color: var(--ravine-surface-slot);
     border-width: 1px;
     border-color: var(--ravine-border-subtle);
@@ -45,10 +52,19 @@
     width: 6px;
     height: 6px;
     margin-right: 8px;
+    flex-shrink: 0;
     rotate: 45deg;
     background-color: var(--ravine-amulet-gold);
 }
 .hud-profiles .button--selected .hud-profile__mark { display: flex; }
+.hud-profile__label {
+    margin: 0;
+    flex-shrink: 0;
+    white-space: nowrap;
+    color: var(--ravine-ink-secondary);
+}
+.hud-profiles .button:hover .hud-profile__label { color: var(--ravine-ink-primary); }
+.hud-profiles .button--selected .hud-profile__label { color: var(--ravine-amulet-bone); }
 
 .hud-item {
     flex-direction: row;
@@ -88,7 +104,7 @@
     color: var(--ravine-ink-secondary);
 }
 .hud-item--on .hud-glyph,
-.hud-chip .hud-glyph { color: var(--ravine-amulet-bone); }
+.hud-inspector__header .hud-glyph { color: var(--ravine-amulet-bone); }
 .hud-item__label {
     margin: 0;
     flex-grow: 1;
@@ -98,67 +114,45 @@
     overflow: hidden;
     text-overflow: ellipsis;
 }
-
-.hud-preview {
-    background-color: var(--ravine-surface-canvas);
-    border-width: 1px;
-    border-color: var(--ravine-border-frame);
-    padding: 12px;
-}
-.hud-zone {
-    background-color: var(--ravine-surface-slot);
-    border-width: 1px;
-    border-color: var(--ravine-border-subtle);
-    padding: 8px;
-    margin-bottom: 8px;
-}
-.hud-zone__header {
-    font-size: 11px;
-    -unity-font-style: bold;
-    letter-spacing: 1px;
-    color: var(--ravine-ink-secondary);
-    padding-bottom: 4px;
-    margin-bottom: 4px;
-    border-bottom-width: 1px;
-    border-bottom-color: var(--ravine-border-subtle);
-}
-.hud-zone__items {
-    flex-direction: column;
-    align-items: stretch;
-}
-.hud-chip {
-    flex-direction: row;
-    align-items: center;
-    padding: 4px 8px;
-    min-height: 32px;
-    border-width: 1px;
-    border-color: var(--ravine-border-subtle);
-    background-color: var(--ravine-surface-panel);
-}
-.hud-chip.button--selected {
-    border-color: var(--ravine-reticle-active);
-    border-left-width: 2px;
-    border-left-color: var(--ravine-thread);
-    background-color: var(--ravine-surface-hover);
-}
-.hud-chip__label {
-    margin: 0;
-    flex-grow: 1;
-    flex-shrink: 1;
-    -unity-text-align: middle-left;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-.hud-chip__badge {
+.hud-item__badge {
     margin: 0 0 0 8px;
     font-size: 11px;
     color: var(--ravine-ink-muted);
     flex-shrink: 0;
+    white-space: nowrap;
 }
 
-.hud-inspector { padding: 12px 8px 8px 8px; }
-.hud-inspector .button { white-space: nowrap; min-width: 152px; }
+.hud-inspector {
+    background-color: var(--ravine-surface-slot);
+    border-width: 1px;
+    border-color: var(--ravine-border-subtle);
+    padding: 12px;
+}
+.hud-inspector__header {
+    flex-direction: row;
+    align-items: center;
+    padding-bottom: 8px;
+    border-bottom-width: 1px;
+    border-bottom-color: var(--ravine-border-subtle);
+}
+.hud-inspector__header .section-title {
+    margin: 0;
+    flex-grow: 1;
+    flex-shrink: 1;
+    color: var(--ravine-amulet-bone);
+}
+.hud-inspector__group {
+    font-size: 11px;
+    color: var(--ravine-ink-muted);
+    margin: 8px 0 12px 0;
+}
+.hud-inspector .button {
+    flex-shrink: 0;
+    white-space: nowrap;
+    min-width: 152px;
+    -unity-text-align: middle-left;
+    padding: 4px 12px;
+}
 .hud-actions .button { flex-shrink: 0; white-space: nowrap; }
 .hud-actions .button--primary { min-width: 156px; align-items: center; justify-content: center; }
 .hud-apply-label { white-space: nowrap; flex-shrink: 0; }

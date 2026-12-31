@@ -7,7 +7,8 @@ public sealed class HudEditor : VisualElement
 {
     private readonly UiElementState draft = new(null);
     private readonly Button[] items = new Button[UiElementState.Count];
-    private readonly VisualElement preview, inspector;
+    private readonly Label[] itemBadges = new Label[UiElementState.Count];
+    private readonly VisualElement inspector;
     private readonly Button[] profiles = new Button[4];
     private UiElement selected = UiElement.HealthLine;
     private int profile = 3;
@@ -50,9 +51,11 @@ public sealed class HudEditor : VisualElement
         for (int i = 0; i < names.Length; i++)
         {
             int value = i;
-            var btn = UiKit.PressKey(top, names[i], () => Profile(value));
+            var btn = UiKit.Press(top, "", () => Profile(value));
             var mark = UiKit.Box(btn, "hud-profile__mark");
             mark.pickingMode = PickingMode.Ignore;
+            var label = UiKit.TextKey(btn, names[i], "hud-profile__label");
+            label.pickingMode = PickingMode.Ignore;
             profiles[i] = btn;
         }
         profiles[0].name = "hud-first";
@@ -60,7 +63,9 @@ public sealed class HudEditor : VisualElement
         var list = UiKit.Scroll(body);
         list.AddToClassList("hud-list");
         var right = UiKit.Scroll(body);
+        right.AddToClassList("hud-inspector-scroll");
         list.style.flexBasis = right.style.flexBasis = 0;
+        list.style.flexGrow = 3;
         right.style.flexGrow = 2;
         body.RegisterCallback<GeometryChangedEvent>(e =>
             body.style.flexDirection = e.newRect.width < 540 ? FlexDirection.Column : FlexDirection.Row);
@@ -78,10 +83,12 @@ public sealed class HudEditor : VisualElement
                 UiKit.Emblem(row, "hud-glyph", ctx => HudElementGlyphs.Draw(ctx, element));
                 var label = UiKit.Text(row, ViewText.Name(element), "hud-item__label");
                 label.pickingMode = PickingMode.Ignore;
+                var badge = UiKit.Text(row, "", "hud-item__badge");
+                badge.pickingMode = PickingMode.Ignore;
                 items[i] = row;
+                itemBadges[i] = badge;
             }
         }
-        preview = UiKit.Box(right, "hud-preview");
         inspector = UiKit.Box(right, "hud-inspector");
         var footer = UiKit.Box(this, "ui-row");
         footer.AddToClassList("hud-actions");
@@ -129,55 +136,29 @@ public sealed class HudEditor : VisualElement
         Render();
     }
 
-    private static VisualElement BuildZone(VisualElement parent, string header)
-    {
-        var zone = UiKit.Box(parent, "hud-zone");
-        UiKit.Text(zone, header, "hud-zone__header");
-        return UiKit.Box(zone, "hud-zone__items");
-    }
-
     private void Render()
     {
         for (int i = 0; i < profiles.Length; i++) profiles[i].EnableInClassList("button--selected", profile == i);
-        preview.Clear();
         inspector.Clear();
-        var body = BuildZone(preview, Loc.Get("hints.body"));
-        var target = BuildZone(preview, ViewText.Place(UiPlace.Body));
-        var bar = BuildZone(preview, ViewText.Place(UiPlace.Screen));
         for (var e = (UiElement)0; e < UiElement.Count; e++)
         {
-            UiElement item = e;
             var look = draft.Look(e);
-            bool on = UiElements.State.IsAvailable(e) && look.Shown;
+            bool available = UiElements.State.IsAvailable(e);
+            bool on = available && look.Shown;
             Button row = items[(int)e];
             row.EnableInClassList("hud-item--on", on);
             row.EnableInClassList("button--selected", e == selected);
-            if (!on || ViewText.GroupOf(e) is ViewGroup.Sound or ViewGroup.Windows) continue;
-            bool sharedBoth = ViewText.HasPlace(e) && look.Place == UiPlace.Both;
-            void Draw(VisualElement zone)
-            {
-                var chip = UiKit.Press(zone, "", () => Select(item));
-                chip.AddToClassList("hud-chip");
-                chip.style.opacity = look.Opacity;
-                chip.EnableInClassList("button--selected", item == selected);
-                UiKit.Emblem(chip, "hud-glyph", ctx => HudElementGlyphs.Draw(ctx, item));
-                var label = UiKit.Text(chip, ViewText.Name(item), "hud-chip__label");
-                label.style.fontSize = 12 * look.Scale;
-                label.pickingMode = PickingMode.Ignore;
-                if (sharedBoth)
-                {
-                    var badge = UiKit.Text(chip, ViewText.Place(UiPlace.Both), "hud-chip__badge");
-                    badge.pickingMode = PickingMode.Ignore;
-                }
-            }
-            if (ViewText.HasPlace(e))
-            {
-                if ((look.Place & UiPlace.Body) != 0) Draw(target);
-                if ((look.Place & UiPlace.Screen) != 0) Draw(bar);
-            }
-            else Draw(ViewText.GroupOf(e) == ViewGroup.Body ? body : bar);
+            string badge = !available ? Loc.Get("body.none")
+                : !look.Shown ? Loc.Get("settings.off")
+                : ViewText.HasPlace(e) ? ViewText.Place(look.Place)
+                : string.Empty;
+            UiKit.Set(itemBadges[(int)e], badge);
+            UiKit.Show(itemBadges[(int)e], badge.Length > 0);
         }
-        UiKit.Text(inspector, ViewText.Name(selected), "section-title");
+        var header = UiKit.Box(inspector, "hud-inspector__header");
+        UiKit.Emblem(header, "hud-glyph", ctx => HudElementGlyphs.Draw(ctx, selected));
+        UiKit.Text(header, ViewText.Name(selected), "section-title");
+        UiKit.Text(inspector, ViewText.GroupName(ViewText.GroupOf(selected)), "hud-inspector__group");
         UiLook current = draft.Look(selected);
         bool unlocked = UiElements.State.IsAvailable(selected);
         void Choice(string label, Action change, bool enabled)

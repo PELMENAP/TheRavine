@@ -195,6 +195,8 @@
 }
 .world-detail__meta { margin: 8px 0 12px 0; color: var(--ravine-ink-secondary); }
 .world-detail__actions { flex-direction: row; flex-wrap: wrap; align-items: center; }
+.world-detail__actions .button { flex-shrink: 0; white-space: nowrap; }
+.world-detail__actions .button--primary { min-width: 112px; }
 .world-preview {
     background-color: var(--ravine-surface-canvas);
     border-width: 1px;
