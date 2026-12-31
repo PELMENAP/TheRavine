@@ -593,6 +593,9 @@ namespace TheRavine.Generator
         }
 
 #if UNITY_EDITOR
+        internal bool NeedsCaptureSpawn(byte detail) =>
+            spawnEnabled && SpawnConfigBaker.CaptureStart(ringConfigEnd, detail) < ringConfigEnd[0];
+
         internal bool CaptureMissing(ChunkData data, long key, System.Collections.Generic.List<ObjectInstInfo> result,
             System.Collections.Generic.HashSet<int> occupied)
         {
@@ -608,6 +611,7 @@ namespace TheRavine.Generator
             Span<int> secondary = stackalloc int[ObjectInstInfo.MaxSecondary];
             for (int i = 0; i < spawnCount.Value; i++)
             {
+                if (data.Objects.Length + result.Count >= ChunkData.MaxObjects) return true;
                 var item = spawnOutput[i];
                 int n = SpawnSecondary(item.SpawnConfig, item.PrimaryIdx, secondary);
                 if (n < 0 || data.CanAdd(item.PrimaryIdx, secondary[..n], 1, 0) != PlacementResult.Ok ||

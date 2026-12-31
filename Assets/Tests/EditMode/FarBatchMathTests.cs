@@ -12,6 +12,136 @@ using TheRavine.Generator.EndlessGenerators;
 public class FarBatchMathTests
 {
     [Test]
+    public void CaptureStampClassifiesIdentityDetailHeightAndStackIndependently()
+    {
+        using var a = new ChunkData { DetailLevel = 1 };
+        using var b = new ChunkData { DetailLevel = 1 };
+        Assert.IsTrue(a.TryAddObject(12, new ObjectInstInfo(Vector3.one, 4, 1)));
+        var initial = new CaptureStamp(a);
+        Assert.AreEqual(CaptureChange.Disappeared, initial.Compare(new CaptureStamp(null)));
+        Assert.AreEqual(CaptureChange.Replaced, initial.Compare(new CaptureStamp(b)));
+        Assert.IsTrue(a.TryAddObjectAmount(12, 4, 1, 10, out _));
+        Assert.AreEqual(CaptureChange.AmountOnly, initial.Compare(new CaptureStamp(a)));
+        a.DetailLevel = 0;
+        Assert.AreEqual(CaptureChange.Detail, initial.Compare(new CaptureStamp(a)));
+        var detail = new CaptureStamp(a);
+        a.CommitErosion(2);
+        Assert.AreEqual(CaptureChange.Terrain, detail.Compare(new CaptureStamp(a)));
+        var terrain = new CaptureStamp(a);
+        a.ResetForReuse();
+        a.DetailLevel = 0;
+        Assert.AreEqual(CaptureChange.Recycled, terrain.Compare(new CaptureStamp(a)));
+    }
+
+    [TestCase(0, "build")]
+    [TestCase(25, "build")]
+    [TestCase(25, "settling")]
+    public void WholeSnapshotRejectsVisibleRemovalsOnEitherSideOfCursor(int affected, string stage)
+    {
+        var go = new GameObject("capture validation");
+        var map = go.AddComponent<MapGenerator>();
+        var loaded = map.TestChunks;
+        using var snapshot = new OriginalCaptureSnapshot();
+        var tree = new ObjectInstInfo(new Vector3(3, 5, 6), 7, 1);
+        try
+        {
+            for (int i = 0; i < 26; i++)
+            {
+                long key = Position2Int.Pack(-30 + i, 8);
+                var chunk = new ChunkData { DetailLevel = 1 };
+                loaded[key] = chunk;
+                Assert.IsTrue(chunk.TryAddObject(4, tree));
+                snapshot.Add(key, 1, chunk, true, false);
+            }
+            bool Equivalent(OriginalCaptureSnapshot.Entry e, ChunkData data) =>
+                snapshot.SameScenery(e, data, null, id => id == 7);
+            long changedKey = snapshot[affected].Key;
+            var live = loaded[changedKey];
+            Assert.IsTrue(live.TryAddObjectAmount(4, 7, 2, 10, out _));
+            Assert.IsNull(snapshot.Validate(map, 20, stage, 2, Equivalent));
+            Assert.AreEqual(1, snapshot.BenignCount);
+            Assert.AreEqual(1, snapshot[affected].Inputs.Objects[0].Amount);
+            Assert.IsTrue(live.RemoveObject(4));
+            string message = snapshot.Validate(map, 21, stage, 2, Equivalent);
+            foreach (string field in new[] { "Revision", $"key {changedKey}", $"({affected - 30}, 8)",
+                "ring 1", "frame 21", stage, "attempt 2", "detail 1→1", "version 2→3" })
+                StringAssert.Contains(field, message);
+            Assert.AreEqual(1, snapshot[affected].Inputs.Objects.Length);
+            live.ResetForReuse();
+            StringAssert.Contains("Recycled", snapshot.Validate(map, 22, stage, 2, Equivalent));
+            Assert.AreEqual(tree.Position, snapshot[affected].Inputs.Objects[0].Position);
+        }
+        finally
+        {
+            foreach (var pair in loaded) pair.Value.Dispose();
+            loaded.Clear();
+            Object.DestroyImmediate(go);
+        }
+    }
+
+    [Test]
+    public void HiddenPickupSwapDoesNotInvalidateUnchangedScenery()
+    {
+        using var data = new ChunkData { DetailLevel = 0 };
+        using var snapshot = new OriginalCaptureSnapshot();
+        Assert.IsTrue(data.TryAddObject(1, new ObjectInstInfo(Vector3.zero, 1, 1)));
+        Assert.IsTrue(data.TryAddObject(2, new ObjectInstInfo(Vector3.left, 2, 1)));
+        Assert.IsTrue(data.TryAddObject(3, new ObjectInstInfo(Vector3.right, 2, 1)));
+        snapshot.Add(0, 1, data, true, false);
+        Assert.IsTrue(data.RemoveObject(1));
+        Assert.IsTrue(snapshot.SameScenery(snapshot[0], data, null, id => id == 2));
+        Assert.IsTrue(data.RemoveObject(3));
+        Assert.IsFalse(snapshot.SameScenery(snapshot[0], data, null, id => id == 2));
+    }
+
+    [Test]
+    public void CaptureRetriesShareDeadlineAndReleaseEachAttemptExactlyOnce()
+    {
+        int releases = 0;
+        using var session = new OriginalCaptureSession(30);
+        session.Attach(() => releases++);
+        Assert.IsTrue(session.Retry("first", 29));
+        session.Attach(() => releases++);
+        Assert.IsFalse(session.Retry("second", 30));
+        Assert.AreEqual("first", session.FirstInvalidation);
+        Assert.AreEqual(2, releases);
+        Assert.IsFalse(session.Active);
+        using var repeated = new OriginalCaptureSession(30);
+        for (int i = 1; i <= OriginalCaptureSession.MaxAttempts; i++)
+        {
+            repeated.Attach(() => releases++);
+            Assert.AreEqual(i < OriginalCaptureSession.MaxAttempts, repeated.Retry("changed", i));
+        }
+        Assert.AreEqual(2 + OriginalCaptureSession.MaxAttempts, releases);
+    }
+
+    [Test]
+    public void TwoRingCaptureIsBoundedAndCancellationReleasesOwnedInputs()
+    {
+        using var chunk = new ChunkData { DetailLevel = 2 };
+        int count = 0;
+        foreach (var _ in FarObjectRenderer.CaptureChunks(0, 2)) count++;
+        Assert.AreEqual(216, count);
+        Assert.Less(count * OriginalCaptureSnapshot.InputBytes(2048, true), OriginalCaptureSnapshot.MaxBytes);
+        for (int i = 0; i < 2; i++)
+        {
+            using var session = new OriginalCaptureSession(30);
+            using var snapshot = new OriginalCaptureSnapshot();
+            session.Attach(snapshot.Dispose);
+            snapshot.Add(0, 2, chunk, true, true);
+            var owned = snapshot[0].Inputs;
+            Assert.IsTrue(owned.HeightRaw.IsCreated && owned.Occupancy.IsCreated);
+            session.Dispose();
+            session.Dispose();
+            Assert.IsFalse(owned.Objects.IsCreated || owned.HeightRaw.IsCreated ||
+                owned.Occupancy.IsCreated || owned.Climate.IsCreated || owned.UpperCount.IsCreated);
+            Assert.Zero(snapshot.Bytes);
+            Assert.IsTrue(chunk.Objects.IsCreated && chunk.HeightRaw.IsCreated);
+            Assert.IsFalse(chunk.NeedsSave);
+        }
+    }
+
+    [Test]
     public void CaptureRingsExcludeNearWindowAndVisitEveryFarChunkOnce()
     {
         long center = Position2Int.Pack(-19, -3);
@@ -58,11 +188,25 @@ public class FarBatchMathTests
             var expected = items.ToArray();
             generator.CaptureMissing(chunk, key, items, occupied);
             Assert.AreEqual(expected.Length, items.Count);
+            for (int i = 0; i < items.Count; i++) Assert.AreEqual(expected[i].Position, items[i].Position);
+            using var snapshot = new OriginalCaptureSnapshot();
+            snapshot.Add(key, 2, chunk, true, generator.NeedsCaptureSpawn(2));
+            generator.CaptureMissing(snapshot[0].Inputs, key, items, occupied);
+            Assert.IsTrue(snapshot.SameScenery(snapshot[0], chunk, generator, id => id == 1));
+            Assert.AreEqual(expected.Length, items.Count);
             Assert.AreEqual(0, chunk.Objects.Length);
             Assert.AreEqual(version, chunk.Version);
             Assert.AreEqual(2, chunk.DetailLevel);
             Assert.IsFalse(chunk.NeedsSave);
 
+            // An invisible occupant blocks the first deterministic spawn, including via a secondary cell.
+            int blocked = expected[0].PrimaryIdx;
+            int anchor = blocked == 0 ? 1 : 0;
+            Assert.IsTrue(chunk.TryAddObject(anchor, new ObjectInstInfo(Vector3.zero, 2, 1), new[] { blocked }));
+            Assert.IsFalse(snapshot.SameScenery(snapshot[0], chunk, generator, id => id == 1));
+            Assert.Zero(snapshot[0].Inputs.Occupancy[blocked]);
+            Assert.IsTrue(chunk.RemoveObject(anchor));
+            Assert.IsTrue(snapshot.SameScenery(snapshot[0], chunk, generator, id => id == 1));
             generator.RaiseDetail(chunk, key, 0);
             Assert.AreEqual(expected.Length, chunk.Objects.Length);
             var cells = new HashSet<int>();

@@ -30,11 +30,14 @@ namespace TheRavine.Generator.EndlessGenerators
         private OriginalView capture;
         internal string CaptureError => capture?.Error;
         internal string CaptureReport => capture?.Report;
+        internal string ValidateCapture() => capture != null ? capture.ValidateFrame() :
+            throw new InvalidOperationException("Original capture lost its renderer.");
+        internal void AcceptReference() => capture.AcceptReference(this);
 
-        internal void BeginCapture(Camera camera, ObjectInfoRegistry registry, int ring, int maxInstances, long maxTriangles)
+        internal void BeginCapture(Camera camera, ObjectInfoRegistry registry, int ring, int maxInstances, long maxTriangles, int attempt)
         {
             if (capture != null) throw new InvalidOperationException("An Original capture is already running.");
-            capture = new OriginalView(this, camera, registry, ring, maxInstances, maxTriangles);
+            capture = new OriginalView(this, camera, registry, ring, maxInstances, maxTriangles, attempt);
         }
 
         internal void EndCapture()
@@ -48,15 +51,17 @@ namespace TheRavine.Generator.EndlessGenerators
 
         private void TickCapture()
         {
-            if (capture.Error != null) return;
+            if (capture.Error != null || capture.Invalidation != null) return;
             bool previous = capture.Uploaded;
+            bool hadInputs = capture.Acquired;
             try { capture.Tick(); }
             catch (Exception ex)
             {
                 capture.Error = ex.Message + "\n" + capture.Report;
                 capture.Dispose();
             }
-            if (previous != capture.Uploaded) dirty = cpuVisibilityDirty = true;
+            // Refresh Gameplay on the acquisition tick even after a streaming wait.
+            if (previous != capture.Uploaded || hadInputs != capture.Acquired) dirty = cpuVisibilityDirty = true;
         }
 
         // Separate indirect lists use the same float4 layout and absolute index ranges as gameplay.
@@ -88,14 +93,27 @@ namespace TheRavine.Generator.EndlessGenerators
             private readonly int maxInstances;
             private readonly long maxTriangles;
             private readonly RingCounts[] counts;
-            private readonly List<(long key, int ring, ChunkData data, int version, byte detail)> chunks = new();
+            private readonly OriginalCaptureSnapshot chunks = new();
+            private readonly int attempt;
+            private readonly int seed;
+            private float water, shadowDistance;
+            private int visibilityRevision, sector;
+            private SunReach sunReach;
+            private readonly Func<OriginalCaptureSnapshot.Entry, ChunkData, bool> equivalent;
+            private readonly Func<int, bool> included;
+            internal bool Acquired { get; private set; }
+            private bool building;
+            private TerrainHorizonOcclusion horizon;
+            private string pending;
+            internal string Invalidation { get; private set; }
             private readonly List<ObjectInstInfo> additions = new();
             private readonly HashSet<int> occupied = new();
             private readonly Dictionary<int, ObjectLodSet> originals = new();
             private readonly Dictionary<(int id, int variant, ShadowCastingMode mode), Batch> batches = new();
             private readonly List<(Mesh mesh, RenderParams parameters)> draws = new();
             private GraphicsBuffer positions, commands;
-            private int cursor, instances;
+            private int cursor, instances, uploadedInstances;
+            private IEnumerator<bool> upload;
             private long triangles;
             internal readonly int OuterRing;
             internal int DrawFrame { get; private set; } = -1;
@@ -103,7 +121,7 @@ namespace TheRavine.Generator.EndlessGenerators
             internal string Error;
 
             internal OriginalView(FarObjectRenderer renderer, Camera camera, ObjectInfoRegistry registry, int ring,
-                int maxInstances, long maxTriangles)
+                int maxInstances, long maxTriangles, int attempt)
             {
                 map = renderer.generator;
                 this.camera = camera;
@@ -112,6 +130,20 @@ namespace TheRavine.Generator.EndlessGenerators
                 this.maxTriangles = maxTriangles;
                 OuterRing = ring;
                 counts = new RingCounts[ring + 1];
+                this.attempt = attempt;
+                seed = map.Seed;
+                included = Included;
+                equivalent = SameScenery;
+                center = map.WindowCenter;
+                view = camera.worldToCameraMatrix;
+                projection = camera.nonJitteredProjectionMatrix;
+                frustum = Frustum6.FromViewProjection(projection * view);
+            }
+
+            internal void AcceptReference(FarObjectRenderer renderer)
+            {
+                if (!Acquired || building || Invalidation != null || DrawFrame != Time.frameCount)
+                    throw new InvalidOperationException("Original reference was not ready.");
                 // Record actual gameplay slots before switching lists, including mesh-to-quad fallback.
                 var proxies = new HashSet<int>();
                 foreach (var cmd in renderer.commands ?? Array.Empty<Command>())
@@ -136,36 +168,114 @@ namespace TheRavine.Generator.EndlessGenerators
                         if (proxies.Contains(batch)) stats.Proxies++;
                     }
                 }
-                center = map.WindowCenter;
-                view = camera.worldToCameraMatrix;
-                projection = camera.nonJitteredProjectionMatrix;
-                frustum = Frustum6.FromViewProjection(projection * view);
-                // Enumerate a fixed lattice, not dictionary order. Include loaded side blocks
-                // beyond the gameplay wedge for overscan, plus the sun's off-screen casters.
-                foreach (var (key, r, x, z) in CaptureChunks(center, ring))
+                building = true;
+            }
+
+            // Called by FarObjectRenderer.Tick after commands, synchronous jobs, dirty views and terrain.
+            // No jobs, streaming requests or pool references survive the copy.
+            private void Acquire()
+            {
+                pending = null;
+                int extent = Math.Max(OuterRing, map.ViewRingCount);
+                // Check residency before allocating any native memory. A streaming wait is not a retry.
+                foreach (var (key, r, x, z) in CaptureChunks(center, extent))
                 {
-                    bool required = ViewWedge.Contains(map.Sector, x, z) ||
-                        (VisibilityRuntime.Effective.ShadowPassPreserveOffCamera && map.SunReach.Contains(x, z));
-                    if (!map.TryGetChunk(key, out var data) || data.DetailLevel == ChunkData.NotGenerated)
+                    if (!Required(x, z)) continue;
+                    if (!map.TryGetChunk(key, out var chunk) || chunk.DetailLevel > r)
                     {
-                        if (required) throw new InvalidOperationException($"Ring {r}: missing loaded chunk {key}. Wait for streaming or reduce range.");
-                        counts[r].Unloaded++;
-                        continue;
+                        pending = $"waiting for ring {r} key {key} ({Position2Int.GetX(key)}, {Position2Int.GetY(key)})";
+                        return;
                     }
-                    chunks.Add((key, r, data, data.Version, data.DetailLevel));
                 }
+                for (int z = 0; z < MapGenerator.WindowSide; z++)
+                for (int x = 0; x < MapGenerator.WindowSide; x++)
+                {
+                    long key = MapGenerator.WindowChunk(center, x, z);
+                    if (!map.TryGetChunk(key, out var data) || data.DetailLevel != 0)
+                    {
+                        pending = $"waiting for near chunk {key}";
+                        chunks.Dispose();
+                        return;
+                    }
+                    chunks.Add(key, 0, data, false, false);
+                }
+
+                foreach (var (key, r, x, z) in CaptureChunks(center, extent))
+                {
+                    if (r > OuterRing && !Required(x, z)) continue;
+                    bool loaded = map.TryGetChunk(key, out var data) && data.DetailLevel != ChunkData.NotGenerated;
+                    bool copy = loaded && r <= OuterRing;
+                    if (!loaded && r <= OuterRing) counts[r].Unloaded++;
+                    bool spawn = copy && map.GeneratorAt(Position2Int.GetY(key)).NeedsCaptureSpawn(data.DetailLevel);
+                    chunks.Add(key, r, data, copy, spawn, watchObjects: loaded && !copy);
+                }
+                if (VisibilityRuntime.Effective.TerrainHorizonOcclusion && map.TryGetTerrainHorizon(camera, out var current))
+                    horizon = current.CopyForCapture();
+                water = map.WaterLevel;
+                shadowDistance = map.Settings.farShadowDistance;
+                visibilityRevision = VisibilityRuntime.Revision;
+                sector = map.Sector.Index;
+                sunReach = map.SunReach;
+                Acquired = true;
+            }
+
+            private bool Required(int x, int z) => ViewWedge.Contains(map.Sector, x, z) ||
+                (VisibilityRuntime.Effective.ShadowPassPreserveOffCamera && map.SunReach.Contains(x, z));
+
+            private ObjectLodSet Collection(int id, ObjectInfo info)
+            {
+                if (originals.TryGetValue(id, out var set)) return set;
+                set = info.LodSet;
+                if (info.ObjectPrefab != null && info.ObjectPrefab.TryGetComponent(out RuntimeTreePlacer placer) &&
+                    placer.CaptureCollection != null) set = placer.CaptureCollection;
+                originals.Add(id, set);
+                return set;
+            }
+
+            private bool Included(int id)
+            {
+                if (id == ObjectInstInfo.PlaceholderId) return false;
+                var info = registry.Get(id);
+                return info == null || info.FarMode != FarMode.Hidden || Collection(id, info) != null;
+            }
+
+            private bool SameScenery(OriginalCaptureSnapshot.Entry entry, ChunkData current) =>
+                chunks.SameScenery(entry, current, map.GeneratorAt(Position2Int.GetY(entry.Key)), included);
+
+            internal string ValidateFrame()
+            {
+                if (Invalidation != null) return Invalidation;
+                if (map == null || seed != map.Seed || center != map.WindowCenter || camera == null ||
+                    camera != Camera.main || view != camera.worldToCameraMatrix || projection != camera.nonJitteredProjectionMatrix)
+                    throw new InvalidOperationException("World or view changed during Original capture.");
+                if (!Acquired) return null;
+                string stage = !building ? "reference" : Uploaded ? "settling" : cursor < chunks.Count ? "build" : "upload";
+                Invalidation = chunks.Validate(map, Time.frameCount, stage, attempt, equivalent);
+                if (Invalidation != null) Invalidation += $" · cursor {cursor}/{chunks.Count}";
+                if (Invalidation == null)
+                {
+                    string reason = water != map.WaterLevel ? "Water level" :
+                        sector != map.Sector.Index ? "View sector" :
+                        shadowDistance != map.Settings.farShadowDistance || !sunReach.Equals(map.SunReach) ? "Shadow reach" :
+                        visibilityRevision != VisibilityRuntime.Revision ? "Visibility settings" : null;
+                    if (reason != null) Invalidation = $"{reason} changed · frame {Time.frameCount} · {stage} · attempt {attempt}";
+                }
+                return Invalidation;
             }
 
             internal string Report
             {
                 get
                 {
-                    var text = new StringBuilder($"Original {cursor}/{chunks.Count} chunks · {instances} instances · {triangles} triangles");
+                    if (pending != null) return pending;
+                    var text = new StringBuilder($"Attempt {attempt} · {chunks.Bytes / 1048576f:F1} MiB inputs · Original {cursor}/{chunks.Count} chunks · uploaded {uploadedInstances}/{instances} instances · {triangles} triangles");
                     for (int r = 1; r <= OuterRing; r++)
                     {
                         var c = counts[r];
                         text.Append($"\nR{r} game candidates {c.Gameplay} (proxy {c.Proxies}) → LOD0 {c.Original}, restored {c.Restored}, shadow-only {c.Shadows}, culled {c.Culled}, skipped {c.Skipped}, at spawn cap {c.FullChunks}, unloaded side chunks {c.Unloaded}");
                     }
+                    if (chunks.FirstBenign != null)
+                        text.Append($"\n{chunks.BenignCount} equivalent changes · first {chunks.FirstBenign}");
                     return text.ToString();
                 }
             }
@@ -173,28 +283,40 @@ namespace TheRavine.Generator.EndlessGenerators
             internal void Tick()
             {
                 if (DrawFrame == Time.frameCount) return;
-                if (center != map.WindowCenter || camera == null || camera != Camera.main ||
-                    view != camera.worldToCameraMatrix || projection != camera.nonJitteredProjectionMatrix)
-                    throw new InvalidOperationException("View changed during Original capture. Reframe and retry.");
+                if (ValidateFrame() != null) return;
+                if (!Acquired)
+                {
+                    Array.Clear(counts, 0, counts.Length);
+                    Acquire();
+                    if (!Acquired) return;
+                }
+                if (!building)
+                {
+                    DrawFrame = Time.frameCount;
+                    return;
+                }
 
                 int end = Math.Min(cursor + 24, chunks.Count);
-                TerrainHorizonOcclusion horizon = null;
-                if (cursor < end && VisibilityRuntime.Effective.TerrainHorizonOcclusion)
-                    map.TryGetTerrainHorizon(camera, out horizon);
                 for (; cursor < end; cursor++)
                 {
                     var chunk = chunks[cursor];
-                    CheckChunk(cursor);
-                    var objects = chunk.data.Objects;
-                    for (int i = 0; i < objects.Length; i++) Add(objects[i], chunk.ring, false, horizon);
-                    var generator = map.GeneratorAt(Position2Int.GetY(chunk.key));
-                    if (generator.CaptureMissing(chunk.data, chunk.key, additions, occupied))
-                        counts[chunk.ring].FullChunks++;
-                    foreach (var item in additions) Add(item, chunk.ring, true, horizon);
+                    var objects = chunk.Inputs.Objects;
+                    for (int i = 0; i < objects.Length; i++) Add(objects[i], chunk.Ring, false);
+                    var generator = map.GeneratorAt(Position2Int.GetY(chunk.Key));
+                    if (generator.CaptureMissing(chunk.Inputs, chunk.Key, additions, occupied))
+                        counts[chunk.Ring].FullChunks++;
+                    foreach (var item in additions) Add(item, chunk.Ring, true);
                 }
                 if (cursor < chunks.Count) return;
-                for (int i = 0; i < chunks.Count; i++) CheckChunk(i);
-                if (!Uploaded) Upload();
+                if (!Uploaded)
+                {
+                    if (ValidateFrame() != null) return;
+                    upload ??= Upload();
+                    if (upload.MoveNext()) return;
+                    upload.Dispose();
+                    upload = null;
+                    Uploaded = true;
+                }
                 for (int i = 0; i < draws.Count; i++)
                 {
                     var draw = draws[i];
@@ -203,27 +325,13 @@ namespace TheRavine.Generator.EndlessGenerators
                 DrawFrame = Time.frameCount;
             }
 
-            private void CheckChunk(int index)
-            {
-                var chunk = chunks[index];
-                if (!map.TryGetChunk(chunk.key, out var data) || data != chunk.data ||
-                    data.DetailLevel != chunk.detail || data.Version != chunk.version)
-                    throw new InvalidOperationException($"Ring {chunk.ring}: chunk changed during capture. Retry with a stable view or a smaller range.");
-            }
-
-            private void Add(ObjectInstInfo item, int ring, bool restored, TerrainHorizonOcclusion horizon)
+            private void Add(ObjectInstInfo item, int ring, bool restored)
             {
                 ref var stats = ref counts[ring];
                 if (item.PrefabID == ObjectInstInfo.PlaceholderId) { stats.Skipped++; return; }
                 ObjectInfo info = registry.Get(item.PrefabID);
                 if (info == null) throw new InvalidOperationException($"Ring {ring}: missing prefab ID {item.PrefabID}.");
-                if (!originals.TryGetValue(item.PrefabID, out var set))
-                {
-                    set = info.LodSet;
-                    if (info.ObjectPrefab != null && info.ObjectPrefab.TryGetComponent(out RuntimeTreePlacer placer) &&
-                        placer.CaptureCollection != null) set = placer.CaptureCollection;
-                    originals.Add(item.PrefabID, set);
-                }
+                var set = Collection(item.PrefabID, info);
                 if (set == null && info.FarMode == FarMode.Hidden)
                 {
                     stats.Skipped++;
@@ -241,7 +349,7 @@ namespace TheRavine.Generator.EndlessGenerators
                 bool visible = frustum.TestAabb(bounds.min, bounds.max) != FrustumTestResult.Outside &&
                     (horizon == null || !horizon.IsOccluded(bounds.min, bounds.max, margin));
                 bool caster = info.CastShadowsFar && bounds.SqrDistance(camera.transform.position) <=
-                    map.Settings.farShadowDistance * map.Settings.farShadowDistance;
+                    shadowDistance * shadowDistance;
                 if (!visible && !caster) { stats.Culled++; return; }
                 var mode = !visible ? ShadowCastingMode.ShadowsOnly : caster ? ShadowCastingMode.On : ShadowCastingMode.Off;
                 var key = (item.PrefabID, variant, mode);
@@ -288,7 +396,7 @@ namespace TheRavine.Generator.EndlessGenerators
                 return batch;
             }
 
-            private void Upload()
+            private IEnumerator<bool> Upload()
             {
                 if (instances > 0)
                 {
@@ -296,14 +404,29 @@ namespace TheRavine.Generator.EndlessGenerators
                         throw new InvalidOperationException($"Rings 1–{OuterRing}: indirect instancing is not supported.");
                     positions = new GraphicsBuffer(GraphicsBuffer.Target.Structured, instances, sizeof(float) * 4);
                     var args = new List<GraphicsBuffer.IndirectDrawIndexedArgs>();
-                    int offset = 0;
+                    int remaining = 8192;
+                    int slots = 64;
                     foreach (var batch in batches.Values)
                     {
                         var props = new MaterialPropertyBlock();
                         props.SetBuffer(InstancesId, positions);
-                        props.SetFloat(InstanceOffsetId, offset);
-                        positions.SetData(batch.Positions, 0, offset, batch.Positions.Count);
-                        offset += batch.Positions.Count;
+                        props.SetFloat(InstanceOffsetId, uploadedInstances);
+                        int start = 0;
+                        while (start < batch.Positions.Count)
+                        {
+                            if (remaining == 0 || slots == 0)
+                            {
+                                yield return true;
+                                remaining = 8192;
+                                slots = 64;
+                            }
+                            int n = Math.Min(remaining, batch.Positions.Count - start);
+                            positions.SetData(batch.Positions, start, uploadedInstances, n);
+                            start += n;
+                            uploadedInstances += n;
+                            remaining -= n;
+                        }
+                        slots--;
                         for (int i = 0; i < batch.Args.Length; i++)
                         {
                             var arg = batch.Args[i];
@@ -318,11 +441,13 @@ namespace TheRavine.Generator.EndlessGenerators
                     commands = new GraphicsBuffer(GraphicsBuffer.Target.IndirectArguments, args.Count, GraphicsBuffer.IndirectDrawIndexedArgs.size);
                     commands.SetData(args);
                 }
-                Uploaded = true;
             }
 
             public void Dispose()
             {
+                upload?.Dispose();
+                upload = null;
+                chunks.Dispose();
                 positions?.Release();
                 commands?.Release();
                 positions = commands = null;

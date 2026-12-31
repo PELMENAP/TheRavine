@@ -119,6 +119,35 @@ namespace TheRavine.Generator
         internal long DirtyKey;
         internal bool DirtyQueued;
 
+#if UNITY_EDITOR
+        private static long nextIdentity;
+        internal readonly long CaptureIdentity = System.Threading.Interlocked.Increment(ref nextIdentity);
+        internal int AmountRevision { get; private set; }
+
+        // Private to the editor snapshot path. No ecology, persistence, view or pool ownership.
+        // CaptureMissing validates level 0 with height 1, so it never queries any upper handle.
+        internal ChunkData(ChunkData source, bool needsSpawn)
+        {
+            try
+            {
+                DetailLevel = source.DetailLevel;
+                Objects = new NativeList<ObjectInstInfo>(Math.Max(1, source.Objects.Length), Allocator.Persistent);
+                Objects.ResizeUninitialized(source.Objects.Length);
+                NativeArray<ObjectInstInfo>.Copy(source.Objects.AsArray(), Objects.AsArray());
+                if (!needsSpawn) return;
+                HeightRaw = new NativeArray<float>(source.HeightRaw, Allocator.Persistent);
+                Climate = new NativeArray<half2>(source.Climate, Allocator.Persistent);
+                Occupancy = new NativeArray<int>(source.Occupancy, Allocator.Persistent);
+                UpperCount = new NativeArray<byte>(source.UpperCount, Allocator.Persistent);
+            }
+            catch
+            {
+                Dispose();
+                throw;
+            }
+        }
+#endif
+
         public ChunkData()
         {
             HeightRaw      = new NativeArray<float> (TerrainCells, Allocator.Persistent);
@@ -446,6 +475,10 @@ namespace TheRavine.Generator
             if (room <= 0) return false;
             added = Math.Min(amount, room);
             obj.Amount += added;
+#if UNITY_EDITOR
+            // The sole write that changes Version without touching any scenery or spawn input.
+            AmountRevision++;
+#endif
             Objects[objIdx] = obj;
             IsDirty = true;
             Version++;

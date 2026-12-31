@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using TheRavine.Base;
 using TheRavine.Generator;
+using TheRavine.Generator.EndlessGenerators;
 using TheRavine.EntityControl;
 using UnityEditor;
 using UnityEngine;
@@ -68,7 +69,11 @@ namespace TheRavine.MenuEditor
         private int previewAspect = 2;
         private Action restore;
         private int startFrame, lastFrame, stableFrames, chunks, blocks;
-        private double deadline;
+        private OriginalCaptureSession attempts;
+        private float liveFar;
+        private string retryReason;
+        private int sourceSeed;
+        private long sourceCenter;
         private float expectedFov, expectedAspect;
         private bool postProcessed;
         private string waiting;
@@ -103,6 +108,9 @@ namespace TheRavine.MenuEditor
             try
             {
                 initialView = source.worldToCameraMatrix;
+                sourceSeed = map.Seed;
+                sourceCenter = map.WindowCenter;
+                retryReason = null;
                 frameReport = "";
                 if (SkyCover.CaptureCamera != null) throw new InvalidOperationException("Another capture is active.");
                 resolvedRing = outerRing == 0 ? Mathf.Min(map.LodRingCount, ObjectInfo.MaxVisibleRings) : outerRing;
@@ -149,6 +157,7 @@ namespace TheRavine.MenuEditor
                 RavineSunShafts.CaptureCamera = source;
                 expectedFov = captureFov;
                 expectedAspect = captureAspect;
+                liveFar = far;
                 liveFov = fov;
                 liveAspect = aspect;
                 RefreshVisuals();
@@ -171,7 +180,8 @@ namespace TheRavine.MenuEditor
 
                 startFrame = lastFrame = Time.frameCount;
                 stableFrames = chunks = blocks = 0;
-                deadline = EditorApplication.timeSinceStartup + timeoutSeconds;
+                attempts = new OriginalCaptureSession(EditorApplication.timeSinceStartup + timeoutSeconds);
+                restore += attempts.Dispose;
                 waiting = "waiting for Camera.main to render";
                 RenderPipelineManager.endCameraRendering += OnRendered;
                 EditorApplication.update += CheckTimeout;
@@ -227,10 +237,36 @@ namespace TheRavine.MenuEditor
 
         private void CheckTimeout()
         {
-            if (source == null || source != ResolveSourceCamera() || map == null || player == null)
+            if (source == null || source != ResolveSourceCamera() || map == null || !map.CaptureWorldAlive || player == null)
                 Fail("FirstAct camera, player or map lost.");
-            else if (EditorApplication.timeSinceStartup >= deadline)
-                Fail($"Capture timed out — {waiting}. {map.BackdropTrace}");
+            else if (attempts.Expired(EditorApplication.timeSinceStartup))
+                Fail($"Capture timed out on attempt {attempts.Attempt} — {waiting}. {map.BackdropTrace}");
+        }
+
+        // End rendering before releasing submitted buffers or changing the camera target.
+        private void RetryCapture()
+        {
+            if (restore == null || retryReason == null) return;
+            try
+            {
+                string reason = retryReason;
+                retryReason = null;
+                if (!attempts.Retry(reason, EditorApplication.timeSinceStartup))
+                    throw new InvalidOperationException($"Capture stopped after {attempts.Attempt} attempts. {reason}");
+                if (reference != null) DestroyImmediate(reference);
+                if (live != null) DestroyImmediate(live);
+                live = reference = null;
+                frameReport = "";
+                source.targetTexture = null;
+                source.fieldOfView = liveFov;
+                source.aspect = liveAspect;
+                source.farClipPlane = liveFar;
+                source.GetUniversalAdditionalCameraData().resetHistory = true;
+                stableFrames = chunks = blocks = 0;
+                waiting = $"Reacquiring live and Gameplay frames · attempt {attempts.Attempt}";
+                SetReport($"{waiting}\nFirst invalidation · {attempts.FirstInvalidation}", MessageType.Warning);
+            }
+            catch (Exception ex) { Fail(ex.Message); }
         }
 
         // A screen read is diagnostic only. Never use it to create an asset.
@@ -262,7 +298,7 @@ namespace TheRavine.MenuEditor
 
         private void OnRendered(ScriptableRenderContext context, Camera camera)
         {
-            if (camera != source || Time.frameCount <= startFrame || Time.frameCount == lastFrame) return;
+            if (retryReason != null || camera != source || Time.frameCount <= startFrame || Time.frameCount == lastFrame) return;
             lastFrame = Time.frameCount;
             try
             {
@@ -272,14 +308,40 @@ namespace TheRavine.MenuEditor
                     !Mathf.Approximately(camera.aspect, screen ? liveAspect : expectedAspect))
                     throw new InvalidOperationException("FirstAct source or projection changed during capture.");
 
+                if (!map.CaptureWorldAlive || map.Seed != sourceSeed || map.WindowCenter != sourceCenter)
+                    throw new InvalidOperationException("FirstAct world or window changed during capture.");
+                if (attempts.Expired(EditorApplication.timeSinceStartup))
+                    throw new TimeoutException($"Capture timed out — {waiting}.");
                 int loaded = map.LoadedChunkCount, built = map.TerrainBuiltBlocks;
                 if (map.OriginalCaptureError != null) throw new InvalidOperationException(map.OriginalCaptureError);
+                if (attempts.Active)
+                {
+                    retryReason = map.ValidateOriginalFrame();
+                    if (retryReason != null)
+                    {
+                        waiting = retryReason;
+                        EditorApplication.delayCall += RetryCapture;
+                        return;
+                    }
+                }
                 string reason = map.CaptureWaitReason(camera);
                 if (Shader.GetGlobalFloat("_LightningFlash") > 0.001f) reason = "lightning flash";
-                bool ready = reason == null && loaded > 0 && map.TerrainActiveBlocks > 0 && loaded == chunks &&
-                    built == blocks && map.WaterLevel > -10000f && camera.transform.position.y > map.WaterLevel;
+                // The scoped snapshot watches the active lattice. Unrelated lookahead/eviction
+                // outside it must not reset the settle counter.
+                bool stableWorld = built == blocks && (detail == Detail.Original || loaded == chunks);
+                bool ready = reason == null && loaded > 0 && map.TerrainActiveBlocks > 0 && stableWorld &&
+                    map.WaterLevel > -10000f && camera.transform.position.y > map.WaterLevel;
                 chunks = loaded;
                 blocks = built;
+                if (ready && !screen && detail == Detail.Original && !attempts.Active)
+                {
+                    map.BeginOriginalCapture(source, resolvedRing, instanceLimit, triangleLimitMillions * 1000000L, attempts.Attempt);
+                    attempts.Attach(() => { if (map != null) map.EndOriginalCapture(); });
+                    stableFrames = 0;
+                    source.GetUniversalAdditionalCameraData().resetHistory = true;
+                    waiting = "waiting for a coherent world snapshot and refreshed Gameplay lists";
+                    return;
+                }
                 stableFrames = ready ? stableFrames + 1 : 0;
                 waiting = $"{reason ?? "settling"}, {loaded} chunks, {built} built, {map.TerrainActiveBlocks} active, water {map.WaterLevel}, {stableFrames}/{Mathf.Max(settleFrames, 8)} stable frames";
                 if (stableFrames < Mathf.Max(settleFrames, 8))
@@ -304,6 +366,8 @@ namespace TheRavine.MenuEditor
                     preview.Apply(false, false);
                 }
                 finally { RenderTexture.active = previous; }
+                if (attempts.Expired(EditorApplication.timeSinceStartup))
+                    throw new TimeoutException("Capture timed out during readback.");
                 if (reference == null)
                 {
                     reference = preview;
@@ -312,12 +376,13 @@ namespace TheRavine.MenuEditor
                     stableFrames = 0;
                     if (detail == Detail.Original)
                     {
-                        map.BeginOriginalCapture(source, resolvedRing, instanceLimit, triangleLimitMillions * 1000000L);
-                        restore += () => { if (map != null) map.EndOriginalCapture(); };
+                        map.AcceptOriginalReference();
                         source.GetUniversalAdditionalCameraData().resetHistory = true;
                     }
                     return;
                 }
+                if (attempts.FirstInvalidation != null)
+                    frameReport += $"\nFirst invalidation · {attempts.FirstInvalidation}";
                 comparison = 1;
                 frameReport += $"\nPreview · {map.BackdropTrace} · {visibility.Count} hidden renderers · {waiting}";
                 if (detail == Detail.Original) frameReport += "\n" + map.OriginalCaptureReport;
@@ -353,6 +418,8 @@ namespace TheRavine.MenuEditor
             RenderPipelineManager.beginContextRendering -= BeforeContext;
             RenderPipelineManager.beginCameraRendering -= BeforeCamera;
             EditorApplication.delayCall -= FinishPreview;
+            EditorApplication.delayCall -= RetryCapture;
+            retryReason = null;
             EditorApplication.update -= CheckTimeout;
             RenderPipelineManager.endCameraRendering -= OnRendered;
             if (restore != null) restore += RestoreVisuals;
@@ -363,6 +430,7 @@ namespace TheRavine.MenuEditor
                     try { action(); } catch (Exception ex) { Debug.LogException(ex); }
             if (target != null) { target.Release(); DestroyImmediate(target); }
             target = null;
+            attempts = null;
         }
 
         private void OnEnable() => EditorApplication.playModeStateChanged += PlayModeChanged;
@@ -395,6 +463,8 @@ namespace TheRavine.MenuEditor
 
         private void Fail(string message)
         {
+            if (attempts?.FirstInvalidation != null && !message.Contains(attempts.FirstInvalidation))
+                message += $"\nFirst invalidation · {attempts.FirstInvalidation}";
             Cancel();
             SetReport(message, MessageType.Error);
         }

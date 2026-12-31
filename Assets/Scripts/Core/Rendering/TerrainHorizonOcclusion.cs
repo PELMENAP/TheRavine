@@ -52,6 +52,20 @@ namespace TheRavine.Base
         public float[] RawSlopes => _slopes;
         public float[] RawRingRadii => _ringRadii;
 
+#if UNITY_EDITOR
+        // IsOccluded reads only the slopes, radii and scalar view parameters. The gameplay
+        // horizon can rebuild its arrays in place while the capture visits successive rings.
+        public TerrainHorizonOcclusion CopyForCapture()
+        {
+            var copy = (TerrainHorizonOcclusion)MemberwiseClone();
+            copy._slopes = (float[])_slopes.Clone();
+            copy._ringRadii = (float[])_ringRadii.Clone();
+            copy._ringVertexHeights = Array.Empty<float>();
+            copy._ringVertexValid = Array.Empty<bool>();
+            return copy;
+        }
+#endif
+
         public void Invalidate()
         {
             _terrainVersion++;

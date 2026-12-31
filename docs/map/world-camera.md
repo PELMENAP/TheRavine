@@ -11,6 +11,9 @@ Tests: `Assets/Tests/EditMode/` — `GrassLodBandsTests`.
   `SkyCover.CaptureCamera` holds the visual sun, fog and weather maps between reference and preview while network time continues.
 - `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/FarObjectRenderer.Capture.cs` samples missing spawn rules in loaded far rings via `ChunkGenerator.CaptureMissing`.
   It submits independent LOD 0 indirect lists. On exit the gameplay renderer recollects its sources. Ring statistics count gameplay candidates before GPU filtering.
+- `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/OriginalCaptureSnapshot.cs` owns the copied inputs and tracks live identity, reuse, detail and terrain through `CaptureStamp`.
+  `OriginalCaptureSnapshot` compares changed scenery and replays spawn footprints when needed. Stack increments alone leave geometry unchanged.
+  `OriginalCaptureSession` releases invalidated attempts before taking another reference under the same deadline. Streaming waits consume time without counting as retries.
 - EditMode coverage lives in `FarBatchMathTests.cs` and `Assets/Tests/EditMode/Menu/MenuEnvironmentTests.cs`.
 
 ## Camera view

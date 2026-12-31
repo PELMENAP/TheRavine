@@ -12,7 +12,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/FarObjectRenderer.cs` | 1793 |
 | `Assets/Tests/EditMode/ItemDescriberTests.cs` | 1552 |
 | `Assets/Scripts/EntitySystem/AI/Critters/CritterSystem.cs` | 1026 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 934 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 938 |
 | `Assets/Tests/EditMode/PopulationCheckpointTests.cs` | 905 |
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs` | 903 |
 | `Assets/Scripts/EntitySystem/AI/Population/ColonyPopulation.cs` | 887 |
@@ -30,16 +30,17 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/Editor/RemainsMeshBuilder.cs` | 750 |
 | `Assets/Scripts/Core/Rendering/VisibilityConfig.cs` | 725 |
 | `Assets/Tests/EditMode/PlayerSkillGraphTests.cs` | 713 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs` | 707 |
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs` | 702 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs` | 702 |
 | `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs` | 694 |
 | `Assets/Tests/EditMode/RiveInterpreterSecurityTests.cs` | 690 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 685 |
 | `Assets/Scripts/EntitySystem/Economy/WorldEconomy.cs` | 666 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere/CellTickJob.cs` | 657 |
 | `Assets/Tests/EditMode/SoilGroundTests.cs` | 655 |
 | `Assets/Tests/EditMode/SparseSchedulingTests.cs` | 653 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 652 |
 | `Assets/Scripts/Editor/Menu/MenuEnvironmentMeshBuilder.cs` | 651 |
+| `Assets/Scripts/Editor/Menu/MenuLandscapeCaptureWindow.cs` | 642 |
 | `Assets/Tests/EditMode/WillTests.cs` | 637 |
 | `Assets/Tests/EditMode/SkillGraphTests.cs` | 633 |
 | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 632 |
@@ -52,7 +53,6 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 587 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 586 |
 | `Assets/Tests/EditMode/CritterLifecycleTests.cs` | 586 |
-| `Assets/Scripts/Editor/Menu/MenuLandscapeCaptureWindow.cs` | 572 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkStore.cs` | 568 |
 | `Assets/Scripts/GameSceneManagerSystem/ClientGraphics.cs` | 567 |
 | `Assets/Scripts/SFX/Audio/AudioService.cs` | 565 |
@@ -552,7 +552,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 - 15–34 class ErosionBudget
   - 22 CanStart
   - 33 Spend
-- 36–803 class ChunkGenerator
+- 36–807 class ChunkGenerator
   - 93 ChunkGenerator
   - 207 ChunkSeed
   - 210 Generate
@@ -563,23 +563,24 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 433 CatchUpTerrain
   - 518 BuildWaterDistance
   - 572 RaiseDetail
-  - 596 CaptureMissing
-  - 634 SampleSpawn
-  - 656 RunSpawn
-  - 674 RunStructures
-  - 708 SpawnSecondary
-  - 727 BakeSpawnFootprints
-  - 747 CellWorld
-  - 751 SurfaceAt
-  - 758 Dispose
-- 805–881 struct WaterDistanceJob
-  - 816 Execute
-- 883–893 struct ReliefFromHeightJob
-  - 892 Execute
-- 895–905 struct HeightFromReliefJob
-  - 904 Execute
-- 907–933 struct FillChunkArraysJob
-  - 925 Execute
+  - 596 NeedsCaptureSpawn
+  - 599 CaptureMissing
+  - 638 SampleSpawn
+  - 660 RunSpawn
+  - 678 RunStructures
+  - 712 SpawnSecondary
+  - 731 BakeSpawnFootprints
+  - 751 CellWorld
+  - 755 SurfaceAt
+  - 762 Dispose
+- 809–885 struct WaterDistanceJob
+  - 820 Execute
+- 887–897 struct ReliefFromHeightJob
+  - 896 Execute
+- 899–909 struct HeightFromReliefJob
+  - 908 Execute
+- 911–937 struct FillChunkArraysJob
+  - 929 Execute
 
 ## `Assets/Tests/EditMode/PopulationCheckpointTests.cs`
 
@@ -1452,6 +1453,49 @@ Line numbers are those of the last generation; after local edits treat them as a
     - 702 Holder
     - 707 Dispose
 
+## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs`
+
+- 23–23 enum WeatherKind
+- 25–706 class MapGenerator
+  - 67 BeginOriginalCapture
+  - 73 ValidateOriginalFrame
+  - 75 AcceptOriginalReference
+  - 77 EndOriginalCapture
+  - 82 CaptureWaitReason
+  - 94 SetTestStore
+  - 95 SetTestSettings
+  - 96 SetTestObservers
+  - 97 NotifyTestChunksChanged
+  - 231 TryGetTerrainHorizon
+  - 281 InvalidateTerrainHorizon
+  - 287 SetUpAsync
+  - 368 SetupEndless
+  - 392 CreateBackdrop
+  - 412 CreateExplored
+  - 419 BindFirstPlayer
+  - 429 BindPlayer
+  - 444 UnbindPlayer
+  - 453 OnSectorChanged
+  - 468 UpdateSunReach
+  - 487 TryGetViewerPosition
+  - 498 TryGetViewerChunk
+  - 505 ApplyImmediate
+  - 508 ApplyWorldCommands
+  - 524 Update
+  - 556 ExtraUpdate
+  - 558 PlateauSettings
+  - 575 EditorUpgradeTerrain
+  - 584 BreakUp
+  - 589 OnDisable
+  - 614 IgniteNearViewer
+  - 621 IgniteAround
+  - 636 SpawnRainNearViewer
+  - 639 SpawnThunderstormNearViewer
+  - 642 SpawnDryThunderstormNearViewer
+  - 645 SpawnWeatherNearViewer
+  - 651 SpawnWeather
+  - 665 OnDestroy
+
 ## `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs`
 
 - 11–702 class EntityModel
@@ -1470,47 +1514,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 661 StartDecision
   - 678 ComputeDangerLevel
   - 691 ComputeBreedReadiness
-
-## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs`
-
-- 23–23 enum WeatherKind
-- 25–701 class MapGenerator
-  - 66 BeginOriginalCapture
-  - 72 EndOriginalCapture
-  - 77 CaptureWaitReason
-  - 89 SetTestStore
-  - 90 SetTestSettings
-  - 91 SetTestObservers
-  - 92 NotifyTestChunksChanged
-  - 226 TryGetTerrainHorizon
-  - 276 InvalidateTerrainHorizon
-  - 282 SetUpAsync
-  - 363 SetupEndless
-  - 387 CreateBackdrop
-  - 407 CreateExplored
-  - 414 BindFirstPlayer
-  - 424 BindPlayer
-  - 439 UnbindPlayer
-  - 448 OnSectorChanged
-  - 463 UpdateSunReach
-  - 482 TryGetViewerPosition
-  - 493 TryGetViewerChunk
-  - 500 ApplyImmediate
-  - 503 ApplyWorldCommands
-  - 519 Update
-  - 551 ExtraUpdate
-  - 553 PlateauSettings
-  - 570 EditorUpgradeTerrain
-  - 579 BreakUp
-  - 584 OnDisable
-  - 609 IgniteNearViewer
-  - 616 IgniteAround
-  - 631 SpawnRainNearViewer
-  - 634 SpawnThunderstormNearViewer
-  - 637 SpawnDryThunderstormNearViewer
-  - 640 SpawnWeatherNearViewer
-  - 646 SpawnWeather
-  - 660 OnDestroy
 
 ## `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs`
 
@@ -1609,6 +1612,63 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 650 VariableSubstitutionDoesNotRewriteCommandWords
   - 664 VariableSubstitutionIsSinglePassAndKeepsUnknownPlaceholders
   - 676 SubstitutionOfManyBracesIsLinear
+
+## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs`
+
+- 11–684 class ChunkData
+  - 40 SetFoodTable
+  - 52 SetGnawTable
+  - 57 IsGnawPrefab
+  - 60 WearOf
+  - 63 WearOf
+  - 72 IsFoodPrefab
+  - 129 ChunkData
+  - 151 ChunkData
+  - 168 CompactionAt
+  - 170 AddCompaction
+  - 181 RelaxCompaction
+  - 200 RestoreCompaction
+  - 216 TryAddObject
+  - 220 TryAddObject
+  - 223 TryAddObject
+  - 226 TryAddObject
+  - 269 UpperKey
+  - 272 CanAdd
+  - 275 Validate
+  - 300 UpperLevelsFree
+  - 308 UpperLevelsFree
+  - 316 RegisterUpper
+  - 331 UnregisterUpper
+  - 346 RemapUpper
+  - 357 AddVolume
+  - 376 TryGetBuilding
+  - 382 HasRoofAt
+  - 384 HasLevelAt
+  - 391 TryGetObject
+  - 405 TryGetObject
+  - 420 TerrainCellOccupied
+  - 428 TryGetTerrainCellObject
+  - 431 TryGetTerrainCellObject
+  - 444 TrySetAppearance
+  - 464 TryAddObjectAmount
+  - 488 RemoveTerrainCellObject
+  - 491 RemoveObject
+  - 493 RemoveObject
+  - 560 ClearDirty
+  - 562 ClearObjects
+  - 587 SetHeight
+  - 600 RestoreHeight
+  - 611 LevelsAt
+  - 613 MarkPersisted
+  - 614 MarkPersistedAt
+  - 615 MarkEcologyPersistedAt
+  - 617 CommitRestore
+  - 624 ResetForReuse
+  - 648 CommitErosion
+  - 655 InvalidateWater
+  - 663 CommitGeneration
+  - 668 Dispose
+  - 45–49 struct WearMark
 
 ## `Assets/Scripts/EntitySystem/Economy/WorldEconomy.cs`
 
@@ -1779,62 +1839,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 613 SparseSchedulingAllocatesNothing
   - 630 PromotionAndBatchMapAllocateNothing
 
-## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs`
-
-- 11–651 class ChunkData
-  - 40 SetFoodTable
-  - 52 SetGnawTable
-  - 57 IsGnawPrefab
-  - 60 WearOf
-  - 63 WearOf
-  - 72 IsFoodPrefab
-  - 122 ChunkData
-  - 139 CompactionAt
-  - 141 AddCompaction
-  - 152 RelaxCompaction
-  - 171 RestoreCompaction
-  - 187 TryAddObject
-  - 191 TryAddObject
-  - 194 TryAddObject
-  - 197 TryAddObject
-  - 240 UpperKey
-  - 243 CanAdd
-  - 246 Validate
-  - 271 UpperLevelsFree
-  - 279 UpperLevelsFree
-  - 287 RegisterUpper
-  - 302 UnregisterUpper
-  - 317 RemapUpper
-  - 328 AddVolume
-  - 347 TryGetBuilding
-  - 353 HasRoofAt
-  - 355 HasLevelAt
-  - 362 TryGetObject
-  - 376 TryGetObject
-  - 391 TerrainCellOccupied
-  - 399 TryGetTerrainCellObject
-  - 402 TryGetTerrainCellObject
-  - 415 TrySetAppearance
-  - 435 TryAddObjectAmount
-  - 455 RemoveTerrainCellObject
-  - 458 RemoveObject
-  - 460 RemoveObject
-  - 527 ClearDirty
-  - 529 ClearObjects
-  - 554 SetHeight
-  - 567 RestoreHeight
-  - 578 LevelsAt
-  - 580 MarkPersisted
-  - 581 MarkPersistedAt
-  - 582 MarkEcologyPersistedAt
-  - 584 CommitRestore
-  - 591 ResetForReuse
-  - 615 CommitErosion
-  - 622 InvalidateWater
-  - 630 CommitGeneration
-  - 635 Dispose
-  - 45–49 struct WearMark
-
 ## `Assets/Scripts/Editor/Menu/MenuEnvironmentMeshBuilder.cs`
 
 - 13–649 class MenuEnvironmentMeshBuilder
@@ -1862,6 +1866,31 @@ Line numbers are those of the last generation; after local edits treat them as a
     - 35 Tri
     - 42 Quad
     - 48 ToMesh
+
+## `Assets/Scripts/Editor/Menu/MenuLandscapeCaptureWindow.cs`
+
+- 23–640 class MenuLandscapeCaptureWindow
+  - 54 Open
+  - 82 ResolveSourceCamera
+  - 91 ExecuteCapture
+  - 193 BeforeContext
+  - 195 BeforeCamera
+  - 201 RefreshVisuals
+  - 229 RestoreVisuals
+  - 238 CheckTimeout
+  - 247 RetryCapture
+  - 273 ReadLiveScreen
+  - 299 OnRendered
+  - 408 FinishPreview
+  - 414 StopCapture
+  - 436 OnEnable
+  - 437 PlayModeChanged
+  - 442 OnDisable
+  - 448 Cancel
+  - 464 Fail
+  - 472 Snapshot
+  - 532 CommitPreview
+  - 38–38 enum Detail
 
 ## `Assets/Tests/EditMode/WillTests.cs`
 
@@ -2286,30 +2315,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 535 AgentAndPlayerBodiesWithEqualPowerStrikeAlike
   - 561 StrikeRefusesAboveTheChance
   - 575 AddCritter
-
-## `Assets/Scripts/Editor/Menu/MenuLandscapeCaptureWindow.cs`
-
-- 22–570 class MenuLandscapeCaptureWindow
-  - 53 Open
-  - 77 ResolveSourceCamera
-  - 86 ExecuteCapture
-  - 183 BeforeContext
-  - 185 BeforeCamera
-  - 191 RefreshVisuals
-  - 219 RestoreVisuals
-  - 228 CheckTimeout
-  - 237 ReadLiveScreen
-  - 263 OnRendered
-  - 343 FinishPreview
-  - 349 StopCapture
-  - 368 OnEnable
-  - 369 PlayModeChanged
-  - 374 OnDisable
-  - 380 Cancel
-  - 396 Fail
-  - 402 Snapshot
-  - 462 CommitPreview
-  - 37–37 enum Detail
 
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkStore.cs`
 

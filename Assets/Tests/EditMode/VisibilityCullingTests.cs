@@ -219,6 +219,10 @@ public class VisibilityCullingTests
         Assert.IsTrue(horizon.IsOccluded(new float3(-4f, 0f, 110f), new float3(4f, 20f, 120f)));   // Hidden behind ridge
         Assert.IsFalse(horizon.IsOccluded(new float3(-4f, 0f, 110f), new float3(4f, 250f, 120f))); // Tall tree above ridge
 
+        var capture = horizon.CopyForCapture();
+        Assert.AreNotSame(horizon.RawSlopes, capture.RawSlopes);
+        Assert.AreNotSame(horizon.RawRingRadii, capture.RawRingRadii);
+
         // Narrow valley/gap at x in [-5, 5] must keep building behind the gap visible.
         horizon.Invalidate();
         var gapped = new SyntheticSampler
@@ -226,6 +230,7 @@ public class VisibilityCullingTests
             Fn = (x, z) => (true, z >= 38f && z <= 62f && math.abs(x) > 5f ? 60f : 0f)
         };
         horizon.Rebuild(ref gapped, new float3(0f, 10f, 0f), 180, 6, 20f, 180f, 4f, 2f, 2048);
+        Assert.IsTrue(capture.IsOccluded(new float3(-4f, 0f, 110f), new float3(4f, 20f, 120f)));
         Assert.IsFalse(horizon.IsOccluded(new float3(-3f, 0f, 110f), new float3(3f, 20f, 120f)));
 
         // Isolated single high spike must NOT hide neighboring valley.

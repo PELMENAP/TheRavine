@@ -60,14 +60,19 @@ namespace TheRavine.Generator
 
 #if UNITY_EDITOR
         private FarObjectRenderer CaptureForest => endless != null && endless.Length > 3 ? endless[3] as FarObjectRenderer : null;
+        public bool CaptureWorldAlive => ready && !disposed && hasWindow;
         public string OriginalCaptureError => CaptureForest?.CaptureError;
         public string OriginalCaptureReport => CaptureForest?.CaptureReport;
 
-        public void BeginOriginalCapture(Camera camera, int ring, int instances, long triangles)
+        public void BeginOriginalCapture(Camera camera, int ring, int instances, long triangles, int attempt)
         {
             var forest = CaptureForest ?? throw new InvalidOperationException("No distant object renderer in this world.");
-            forest.BeginCapture(camera, objectSystem.infoRegistry, ring, instances, triangles);
+            forest.BeginCapture(camera, objectSystem.infoRegistry, ring, instances, triangles, attempt);
         }
+
+        public string ValidateOriginalFrame() => (CaptureForest ??
+            throw new InvalidOperationException("Distant renderer lost during capture.")).ValidateCapture();
+        public void AcceptOriginalReference() => CaptureForest.AcceptReference();
 
         public void EndOriginalCapture() => CaptureForest?.EndCapture();
 
