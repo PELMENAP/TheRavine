@@ -80,6 +80,8 @@ public sealed class TransitNetwork
 
         public Vector3 Evaluate(float u) => MenuCatenaryMath.Evaluate(Start, End, Sag, u);
         public void Sample(Vector3[] destination) => MenuCatenaryMath.SampleLine(Start, End, Sag, destination);
+        internal Span WithEndpoints(Vector3 start, Vector3 end)
+            => new(StartPole, EndPole, start, end, StartArc, Length, Sag, IsReverseDuplicate);
     }
 
     private readonly Stop[] _stops;
@@ -93,6 +95,8 @@ public sealed class TransitNetwork
     public float TotalLength { get; }
     public float WireSag { get; }
     public float PoleHeight { get; }
+    public float LineHeightMultiplier { get; }
+    public float LinePoleHeight => PoleHeight * LineHeightMultiplier;
     public float PoleSpacing { get; }
     public float PoleBaseClearance { get; }
     public bool HasLoop => _stops.Length >= 2 && _spans.Length > 0 && TotalLength > 0f;
@@ -101,7 +105,7 @@ public sealed class TransitNetwork
     public ref readonly Pole GetPole(int index) => ref _poles[index];
     public ref readonly Span GetSpan(int index) => ref _spans[index];
 
-    private TransitNetwork(Stop[] stops, Pole[] poles, Span[] spans, float totalLength, float wireSag, float poleHeight, float poleSpacing, float poleBaseClearance)
+    private TransitNetwork(Stop[] stops, Pole[] poles, Span[] spans, float totalLength, float wireSag, float poleHeight, float lineHeightMultiplier, float poleSpacing, float poleBaseClearance)
     {
         _stops = stops;
         _poles = poles;
@@ -109,10 +113,43 @@ public sealed class TransitNetwork
         TotalLength = totalLength;
         WireSag = wireSag;
         PoleHeight = poleHeight;
+        LineHeightMultiplier = math.max(lineHeightMultiplier, 1f);
         PoleSpacing = poleSpacing;
         PoleBaseClearance = poleBaseClearance;
         _spanEndArc = new float[spans.Length];
         for (int i = 0; i < spans.Length; i++) _spanEndArc[i] = spans[i].StartArc + spans[i].Length;
+    }
+
+    /// <summary>
+    /// Adjusts a pole's ground base elevation (and connected stop platform / wire span endpoints) to match true
+    /// loaded terrain height without altering arc distances. Returns true when elevation changed meaningfully.
+    /// </summary>
+    public bool UpdatePoleGroundY(int poleIndex, float groundY, float waterY, float minChange = 0.02f)
+    {
+        if ((uint)poleIndex >= (uint)_poles.Length || !math.isfinite(groundY)) return false;
+        Pole oldPole = _poles[poleIndex];
+        float baseY = math.isfinite(waterY) ? math.max(groundY, waterY + PoleBaseClearance * 0.5f) : groundY;
+        if (math.abs(baseY - oldPole.BasePosition.y) <= minChange) return false;
+
+        Vector3 newBase = new(oldPole.BasePosition.x, baseY, oldPole.BasePosition.z);
+        Vector3 newAnchor = new(oldPole.WireAnchor.x, baseY + oldPole.Height, oldPole.WireAnchor.z);
+        _poles[poleIndex] = new Pole(newBase, newAnchor, oldPole.Height, oldPole.IsStopPole, oldPole.StopIndex);
+
+        if (oldPole.IsStopPole && (uint)oldPole.StopIndex < (uint)_stops.Length)
+        {
+            Stop oldStop = _stops[oldPole.StopIndex];
+            _stops[oldPole.StopIndex] = new Stop(oldStop.ColonyId, newBase, oldStop.LoopOrder, oldStop.ArcDistance, oldStop.PoleIndex);
+        }
+
+        for (int s = 0; s < _spans.Length; s++)
+        {
+            Span span = _spans[s];
+            bool startMatch = span.StartPole == poleIndex;
+            bool endMatch = span.EndPole == poleIndex;
+            if (!startMatch && !endMatch) continue;
+            _spans[s] = span.WithEndpoints(startMatch ? newAnchor : span.Start, endMatch ? newAnchor : span.End);
+        }
+        return true;
     }
 
     public int FindStopByColony(int colonyId)
@@ -214,10 +251,11 @@ public sealed class TransitNetwork
         float poleBaseClearance,
         float wireSag,
         Func<float2, float> sampleGroundY,
-        Func<float2, float> sampleWaterY)
+        Func<float2, float> sampleWaterY,
+        float lineHeightMultiplier = 4f)
     {
         if (save == null || save.version != TransitSave.CurrentVersion || save.stops == null || save.stops.Length == 0)
-            return Empty(wireSag, poleHeight, poleSpacing, poleBaseClearance);
+            return Empty(wireSag, poleHeight, poleSpacing, poleBaseClearance, lineHeightMultiplier);
 
         int count = math.min(save.stops.Length, SimulationRules.MaxTransitStops);
         var sorted = new TransitStopSave[count];
@@ -229,7 +267,7 @@ public sealed class TransitNetwork
                 continue;
             sorted[valid++] = entry;
         }
-        if (valid == 0) return Empty(wireSag, poleHeight, poleSpacing, poleBaseClearance);
+        if (valid == 0) return Empty(wireSag, poleHeight, poleSpacing, poleBaseClearance, lineHeightMultiplier);
         if (valid < sorted.Length) Array.Resize(ref sorted, valid);
         Array.Sort(sorted, (a, b) =>
         {
@@ -244,11 +282,11 @@ public sealed class TransitNetwork
             ids[i] = sorted[i].colonyId;
             positions[i] = new Vector3(sorted[i].x, sorted[i].y, sorted[i].z);
         }
-        return BuildFromOrderedStops(ids, positions, poleSpacing, poleHeight, poleBaseClearance, wireSag, sampleGroundY, sampleWaterY);
+        return BuildFromOrderedStops(ids, positions, poleSpacing, poleHeight, lineHeightMultiplier, poleBaseClearance, wireSag, sampleGroundY, sampleWaterY, trustStopY: true);
     }
 
-    public static TransitNetwork Empty(float wireSag = 3.5f, float poleHeight = 14f, float poleSpacing = 100f, float poleBaseClearance = 2f)
-        => new(Array.Empty<Stop>(), Array.Empty<Pole>(), Array.Empty<Span>(), 0f, wireSag, poleHeight, poleSpacing, poleBaseClearance);
+    public static TransitNetwork Empty(float wireSag = 3.5f, float poleHeight = 14f, float poleSpacing = 100f, float poleBaseClearance = 2f, float lineHeightMultiplier = 4f)
+        => new(Array.Empty<Stop>(), Array.Empty<Pole>(), Array.Empty<Span>(), 0f, wireSag, poleHeight, lineHeightMultiplier, poleSpacing, poleBaseClearance);
 
     /// <summary>
     /// Places one stop at distance <paramref name="stopDistance"/> from each colony nest, computes a simple closed cycle
@@ -265,10 +303,11 @@ public sealed class TransitNetwork
         float wireSag,
         Func<float2, bool> isValidGround,
         Func<float2, float> sampleGroundY,
-        Func<float2, float> sampleWaterY)
+        Func<float2, float> sampleWaterY,
+        float lineHeightMultiplier = 4f)
     {
         if (colonyIds == null || nestPositions == null || colonyIds.Length == 0 || colonyIds.Length != nestPositions.Length)
-            return Empty(wireSag, poleHeight, poleSpacing, poleBaseClearance);
+            return Empty(wireSag, poleHeight, poleSpacing, poleBaseClearance, lineHeightMultiplier);
 
         int count = math.min(colonyIds.Length, SimulationRules.MaxTransitStops);
         float2 centroid = float2.zero;
@@ -294,7 +333,7 @@ public sealed class TransitNetwork
             orderedPositions[i] = new Vector3(xz.x, y, xz.y);
         }
 
-        return BuildFromOrderedStops(orderedIds, orderedPositions, poleSpacing, poleHeight, poleBaseClearance, wireSag, sampleGroundY, sampleWaterY);
+        return BuildFromOrderedStops(orderedIds, orderedPositions, poleSpacing, poleHeight, lineHeightMultiplier, poleBaseClearance, wireSag, sampleGroundY, sampleWaterY, trustStopY: false);
     }
 
     /// <summary>
@@ -499,27 +538,32 @@ public sealed class TransitNetwork
         Vector3[] stopPositions,
         float poleSpacing,
         float poleHeight,
+        float lineHeightMultiplier,
         float poleBaseClearance,
         float wireSag,
         Func<float2, float> sampleGroundY,
-        Func<float2, float> sampleWaterY)
+        Func<float2, float> sampleWaterY,
+        bool trustStopY)
     {
         poleSpacing = math.max(poleSpacing, 5f);
         poleHeight = math.max(poleHeight, 2f);
+        lineHeightMultiplier = math.max(lineHeightMultiplier, 1f);
+        float linePoleHeight = poleHeight * lineHeightMultiplier;
         poleBaseClearance = math.max(poleBaseClearance, 0f);
         wireSag = math.max(wireSag, 0f);
 
         int stopCount = stopPositions.Length;
-        if (stopCount == 0) return Empty(wireSag, poleHeight, poleSpacing, poleBaseClearance);
+        if (stopCount == 0) return Empty(wireSag, poleHeight, poleSpacing, poleBaseClearance, lineHeightMultiplier);
 
         if (stopCount == 1)
         {
-            Pole p = MakePole(stopPositions[0], poleHeight, poleBaseClearance, true, 0, sampleGroundY, sampleWaterY);
+            Pole p = MakePole(stopPositions[0], poleHeight, poleBaseClearance, true, 0, trustStopY ? null : sampleGroundY, sampleWaterY);
             var singleStop = new[] { new Stop(colonyIds[0], p.BasePosition, 0, 0f, 0) };
-            return new TransitNetwork(singleStop, new[] { p }, Array.Empty<Span>(), 0f, wireSag, poleHeight, poleSpacing, poleBaseClearance);
+            return new TransitNetwork(singleStop, new[] { p }, Array.Empty<Span>(), 0f, wireSag, poleHeight, lineHeightMultiplier, poleSpacing, poleBaseClearance);
         }
 
-        // First create poles at each stop, then subdivide every cycle edge into spans <= poleSpacing.
+        // First create poles at each stop (at boarding height), then subdivide every cycle edge into spans <= poleSpacing
+        // with intermediate poles raised to linePoleHeight so wires climb away from stops and descend at arrival.
         var poles = new System.Collections.Generic.List<Pole>(stopCount * 4);
         var spans = new System.Collections.Generic.List<Span>(stopCount * 4);
         var stops = new Stop[stopCount];
@@ -528,7 +572,7 @@ public sealed class TransitNetwork
         for (int i = 0; i < stopCount; i++)
         {
             stopPoleIndices[i] = poles.Count;
-            poles.Add(MakePole(stopPositions[i], poleHeight, poleBaseClearance, true, i, sampleGroundY, sampleWaterY));
+            poles.Add(MakePole(stopPositions[i], poleHeight, poleBaseClearance, true, i, trustStopY ? null : sampleGroundY, sampleWaterY));
         }
 
         float arc = 0f;
@@ -579,7 +623,7 @@ public sealed class TransitNetwork
                     float t = seg / (float)segments;
                     Vector3 pos = Vector3.Lerp(pStart, pEnd, t);
                     nextPoleIdx = poles.Count;
-                    poles.Add(MakePole(pos, poleHeight, poleBaseClearance, false, -1, sampleGroundY, sampleWaterY));
+                    poles.Add(MakePole(pos, linePoleHeight, poleBaseClearance, false, -1, sampleGroundY, sampleWaterY));
                 }
 
                 forwardPoleChain?.Add(nextPoleIdx);
@@ -592,7 +636,7 @@ public sealed class TransitNetwork
             }
         }
 
-        return new TransitNetwork(stops, poles.ToArray(), spans.ToArray(), arc, wireSag, poleHeight, poleSpacing, poleBaseClearance);
+        return new TransitNetwork(stops, poles.ToArray(), spans.ToArray(), arc, wireSag, poleHeight, lineHeightMultiplier, poleSpacing, poleBaseClearance);
     }
 
     private static Pole MakePole(

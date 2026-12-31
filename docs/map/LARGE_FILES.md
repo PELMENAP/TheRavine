@@ -7,7 +7,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | File | Lines |
 |---|---|
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 2391 |
-| `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 2303 |
+| `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 2304 |
 | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1942 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/FarObjectRenderer.cs` | 1793 |
 | `Assets/Tests/EditMode/ItemDescriberTests.cs` | 1552 |
@@ -34,15 +34,16 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Tests/EditMode/PlayerSkillGraphTests.cs` | 713 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs` | 707 |
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs` | 702 |
+| `Assets/Scripts/EntitySystem/Economy/TransitNetwork.cs` | 697 |
 | `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs` | 694 |
 | `Assets/Tests/EditMode/RiveInterpreterSecurityTests.cs` | 690 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 685 |
 | `Assets/Scripts/EntitySystem/Economy/WorldEconomy.cs` | 671 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere/CellTickJob.cs` | 657 |
 | `Assets/Tests/EditMode/SoilGroundTests.cs` | 655 |
-| `Assets/Scripts/EntitySystem/Economy/TransitNetwork.cs` | 653 |
 | `Assets/Tests/EditMode/SparseSchedulingTests.cs` | 653 |
 | `Assets/Scripts/Editor/Menu/MenuEnvironmentMeshBuilder.cs` | 651 |
+| `Assets/Scripts/EntitySystem/AI/Population/TransitViews.cs` | 651 |
 | `Assets/Scripts/Editor/Menu/MenuLandscapeCaptureWindow.cs` | 642 |
 | `Assets/Tests/EditMode/WillTests.cs` | 637 |
 | `Assets/Tests/EditMode/SkillGraphTests.cs` | 633 |
@@ -64,7 +65,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | 555 |
 | `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Economy.cs` | 549 |
 | `Assets/Scripts/Core/Settings/WorldRegistry.cs` | 544 |
-| `Assets/Scripts/EntitySystem/Economy/TransitService.cs` | 542 |
+| `Assets/Scripts/EntitySystem/Economy/TransitService.cs` | 543 |
 | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreValidator.cs` | 539 |
 | `Assets/Scripts/GameSceneManagerSystem/Menu/BoidsMenuBackground.cs` | 533 |
 | `Assets/Scripts/EntitySystem/AI/Colony/ColonyState.cs` | 530 |
@@ -77,7 +78,6 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralKernels.cs` | 510 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI/SharedHierarchicalBrain.Decide.cs` | 509 |
 | `Assets/Tests/EditMode/SkillGraphAgentTests.cs` | 509 |
-| `Assets/Scripts/EntitySystem/AI/Population/TransitViews.cs` | 507 |
 | `Assets/Tests/EditMode/CritterInteractionTests.cs` | 504 |
 | `Assets/Tests/EditMode/FoodWebTests.cs` | 501 |
 
@@ -171,7 +171,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/AI/EntityManager.cs`
 
-- 19–2303 class EntityManager
+- 19–2304 class EntityManager
   - 136 RegisterEnergyConsumer
   - 137 UnregisterEnergyConsumer
   - 158 RaiseSpawned
@@ -190,97 +190,97 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 367 TickCaravanViews
   - 383 TickTransitViews
   - 404 SetupTransit
-  - 470 CaptureTransit
-  - 477 StampAndTreadAgents
-  - 487 StampAndTreadAgents
-  - 520 ApplyFireHeat
-  - 529 ApplyFireHeat
-  - 555 ApplyWildWind
-  - 563 ApplyWildWind
-  - 582 OnLightningPresented
-  - 588 OnWeatherObjectDestroyed
-  - 594 TickEntropyViruses
-  - 607 CaptureEntropy
-  - 614 RaiseEntropyDebug
-  - 617 ApplyLightning
-  - 647 ApplyTornado
-  - 674 DecayWarmth
-  - 682 SampleEnergy
-  - 706 CollectObservers
-  - 717 ReportThreat
-  - 799 Awake
-  - 811 FailStartup
-  - 822 InitializeServices
-  - 933 InitializePopulation
-  - 954 CreateCodex
-  - 974 CaptureCodex
-  - 983 CreateEconomy
-  - 1015 SettleWallets
-  - 1023 IsPlantFood
-  - 1030 CaptureEconomy
-  - 1043 CreateColonies
-  - 1067 AddExtraColonies
-  - 1106 RefreshNestScore
-  - 1116 ApplyScenarioFood
-  - 1124 AddColony
-  - 1147 EnsureBrainPool
-  - 1154 AddRuntimeColony
-  - 1165 ViewerDistance
-  - 1176 IsNearViewer
-  - 1179 UpdateColonyLod
-  - 1203 SaveBrain
-  - 1206 LoadBrain
-  - 1209 BrainModelName
-  - 1211 ColonyModelName
-  - 1214 SaveBrainsForWorldAsync
-  - 1221 SaveBestBrainAsync
-  - 1227 LoadBrainAsync
-  - 1234 Start
-  - 1239 StopStartupAsync
-  - 1241 InitializeSimulationAsync
-  - 1385 DelaySimulation
-  - 1396 TickAgents
-  - 1454 PromoteUrgent
-  - 1456 CloseTickWindow
-  - 1490 SweepSkills
-  - 1505 SolveSkills
-  - 1520 IsTickable
-  - 1522 RunTickBatch
-  - 1593 BeginColonyBatches
-  - 1598 RunColonyDecisions
-  - 1603 RunFlocking
-  - 1621 TickColonies
-  - 1678 UpdatePack
-  - 1694 ChooseCaste
-  - 1732 Stimulus
-  - 1739 TickNests
-  - 1795 SetEntityVisible
-  - 1806 SetEntitiesVisible
-  - 1813 ReserveSnapshot
-  - 1826 RebuildTickSnapshot
-  - 2176 DropCarriedObjects
-  - 2186 ReleaseServices
-  - 2192 UnregisterServices
-  - 2208 OnSplash
-  - 2217 WorldFeatures
-  - 2225 ResolveRules
-  - 2241 OnDestroy
-  - 2243 ShutdownSimulation
-  - 728–795 class SimulationSession
-    - 740 SimulationSession
-    - 742 Open
-    - 751 StartAsync
-    - 766 StopStartupAsync
-    - 773 Dispose
-  - 1850–2174 class AgentVisibility
-    - 1853 AgentVisibility
-    - 1863 SetEntityLabelNear
-    - 1873 EnsureAgentCullBuffers
-    - 1883 Update
-    - 1929 UpdateVisibility3D
-    - 2096 UpdateVisibilityByCamera
-    - 2161 Dispose
-    - 2168 ReleaseBuffers
+  - 471 CaptureTransit
+  - 478 StampAndTreadAgents
+  - 488 StampAndTreadAgents
+  - 521 ApplyFireHeat
+  - 530 ApplyFireHeat
+  - 556 ApplyWildWind
+  - 564 ApplyWildWind
+  - 583 OnLightningPresented
+  - 589 OnWeatherObjectDestroyed
+  - 595 TickEntropyViruses
+  - 608 CaptureEntropy
+  - 615 RaiseEntropyDebug
+  - 618 ApplyLightning
+  - 648 ApplyTornado
+  - 675 DecayWarmth
+  - 683 SampleEnergy
+  - 707 CollectObservers
+  - 718 ReportThreat
+  - 800 Awake
+  - 812 FailStartup
+  - 823 InitializeServices
+  - 934 InitializePopulation
+  - 955 CreateCodex
+  - 975 CaptureCodex
+  - 984 CreateEconomy
+  - 1016 SettleWallets
+  - 1024 IsPlantFood
+  - 1031 CaptureEconomy
+  - 1044 CreateColonies
+  - 1068 AddExtraColonies
+  - 1107 RefreshNestScore
+  - 1117 ApplyScenarioFood
+  - 1125 AddColony
+  - 1148 EnsureBrainPool
+  - 1155 AddRuntimeColony
+  - 1166 ViewerDistance
+  - 1177 IsNearViewer
+  - 1180 UpdateColonyLod
+  - 1204 SaveBrain
+  - 1207 LoadBrain
+  - 1210 BrainModelName
+  - 1212 ColonyModelName
+  - 1215 SaveBrainsForWorldAsync
+  - 1222 SaveBestBrainAsync
+  - 1228 LoadBrainAsync
+  - 1235 Start
+  - 1240 StopStartupAsync
+  - 1242 InitializeSimulationAsync
+  - 1386 DelaySimulation
+  - 1397 TickAgents
+  - 1455 PromoteUrgent
+  - 1457 CloseTickWindow
+  - 1491 SweepSkills
+  - 1506 SolveSkills
+  - 1521 IsTickable
+  - 1523 RunTickBatch
+  - 1594 BeginColonyBatches
+  - 1599 RunColonyDecisions
+  - 1604 RunFlocking
+  - 1622 TickColonies
+  - 1679 UpdatePack
+  - 1695 ChooseCaste
+  - 1733 Stimulus
+  - 1740 TickNests
+  - 1796 SetEntityVisible
+  - 1807 SetEntitiesVisible
+  - 1814 ReserveSnapshot
+  - 1827 RebuildTickSnapshot
+  - 2177 DropCarriedObjects
+  - 2187 ReleaseServices
+  - 2193 UnregisterServices
+  - 2209 OnSplash
+  - 2218 WorldFeatures
+  - 2226 ResolveRules
+  - 2242 OnDestroy
+  - 2244 ShutdownSimulation
+  - 729–796 class SimulationSession
+    - 741 SimulationSession
+    - 743 Open
+    - 752 StartAsync
+    - 767 StopStartupAsync
+    - 774 Dispose
+  - 1851–2175 class AgentVisibility
+    - 1854 AgentVisibility
+    - 1864 SetEntityLabelNear
+    - 1874 EnsureAgentCullBuffers
+    - 1884 Update
+    - 1930 UpdateVisibility3D
+    - 2097 UpdateVisibilityByCamera
+    - 2162 Dispose
+    - 2169 ReleaseBuffers
 
 ## `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs`
 
@@ -1630,6 +1630,49 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 678 ComputeDangerLevel
   - 691 ComputeBreedReadiness
 
+## `Assets/Scripts/EntitySystem/Economy/TransitNetwork.cs`
+
+- 13–697 class TransitNetwork
+  - 104 GetStop
+  - 105 GetPole
+  - 106 GetSpan
+  - 108 TransitNetwork
+  - 127 UpdatePoleGroundY
+  - 155 FindStopByColony
+  - 162 WrapArc
+  - 170 ForwardDistance
+  - 178 LocateArc
+  - 199 EvaluateArc
+  - 207 EvaluateSpan
+  - 213 SpanDirectionXZ
+  - 222 ToContract
+  - 247 FromContract
+  - 288 Empty
+  - 295 BuildFromColonies
+  - 343 ChooseStopPosition
+  - 375 BuildSimpleCycleOrder
+  - 453 HasSelfIntersection
+  - 472 SegmentsIntersect
+  - 490 Cross
+  - 492 OnSegment
+  - 496 ReverseRange
+  - 506 AreCollinear
+  - 523 PrincipalAxis
+  - 536 BuildFromOrderedStops
+  - 642 MakePole
+  - 665 SampleWorldGroundY
+  - 676 SampleWorldWaterY
+  - 682 IsValidDryNonMountain
+  - 20–38 struct Stop
+    - 28 Stop
+  - 40–56 struct Pole
+    - 48 Pole
+  - 58–85 struct Span
+    - 69 Span
+    - 81 Evaluate
+    - 82 Sample
+    - 83 WithEndpoints
+
 ## `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs`
 
 - 15–693 class BoidsBehaviour
@@ -1916,47 +1959,6 @@ Line numbers are those of the last generation; after local edits treat them as a
     - 585 TreadBatch
     - 588 ReturnToSoilBatch
 
-## `Assets/Scripts/EntitySystem/Economy/TransitNetwork.cs`
-
-- 13–653 class TransitNetwork
-  - 100 GetStop
-  - 101 GetPole
-  - 102 GetSpan
-  - 104 TransitNetwork
-  - 118 FindStopByColony
-  - 125 WrapArc
-  - 133 ForwardDistance
-  - 141 LocateArc
-  - 162 EvaluateArc
-  - 170 EvaluateSpan
-  - 176 SpanDirectionXZ
-  - 185 ToContract
-  - 210 FromContract
-  - 250 Empty
-  - 257 BuildFromColonies
-  - 304 ChooseStopPosition
-  - 336 BuildSimpleCycleOrder
-  - 414 HasSelfIntersection
-  - 433 SegmentsIntersect
-  - 451 Cross
-  - 453 OnSegment
-  - 457 ReverseRange
-  - 467 AreCollinear
-  - 484 PrincipalAxis
-  - 497 BuildFromOrderedStops
-  - 598 MakePole
-  - 621 SampleWorldGroundY
-  - 632 SampleWorldWaterY
-  - 638 IsValidDryNonMountain
-  - 20–38 struct Stop
-    - 28 Stop
-  - 40–56 struct Pole
-    - 48 Pole
-  - 58–83 struct Span
-    - 69 Span
-    - 81 Evaluate
-    - 82 Sample
-
 ## `Assets/Tests/EditMode/SparseSchedulingTests.cs`
 
 - 6–653 class SparseSchedulingTests
@@ -2022,6 +2024,37 @@ Line numbers are those of the last generation; after local edits treat them as a
     - 35 Tri
     - 42 Quad
     - 48 ToMesh
+
+## `Assets/Scripts/EntitySystem/AI/Population/TransitViews.cs`
+
+- 15–651 class TransitViews
+  - 72 TransitViews
+  - 81 SetNetwork
+  - 89 Listen
+  - 98 OnNetworkMessage
+  - 131 OnMessage
+  - 145 Apply
+  - 181 Tick
+  - 228 CullInfrastructure
+  - 266 BuildInfrastructure
+  - 401 RebuildSpanWireMeshes
+  - 421 EnsureMapBound
+  - 429 UnbindMap
+  - 436 OnChunkLoaded
+  - 443 DrainPendingChunks
+  - 456 SyncPoleHeight
+  - 479 ComputePoleTangent
+  - 498 ShowCarriage
+  - 508 CreateCarriage
+  - 538 HideCarriage
+  - 555 EnsureFallbackWireMaterial
+  - 558 EnsureFallbackPoleMaterial
+  - 561 EnsureFallbackStopMaterial
+  - 564 ResolvePoleMaterial
+  - 575 GetOrBuildPoleMesh
+  - 591 MakeMetalMaterial
+  - 603 ClearInfrastructure
+  - 626 Dispose
 
 ## `Assets/Scripts/Editor/Menu/MenuLandscapeCaptureWindow.cs`
 
@@ -2713,7 +2746,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 ## `Assets/Scripts/EntitySystem/Economy/TransitService.cs`
 
 - 6–16 enum TransitResult
-- 23–542 class TransitService
+- 23–543 class TransitService
   - 75 GetCarriage
   - 81 TransitService
   - 91 Seed
@@ -2729,14 +2762,14 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 347 ReattachCargo
   - 363 Capture
   - 386 Restore
-  - 446 ChargeFare
-  - 457 FindCarriage
-  - 465 FindBoardingCarriage
-  - 479 FindPassengerCarriage
-  - 490 FindCargoCarriage
-  - 501 NearestCarriageAhead
-  - 515 FindStopAtArc
-  - 526 FindFirstStopCrossed
+  - 447 ChargeFare
+  - 458 FindCarriage
+  - 466 FindBoardingCarriage
+  - 480 FindPassengerCarriage
+  - 491 FindCargoCarriage
+  - 502 NearestCarriageAhead
+  - 516 FindStopAtArc
+  - 527 FindFirstStopCrossed
   - 25–63 class Carriage
     - 44 ResetSlots
 
@@ -3087,30 +3120,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 503–508 class TopologyHandle
     - 506 TopologyHandle
     - 507 Dispose
-
-## `Assets/Scripts/EntitySystem/AI/Population/TransitViews.cs`
-
-- 12–507 class TransitViews
-  - 61 TransitViews
-  - 70 SetNetwork
-  - 78 Listen
-  - 87 OnNetworkMessage
-  - 119 OnMessage
-  - 133 Apply
-  - 169 Tick
-  - 214 CullInfrastructure
-  - 250 BuildInfrastructure
-  - 366 ComputePoleTangent
-  - 385 ShowCarriage
-  - 395 CreateCarriage
-  - 425 HideCarriage
-  - 442 EnsureFallbackWireMaterial
-  - 445 EnsureFallbackPoleMaterial
-  - 448 EnsureFallbackStopMaterial
-  - 451 EnsureFallbackPoleMesh
-  - 454 MakeMetalMaterial
-  - 466 ClearInfrastructure
-  - 485 Dispose
 
 ## `Assets/Tests/EditMode/CritterInteractionTests.cs`
 

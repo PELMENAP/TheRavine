@@ -1,5 +1,8 @@
 using System;
+using System.Collections.Generic;
 using TheRavine.Base;
+using TheRavine.Extensions;
+using TheRavine.Generator;
 using Unity.Mathematics;
 using Unity.Netcode;
 using UnityEngine;
@@ -28,7 +31,15 @@ public sealed class TransitViews : IDisposable
     private Material _fallbackWireMaterial;
     private Material _fallbackPoleMaterial;
     private Material _fallbackStopMaterial;
-    private Mesh _fallbackPoleMesh;
+    private readonly Dictionary<int, Mesh> _poleMeshesByHeight = new();
+    private MapGenerator _map;
+    private bool[] _poleHeightSynced = Array.Empty<bool>();
+    private readonly Dictionary<long, List<int>> _polesByChunk = new();
+    private readonly List<long> _pendingChunks = new();
+    private readonly HashSet<long> _pendingChunkSet = new();
+    private int _builtWireCount = 1;
+    private float _builtWireSep = 0.5f;
+    private float _builtWireRadius = 0.06f;
 
     private TransitNetwork _network;
     private GameObject[] _stopObjects = Array.Empty<GameObject>();
@@ -112,7 +123,8 @@ public sealed class TransitViews : IDisposable
             rules.TransitPoleBaseClearance,
             rules.TransitWireSag,
             xz => TransitNetwork.SampleWorldGroundY(map, xz),
-            xz => TransitNetwork.SampleWorldWaterY(map, xz));
+            xz => TransitNetwork.SampleWorldWaterY(map, xz),
+            rules.TransitLineHeightMultiplier);
         SetNetwork(rebuilt);
     }
 
@@ -169,7 +181,9 @@ public sealed class TransitViews : IDisposable
     public void Tick(double now, float dt, float smoothing)
     {
         if (_disposed || _network == null) return;
+        EnsureMapBound();
         if (!_infrastructureBuilt && _network.StopCount > 0) BuildInfrastructure();
+        else if (_infrastructureBuilt && _pendingChunks.Count > 0) DrainPendingChunks();
 
         SimulationRules rules = SimulationRules.Active;
         float hangOffset = rules.TransitCarriageHangOffset;
@@ -225,6 +239,8 @@ public sealed class TransitViews : IDisposable
                     new Vector3(5f, pole.Height + 2f, 5f));
                 visible = GeometryUtility.TestPlanesAABB(_frustumPlanes, bounds);
             }
+            if (visible && _map != null && (uint)i < (uint)_poleHeightSynced.Length && !_poleHeightSynced[i])
+                SyncPoleHeight(i, rebuildWires: true);
             if (go.activeSelf != visible) go.SetActive(visible);
         }
         for (int i = 0; i < _wireObjects.Length; i++)
@@ -250,10 +266,35 @@ public sealed class TransitViews : IDisposable
     private void BuildInfrastructure()
     {
         _infrastructureBuilt = true;
+        EnsureMapBound();
         SimulationRules rules = SimulationRules.Active;
         Material wireMat = _wireMaterialOverride != null ? _wireMaterialOverride : EnsureFallbackWireMaterial();
-        Material poleMat = _poleMaterialOverride != null ? _poleMaterialOverride : EnsureFallbackPoleMaterial();
+        Material poleMat = ResolvePoleMaterial();
         Material stopMat = EnsureFallbackStopMaterial();
+
+        // Bucket all poles by chunk key and snap any pole whose chunk is already loaded before placing geometry.
+        int poleCount = _network.PoleCount;
+        _poleHeightSynced = new bool[poleCount];
+        _polesByChunk.Clear();
+        _pendingChunks.Clear();
+        _pendingChunkSet.Clear();
+        for (int i = 0; i < poleCount; i++)
+        {
+            ref readonly TransitNetwork.Pole pole = ref _network.GetPole(i);
+            long cell = Position2Int.Pack((int)math.floor(pole.BasePosition.x), (int)math.floor(pole.BasePosition.z));
+            long chunkKey = MapGenerator.WorldToChunk(cell);
+            if (!_polesByChunk.TryGetValue(chunkKey, out List<int> list))
+            {
+                list = new List<int>(4);
+                _polesByChunk[chunkKey] = list;
+            }
+            list.Add(i);
+            if (_map != null && _map.TrySampleHeightBilinear(pole.BasePosition.x, pole.BasePosition.z, out float loaded))
+            {
+                _network.UpdatePoleGroundY(i, loaded, _map.WaterSurfaceY(pole.BasePosition.z));
+                _poleHeightSynced[i] = true;
+            }
+        }
 
         // Stops: primitive platform cube + post/sign + TextMesh label.
         int stopCount = _network.StopCount;
@@ -299,14 +340,14 @@ public sealed class TransitViews : IDisposable
             _stopLabelIds[i] = stop.ColonyId;
         }
 
-        // Poles: pooled prefab or procedural fallback aligned perpendicular to adjacent span bisector.
-        int poleCount = _network.PoleCount;
+        // Poles: use stop prefab only when height matches stop pole height so tall line poles never stretch cross-arms.
         _poleObjects = new GameObject[poleCount];
         for (int i = 0; i < poleCount; i++)
         {
             ref readonly TransitNetwork.Pole pole = ref _network.GetPole(i);
             GameObject go;
-            if (_polePrefab != null)
+            bool matchesPrefabHeight = _polePrefab != null && Mathf.Abs(pole.Height - rules.TransitPoleHeight) <= 0.25f;
+            if (matchesPrefabHeight)
             {
                 go = UnityEngine.Object.Instantiate(_polePrefab, _parent);
             }
@@ -317,7 +358,7 @@ public sealed class TransitViews : IDisposable
                 var child = new GameObject("PoleMesh");
                 child.transform.SetParent(go.transform, false);
                 child.transform.localPosition = new Vector3(-OverheadLineMeshBuilder.DefaultInsulatorCenterX, 0f, 0f);
-                child.AddComponent<MeshFilter>().sharedMesh = EnsureFallbackPoleMesh(rules.TransitPoleHeight, rules.TransitWireSeparation);
+                child.AddComponent<MeshFilter>().sharedMesh = GetOrBuildPoleMesh(pole.Height, rules.TransitPoleHeight, rules.TransitWireSeparation);
                 child.AddComponent<MeshRenderer>().sharedMaterial = poleMat;
             }
             go.transform.position = pole.BasePosition;
@@ -329,11 +370,11 @@ public sealed class TransitViews : IDisposable
 
         // Hanging wires: exact MenuCatenaryMath curves for each parallel wire, zero colliders.
         int spanCount = _network.SpanCount;
-        int wireCount = math.max(rules.TransitWireCount, 1);
-        float wireSep = rules.TransitWireSeparation;
-        float wireRadius = math.max(rules.TransitWireThickness * 0.5f, 0.01f);
+        _builtWireCount = math.max(rules.TransitWireCount, 1);
+        _builtWireSep = rules.TransitWireSeparation;
+        _builtWireRadius = math.max(rules.TransitWireThickness * 0.5f, 0.01f);
         _wireObjects = new GameObject[spanCount];
-        _wireMeshes = new Mesh[spanCount * wireCount];
+        _wireMeshes = new Mesh[spanCount * _builtWireCount];
 
         for (int s = 0; s < spanCount; s++)
         {
@@ -342,24 +383,96 @@ public sealed class TransitViews : IDisposable
 
             var spanGo = new GameObject($"TransitSpan_{s}");
             spanGo.transform.SetParent(_parent, false);
-            Vector3 fwd = _network.SpanDirectionXZ(s);
-            Vector3 right = Vector3.Cross(Vector3.up, fwd).normalized;
 
-            for (int w = 0; w < wireCount; w++)
+            for (int w = 0; w < _builtWireCount; w++)
             {
-                float offset = (wireCount == 1) ? 0f : (w - (wireCount - 1) * 0.5f) * wireSep;
-                Vector3 shift = right * offset;
-                MenuCatenaryMath.SampleLine(span.Start + shift, span.End + shift, span.Sag, _wirePoints);
                 var mesh = new Mesh { name = $"TransitWire_{s}_{w}" };
-                OverheadLineMeshBuilder.BuildOverheadWireMesh(_wirePoints, wireRadius, WireSides, _wireSurface).FillMesh(mesh, false);
-
                 var wireGo = new GameObject($"Wire_{w}");
                 wireGo.transform.SetParent(spanGo.transform, false);
                 wireGo.AddComponent<MeshFilter>().sharedMesh = mesh;
                 wireGo.AddComponent<MeshRenderer>().sharedMaterial = wireMat;
-                _wireMeshes[s * wireCount + w] = mesh;
+                _wireMeshes[s * _builtWireCount + w] = mesh;
             }
+            RebuildSpanWireMeshes(s);
             _wireObjects[s] = spanGo;
+        }
+    }
+
+    private void RebuildSpanWireMeshes(int spanIndex)
+    {
+        if ((uint)spanIndex >= (uint)_network.SpanCount) return;
+        ref readonly TransitNetwork.Span span = ref _network.GetSpan(spanIndex);
+        if (span.IsReverseDuplicate) return;
+
+        Vector3 fwd = _network.SpanDirectionXZ(spanIndex);
+        Vector3 right = Vector3.Cross(Vector3.up, fwd).normalized;
+        int baseIdx = spanIndex * _builtWireCount;
+        for (int w = 0; w < _builtWireCount; w++)
+        {
+            Mesh mesh = _wireMeshes[baseIdx + w];
+            if (mesh == null) continue;
+            float offset = (_builtWireCount == 1) ? 0f : (w - (_builtWireCount - 1) * 0.5f) * _builtWireSep;
+            Vector3 shift = right * offset;
+            MenuCatenaryMath.SampleLine(span.Start + shift, span.End + shift, span.Sag, _wirePoints);
+            OverheadLineMeshBuilder.BuildOverheadWireMesh(_wirePoints, _builtWireRadius, WireSides, _wireSurface).FillMesh(mesh, false);
+        }
+    }
+
+    private void EnsureMapBound()
+    {
+        if (_map != null) return;
+        if (!ServiceLocator.Services.TryGet(out MapGenerator map) || map == null) return;
+        _map = map;
+        _map.ChunkLoaded += OnChunkLoaded;
+    }
+
+    private void UnbindMap()
+    {
+        if (_map == null) return;
+        _map.ChunkLoaded -= OnChunkLoaded;
+        _map = null;
+    }
+
+    private void OnChunkLoaded(long chunkKey)
+    {
+        if (_disposed || !_infrastructureBuilt || !_polesByChunk.ContainsKey(chunkKey)) return;
+        if (_pendingChunkSet.Add(chunkKey))
+            _pendingChunks.Add(chunkKey);
+    }
+
+    private void DrainPendingChunks()
+    {
+        for (int i = 0; i < _pendingChunks.Count; i++)
+        {
+            long key = _pendingChunks[i];
+            if (!_polesByChunk.TryGetValue(key, out List<int> poles)) continue;
+            for (int p = 0; p < poles.Count; p++)
+                SyncPoleHeight(poles[p], rebuildWires: true);
+        }
+        _pendingChunks.Clear();
+        _pendingChunkSet.Clear();
+    }
+
+    private void SyncPoleHeight(int poleIndex, bool rebuildWires)
+    {
+        if (_map == null || (uint)poleIndex >= (uint)_network.PoleCount) return;
+        ref readonly TransitNetwork.Pole pole = ref _network.GetPole(poleIndex);
+        if (!_map.TrySampleHeightBilinear(pole.BasePosition.x, pole.BasePosition.z, out float loaded)) return;
+        _poleHeightSynced[poleIndex] = true;
+
+        if (!_network.UpdatePoleGroundY(poleIndex, loaded, _map.WaterSurfaceY(pole.BasePosition.z))) return;
+        ref readonly TransitNetwork.Pole updated = ref _network.GetPole(poleIndex);
+        if ((uint)poleIndex < (uint)_poleObjects.Length && _poleObjects[poleIndex] != null)
+            _poleObjects[poleIndex].transform.position = updated.BasePosition;
+        if (updated.IsStopPole && (uint)updated.StopIndex < (uint)_stopObjects.Length && _stopObjects[updated.StopIndex] != null)
+            _stopObjects[updated.StopIndex].transform.position = updated.BasePosition;
+
+        if (!rebuildWires) return;
+        for (int s = 0; s < _network.SpanCount; s++)
+        {
+            ref readonly TransitNetwork.Span span = ref _network.GetSpan(s);
+            if (!span.IsReverseDuplicate && (span.StartPole == poleIndex || span.EndPole == poleIndex))
+                RebuildSpanWireMeshes(s);
         }
     }
 
@@ -448,8 +561,32 @@ public sealed class TransitViews : IDisposable
     private Material EnsureFallbackStopMaterial()
         => _fallbackStopMaterial ??= MakeMetalMaterial("TransitStopFallback", new Color(0.32f, 0.31f, 0.29f, 1f), 0.1f, 0.2f);
 
-    private Mesh EnsureFallbackPoleMesh(float height, float separation)
-        => _fallbackPoleMesh ??= OverheadLineMeshBuilder.BuildSupportPole(height, true, separation).ToMesh("TransitPoleFallback");
+    private Material ResolvePoleMaterial()
+    {
+        if (_poleMaterialOverride != null) return _poleMaterialOverride;
+        if (_polePrefab != null)
+        {
+            var r = _polePrefab.GetComponentInChildren<MeshRenderer>();
+            if (r != null && r.sharedMaterial != null) return r.sharedMaterial;
+        }
+        return EnsureFallbackPoleMaterial();
+    }
+
+    private Mesh GetOrBuildPoleMesh(float height, float stopHeight, float separation)
+    {
+        int key = Mathf.RoundToInt(height * 10f);
+        if (_poleMeshesByHeight.TryGetValue(key, out Mesh cached) && cached != null)
+            return cached;
+        float scale = Mathf.Clamp(Mathf.Sqrt(height / Mathf.Max(stopHeight, 1f)), 1f, 4f);
+        Mesh mesh = OverheadLineMeshBuilder.BuildSupportPole(
+            height,
+            true,
+            separation,
+            OverheadLineMeshBuilder.DefaultBaseSize * scale,
+            OverheadLineMeshBuilder.DefaultTopSize * scale).ToMesh($"TransitPole_{key}");
+        _poleMeshesByHeight[key] = mesh;
+        return mesh;
+    }
 
     private static Material MakeMetalMaterial(string name, Color color, float metallic, float smoothness)
     {
@@ -479,6 +616,10 @@ public sealed class TransitViews : IDisposable
         _poleObjects = Array.Empty<GameObject>();
         _wireObjects = Array.Empty<GameObject>();
         _wireMeshes = Array.Empty<Mesh>();
+        _poleHeightSynced = Array.Empty<bool>();
+        _polesByChunk.Clear();
+        _pendingChunks.Clear();
+        _pendingChunkSet.Clear();
         _infrastructureBuilt = false;
     }
 
@@ -486,6 +627,7 @@ public sealed class TransitViews : IDisposable
     {
         if (_disposed) return;
         _disposed = true;
+        UnbindMap();
 
         NetworkManager network = NetworkManager.Singleton;
         if (_registered && network != null && network.CustomMessagingManager != null)
@@ -501,7 +643,9 @@ public sealed class TransitViews : IDisposable
         if (_fallbackWireMaterial != null) UnityEngine.Object.Destroy(_fallbackWireMaterial);
         if (_fallbackPoleMaterial != null) UnityEngine.Object.Destroy(_fallbackPoleMaterial);
         if (_fallbackStopMaterial != null) UnityEngine.Object.Destroy(_fallbackStopMaterial);
-        if (_fallbackPoleMesh != null) UnityEngine.Object.Destroy(_fallbackPoleMesh);
+        foreach (Mesh m in _poleMeshesByHeight.Values)
+            if (m != null) UnityEngine.Object.Destroy(m);
+        _poleMeshesByHeight.Clear();
         Count = 0;
     }
 }

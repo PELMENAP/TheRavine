@@ -393,7 +393,8 @@ public sealed class TransitService
             _rules.TransitPoleBaseClearance,
             _rules.TransitWireSag,
             sampleGroundY,
-            sampleWaterY);
+            sampleWaterY,
+            _rules.TransitLineHeightMultiplier);
 
         Network = network;
         Seeded = save.seeded;

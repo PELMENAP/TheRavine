@@ -26,7 +26,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Editor` | 50 | 9735 |
 | `Assets/Scripts/Editor/Menu` | 7 | 2762 |
 | `Assets/Scripts/EntitySystem` | 10 | 1426 |
-| `Assets/Scripts/EntitySystem/AI` | 19 | 4604 |
+| `Assets/Scripts/EntitySystem/AI` | 19 | 4605 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere` | 19 | 3785 |
 | `Assets/Scripts/EntitySystem/AI/Buildings` | 9 | 899 |
 | `Assets/Scripts/EntitySystem/AI/Caste` | 1 | 39 |
@@ -47,8 +47,8 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/Nest` | 4 | 542 |
 | `Assets/Scripts/EntitySystem/AI/Perception` | 26 | 5829 |
 | `Assets/Scripts/EntitySystem/AI/Plans` | 3 | 814 |
-| `Assets/Scripts/EntitySystem/AI/Population` | 23 | 3831 |
-| `Assets/Scripts/EntitySystem/AI/Rules` | 31 | 6918 |
+| `Assets/Scripts/EntitySystem/AI/Population` | 23 | 3975 |
+| `Assets/Scripts/EntitySystem/AI/Rules` | 31 | 6923 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI` | 27 | 4126 |
 | `Assets/Scripts/EntitySystem/AI/Skills` | 24 | 2824 |
 | `Assets/Scripts/EntitySystem/AI/Social` | 2 | 302 |
@@ -56,7 +56,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/Storage` | 3 | 157 |
 | `Assets/Scripts/EntitySystem/AI/Utility` | 1 | 135 |
 | `Assets/Scripts/EntitySystem/Casino` | 4 | 455 |
-| `Assets/Scripts/EntitySystem/Economy` | 32 | 7337 |
+| `Assets/Scripts/EntitySystem/Economy` | 32 | 7382 |
 | `Assets/Scripts/EntitySystem/Entities` | 1 | 154 |
 | `Assets/Scripts/EntitySystem/Entities/Mimic/Scripts` | 10 | 1027 |
 | `Assets/Scripts/EntitySystem/Entities/Mob` | 4 | 382 |
@@ -137,7 +137,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Slot` | 5 | 857 |
 | `Assets/Scripts/UI/View` | 5 | 425 |
 | `Assets/Scripts/UI/Windows` | 2 | 375 |
-| `Assets/Tests/EditMode` | 283 | 63328 |
+| `Assets/Tests/EditMode` | 283 | 63422 |
 | `Assets/Tests/EditMode/Menu` | 1 | 207 |
 | `Assets/Tests/Performance` | 1 | 56 |
 

@@ -297,9 +297,12 @@ public class TransitServiceTests
 
         Set("transitSpeed", float.NaN);
         Set("transitFare", -10L);
+        Set("transitLineHeightMultiplier", float.NaN);
         typeof(SimulationRules).GetMethod("OnValidate", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(_rules, null);
         Assert.Greater(_rules.TransitSpeed, 0f);
         Assert.AreEqual(0L, _rules.TransitFare);
+        Assert.AreEqual(4f, _rules.TransitLineHeightMultiplier, 1e-3f);
+        Assert.AreEqual(_rules.TransitPoleHeight * 4f, _rules.TransitLinePoleHeight, 1e-3f);
     }
 
     [Test]

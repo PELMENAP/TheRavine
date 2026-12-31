@@ -168,6 +168,97 @@ public class TransitNetworkTests
         }
     }
 
+    [Test]
+    public void LineHeightMultiplier_RaisesLinePolesFourTimesAndDropsAtStops()
+    {
+        var ids = new[] { 1, 2 };
+        var nests = new float2[] { new(0f, 0f), new(500f, 0f) };
+        var net = TransitNetwork.BuildFromColonies(
+            ids, nests, 0f, 1, 100f, 14f, 2f, 3.5f,
+            _ => true, _ => 10f, _ => 0f, lineHeightMultiplier: 4f);
+
+        Assert.AreEqual(56f, net.LinePoleHeight, 1e-3f);
+        Assert.Greater(net.PoleCount, 2);
+
+        int stopPoles = 0, linePoles = 0;
+        for (int i = 0; i < net.PoleCount; i++)
+        {
+            ref readonly TransitNetwork.Pole pole = ref net.GetPole(i);
+            if (pole.IsStopPole)
+            {
+                Assert.AreEqual(14f, pole.Height, 1e-3f);
+                Assert.AreEqual(24f, pole.WireAnchor.y, 1e-3f);
+                stopPoles++;
+            }
+            else
+            {
+                Assert.AreEqual(56f, pole.Height, 1e-3f);
+                Assert.AreEqual(66f, pole.WireAnchor.y, 1e-3f);
+                linePoles++;
+            }
+        }
+        Assert.AreEqual(2, stopPoles);
+        Assert.Greater(linePoles, 0);
+
+        // First span ramps up from stop (24) to line (66); last forward span descends back to stop (24).
+        ref readonly TransitNetwork.Span first = ref net.GetSpan(0);
+        Assert.AreEqual(24f, first.Start.y, 1e-3f);
+        Assert.AreEqual(66f, first.End.y, 1e-3f);
+
+        // Short edge (<= poleSpacing) has no intermediate poles and stays at stop height.
+        var shortNet = TransitNetwork.BuildFromColonies(
+            ids, new float2[] { new(0f, 0f), new(80f, 0f) }, 0f, 1, 100f, 14f, 2f, 3.5f,
+            _ => true, _ => 10f, _ => 0f, lineHeightMultiplier: 4f);
+        Assert.AreEqual(2, shortNet.PoleCount);
+        Assert.AreEqual(24f, shortNet.GetSpan(0).Start.y, 1e-3f);
+        Assert.AreEqual(24f, shortNet.GetSpan(0).End.y, 1e-3f);
+    }
+
+    [Test]
+    public void UpdatePoleGroundY_MovesPoleStopAndSpansWithoutChangingArcLength()
+    {
+        var ids = new[] { 1, 2 };
+        var nests = new float2[] { new(0f, 0f), new(300f, 0f) };
+        var net = TransitNetwork.BuildFromColonies(
+            ids, nests, 0f, 1, 100f, 14f, 2f, 3.5f,
+            _ => true, _ => 10f, _ => 0f, lineHeightMultiplier: 4f);
+
+        float lengthBefore = net.TotalLength;
+        Assert.IsTrue(net.UpdatePoleGroundY(0, 42f, 0f));
+        Assert.AreEqual(lengthBefore, net.TotalLength, 1e-4f);
+        Assert.AreEqual(42f, net.GetPole(0).BasePosition.y, 1e-3f);
+        Assert.AreEqual(56f, net.GetPole(0).WireAnchor.y, 1e-3f);
+        Assert.AreEqual(42f, net.GetStop(0).Position.y, 1e-3f);
+
+        for (int s = 0; s < net.SpanCount; s++)
+        {
+            ref readonly TransitNetwork.Span span = ref net.GetSpan(s);
+            if (span.StartPole == 0) Assert.AreEqual(56f, span.Start.y, 1e-3f);
+            if (span.EndPole == 0) Assert.AreEqual(56f, span.End.y, 1e-3f);
+        }
+        Assert.IsFalse(net.UpdatePoleGroundY(0, 42f, 0f));
+    }
+
+    [Test]
+    public void FromContract_PreservesSavedStopHeightWhenGroundSampleIsMissing()
+    {
+        var save = new TransitSave
+        {
+            version = TransitSave.CurrentVersion,
+            seeded = true,
+            stops = new[]
+            {
+                new TransitStopSave { colonyId = 1, x = 0f, y = 37.5f, z = 0f, loopOrder = 0 },
+                new TransitStopSave { colonyId = 2, x = 300f, y = 51.25f, z = 0f, loopOrder = 1 },
+            }
+        };
+
+        var net = TransitNetwork.FromContract(save, 100f, 14f, 2f, 3.5f, _ => 0f, _ => float.MinValue, 4f);
+        Assert.AreEqual(37.5f, net.GetStop(0).Position.y, 1e-3f);
+        Assert.AreEqual(51.25f, net.GetStop(1).Position.y, 1e-3f);
+        Assert.AreEqual(51.5f, net.GetPole(0).WireAnchor.y, 1e-3f);
+    }
+
     private static void AssertValidMesh(Mesh mesh)
     {
         Assert.Greater(mesh.vertexCount, 0);
