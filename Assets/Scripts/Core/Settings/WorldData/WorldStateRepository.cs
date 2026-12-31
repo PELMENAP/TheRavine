@@ -15,8 +15,9 @@ namespace TheRavine.Base
     public class WorldStateRepository : IFileManager<string, WorldState>
     {
         private readonly IAsyncPersistentStorage _storage;
-        private const string WorldsListKey = "worlds_list";
-        private const string WorldKeyPrefix  = "world_data_";
+        internal IAsyncPersistentStorage Storage => _storage;
+        internal const string WorldsListKey = "worlds_list";
+        internal const string WorldKeyPrefix  = "world_data_";
 
         public WorldStateRepository(IAsyncPersistentStorage storage)
         {
@@ -67,7 +68,9 @@ namespace TheRavine.Base
         public async UniTask<IReadOnlyList<string>> ListIdsAsync(CancellationToken ct)
         {
             var list = await _storage.LoadAsync<List<string>>(WorldsListKey, ct);
-            return list ?? new List<string>();
+            if (list == null && await _storage.ExistsAsync(WorldsListKey, ct))
+                throw new InvalidDataException("Unreadable world catalogue");
+            return list == null ? new List<string>() : new List<string>(list);
         }
     }
 }

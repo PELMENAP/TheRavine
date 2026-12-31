@@ -187,7 +187,7 @@ namespace TheRavine.Base
 
         private static void Field(SaveArchive io, ref WorldState v)
         {
-            int n = io.Members(v == null, 19, 18);
+            int n = io.Members(v == null, 20, 19, 18);
             if (n < 0) { v = null; return; }
             if (io.Reading) v = new WorldState();
             if (n >= 1) io.Field(ref v.seed);
@@ -209,6 +209,7 @@ namespace TheRavine.Base
             if (n >= 17) io.Field(ref v.lineRecipes);
             if (n >= 18) io.Field(ref v.entropy);
             if (n >= 19) Field(io, ref v.transit);
+            if (n >= 20) io.Field(ref v.populationDigest);
         }
 
         private static void Field(SaveArchive io, ref TransitStopSave v)

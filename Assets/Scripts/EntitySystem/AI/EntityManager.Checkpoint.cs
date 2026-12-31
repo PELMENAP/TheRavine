@@ -7,6 +7,7 @@ using UnityEngine;
 
 public partial class EntityManager
 {
+    public bool PopulationReady => _simulationStarted;
     private WorldRegistry _checkpointRegistry;
 
     private PopulationSnapshot CapturePopulation()

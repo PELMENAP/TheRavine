@@ -35,11 +35,11 @@ namespace TheRavine.Base
             if (!focus) FlushNow();
         }
 
-        private static void FlushNow()
+        public static void FlushNow()
         {
             if (!_dirty) return;
-            _dirty = false;
             PlayerPrefs.Save();
+            _dirty = false;
         }
 
         private static void MarkDirty()
@@ -80,7 +80,10 @@ namespace TheRavine.Base
             string base64 = PlayerPrefs.GetString(key, null);
 
             if (string.IsNullOrEmpty(base64))
+            {
+                if (PlayerPrefs.HasKey(key)) _unreadable.Add(key);
                 return default;
+            }
 
             try
             {

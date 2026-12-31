@@ -523,7 +523,7 @@ namespace TheRavine.Generator
 
         private void Update()
         {
-            if (!ready) return;
+            if (!ready || boundRegistry?.Exiting == true || boundRegistry?.Finalized == true) return;
 
             frame = Time.frameCount;
             long deadline = FrameBudget.Now + budgetTicks;
@@ -601,8 +601,8 @@ namespace TheRavine.Generator
             autosaveSubscription?.Dispose();
             autosaveSubscription = null;
             if (boundRegistry != null) boundRegistry.WorldRenamed -= OnWorldRenamed;
+            if (boundRegistry == null || !boundRegistry.InScene) SaveModifiedChunks();
             boundRegistry = null;
-            SaveModifiedChunks();
 
             if (endless != null)
             {

@@ -9,7 +9,7 @@ Assemblies: `Inventory`, `UIInventory`, `Info`. Tests: `Assets/Tests/EditMode/Pl
 |---|---|---|
 | `InventoryModel` | `Assets/Scripts/Model/InventoryModel/InventoryModel.cs` | Pure model: slots, stacks |
 | `EventDrivenInventoryProxy` | `Assets/Scripts/Model/InventoryModel/EventDrivenInventoryProxy.cs` | Wrapper that raises added / removed / changed events |
-| `UIInventory` | `Assets/Scripts/UI/Inventory/UIInventory.cs` | `ISetAble` service. Setup waits for the owner profile before binding inventory events |
+| `UIInventory` | `Assets/Scripts/UI/Inventory/UIInventory.cs` | `ISetAble` service. Binds inventory after the owner profile. Starter slots stay pending through failed checkpoints |
 | `HudMessage`, `HudText` | `Assets/Scripts/UI/Inventory/HudMessage.cs`, `HudText.cs` | Urgent message above the hotbar and its English string table; each line also enters `EventJournal` |
 | `ColdHintPresenter`, `ColdHintRule` | `Assets/Scripts/UI/Inventory/ColdHintPresenter.cs`, `ColdHintRule.cs` | One cold-night hint per session from state: night, outside a nest, drain above 1 |
 | `DamageFlash` | `Assets/Scripts/UI/Inventory/DamageFlash.cs` | Short flat tint on owner damage |

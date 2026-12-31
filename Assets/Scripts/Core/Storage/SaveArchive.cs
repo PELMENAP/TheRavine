@@ -68,12 +68,12 @@ namespace TheRavine.Base
         private void Check(long bytes)
             => Require(bytes >= 0 && bytes <= (Reading ? _stream.Length : _limit) - _stream.Position);
 
-        public int Members(bool missing, byte expected, int previous = -1)
+        public int Members(bool missing, byte expected, int previous = -1, int older = -1)
         {
             byte n = missing ? byte.MaxValue : expected;
             Field(ref n);
             if (n == byte.MaxValue) return -1;
-            Require(n == expected || n == previous || (_legacy && n < expected));
+            Require(n == expected || n == previous || n == older || (_legacy && n < expected));
             return n;
         }
 

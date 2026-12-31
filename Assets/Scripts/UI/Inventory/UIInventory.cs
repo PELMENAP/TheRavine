@@ -235,19 +235,13 @@ namespace TheRavine.Inventory
                 var state = worldRegistry.GetCurrentState();
                 if (state.starterKitIssued != true)
                 {
-                    worldRegistry.UpdateState(s =>
-                    {
-                        s.starterKitIssued = true;
-                        s.inventory = tester.Serialize();
-                    });
-                    await worldRegistry.SaveCurrentWorldAsync();
-                    sessionToken.ThrowIfCancellationRequested();
-                    if (!ReferenceEquals(player, playerData) || playerData.IsDisposed) return;
-                    logger.LogInfo("[UIInventory] Начальное состояние сохранено");
+                    // Bootstrap persists this together with the profile once the population is ready.
+                    worldRegistry.PrepareStarterInventory(tester.Serialize());
                 }
                 else
                 {
-                    tester.SetDataFromSerializableList(playerData.ProfileInventory ?? state.inventory);
+                    tester.SetDataFromSerializableList(worldRegistry.StarterSavePending
+                        ? state.inventory : playerData.ProfileInventory ?? state.inventory);
                 }
             }
 

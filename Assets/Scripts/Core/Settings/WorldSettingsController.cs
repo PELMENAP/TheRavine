@@ -54,25 +54,25 @@ namespace TheRavine.Base
 
         }
 
-        public void Update(Action<WorldConfiguration> modifier)
+        public async UniTask<bool> UpdateAsync(Action<WorldConfiguration> modifier)
         {
             if (modifier == null)
             {
                 _logger.LogWarning("[WorldSettings] Null модификатор");
-                return;
+                return false;
             }
 
             if (!_worldRegistry.HasLoadedWorld)
             {
                 _logger.LogWarning("[WorldSettings] Нет загруженного мира");
-                return;
+                return false;
             }
 
             _worldRegistry.UpdateConfig(modifier);
             
             Publish(_worldRegistry.GetCurrentConfig());
 
-            SaveAsync().Forget();
+            return await SaveAsync();
         }
 
         private void Publish(WorldConfiguration config)

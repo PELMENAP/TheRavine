@@ -4,7 +4,7 @@ using System.Threading;
 
 namespace TheRavine.Base
 {
-    public class WorldStorage
+    public partial class WorldStorage
     {
         private readonly WorldStateRepository worldStateRepository;
         private readonly WorldConfigRepository worldConfigRepository;
@@ -29,15 +29,24 @@ namespace TheRavine.Base
             UniTask<WorldConfiguration> settingsTask = worldConfigRepository.LoadAsync(worldId);
 
             var (data, settings) = await UniTask.WhenAll(dataTask, settingsTask);
+            if (data == null || settings == null || settings.worldName != worldId || !float.IsFinite(settings.timeScale))
+                throw new System.IO.InvalidDataException("Missing or incompatible world data");
+            settings.Validate();
             return (data, settings);
         }
 
         public async UniTask SaveFullAsync(string worldId, WorldState data, WorldConfiguration settings)
         {
-            await UniTask.WhenAll(
-                worldStateRepository.SaveAsync(worldId, data),
-                worldConfigRepository.SaveAsync(worldId, settings)
-            );
+            await worldConfigRepository.SaveAsync(worldId, settings);
+            await worldStateRepository.SaveAsync(worldId, data);
+            Flush();
+        }
+
+        internal IAsyncPersistentStorage Store => worldStateRepository.Storage;
+
+        internal void Flush()
+        {
+            if (Store is EncryptedPlayerPrefsStorage) EncryptedPlayerPrefsStorage.FlushNow();
         }
 
         public async UniTask SaveDataAsync(string worldId, WorldState data)

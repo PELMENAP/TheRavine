@@ -28,6 +28,7 @@ namespace TheRavine.Base
         public float entropy;
         // Overhead trolleybus transit contract (editable later via WorldCodexService).
         public TransitSave transit;
+        public string populationDigest;
 
         public WorldState Clone()
         {
@@ -40,7 +41,13 @@ namespace TheRavine.Base
                 startTime = this.startTime,
                 gameWon = this.gameWon,
                 lastSaveTime = this.lastSaveTime,
-                inventory = this.inventory != null ? (SerializableInventorySlot[])this.inventory.Clone() : null,
+                // InventoryModel reuses slot objects. A shallow array copy changes under the writer.
+                inventory = this.inventory == null ? null : Array.ConvertAll(this.inventory, slot => slot == null ? null :
+                    new SerializableInventorySlot
+                    {
+                        title = slot.title, amount = slot.amount, isEmpty = slot.isEmpty,
+                        maxStack = slot.maxStack, flaw = slot.flaw, defect = slot.defect
+                    }),
                 rulesMultipliers = this.rulesMultipliers != null ? (float[])this.rulesMultipliers.Clone() : null,
                 playerSkills = this.playerSkills?.Clone(),
                 codex = this.codex?.Clone(),
@@ -51,6 +58,7 @@ namespace TheRavine.Base
                 lineGeneration = this.lineGeneration,
                 lineRecipes = this.lineRecipes,
                 entropy = this.entropy,
+                populationDigest = this.populationDigest,
                 transit = this.transit?.Clone()
             };
         }

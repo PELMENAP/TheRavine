@@ -55,6 +55,7 @@ namespace TheRavine.Generator.EndlessGenerators
         private int lastUpload;
         private bool pixelsDirty;
         private bool unsaved;
+        private long revision;
 
         public ExploredRelief(MapGenerator generator)
         {
@@ -176,6 +177,7 @@ namespace TheRavine.Generator.EndlessGenerators
             Cell cell = measured[0];
             cells[key] = cell;
             unsaved = true;
+            revision++;
             int row = z - firstZ;
             if (row >= 0 && row < chunksZ) WritePixels(x, row, in cell);
         }
@@ -225,7 +227,15 @@ namespace TheRavine.Generator.EndlessGenerators
 
         public static string PathFor(string worldId) => Path.Combine(WorldRegistry.GetWorldDirectory(worldId), "explored.bin");
 
-        public void Save(string path, int seed)
+        internal void Stage(string directory, int seed, TheRavine.Base.WorldRegistry registry)
+        {
+            if (!unsaved) return;
+            long captured = revision;
+            Save(Path.Combine(directory, "explored.bin"), seed, true);
+            registry.AfterCheckpoint(() => { if (captured == revision) unsaved = false; });
+        }
+
+        public void Save(string path, int seed, bool staging = false)
         {
             if (!unsaved) return;
 
@@ -252,10 +262,11 @@ namespace TheRavine.Generator.EndlessGenerators
             {
                 writer.Flush();
                 AtomicFile.WriteAllBytes(path, stream.GetBuffer(), (int)stream.Length);
-                unsaved = false;
+                if (!staging) unsaved = false;
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
             {
+                if (staging) throw;
                 RavineLog.Warning($"[ExploredRelief] Save failed: {e.Message}");
             }
         }

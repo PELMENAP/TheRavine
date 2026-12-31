@@ -100,10 +100,18 @@ namespace TheRavine.Base
             return hmac.ComputeHash(challenge);
         }
 
+        internal string StagingDirectory { get; set; }
+
         public void Save(PlayerProfileData profile)
         {
             if (!Valid(profile)) throw new ArgumentException("Invalid player profile", nameof(profile));
-            AtomicFile.Write(PathOf(profile.Id), stream =>
+            string path = PathOf(profile.Id);
+            if (StagingDirectory != null)
+            {
+                Directory.CreateDirectory(StagingDirectory);
+                path = Path.Combine(StagingDirectory, Path.GetFileName(path));
+            }
+            AtomicFile.Write(path, stream =>
             {
                 using var writer = new BinaryWriter(stream, TextEncoding, true);
                 writer.Write(Magic);

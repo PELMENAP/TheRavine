@@ -35,7 +35,8 @@ Tests: `Assets/Tests/EditMode/ServiceContainerTests.cs`, `Assets/Tests/EditMode/
 4. `Bootstrap` starts the selected transport and waits for the local player or first dedicated server player. Tests start their lists immediately.
 5. The three arrays on `GameStateMachine` run in serialized order. Main: `ObjectSystem`, `MapGenerator`, `EntitySystem` → `DayCycle`, `UIInventory` → `PauseUI`.
 6. `AmbientSystem` starts with its GameObject. `EntityManager` owns the simulation warmup and the ambient probe. Mob services run where included in a scene list.
-7. Bootstrap.SwitchToMainMenu saves the world before starting the fade. A failed checkpoint leaves the scene running.
+7. `Bootstrap.SwitchToMainMenu` and `GameInitializer` (Unity wantsToQuit, including a running dedicated server) join the same exit checkpoint. The authority drains autosave
+   and freezes simulation before capture. A failed checkpoint resumes the scene and permits retry.
 8. ReleaseServicesAsync runs after the fade and before LoadSceneAsync.
 9. `ReleaseServicesAsync`: `EntityManager` disabled → `SceneSession.ShutdownAsync` → `EntityManager.ReleaseServices` → Netcode `Shutdown` → `ReleaseSessionAsync` → `ClearSession`.
    `WorldRegistry` retains the menu catalogue. Its loaded state, profiles, population provider, autosave hooks and world settings are cleared on exit.
@@ -68,10 +69,17 @@ Tests: `Assets/Tests/EditMode/ServiceContainerTests.cs`, `Assets/Tests/EditMode/
 - Successful saves migrate old data. Failed reads block replacement of the key until a successful read or explicit deletion. Tests in `Assets/Tests/EditMode/SaveCodecTests.cs`.
 - Repository layer: `IFileManager` in `Assets/Scripts/Core/Storage/IFileManager.cs`.
 - `WorldRegistry` serializes checkpoint requests (autosave, save, pause, scene exit); chunk and `population.bin` files are written on a worker. Before-save hooks bind to the loaded world session.
-- A population provider captures on the main thread before chunk flush. Population publication follows successful player, codex, configuration and chunk saves.
+- `Assets/Scripts/Core/Settings/WorldRegistry.Checkpoint.cs` admits scene saves after setup and population startup. Synchronous captures run before worker writes. The gate
+   stays held until all writers finish.
+- `Assets/Scripts/Core/Settings/WorldStorage.Checkpoint.cs` stages changed chunks, explored land, profiles and population in a unique directory. It flushes typed metadata and
+   a file manifest to PlayerPrefs before writing `checkpoint.commit`. Interrupted publication replays under the gate, checking staged or already moved files before loading.
+   Acknowledgements follow publication.
+- `Assets/Scripts/Core/Settings/WorldRegistry.Catalogue.cs` serializes catalogue edits. The persisted list selects rollback or completion of a directory move. A unique marker
+   identifies the source. Case-only renames and occupied destinations are refused.
 - `PopulationRepository` writes `worlds/{worldId}/population.bin`. Format and compatibility are in `docs/map/ai-colony.md`.
   Seed and world creation time bind the file across renames.
-- A missing file is legacy state. Invalid bounds, references or versions cause a load error and preserve the file. A valid empty file is a saved population.
+- A missing file is legacy state only without a population digest. World records with 20 fields include this digest and readers also accept 18 and 19 fields. Invalid bounds,
+   references or versions cause a load error and preserve the file. A valid empty file is a saved population.
 - `WorldStateRepository` key `world_data_{id}`; `WorldConfigRepository` key `world_settings_{id}`.
 - `WorldRegistry` owns the current world’s `PlayerProfileSessions`; checkpoints flush detached pending profiles before publishing the world.
 - Loading or unloading a world is refused while player profile sessions are attached.

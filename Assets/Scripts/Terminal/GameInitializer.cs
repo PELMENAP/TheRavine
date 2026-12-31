@@ -28,7 +28,7 @@ public class GameInitializer : MonoBehaviour
         if (clearAllPlayerPrefs && !DedicatedLaunchArgs.Requested)
             PlayerPrefs.DeleteAll();
         InitializeServices();
-        if (!Application.isBatchMode) Application.wantsToQuit += CanQuit;
+        Application.wantsToQuit += CanQuit;
     }
 
     private void InitializeServices()
@@ -52,6 +52,7 @@ public class GameInitializer : MonoBehaviour
         ServiceLocator.Register(worldRegistry, application: true);
 
         AutosaveCoordinator autosave = new(worldRegistry, logger);
+        autosave.SaveFailed += ShowSaveFailure;
         ServiceLocator.Register(autosave, application: true);
 
         WorldSettingsController worldSettings = new(worldRegistry, autosave, logger);
@@ -73,6 +74,7 @@ public class GameInitializer : MonoBehaviour
 
     public void ReleaseWorld()
     {
+        CloseFailure();
         if (HasGraphics) terminal.ReleaseWorld();
         var actions = ServiceLocator.GetService<ActionMapController>();
         actions.DisableAll();
@@ -90,6 +92,7 @@ public class GameInitializer : MonoBehaviour
     private bool CanQuit()
     {
         if (flushed) return true;
+        if (Application.isBatchMode && FindAnyObjectByType<Bootstrap>() == null) return true;
         if (!flushing)
         {
             flushing = true;
@@ -104,31 +107,75 @@ public class GameInitializer : MonoBehaviour
         await UniTask.Yield();
         try
         {
-            if (ServiceLocator.Services.TryGet(out AutosaveCoordinator autosave)) await autosave.StopAsync();
             if (ServiceLocator.Services.TryGet(out GlobalSettingsController settings) && !await settings.FlushAsync())
-                RavineLog.Error("Could not flush global settings on exit");
-        }
-        finally
-        {
+                throw new InvalidOperationException("Could not flush global settings on exit");
+            EncryptedPlayerPrefsStorage.FlushNow();
+            var scene = FindAnyObjectByType<Bootstrap>();
+            if (scene == null && ServiceLocator.Services.TryGet(out WorldRegistry worlds))
+            {
+                await worlds.WaitForOperationsAsync();
+                scene = FindAnyObjectByType<Bootstrap>();
+            }
+            if (scene != null)
+            {
+                if (!await scene.PrepareQuitAsync()) throw new InvalidOperationException("World checkpoint failed");
+            }
+            else if (ServiceLocator.Services.TryGet(out WorldRegistry registry) && registry.HasLoadedWorld &&
+                !registry.InScene && WorldAuthority.IsAuthority && !await registry.SaveCurrentWorldAsync())
+                throw new InvalidOperationException("World settings checkpoint failed");
             flushed = true;
             Application.Quit();
         }
+        catch (Exception ex)
+        {
+            RavineLog.Error($"Exit cancelled: {ex}");
+            flushing = false;
+            ShowSaveFailure();
+        }
+    }
+
+    private UiLayer failure;
+
+    public void ShowSaveFailure()
+    {
+        if (!HasGraphics || failure != null) return;
+        failure = new UiLayer("Menu", 500, transform);
+        UiFocus.Set(this, true);
+        var window = UiKit.Window(UiKit.Box(failure.Root, "window-backdrop"), "menu");
+        UiKit.TextKey(window, "pause.could_not_save_world", "ui-note");
+        UiKit.PressKey(window, "menu.continue", CloseFailure);
+        if (ServiceLocator.Services.TryGet(out WorldRegistry registry) && registry.CanWriteSession)
+            UiKit.PressKey(window, "pause.save", () => { CloseFailure(); SaveOnPauseAsync(registry).Forget(); });
+        UiKit.PressKey(window, "menu.quit", () => { CloseFailure(); Application.Quit(); });
+    }
+
+    private void CloseFailure()
+    {
+        UiFocus.Set(this, false);
+        failure?.Dispose();
+        failure = null;
     }
 
     private void OnDestroy()
     {
         if (Instance != this) return;
         Application.wantsToQuit -= CanQuit;
+        CloseFailure();
         Instance = null;
         ServiceLocator.ClearAll();
         RavineLog.Shutdown();
     }
 
+    private async UniTask SaveOnPauseAsync(WorldRegistry registry)
+    {
+        if (!await registry.SaveCurrentWorldAsync() && !flushing) ShowSaveFailure();
+    }
+
     private void OnApplicationPause(bool pauseStatus)
     {
-        if (pauseStatus && WorldAuthority.IsAuthority && ServiceLocator.Services.TryGet<WorldRegistry>(out var worldRegistry))
+        if (pauseStatus && !flushing && FindAnyObjectByType<Bootstrap>()?.Ready == true && WorldAuthority.IsAuthority && ServiceLocator.Services.TryGet<WorldRegistry>(out var worldRegistry))
         {
-            worldRegistry.SaveCurrentWorldAsync().Forget();
+            SaveOnPauseAsync(worldRegistry).Forget();
         }
     }
 }

@@ -491,7 +491,8 @@ namespace TheRavine.EntityControl
             {
                 try
                 {
-                    SaveProfile();
+                    if (!ServiceLocator.Services.TryGet(out WorldRegistry world) || world.CanWriteSession)
+                        SaveProfile();
                     profileSessions.Detach(OwnerClientId);
                 }
                 catch (Exception e) when (e is System.IO.IOException || e is UnauthorizedAccessException || e is ArgumentException || e is InvalidOperationException)

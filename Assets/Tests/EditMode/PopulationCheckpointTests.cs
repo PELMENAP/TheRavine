@@ -861,17 +861,236 @@ public class PopulationCheckpointTests
         CollectionAssert.AreEqual(corrupt, File.ReadAllBytes(path));
     });
 
+    [Test]
+    public void WorldCaptureDetachesInventoryCacheAndReadsPreviousSchema()
+    {
+        var slot = new SerializableInventorySlot { title = "stone", amount = 5, isEmpty = false };
+        var snapshot = new WorldState { inventory = new[] { slot } }.Clone();
+        slot.SetEmpty();
+        Assert.AreEqual(5, snapshot.inventory[0].amount);
+        byte[] previous = SaveCodec.Serialize(snapshot);
+        previous[SaveArchive.HeaderBytes] = 19;
+        Array.Resize(ref previous, previous.Length - sizeof(int));
+        var old = SaveCodec.Deserialize<WorldState>(previous);
+        Assert.IsNull(old.populationDigest);
+        Assert.AreEqual(5, old.inventory[0].amount);
+    }
+
+    [UnityTest]
+    public IEnumerator CancelledCaptureDrainsBeforeFinalSaveEvenWithIntervalZero() => UniTask.ToCoroutine(async () =>
+    {
+        var storage = new MemoryStorage();
+        using var logger = new RavineLogger(null, "exit-checkpoint-test.log");
+        using var registry = new WorldRegistry(storage, logger);
+        using var periodic = new AutosaveCoordinator(registry, logger);
+        Assert.IsTrue(await registry.CreateWorldAsync(world));
+        Assert.IsTrue(await registry.LoadWorldAsync(world));
+        registry.BeginScene();
+        Assert.IsFalse(await registry.SaveCurrentWorldAsync());
+        registry.MarkSceneReady();
+        periodic.SetInterval(0);
+        using var token = new CancellationTokenSource();
+        storage.PauseNextWrite();
+        var saving = registry.SaveCurrentWorldAsync(token.Token);
+        registry.UpdateState(s => s.currency = 81);
+        token.Cancel();
+        var final = periodic.SaveForExitAsync();
+        storage.Resume();
+        Assert.IsFalse(await saving);
+        Assert.IsTrue(await final);
+        registry.SealScene();
+        Assert.IsFalse(await registry.SaveCurrentWorldAsync());
+        await registry.ReleaseSessionAsync();
+        Assert.IsTrue(await registry.LoadWorldAsync(world));
+        Assert.AreEqual(81, registry.GetCurrentState().currency);
+    });
+
+    [UnityTest]
+    public IEnumerator ReplicaNeverCapturesAndFailedExitResumesAutosave() => UniTask.ToCoroutine(async () =>
+    {
+        var storage = new MemoryStorage();
+        using var logger = new RavineLogger(null, "replica-checkpoint-test.log");
+        using var registry = new WorldRegistry(storage, logger);
+        using var periodic = new AutosaveCoordinator(registry, logger);
+        Assert.IsTrue(await registry.CreateWorldAsync(world));
+        Assert.IsTrue(await registry.LoadWorldAsync(world));
+        int captures = 0;
+        using var hook = periodic.SubscribeBeforeSave(() => captures++);
+        WorldAuthority.SetReplicaSession(true);
+        try
+        {
+            Assert.IsFalse(await registry.SaveCurrentWorldAsync());
+            Assert.IsTrue(await periodic.SaveForExitAsync());
+            Assert.AreEqual(0, captures);
+        }
+        finally { WorldAuthority.SetReplicaSession(false); }
+        periodic.Start();
+        storage.FailOnce = "_config";
+        ExpectFailure("Checkpoint failed");
+        Assert.IsFalse(await periodic.SaveForExitAsync());
+        Assert.IsTrue(periodic.IsEnabled);
+        Assert.IsTrue(await periodic.SaveForExitAsync());
+        Assert.IsFalse(periodic.IsEnabled);
+    });
+
+    private static void ExpectFailure(string message) =>
+        LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("WorldRegistry.*" + message));
+
+    [UnityTest]
+    public IEnumerator StarterRetryAndInterruptedPublicationRecoverOneGeneration() => UniTask.ToCoroutine(async () =>
+    {
+        var storage = new MemoryStorage();
+        using var logger = new RavineLogger(null, "starter-replay-test.log");
+        using var registry = new WorldRegistry(storage, logger);
+        Assert.IsTrue(await registry.CreateWorldAsync(world));
+        Assert.IsTrue(await registry.LoadWorldAsync(world));
+        registry.RegisterPopulation(Example);
+        var slots = new[] { new SerializableInventorySlot { title = "stone", amount = 2, isEmpty = false } };
+        Assert.IsTrue(registry.PrepareStarterInventory(slots));
+        storage.FailOnce = "_files";
+        ExpectFailure("Checkpoint failed");
+        Assert.IsFalse(await registry.SaveCurrentWorldAsync());
+        Assert.IsTrue(registry.StarterSavePending);
+        Assert.IsFalse(registry.PrepareStarterInventory(Array.Empty<SerializableInventorySlot>()));
+        Assert.IsNull(PopulationRepository.Load(world, registry.GetCurrentState().seed, registry.GetCurrentConfig().createdTime));
+        registry.UpdateState(s => s.currency = 37);
+        storage.FailOnce = "world_data_" + world;
+        ExpectFailure("Checkpoint failed");
+        Assert.IsFalse(await registry.SaveCurrentWorldAsync());
+        using var reopened = new WorldRegistry(storage, logger);
+        Assert.IsTrue(await reopened.LoadWorldAsync(world));
+        Assert.AreEqual(37, reopened.GetCurrentState().currency);
+        Assert.AreEqual(2, reopened.GetCurrentState().inventory[0].amount);
+        Assert.IsFalse(reopened.PrepareStarterInventory(slots));
+        Assert.AreEqual(8, reopened.LoadedPopulation.Agents[0].Health);
+        var other = Example();
+        other.Agents[0].Health = 3;
+        other.Seed = reopened.GetCurrentState().seed;
+        other.WorldCreated = reopened.GetCurrentConfig().createdTime;
+        PopulationRepository.Save(world, other, other.Seed, other.WorldCreated);
+        await reopened.ReleaseSessionAsync();
+        ExpectFailure("Population generation mismatch");
+        Assert.IsFalse(await reopened.LoadWorldAsync(world));
+    });
+
+    [UnityTest]
+    public IEnumerator RenameRollbackKeepsSourceAndNeverConsumesDestination() => UniTask.ToCoroutine(async () =>
+    {
+        string source = WorldRegistry.GetWorldDirectory(world);
+        string other = "new_" + world.Substring(0, 20);
+        string target = WorldRegistry.GetWorldDirectory(other);
+        var storage = new MemoryStorage();
+        using var logger = new RavineLogger(null, "catalogue-test.log");
+        using var registry = new WorldRegistry(storage, logger);
+        Assert.IsTrue(await registry.CreateWorldAsync(world));
+        Assert.IsTrue(await registry.LoadWorldAsync(world));
+        string identity = registry.GetCurrentState().worldIdentity;
+        var store = new PlayerProfileStore(world);
+        var profile = store.Issue(out var token);
+        Directory.CreateDirectory(Path.Combine(source, "chunks"));
+        File.WriteAllText(Path.Combine(source, "chunks", "keep"), "original");
+        Assert.IsFalse(await registry.RenameWorldAsync(world, world.ToUpperInvariant()));
+        Assert.IsFalse(await registry.RenameWorldAsync(world, "../invalid"));
+        Assert.IsFalse(Directory.Exists(target));
+        Directory.CreateDirectory(target);
+        try
+        {
+            File.WriteAllText(Path.Combine(target, "keep"), "unrelated");
+            Assert.IsFalse(await registry.RenameWorldAsync(world, other));
+            Assert.AreEqual("unrelated", File.ReadAllText(Path.Combine(target, "keep")));
+            Directory.Delete(target, true);
+            storage.FailOnce = "worlds_list";
+            ExpectFailure("Rename failed");
+            Assert.IsFalse(await registry.RenameWorldAsync(world, other));
+            Assert.IsTrue(store.Authenticate(profile.Id, token, out _));
+            Assert.IsFalse(Directory.Exists(target));
+            Assert.IsTrue(await registry.RenameWorldAsync(world, other));
+            Assert.AreEqual("original", File.ReadAllText(Path.Combine(target, "chunks", "keep")));
+            Assert.IsTrue(new PlayerProfileStore(other).Authenticate(profile.Id, token, out _));
+            Assert.IsTrue(await registry.UnloadWorldAsync());
+            Assert.IsTrue(await registry.LoadWorldAsync(other));
+            Assert.AreEqual(identity, registry.GetCurrentState().worldIdentity);
+            Assert.IsTrue(await registry.UnloadWorldAsync());
+            Assert.IsTrue(await registry.DeleteWorldAsync(other));
+            Assert.IsFalse(Directory.Exists(target));
+        }
+        finally { if (Directory.Exists(target)) Directory.Delete(target, true); }
+    });
+
+    [UnityTest]
+    public IEnumerator ExitCancelsRunningAutosaveAndCapturesLatestState() => UniTask.ToCoroutine(async () =>
+    {
+        var storage = new MemoryStorage();
+        using var logger = new RavineLogger(null, "autosave-drain-test.log");
+        using var registry = new WorldRegistry(storage, logger);
+        using var periodic = new AutosaveCoordinator(registry, logger);
+        Assert.IsTrue(await registry.CreateWorldAsync(world));
+        Assert.IsTrue(await registry.LoadWorldAsync(world));
+        storage.PauseNextWrite();
+        periodic.SetInterval(1);
+        periodic.Start();
+        double deadline = Time.realtimeSinceStartupAsDouble + 8;
+        while (!storage.Paused && Time.realtimeSinceStartupAsDouble < deadline) await UniTask.Yield();
+        try
+        {
+            Assert.IsTrue(storage.Paused);
+            registry.UpdateState(s => s.currency = 93);
+            var exit = periodic.SaveForExitAsync();
+            Assert.IsFalse(periodic.IsEnabled);
+            storage.Resume();
+            Assert.IsTrue(await exit);
+            await registry.ReleaseSessionAsync();
+            Assert.IsTrue(await registry.LoadWorldAsync(world));
+            Assert.AreEqual(93, registry.GetCurrentState().currency);
+        }
+        finally { storage.Resume(); }
+    });
+
+    [UnityTest]
+    public IEnumerator FailedCreateAndDeleteDoNotPublishPartialCatalogue() => UniTask.ToCoroutine(async () =>
+    {
+        var storage = new MemoryStorage();
+        using var logger = new RavineLogger(null, "catalogue-retry-test.log");
+        using var registry = new WorldRegistry(storage, logger);
+        storage.FailOnce = "world_data_" + world;
+        ExpectFailure("Ошибка создания мира");
+        Assert.IsFalse(await registry.CreateWorldAsync(world));
+        Assert.IsFalse(await registry.ExistsAsync(world));
+        Assert.IsTrue(await registry.CreateWorldAsync(world));
+        string root = WorldRegistry.GetWorldDirectory(world);
+        Directory.CreateDirectory(root);
+        File.WriteAllText(Path.Combine(root, "keep"), "original");
+        storage.FailOnce = "worlds_list";
+        ExpectFailure("Delete failed");
+        Assert.IsFalse(await registry.DeleteWorldAsync(world));
+        Assert.AreEqual("original", File.ReadAllText(Path.Combine(root, "keep")));
+        Assert.IsTrue(await registry.LoadWorldAsync(world));
+        registry.BeginScene();
+        Assert.IsFalse(await registry.RenameWorldAsync(world, "busy"));
+        Assert.IsFalse(await registry.DeleteWorldAsync(world));
+        Assert.IsFalse(await registry.UnloadWorldAsync());
+        await registry.ReleaseSessionAsync();
+        Assert.IsTrue(await registry.DeleteWorldAsync(world));
+    });
+
     private sealed class MemoryStorage : IAsyncPersistentStorage
     {
         private readonly Dictionary<string, object> data = new();
         private UniTaskCompletionSource gate;
         private bool pause;
+        public string FailOnce;
+        public bool Paused { get; private set; }
         public void PauseNextWrite() { gate = new UniTaskCompletionSource(); pause = true; }
         public void Resume() => gate.TrySetResult();
 
         public async UniTask SaveAsync<T>(string key, T value, CancellationToken ct = default)
         {
-            if (pause) { pause = false; await gate.Task; }
+            if (pause) { pause = false; Paused = true; await gate.Task; Paused = false; }
+            if (FailOnce != null && key.EndsWith(FailOnce, StringComparison.Ordinal))
+            {
+                FailOnce = null;
+                throw new IOException("Injected write failure");
+            }
             data[key] = value;
         }
 

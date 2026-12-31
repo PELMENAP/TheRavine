@@ -33,6 +33,11 @@ namespace TheRavine.Base
         {
             var controller = ServiceLocator.GetService<WorldSettingsController>();
             var config = controller.Config.CurrentValue;
+            void Apply(Action<WorldConfiguration> change) => run(async () =>
+            {
+                bool saved = await controller.UpdateAsync(change);
+                note(Loc.Get(saved ? "worlds.settings_applied" : "pause.could_not_save_world"));
+            });
             var row = Row(parent, "worlds.world_name");
             var name = UiKit.Input(row, WorldRegistry.MaxWorldNameLength);
             name.value = UiKit.Limit(config.worldName, WorldRegistry.MaxWorldNameLength);
@@ -42,14 +47,15 @@ namespace TheRavine.Base
                 if (!WorldRegistry.IsValidWorldName(next)) note(Loc.Get("worlds.remove_invalid_characters_from_the_world"));
                 else if (!await controller.RenameWorldAsync(next)) note(Loc.Get("worlds.name_taken_or_world_unavailable"));
                 else note(Loc.Get("worlds.name_changed"));
+                name.SetValueWithoutNotify(controller.Config.CurrentValue.worldName);
             }));
 
             var auto = Choice(parent, "worlds.autosave", _autosaveIntervals.Length, i => Loc.Get(_autosaveLabels[i]),
-                i => controller.Update(c => c.autosaveInterval = _autosaveIntervals[i]));
+                i => Apply(c => c.autosaveInterval = _autosaveIntervals[i]));
             auto(Array.IndexOf(_autosaveIntervals, config.autosaveInterval));
             var names = new[] { "worlds.easy", "worlds.normal", "worlds.hard", "worlds.extreme" };
             var difficulty = Choice(parent, "worlds.difficulty", names.Length, i => Loc.Get(names[i]),
-                i => controller.Update(c => c.difficulty = (DifficultyLevel)i));
+                i => Apply(c => c.difficulty = (DifficultyLevel)i));
             difficulty((int)config.difficulty);
             var scale = UiKit.Input(Row(parent, "worlds.time_scale"), 16);
             scale.value = Loc.Format("worlds.speed", config.timeScale);
@@ -80,21 +86,21 @@ namespace TheRavine.Base
                     note(Loc.Get("worlds.enter_numbers_for_speed_and_population"));
                     return;
                 }
-                controller.Update(c =>
+                Apply(c =>
                 {
                     c.timeScale = Mathf.Clamp(value, WorldConfiguration.MinTimeScale, WorldConfiguration.MaxTimeScale);
                     c.maxEntityCount = Mathf.Clamp(limit, WorldConfiguration.MinEntityCount, WorldConfiguration.MaxEntityCount);
                 });
                 scale.value = Loc.Format("worlds.speed", controller.Config.CurrentValue.timeScale);
                 count.value = Loc.Format("worlds.limit", controller.Config.CurrentValue.maxEntityCount);
-                note(Loc.Get("worlds.settings_applied"));
+
             });
             void Toggle(string title, bool initial, Action<WorldConfiguration, bool> write)
             {
                 Action<bool> show = null;
                 show = Flag(parent, title, v =>
                 {
-                    controller.Update(c => write(c, v));
+                    Apply(c => write(c, v));
                     show(v);
                 });
                 show(initial);

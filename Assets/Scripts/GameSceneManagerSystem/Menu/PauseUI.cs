@@ -77,10 +77,20 @@ public class PauseUI : MonoBehaviour, ISetAble
         UiKit.Show(backdrop, false);
     }
 
+    private bool saving;
+    public void ReportSaveFailure()
+    {
+        if (status != null) UiKit.Set(status, Loc.Get("pause.could_not_save_world"));
+    }
+
     private async void Save()
     {
         var registry = ServiceLocator.GetService<WorldRegistry>();
-        bool ok = registry.HasLoadedWorld && await registry.SaveCurrentWorldAsync();
+        if (saving) return;
+        saving = true;
+        bool ok;
+        try { ok = registry.HasLoadedWorld && await registry.SaveCurrentWorldAsync(); }
+        finally { saving = false; }
         if (this != null) UiKit.Set(status, ok ? Loc.Get("pause.world_saved") : Loc.Get("pause.could_not_save_world"));
     }
 

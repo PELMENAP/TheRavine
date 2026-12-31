@@ -383,6 +383,23 @@ public class ChunkStoreTests
     }
 
     [Test]
+    public void EvictionOnlyChangesTheLiveSessionUntilPublication()
+    {
+        long key = Position2Int.Pack(4, -2);
+        Assert.IsTrue(_store.TrySave(key, _source));
+        byte[] before = File.ReadAllBytes(FileOf(key));
+        _store.BeginSession();
+        Assert.IsTrue(_source.TryAddObject(5, Info(1)));
+        Assert.IsTrue(_store.TrySave(key, _source));
+        Assert.IsTrue(_store.TryRestore(key, _restored));
+        Assert.AreEqual(1, _restored.Objects.Length);
+        string stage = Directory.CreateDirectory(Path.Combine(WorldRegistry.GetWorldDirectory(_worldId), "stage")).FullName;
+        _store.StageEvictions(stage);
+        Assert.IsTrue(File.Exists(Path.Combine(stage, Path.GetFileName(FileOf(key)))));
+        CollectionAssert.AreEqual(before, File.ReadAllBytes(FileOf(key)));
+    }
+
+    [Test]
     public void SnapshotFromAnotherSeedIsIgnored()
     {
         long key = Position2Int.Pack(0, 0);
@@ -392,6 +409,9 @@ public class ChunkStoreTests
         var otherSeedStore = ChunkStore.ForWorld(_worldId, Seed + 1);
 
         Assert.IsFalse(otherSeedStore.TryRestore(key, _restored));
+        byte[] before = File.ReadAllBytes(FileOf(key));
+        Assert.IsFalse(otherSeedStore.TrySave(key, _source));
+        CollectionAssert.AreEqual(before, File.ReadAllBytes(FileOf(key)));
         Assert.AreEqual(0, _restored.Objects.Length);
     }
 

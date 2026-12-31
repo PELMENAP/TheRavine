@@ -271,7 +271,11 @@ namespace TheRavine.Base
             controls.SetEnabled(false);
             Note(Loc.Get("worlds.loading"));
             try { await action(); }
-            catch (Exception ex) { Note(ex.Message); }
+            catch (Exception ex)
+            {
+                RavineLog.Warning($"World operation failed: {ex}");
+                Note(Loc.Get("worlds.data_unavailable"));
+            }
             finally
             {
                 busy = false;
@@ -289,6 +293,7 @@ namespace TheRavine.Base
             else if (this != null)
             {
                 nameInput.value = "";
+                Switch(listPage);
                 await Edit(id);
             }
         }
@@ -355,9 +360,9 @@ namespace TheRavine.Base
                 entrance.SetEnabled(true);
                 if (!launched && this != null)
                 {
-                    if (registry.HasLoadedWorld && registry.CurrentWorldId.CurrentValue == id)
-                        await registry.UnloadWorldAsync();
                     failed?.Invoke();
+                    if (registry.HasLoadedWorld && registry.CurrentWorldId.CurrentValue == id && !registry.InScene &&
+                        !await registry.UnloadWorldAsync()) Note(Loc.Get("worlds.could_not_save_or_close_world"));
                 }
             }
         }

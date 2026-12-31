@@ -29,8 +29,9 @@ namespace TheRavine.Inventory
                 return;
             }
 
-            if (data.Length > uiSlots.Length)
-                Debug.LogWarning($"[InventoryTester] Сохранение содержит {data.Length} слотов, UI содержит {uiSlots.Length}: лишние слоты отброшены");
+            for (int i = uiSlots.Length; i < data.Length; i++)
+                if (data[i] != null && !data[i].isEmpty)
+                    throw new System.IO.InvalidDataException("Saved inventory exceeds the available layout");
 
             var inventorySlots = new List<InventorySlot>(uiSlots.Length);
 
@@ -44,11 +45,9 @@ namespace TheRavine.Inventory
                     if (slotData != null && !slotData.isEmpty && !string.IsNullOrEmpty(slotData.title) && slotData.amount > 0)
                     {
                         var item = infoManager.GetInventoryItem(slotData.title, slotData.amount);
-                        if (item != null)
-                        {
-                            item.state.quality = QualityOf(slotData);
-                            slot.SetItem(item);
-                        }
+                        if (item == null) throw new System.IO.InvalidDataException("Saved inventory item unavailable");
+                        item.state.quality = QualityOf(slotData);
+                        slot.SetItem(item);
                     }
                 }
 

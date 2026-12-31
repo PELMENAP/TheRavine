@@ -21,6 +21,7 @@ namespace TheRavine.Base
 
         private void Start()
         {
+            if (ServiceLocator.Services.TryGet(out WorldRegistry world) && world.HasLoadedWorld) world.BeginScene();
             launch = LaunchGate.Owner;
             if (launch?.Cancelled == true)
             {
@@ -71,14 +72,32 @@ namespace TheRavine.Base
                 await gameStateMachine.InitializeAsync();
                 if (stopping || _transitStarted) return;
                 if (ServiceLocator.Services.TryGet(out EntityControl.EntitySystem entities)) entities.BeginGame();
-                if (WorldAuthority.IsAuthority && ServiceLocator.Services.TryGet(out WorldRegistry registry) &&
-                    registry.HasLoadedWorld && ServiceLocator.Services.TryGet(out AutosaveCoordinator autosave) && !autosave.IsEnabled)
-                    autosave.Start();
+                if (WorldAuthority.IsAuthority && ServiceLocator.Services.TryGet(out WorldRegistry registry) && registry.HasLoadedWorld)
+                {
+                    var manager = FindAnyObjectByType<EntityManager>();
+                    if (manager != null)
+                    {
+                        await UniTask.WaitUntil(() => stopping || _transitStarted || manager == null ||
+                            !manager.isActiveAndEnabled || manager.PopulationReady);
+                        if (stopping || _transitStarted) return;
+                        if (manager == null || !manager.PopulationReady || !registry.HasPopulationProvider)
+                            throw new InvalidOperationException("Population startup failed");
+                    }
+                    registry.MarkSceneReady();
+                    if (ServiceLocator.Services.TryGet(out AutosaveCoordinator autosave) && !autosave.IsEnabled)
+                        autosave.Start();
+                }
                 ready = true;
+                if (ServiceLocator.Services.TryGet(out WorldRegistry world) && world.StarterSavePending)
+                {
+                    if (await world.SaveCurrentWorldAsync()) RavineLog.Info("[UIInventory] Начальное состояние сохранено");
+                    else if (Ready) GameInitializer.Instance?.ShowSaveFailure();
+                }
             }
             catch (OperationCanceledException) when (stopping || _transitStarted) { }
             catch (Exception ex)
             {
+                if (ServiceLocator.Services.TryGet(out WorldRegistry failed)) failed.ReportLoadError(Loc.Get("worlds.could_not_enter_world"));
                 Debug.LogError($"Scene initialization failed: {ex}");
                 AbandonLaunch();
             }
@@ -119,7 +138,7 @@ namespace TheRavine.Base
             }
 
             _transitStarted = true;
-            SaveAndLeaveAsync().Forget();
+            SaveAndLeaveAsync(false).Forget();
         }
 
         public void AbandonLaunch()
@@ -141,27 +160,68 @@ namespace TheRavine.Base
             await SceneLoader.LoadScene(0, ShutdownAsync);
         }
 
-        private async UniTask SaveAndLeaveAsync()
+        private UniTaskCompletionSource<bool> leaving;
+        private float? previousScale;
+        public bool Ready => ready && !stopping && !_transitStarted;
+
+        public UniTask<bool> PrepareQuitAsync()
         {
+            if (leaving != null) return leaving.Task;
+            if (!Ready) return UniTask.FromResult(true);
+            _transitStarted = true;
+            return SaveAndLeaveAsync(true);
+        }
+
+        private async UniTask<bool> SaveAndLeaveAsync(bool quit)
+        {
+            var result = leaving = new UniTaskCompletionSource<bool>();
             var entities = FindAnyObjectByType<EntityManager>();
             bool resume = entities != null && entities.enabled;
-            if (resume) entities.enabled = false;
-            ServiceLocator.Services.TryGet(out AutosaveCoordinator autosave);
-            bool restartAutosave = autosave != null && autosave.IsEnabled;
-            if (restartAutosave) await autosave.StopAsync();
-            if (stopping) return;
-            if (WorldAuthority.IsAuthority && ServiceLocator.Services.TryGet(out WorldRegistry registry) &&
-                registry.HasLoadedWorld && !await registry.SaveCurrentWorldAsync())
+            bool saved = false;
+            ServiceLocator.Services.TryGet(out WorldRegistry registry);
+            try
             {
-                if (stopping) return;
-                if (resume && entities != null) entities.enabled = true;
-                if (restartAutosave) autosave.Start();
-                _transitStarted = false;
-                return;
+                if (resume) entities.enabled = false;
+                previousScale = Time.timeScale;
+                Time.timeScale = 0;
+                if (registry != null && registry.HasLoadedWorld)
+                {
+                    if (ServiceLocator.Services.TryGet(out AutosaveCoordinator autosave))
+                    {
+                        registry.Exiting = true;
+                        saved = await autosave.SaveForExitAsync();
+                    }
+                    else saved = WorldAuthority.IsRemoteClient || await registry.SaveCurrentWorldAsync();
+                    if (saved) registry.SealScene();
+                }
+                else saved = true;
             }
-            if (stopping) return;
-            AddFaderCameraToStack();
-            await ReturnToMenuAsync();
+            catch (Exception ex) { RavineLog.Error($"Exit checkpoint failed: {ex}"); }
+            finally
+            {
+                if (!saved)
+                {
+                    if (registry != null) registry.Exiting = false;
+                    RestoreTime();
+                    if (!stopping && resume && entities != null) entities.enabled = true;
+                    _transitStarted = false;
+                    leaving = null;
+                    if (!quit) FindAnyObjectByType<PauseUI>()?.ReportSaveFailure();
+                }
+                result.TrySetResult(saved);
+            }
+            if (saved && !quit && !stopping)
+            {
+                AddFaderCameraToStack();
+                await ReturnToMenuAsync();
+            }
+            return saved;
+        }
+
+        private void RestoreTime()
+        {
+            if (previousScale.HasValue) Time.timeScale = previousScale.Value;
+            previousScale = null;
         }
 
         private async UniTask ShutdownAsync()
@@ -172,6 +232,8 @@ namespace TheRavine.Base
                 return;
             }
             stopping = true;
+            if (leaving != null) await leaving.Task;
+            RestoreTime();
             LaunchGate.Cancel(launch);
             if (gameStateMachine != null) gameStateMachine.CancelInitialization();
             try

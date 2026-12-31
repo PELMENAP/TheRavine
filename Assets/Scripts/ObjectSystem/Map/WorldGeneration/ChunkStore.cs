@@ -42,6 +42,41 @@ namespace TheRavine.Generator
         }
 
         private string _directory;
+        private string evictionDirectory;
+        private bool hasEvictions;
+
+        internal void BeginSession() => evictionDirectory = Path.Combine(_directory, Guid.NewGuid().ToString("N"));
+
+        // Eviction makes data available to this session without advancing the durable world.
+        // MapGenerator suspends dirty eviction while these files belong to a checkpoint.
+        internal void StageEvictions(string stage)
+        {
+            if (!hasEvictions) return;
+            foreach (string file in Directory.EnumerateFiles(evictionDirectory, "*.chunk"))
+            {
+                string target = Path.Combine(stage, Path.GetFileName(file));
+                if (!File.Exists(target)) File.Copy(file, target);
+            }
+        }
+
+        internal void CommitEvictions()
+        {
+            if (!hasEvictions) return;
+            hasEvictions = false;
+            string previous = evictionDirectory;
+            BeginSession();
+            try { Directory.Delete(previous, true); }
+            catch (Exception ex) { RavineLog.Warning($"Chunk eviction cleanup failed: {ex.Message}"); }
+        }
+
+        private string ReadPath(long key)
+        {
+            string path = PathOf(key);
+            if (!hasEvictions) return path;
+            string latest = Path.Combine(evictionDirectory, Path.GetFileName(path));
+            return File.Exists(latest) ? latest : path;
+        }
+
         private readonly int _seed;
         private readonly RavineProfile _ravine;
         private readonly List<ObjectInstInfo> _infos = new(64);
@@ -52,6 +87,7 @@ namespace TheRavine.Generator
         private readonly MemoryStream _singleStream = new(1024);
         private readonly BinaryWriter _singleWriter;
         private readonly object _ioGate = new();
+        private readonly HashSet<long> _unreadable = new();
         private readonly HashSet<long> _inFlight = new();
         private readonly HashSet<long> _superseded = new();
 
@@ -116,12 +152,21 @@ namespace TheRavine.Generator
         // Main thread only: uses the single-write buffers of the store.
         public bool TrySave(long chunkKey, ChunkData chunk)
         {
+            lock (_ioGate)
+                if (_unreadable.Contains(chunkKey)) return false;
             EncodeSingle(chunkKey, chunk);
             lock (_ioGate)
             {
                 try
                 {
-                    AtomicFile.WriteAllBytes(PathOf(chunkKey), _singleStream.GetBuffer(), (int)_singleStream.Length);
+                    string path = PathOf(chunkKey);
+                    if (evictionDirectory != null)
+                    {
+                        Directory.CreateDirectory(evictionDirectory);
+                        path = Path.Combine(evictionDirectory, Path.GetFileName(path));
+                    }
+                    AtomicFile.WriteAllBytes(path, _singleStream.GetBuffer(), (int)_singleStream.Length);
+                    if (evictionDirectory != null) hasEvictions = true;
                 }
                 catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
                 {
@@ -147,7 +192,7 @@ namespace TheRavine.Generator
 
         // Keys join committed only with positive evidence: written, or superseded by a newer synchronous write.
         // A key that failed or was never reached joins failed; no key stays in flight.
-        public void WriteCaptured(List<Capture> captures, List<long> failed, ICollection<long> committed = null)
+        public void WriteCaptured(List<Capture> captures, List<long> failed, ICollection<long> committed = null, string stage = null)
         {
             int visited = 0;
             using var stream = new MemoryStream(1 << 14);
@@ -170,7 +215,13 @@ namespace TheRavine.Generator
                     {
                         try
                         {
-                            if (!_superseded.Remove(capture.Key)) AtomicFile.WriteAllBytes(PathOf(capture.Key), data, length);
+                            if (_unreadable.Contains(capture.Key)) throw new IOException("Unreadable chunk");
+                            if (!_superseded.Remove(capture.Key))
+                            {
+                                string path = PathOf(capture.Key);
+                                if (stage != null) path = Path.Combine(stage, Path.GetFileName(path));
+                                AtomicFile.WriteAllBytes(path, data, length);
+                            }
                             committed?.Add(capture.Key);
                         }
                         catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
@@ -226,7 +277,7 @@ namespace TheRavine.Generator
 
         public int PeekErosionEpoch(long chunkKey)
         {
-            string path = PathOf(chunkKey);
+            string path = ReadPath(chunkKey);
             if (!File.Exists(path)) return 0;
 
             try
@@ -252,8 +303,14 @@ namespace TheRavine.Generator
         public bool TryRestore(long chunkKey, ChunkData chunk, long worldTick = 0L, ObjectInfoRegistry catalog = null,
             bool alignNaturalObjects = false, float dryHeight = float.NegativeInfinity)
         {
-            string path = PathOf(chunkKey);
-            if (!File.Exists(path) || !TryRead(path, chunkKey, catalog, out ReadResult read)) return false;
+            string path = ReadPath(chunkKey);
+            if (!File.Exists(path)) return false;
+            if (!TryRead(path, chunkKey, catalog, out ReadResult read))
+            {
+                lock (_ioGate) _unreadable.Add(chunkKey);
+                return false;
+            }
+            lock (_ioGate) _unreadable.Remove(chunkKey);
 
             chunk.ClearObjects();
 

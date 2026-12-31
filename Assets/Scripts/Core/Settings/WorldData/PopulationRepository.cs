@@ -50,16 +50,25 @@ namespace TheRavine.Base
             return Path.Combine(directory, "population.bin");
         }
 
-        public static PopulationSnapshot Load(string world, int seed, long created)
+        public static PopulationSnapshot Load(string world, int seed, long created, string digest = null)
         {
             string path = FilePath(world);
             try
             {
                 using var stream = File.OpenRead(path);
-                return Read(stream, seed, created);
+                var snapshot = Read(stream, seed, created);
+                if (digest != null && Digest(path) != digest) throw new InvalidDataException("Population generation mismatch");
+                return snapshot;
             }
-            catch (FileNotFoundException) { return null; }
-            catch (DirectoryNotFoundException) { return null; }
+            catch (FileNotFoundException) when (digest == null) { return null; }
+            catch (DirectoryNotFoundException) when (digest == null) { return null; }
+        }
+
+        internal static string Digest(string path)
+        {
+            using var stream = File.OpenRead(path);
+            using var hash = System.Security.Cryptography.SHA256.Create();
+            return System.Convert.ToBase64String(hash.ComputeHash(stream));
         }
 
         public static string PathOf(string world) => FilePath(world);

@@ -29,6 +29,7 @@ namespace TheRavine.Generator
             boundRegistry = registry;
             boundWorldId = registry.GetCurrentWorldId();
             chunkStore = ChunkStore.ForWorld(boundWorldId, seed, Ravine);
+            if (registry.InScene && WorldAuthority.IsAuthority) chunkStore.BeginSession();
             registry.WorldRenamed += OnWorldRenamed;
         }
 
@@ -47,7 +48,7 @@ namespace TheRavine.Generator
         private bool CanPersistChunks()
         {
             if (WorldAuthority.IsRemoteClient) replicaWorld = true;
-            return !replicaWorld;
+            return !replicaWorld && (boundRegistry == null || boundRegistry.CanWriteSession);
         }
 
         public void BindChunkEcology(Action<long, ChunkData> capture, Action<long> restore)
@@ -66,7 +67,9 @@ namespace TheRavine.Generator
         {
             if (chunkStore == null || !CanPersistChunks()) return;
             ct.ThrowIfCancellationRequested();
-            SaveExplored();
+            string stage = boundRegistry?.CheckpointStage;
+            if (stage == null) SaveExplored();
+            else if (explored != null) explored.Stage(stage, seed, boundRegistry);
 
             var batch = new List<ChunkStore.Capture>();
             capturedChunks.Clear();
@@ -82,7 +85,7 @@ namespace TheRavine.Generator
                     batch.Add(new ChunkStore.Capture(kv.Key, checkpointImages, checkpointImages.Add(kv.Key, cd)));
                     capturedChunks.Add(new ChunkCapture(kv.Key, cd));
                 }
-            if (batch.Count == 0) return;
+            if (batch.Count == 0 && stage == null) return;
 
             ChunkStore store = chunkStore;
             // Dirty flags of a captured chunk stay set until its own write is confirmed.
@@ -93,12 +96,21 @@ namespace TheRavine.Generator
             store.BeginWrites(batch);
             try
             {
-                await UniTask.RunOnThreadPool(() => store.WriteCaptured(batch, failed, committed));
+                await UniTask.RunOnThreadPool(() =>
+                {
+                    if (batch.Count != 0) store.WriteCaptured(batch, failed, committed, stage);
+                    if (stage != null) store.StageEvictions(stage);
+                });
             }
             finally
             {
                 await UniTask.SwitchToMainThread();
-                ChunkCaptureLedger.Acknowledge(capturedChunks, committed, LiveChunk);
+                if (stage == null) ChunkCaptureLedger.Acknowledge(capturedChunks, committed, LiveChunk);
+                else if (boundRegistry != null)
+                {
+                    boundRegistry.AfterCheckpoint(store.CommitEvictions);
+                    boundRegistry.AfterCheckpoint(() => ChunkCaptureLedger.Acknowledge(capturedChunks, committed, LiveChunk));
+                }
             }
             if (committed.Count != expected) throw new System.IO.IOException($"Failed to save {expected - committed.Count} chunks");
         }

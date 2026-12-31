@@ -240,6 +240,8 @@ namespace TheRavine.Generator
         public void UnloadChunk(long chunkKey)
         {
             if (!mapData.TryGetValue(chunkKey, out ChunkData cd)) return;
+            if (cd.NeedsSave && chunkStore != null && boundRegistry != null && !replicaWorld &&
+                (boundRegistry.CheckpointStage != null || boundRegistry.RecoveryPending || boundRegistry.Exiting)) return;
             if (cd.NeedsSave && chunkStore != null && CanPersistChunks())
             {
                 CaptureChunkEcology?.Invoke(chunkKey, cd);
