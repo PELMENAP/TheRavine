@@ -7,7 +7,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | File | Lines |
 |---|---|
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 2340 |
-| `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 2141 |
+| `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 2241 |
 | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1935 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/FarObjectRenderer.cs` | 1793 |
 | `Assets/Tests/EditMode/ItemDescriberTests.cs` | 1552 |
@@ -28,6 +28,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Tests/EditMode/SoundIntakeTests.cs` | 796 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron/DelayedPerceptron.cs` | 765 |
 | `Assets/Scripts/Editor/RemainsMeshBuilder.cs` | 750 |
+| `Assets/Scripts/EntitySystem/Economy/CaravanTrade.cs` | 748 |
 | `Assets/Scripts/Core/Rendering/VisibilityConfig.cs` | 725 |
 | `Assets/Tests/EditMode/PlayerSkillGraphTests.cs` | 713 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs` | 707 |
@@ -35,7 +36,8 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs` | 694 |
 | `Assets/Tests/EditMode/RiveInterpreterSecurityTests.cs` | 690 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 685 |
-| `Assets/Scripts/EntitySystem/Economy/WorldEconomy.cs` | 666 |
+| `Assets/Scripts/EntitySystem/Economy/WorldEconomy.cs` | 671 |
+| `Assets/Scripts/EntitySystem/Economy/TransitNetwork.cs` | 667 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere/CellTickJob.cs` | 657 |
 | `Assets/Tests/EditMode/SoilGroundTests.cs` | 655 |
 | `Assets/Tests/EditMode/SparseSchedulingTests.cs` | 653 |
@@ -45,7 +47,6 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Tests/EditMode/SkillGraphTests.cs` | 633 |
 | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 632 |
 | `Assets/Scripts/ObjectSystem/Particles/ParticlePool.cs` | 626 |
-| `Assets/Scripts/EntitySystem/Economy/CaravanTrade.cs` | 619 |
 | `Assets/Tests/EditMode/AgentRowsLifecycleTests.cs` | 614 |
 | `Assets/Scripts/Editor/HeadlessSimulation.cs` | 601 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/EndlessObjects.cs` | 598 |
@@ -70,6 +71,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/Core/Settings/WorldData/PopulationRepository.cs` | 517 |
 | `Assets/Scripts/EntitySystem/AI/Critters/CritterStore.cs` | 516 |
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Objects.cs` | 516 |
+| `Assets/Scripts/EntitySystem/Economy/TransitService.cs` | 516 |
 | `Assets/Scripts/EntitySystem/AI/Codex/WorldCodexService.cs` | 514 |
 | `Assets/Tests/EditMode/ExperimentArmTests.cs` | 512 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralKernels.cs` | 510 |
@@ -164,103 +166,106 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/AI/EntityManager.cs`
 
-- 19–2141 class EntityManager
-  - 133 RegisterEnergyConsumer
-  - 134 UnregisterEnergyConsumer
-  - 155 RaiseSpawned
-  - 156 RaiseDied
-  - 225 GetRandomEntity
-  - 228 SeedProbeStrain
-  - 232 FounderContext
-  - 240 SpawnEntity
-  - 247 SpawnChild
-  - 249 UpdateDiagnostics
-  - 258 EvolveGenotypes
-  - 264 SeedRandomStrain
-  - 267 Update
-  - 343 TickSnapshots
-  - 351 TickPuppets
-  - 362 TickCaravanViews
-  - 378 StampAndTreadAgents
-  - 388 StampAndTreadAgents
-  - 421 ApplyFireHeat
-  - 430 ApplyFireHeat
-  - 456 ApplyWildWind
-  - 464 ApplyWildWind
-  - 483 OnLightningPresented
-  - 489 OnWeatherObjectDestroyed
-  - 495 TickEntropyViruses
-  - 508 CaptureEntropy
-  - 515 RaiseEntropyDebug
-  - 518 ApplyLightning
-  - 548 ApplyTornado
-  - 575 DecayWarmth
-  - 583 SampleEnergy
-  - 607 CollectObservers
-  - 618 ReportThreat
-  - 629 Awake
-  - 743 InitializePopulation
-  - 764 CreateCodex
-  - 785 CaptureCodex
-  - 794 CreateEconomy
-  - 826 SettleWallets
-  - 834 IsPlantFood
-  - 841 CaptureEconomy
-  - 854 StepCodex
-  - 862 CreateColonies
-  - 886 AddExtraColonies
-  - 921 RefreshNestScore
-  - 931 ApplyScenarioFood
-  - 939 AddColony
-  - 962 EnsureBrainPool
-  - 969 AddRuntimeColony
-  - 980 ViewerDistance
-  - 991 IsNearViewer
-  - 994 UpdateColonyLod
-  - 1018 SaveBrain
-  - 1021 LoadBrain
-  - 1024 BrainModelName
-  - 1026 ColonyModelName
-  - 1029 SaveBrainsForWorldAsync
-  - 1036 SaveBestBrainAsync
-  - 1042 LoadBrainAsync
-  - 1052 Start
-  - 1066 StopStartupAsync
-  - 1073 InitializeSimulationAsync
-  - 1218 DelaySimulation
-  - 1229 TickAgents
-  - 1285 PromoteUrgent
-  - 1287 CloseTickWindow
-  - 1321 SweepSkills
-  - 1336 SolveSkills
-  - 1351 IsTickable
-  - 1353 RunTickBatch
-  - 1424 BeginColonyBatches
-  - 1429 RunColonyDecisions
-  - 1434 RunFlocking
-  - 1452 TickColonies
-  - 1509 UpdatePack
-  - 1525 ChooseCaste
-  - 1563 Stimulus
-  - 1570 TickNests
-  - 1626 SetEntityVisible
-  - 1637 SetEntityLabelNear
-  - 1647 SetEntitiesVisible
-  - 1653 RebuildTickSnapshot
-  - 1686 EnsureAgentCullBuffers
-  - 1698 UpdateVisibility
-  - 1744 UpdateVisibility3D
-  - 1911 UpdateVisibilityByCamera
-  - 1977 CreateNestViews
-  - 1983 CreateNestView
-  - 1991 DropCarriedObjects
-  - 2001 ReleaseServices
-  - 2007 UnregisterServices
-  - 2041 OnSplash
-  - 2050 WorldFeatures
-  - 2058 ResolveRules
-  - 2074 OnDestroy
-  - 2081 DisposeSimulation
+- 19–2241 class EntityManager
+  - 142 RegisterEnergyConsumer
+  - 143 UnregisterEnergyConsumer
+  - 164 RaiseSpawned
+  - 165 RaiseDied
+  - 234 GetRandomEntity
+  - 237 SeedProbeStrain
+  - 241 FounderContext
+  - 249 SpawnEntity
+  - 256 SpawnChild
+  - 258 UpdateDiagnostics
+  - 267 EvolveGenotypes
+  - 273 SeedRandomStrain
+  - 276 Update
+  - 355 TickSnapshots
+  - 363 TickPuppets
+  - 374 TickCaravanViews
+  - 390 TickTransitViews
+  - 411 SetupTransit
+  - 463 CaptureTransit
+  - 470 StampAndTreadAgents
+  - 480 StampAndTreadAgents
+  - 513 ApplyFireHeat
+  - 522 ApplyFireHeat
+  - 548 ApplyWildWind
+  - 556 ApplyWildWind
+  - 575 OnLightningPresented
+  - 581 OnWeatherObjectDestroyed
+  - 587 TickEntropyViruses
+  - 600 CaptureEntropy
+  - 607 RaiseEntropyDebug
+  - 610 ApplyLightning
+  - 640 ApplyTornado
+  - 667 DecayWarmth
+  - 675 SampleEnergy
+  - 699 CollectObservers
+  - 710 ReportThreat
+  - 721 Awake
+  - 835 InitializePopulation
+  - 856 CreateCodex
+  - 877 CaptureCodex
+  - 886 CreateEconomy
+  - 918 SettleWallets
+  - 926 IsPlantFood
+  - 933 CaptureEconomy
+  - 946 StepCodex
+  - 954 CreateColonies
+  - 978 AddExtraColonies
+  - 1017 RefreshNestScore
+  - 1027 ApplyScenarioFood
+  - 1035 AddColony
+  - 1058 EnsureBrainPool
+  - 1065 AddRuntimeColony
+  - 1076 ViewerDistance
+  - 1087 IsNearViewer
+  - 1090 UpdateColonyLod
+  - 1114 SaveBrain
+  - 1117 LoadBrain
+  - 1120 BrainModelName
+  - 1122 ColonyModelName
+  - 1125 SaveBrainsForWorldAsync
+  - 1132 SaveBestBrainAsync
+  - 1138 LoadBrainAsync
+  - 1148 Start
+  - 1162 StopStartupAsync
+  - 1169 InitializeSimulationAsync
+  - 1315 DelaySimulation
+  - 1326 TickAgents
+  - 1382 PromoteUrgent
+  - 1384 CloseTickWindow
+  - 1418 SweepSkills
+  - 1433 SolveSkills
+  - 1448 IsTickable
+  - 1450 RunTickBatch
+  - 1521 BeginColonyBatches
+  - 1526 RunColonyDecisions
+  - 1531 RunFlocking
+  - 1549 TickColonies
+  - 1606 UpdatePack
+  - 1622 ChooseCaste
+  - 1660 Stimulus
+  - 1667 TickNests
+  - 1723 SetEntityVisible
+  - 1734 SetEntityLabelNear
+  - 1744 SetEntitiesVisible
+  - 1750 RebuildTickSnapshot
+  - 1783 EnsureAgentCullBuffers
+  - 1795 UpdateVisibility
+  - 1841 UpdateVisibility3D
+  - 2008 UpdateVisibilityByCamera
+  - 2074 CreateNestViews
+  - 2080 CreateNestView
+  - 2088 DropCarriedObjects
+  - 2098 ReleaseServices
+  - 2104 UnregisterServices
+  - 2140 OnSplash
+  - 2149 WorldFeatures
+  - 2157 ResolveRules
+  - 2173 OnDestroy
+  - 2180 DisposeSimulation
 
 ## `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs`
 
@@ -1370,6 +1375,53 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 119–126 struct Section
     - 124 At
 
+## `Assets/Scripts/EntitySystem/Economy/CaravanTrade.cs`
+
+- 8–8 enum CargoKind
+- 11–11 enum TransitPhase
+- 14–24 interface ICaravanWorld
+- 26–33 struct GuardSlot
+- 35–104 class Caravan
+  - 80 Raided
+  - 88 ShareOfFund
+  - 90 Clear
+- 109–724 class CaravanTrade
+  - 119 CaravanTrade
+  - 134 At
+  - 154 Surplus
+  - 162 CanReach
+  - 163 Walk
+  - 165 MaxCargo
+  - 167 InFlight
+  - 174 Order
+  - 218 Sponsor
+  - 228 Bite
+  - 263 Step
+  - 298 Refundable
+  - 313 Close
+  - 345 Capture
+  - 378 Restore
+  - 416 Sound
+  - 432 Find
+  - 439 Back
+  - 456 Living
+  - 459 TurnBack
+  - 465 GoOn
+  - 471 StepTransit
+  - 571 Move
+  - 586 Guard
+  - 616 Contains
+  - 618 FreeBody
+  - 631 Pay
+  - 640 Settle
+  - 677 Lose
+  - 687 End
+  - 709 Refund
+  - 711 Pay
+  - 716 MissingCells
+- 727–748 class CaravanRaid
+  - 729 Try
+
 ## `Assets/Scripts/Core/Rendering/VisibilityConfig.cs`
 
 - 9–14 enum VisibilityFeatureMode
@@ -1673,44 +1725,85 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/Economy/WorldEconomy.cs`
 
-- 8–666 class WorldEconomy
+- 8–671 class WorldEconomy
   - 26 WorldEconomy
-  - 82 RecordFill
-  - 89 Observe
-  - 131 AccountOf
-  - 134 Load
-  - 166 Bind
-  - 210 WarmMarket
-  - 234 Tick
-  - 281 Join
-  - 297 JoinHost
-  - 304 Leave
-  - 324 Holdings
-  - 332 CloseDeals
-  - 337 TryHostBalance
-  - 344 Inherit
-  - 354 CreatureDied
-  - 362 Forget
-  - 370 CreatureBecomes
-  - 380 SettleCreatures
-  - 407 CargoPrice
-  - 423 CargoQuote
-  - 430 ReferenceOf
-  - 436 Reference
-  - 442 ColonyExtinct
-  - 455 ColonyMerged
-  - 467 TryPayRest
-  - 476 NoteFee
-  - 482 ColonyReseeded
-  - 490 ColonyBudded
-  - 497 Capture
-  - 557 CaptureKnowledge
-  - 572 LoadKnowledge
-  - 588 CaptureWallets
-  - 606 LoadWallets
-  - 617 ValidWallets
-  - 626 MoveAll
-  - 632 Valid
+  - 85 RecordFill
+  - 92 Observe
+  - 134 AccountOf
+  - 137 Load
+  - 169 Bind
+  - 213 WarmMarket
+  - 237 Tick
+  - 286 Join
+  - 302 JoinHost
+  - 309 Leave
+  - 329 Holdings
+  - 337 CloseDeals
+  - 342 TryHostBalance
+  - 349 Inherit
+  - 359 CreatureDied
+  - 367 Forget
+  - 375 CreatureBecomes
+  - 385 SettleCreatures
+  - 412 CargoPrice
+  - 428 CargoQuote
+  - 435 ReferenceOf
+  - 441 Reference
+  - 447 ColonyExtinct
+  - 460 ColonyMerged
+  - 472 TryPayRest
+  - 481 NoteFee
+  - 487 ColonyReseeded
+  - 495 ColonyBudded
+  - 502 Capture
+  - 562 CaptureKnowledge
+  - 577 LoadKnowledge
+  - 593 CaptureWallets
+  - 611 LoadWallets
+  - 622 ValidWallets
+  - 631 MoveAll
+  - 637 Valid
+
+## `Assets/Scripts/EntitySystem/Economy/TransitNetwork.cs`
+
+- 13–667 class TransitNetwork
+  - 100 GetStop
+  - 101 GetPole
+  - 102 GetSpan
+  - 104 TransitNetwork
+  - 118 FindStopByColony
+  - 125 WrapArc
+  - 133 ForwardDistance
+  - 141 LocateArc
+  - 162 EvaluateArc
+  - 170 EvaluateSpan
+  - 176 SpanDirectionXZ
+  - 185 ToContract
+  - 210 FromContract
+  - 250 Empty
+  - 257 BuildFromColonies
+  - 304 ChooseStopPosition
+  - 336 BuildSimpleCycleOrder
+  - 413 HasSelfIntersection
+  - 432 SegmentsIntersect
+  - 450 Cross
+  - 452 OnSegment
+  - 456 ReverseRange
+  - 466 AreCollinear
+  - 483 PrincipalAxis
+  - 496 BuildFromOrderedStops
+  - 597 MakePole
+  - 619 SampleWorldGroundY
+  - 646 SampleWorldWaterY
+  - 652 IsValidDryNonMountain
+  - 20–38 struct Stop
+    - 28 Stop
+  - 40–56 struct Pole
+    - 48 Pole
+  - 58–83 struct Span
+    - 69 Span
+    - 81 Evaluate
+    - 82 Sample
 
 ## `Assets/Scripts/EntitySystem/AI/Biosphere/CellTickJob.cs`
 
@@ -2052,51 +2145,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 357 Execute
 - 579–625 struct ParticleStepJob
   - 616 Execute
-
-## `Assets/Scripts/EntitySystem/Economy/CaravanTrade.cs`
-
-- 8–8 enum CargoKind
-- 11–21 interface ICaravanWorld
-- 23–30 struct GuardSlot
-- 32–95 class Caravan
-  - 73 Raided
-  - 81 ShareOfFund
-  - 83 Clear
-- 100–595 class CaravanTrade
-  - 110 CaravanTrade
-  - 123 At
-  - 143 Surplus
-  - 151 CanReach
-  - 152 Walk
-  - 154 MaxCargo
-  - 156 InFlight
-  - 163 Order
-  - 199 Sponsor
-  - 209 Bite
-  - 243 Step
-  - 273 Refundable
-  - 288 Close
-  - 320 Capture
-  - 353 Restore
-  - 391 Sound
-  - 407 Find
-  - 414 Back
-  - 431 Living
-  - 434 TurnBack
-  - 440 GoOn
-  - 447 Move
-  - 462 Guard
-  - 492 Contains
-  - 494 FreeBody
-  - 507 Pay
-  - 516 Settle
-  - 553 Lose
-  - 563 End
-  - 580 Refund
-  - 582 Pay
-  - 587 MissingCells
-- 598–619 class CaravanRaid
-  - 600 Try
 
 ## `Assets/Tests/EditMode/AgentRowsLifecycleTests.cs`
 
@@ -2843,6 +2891,34 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 474 ReleaseFuelHeat
   - 481 ClearHeldObject
   - 490 RestoreHeldObject
+
+## `Assets/Scripts/EntitySystem/Economy/TransitService.cs`
+
+- 6–16 enum TransitResult
+- 23–516 class TransitService
+  - 73 GetCarriage
+  - 79 TransitService
+  - 89 Seed
+  - 130 ReplaceContract
+  - 132 TryGetStopForColony
+  - 150 TryGetCarriagePosition
+  - 166 Step
+  - 232 TryBoard
+  - 256 TryAlight
+  - 284 TryBoardCargo
+  - 315 TryAlightCargo
+  - 339 Capture
+  - 362 Restore
+  - 420 ChargeFare
+  - 431 FindCarriage
+  - 439 FindBoardingCarriage
+  - 453 FindPassengerCarriage
+  - 464 FindCargoCarriage
+  - 475 NearestCarriageAhead
+  - 489 FindStopAtArc
+  - 500 FindFirstStopCrossed
+  - 25–63 class Carriage
+    - 44 ResetSlots
 
 ## `Assets/Scripts/EntitySystem/AI/Codex/WorldCodexService.cs`
 

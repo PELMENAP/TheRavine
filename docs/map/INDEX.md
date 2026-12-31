@@ -12,26 +12,26 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Core` | 33 | 3383 |
 | `Assets/Scripts/Core/Interface` | 1 | 173 |
 | `Assets/Scripts/Core/Lighting` | 4 | 447 |
-| `Assets/Scripts/Core/Menu` | 7 | 944 |
+| `Assets/Scripts/Core/Menu` | 8 | 1160 |
 | `Assets/Scripts/Core/NewInputSystem` | 2 | 2128 |
 | `Assets/Scripts/Core/Rendering` | 6 | 1832 |
 | `Assets/Scripts/Core/ServiceLocator` | 3 | 361 |
 | `Assets/Scripts/Core/Settings` | 8 | 1344 |
 | `Assets/Scripts/Core/Settings/GameSettings` | 2 | 146 |
-| `Assets/Scripts/Core/Settings/WorldData` | 17 | 2257 |
+| `Assets/Scripts/Core/Settings/WorldData` | 18 | 2330 |
 | `Assets/Scripts/Core/Settings/WorldSettings` | 2 | 180 |
-| `Assets/Scripts/Core/Storage` | 7 | 993 |
+| `Assets/Scripts/Core/Storage` | 7 | 1045 |
 | `Assets/Scripts/Core/Utilities` | 10 | 973 |
 | `Assets/Scripts/DialogueSystem` | 2 | 38 |
-| `Assets/Scripts/Editor` | 49 | 9552 |
+| `Assets/Scripts/Editor` | 50 | 9735 |
 | `Assets/Scripts/Editor/Menu` | 7 | 2762 |
 | `Assets/Scripts/EntitySystem` | 10 | 1427 |
-| `Assets/Scripts/EntitySystem/AI` | 19 | 4399 |
+| `Assets/Scripts/EntitySystem/AI` | 19 | 4510 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere` | 19 | 3785 |
 | `Assets/Scripts/EntitySystem/AI/Buildings` | 9 | 899 |
 | `Assets/Scripts/EntitySystem/AI/Caste` | 1 | 39 |
 | `Assets/Scripts/EntitySystem/AI/Codex` | 10 | 1054 |
-| `Assets/Scripts/EntitySystem/AI/Colony` | 18 | 2525 |
+| `Assets/Scripts/EntitySystem/AI/Colony` | 18 | 2552 |
 | `Assets/Scripts/EntitySystem/AI/Craft` | 9 | 814 |
 | `Assets/Scripts/EntitySystem/AI/Critters` | 16 | 3899 |
 | `Assets/Scripts/EntitySystem/AI/Debug` | 26 | 5967 |
@@ -47,8 +47,8 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/Nest` | 4 | 538 |
 | `Assets/Scripts/EntitySystem/AI/Perception` | 26 | 5822 |
 | `Assets/Scripts/EntitySystem/AI/Plans` | 3 | 814 |
-| `Assets/Scripts/EntitySystem/AI/Population` | 20 | 3055 |
-| `Assets/Scripts/EntitySystem/AI/Rules` | 30 | 6733 |
+| `Assets/Scripts/EntitySystem/AI/Population` | 23 | 3684 |
+| `Assets/Scripts/EntitySystem/AI/Rules` | 31 | 6839 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI` | 27 | 4126 |
 | `Assets/Scripts/EntitySystem/AI/Skills` | 24 | 2824 |
 | `Assets/Scripts/EntitySystem/AI/Social` | 2 | 302 |
@@ -56,7 +56,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/Storage` | 3 | 157 |
 | `Assets/Scripts/EntitySystem/AI/Utility` | 1 | 135 |
 | `Assets/Scripts/EntitySystem/Casino` | 4 | 455 |
-| `Assets/Scripts/EntitySystem/Economy` | 30 | 5959 |
+| `Assets/Scripts/EntitySystem/Economy` | 32 | 7277 |
 | `Assets/Scripts/EntitySystem/Entities` | 1 | 158 |
 | `Assets/Scripts/EntitySystem/Entities/Mimic/Scripts` | 10 | 1006 |
 | `Assets/Scripts/EntitySystem/Entities/Mob` | 4 | 382 |
@@ -136,7 +136,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Slot` | 5 | 857 |
 | `Assets/Scripts/UI/View` | 5 | 419 |
 | `Assets/Scripts/UI/Windows` | 2 | 357 |
-| `Assets/Tests/EditMode` | 279 | 62021 |
+| `Assets/Tests/EditMode` | 281 | 62527 |
 | `Assets/Tests/EditMode/Menu` | 1 | 207 |
 | `Assets/Tests/Performance` | 1 | 56 |
 
@@ -255,9 +255,9 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | CameraPlace | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 29 |
 | CaptureChange | enum | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/OriginalCaptureSnapshot.cs` | 53 |
 | CaptureStamp | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/OriginalCaptureSnapshot.cs` | 55 |
-| Caravan | class | `Assets/Scripts/EntitySystem/Economy/CaravanTrade.cs` | 32 |
+| Caravan | class | `Assets/Scripts/EntitySystem/Economy/CaravanTrade.cs` | 35 |
 | CaravanCommand | class | `Assets/Scripts/Terminal/DealCommand.cs` | 224 |
-| CaravanRaid | class | `Assets/Scripts/EntitySystem/Economy/CaravanTrade.cs` | 598 |
+| CaravanRaid | class | `Assets/Scripts/EntitySystem/Economy/CaravanTrade.cs` | 727 |
 | CargoKind | enum | `Assets/Scripts/EntitySystem/Economy/CaravanTrade.cs` | 8 |
 | CasinoResult | enum | `Assets/Scripts/EntitySystem/Economy/SlotMachine.cs` | 6 |
 | CasinoResultEvent | struct | `Assets/Scripts/EntitySystem/Economy/SlotPacket.cs` | 73 |
@@ -454,7 +454,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | GrazeRequest | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/Graze.cs` | 6 |
 | GrazeResult | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/Graze.cs` | 12 |
 | GridSlot | struct | `Assets/Scripts/EntitySystem/AI/IndexDomains.cs` | 47 |
-| GuardSlot | struct | `Assets/Scripts/EntitySystem/Economy/CaravanTrade.cs` | 23 |
+| GuardSlot | struct | `Assets/Scripts/EntitySystem/Economy/CaravanTrade.cs` | 26 |
 | GuestRest | struct | `Assets/Scripts/EntitySystem/Economy/SiteServices.cs` | 69 |
 | GuideTopic | enum | `Assets/Scripts/UI/Guide/GuideLesson.cs` | 2 |
 | HandleEventCommand | class | `Assets/Scripts/Terminal/Rive/RiveEventCommands.cs` | 7 |
@@ -474,7 +474,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | IBlueprintSource | interface | `Assets/Scripts/ObjectSystem/ObjectInfo/BlueprintSource.cs` | 7 |
 | IBlueprintStock | interface | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 232 |
 | IBuildProbe | interface | `Assets/Scripts/EntitySystem/AI/Buildings/BuildingDevelopment.cs` | 5 |
-| ICaravanWorld | interface | `Assets/Scripts/EntitySystem/Economy/CaravanTrade.cs` | 11 |
+| ICaravanWorld | interface | `Assets/Scripts/EntitySystem/Economy/CaravanTrade.cs` | 14 |
 | ICellGrazeReceiver | interface | `Assets/Scripts/EntitySystem/AI/Biosphere/Graze.cs` | 21 |
 | IClientGraphics | interface | `Assets/Scripts/Core/Settings/GraphicsOptions.cs` | 16 |
 | IDealBook | interface | `Assets/Scripts/EntitySystem/Economy/Deals.cs` | 65 |
@@ -818,6 +818,10 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | TradeFee | struct | `Assets/Scripts/EntitySystem/Economy/ExchangeService.cs` | 9 |
 | TrainResult | struct | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralJobs.cs` | 66 |
 | TrainTicket | struct | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralJobs.cs` | 37 |
+| TransitCarriageSave | class | `Assets/Scripts/Core/Settings/WorldData/TransitSave.cs` | 18 |
+| TransitPhase | enum | `Assets/Scripts/EntitySystem/Economy/CaravanTrade.cs` | 11 |
+| TransitResult | enum | `Assets/Scripts/EntitySystem/Economy/TransitService.cs` | 6 |
+| TransitStopSave | class | `Assets/Scripts/Core/Settings/WorldData/TransitSave.cs` | 6 |
 | TranslationLutJob | struct | `Assets/Scripts/EntitySystem/Virology/TranslationTable.cs` | 80 |
 | TranslationResult | struct | `Assets/Scripts/EntitySystem/Virology/Ribosome.cs` | 83 |
 | TranslationTableRegistry | class | `Assets/Scripts/EntitySystem/Virology/TranslationTable.cs` | 116 |

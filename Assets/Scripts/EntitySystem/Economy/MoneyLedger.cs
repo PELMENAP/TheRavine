@@ -22,6 +22,7 @@ public enum MoneyReason : byte
     Repaid,
     Merge,
     Shadow,
+    Transit,
     Count,
 }
 

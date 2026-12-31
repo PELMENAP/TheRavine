@@ -187,7 +187,7 @@ namespace TheRavine.Base
 
         private static void Field(SaveArchive io, ref WorldState v)
         {
-            int n = io.Members(v == null, 18);
+            int n = io.Members(v == null, 19, 18);
             if (n < 0) { v = null; return; }
             if (io.Reading) v = new WorldState();
             if (n >= 1) io.Field(ref v.seed);
@@ -208,6 +208,58 @@ namespace TheRavine.Base
             if (n >= 16) io.Field(ref v.lineGeneration);
             if (n >= 17) io.Field(ref v.lineRecipes);
             if (n >= 18) io.Field(ref v.entropy);
+            if (n >= 19) Field(io, ref v.transit);
+        }
+
+        private static void Field(SaveArchive io, ref TransitStopSave v)
+        {
+            int n = io.Members(v == null, 5);
+            if (n < 0) { v = null; return; }
+            if (io.Reading) v = new TransitStopSave();
+            if (n >= 1) io.Field(ref v.colonyId);
+            if (n >= 2) io.Field(ref v.x);
+            if (n >= 3) io.Field(ref v.y);
+            if (n >= 4) io.Field(ref v.z);
+            if (n >= 5) io.Field(ref v.loopOrder);
+        }
+
+        private static void Field(SaveArchive io, ref TransitCarriageSave v)
+        {
+            int n = io.Members(v == null, 6);
+            if (n < 0) { v = null; return; }
+            if (io.Reading) v = new TransitCarriageSave();
+            if (n >= 1) io.Field(ref v.id);
+            if (n >= 2) io.Field(ref v.arcDistance);
+            if (n >= 3) io.Field(ref v.dwellLeft);
+            if (n >= 4) io.Field(ref v.direction);
+            if (n >= 5) io.Field(ref v.passengerCount);
+            if (n >= 6) io.Field(ref v.cargoCount);
+        }
+
+        private static void Field(SaveArchive io, ref TransitSave v)
+        {
+            int n = io.Members(v == null, 5);
+            if (n < 0) { v = null; return; }
+            if (io.Reading) v = new TransitSave();
+            if (n >= 1) io.Field(ref v.version);
+            if (n >= 2) io.Field(ref v.seeded);
+            if (n >= 3) Field(io, ref v.stops);
+            if (n >= 4) Field(io, ref v.carriages);
+            if (n >= 5) io.Field(ref v.nextId);
+        }
+
+        private static void Field(SaveArchive io, ref TransitStopSave[] values)
+        {
+            int n = io.Count(values?.Length ?? -1, 1024, 1);
+            if (io.Reading) values = n < 0 ? null : new TransitStopSave[n];
+            for (int i = 0; i < n; i++) Field(io, ref values[i]);
+        }
+
+        private static void Field(SaveArchive io, ref TransitCarriageSave[] values)
+        {
+            int n = io.Count(values?.Length ?? -1, 1024, 1);
+            if (io.Reading) values = n < 0 ? null : new TransitCarriageSave[n];
+            for (int i = 0; i < n; i++) Field(io, ref values[i]);
         }
 
         private static void Field(SaveArchive io, ref CodexSave v)

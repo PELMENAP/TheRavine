@@ -26,6 +26,8 @@ namespace TheRavine.Base
         public ulong lineRecipes;
         // Global world entropy driving disasters, weather escalation and winter severity.
         public float entropy;
+        // Overhead trolleybus transit contract (editable later via WorldCodexService).
+        public TransitSave transit;
 
         public WorldState Clone()
         {
@@ -48,7 +50,8 @@ namespace TheRavine.Base
                 economy = this.economy?.Clone(),
                 lineGeneration = this.lineGeneration,
                 lineRecipes = this.lineRecipes,
-                entropy = this.entropy
+                entropy = this.entropy,
+                transit = this.transit?.Clone()
             };
         }
 

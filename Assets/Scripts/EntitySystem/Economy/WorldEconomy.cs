@@ -42,6 +42,8 @@ public sealed class WorldEconomy
         Lessons = new LessonBook(Accounts, rules);
         News = new NewsMarket(Accounts, rules);
         Caravans = new CaravanTrade(Accounts, rules);
+        Transit = new TransitService(Accounts, rules);
+        Caravans.Transit = Transit;
         Loans = new LoanBook(Accounts, rules) { Holdings = Holdings };
         Peddlers = new PeddlerTrade(this, rules);
         _books = new IDealBook[] { Bounties, Lessons, News, Caravans, Loans };
@@ -51,6 +53,7 @@ public sealed class WorldEconomy
 
     private double _lastDeals = double.NaN;
     public CaravanTrade Caravans { get; }
+    public TransitService Transit { get; }
     public PeddlerTrade Peddlers { get; }
     // Which goods are plant food; the food price of caravans and colonies.
     public System.Func<int, bool> IsPlantFood { get; set; }
@@ -247,6 +250,8 @@ public sealed class WorldEconomy
             Accounts.Decay(_rules.MoneyDecayShare);
         }
 
+        float deltaF = (float)delta;
+        Transit.Step(deltaF);
         Exchange.Step(now);
         if (now >= _nextDeals)
         {

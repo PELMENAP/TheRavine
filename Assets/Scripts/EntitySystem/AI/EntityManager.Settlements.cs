@@ -44,6 +44,15 @@ public partial class EntityManager
             $"построено {standing}/{standing + missing}, казна {_economy?.Holdings(WorldEconomy.AccountOf(c))}";
     }
 
+    private static bool IsMountainRegion(MapGenerator map, float x, float z, float height)
+    {
+        var settings = map.Settings;
+        int mountain = settings.mountainRegionIndex;
+        if (settings.regions == null || mountain < 0 || mountain >= settings.regions.Length) return false;
+        float relief = (height - map.Ravine.Surface(x, z)) / MapGenerator.maxTerrainHeight;
+        return relief >= settings.regions[mountain].height;
+    }
+
     private static long SiteKey(float2 p) => Position2Int.Pack((int)math.floor(p.x), (int)math.floor(p.y));
 
     // At startup use a disposable generation buffer. Never insert it into the map or visit the chunk store.
@@ -63,6 +72,8 @@ public partial class EntityManager
         const int side = MapGenerator.TerrainSide;
         int start = MapGenerator.WorldToLocalIdxTerrain(world);
         if (data.TerrainCellOccupied(start) || data.MoveCost[start] == 0 ||
+            RavineProfile.IsWall(_map.Ravine.Blend(p.y)) ||
+            IsMountainRegion(_map, p.x, p.y, data.HeightRaw[start]) ||
             MapGenerator.AboveWater(_map.Ravine, data.HeightRaw[start], p.y, _map.WaterLevel) <= 0) return -1;
 
         var rules = SimulationRules.Active;

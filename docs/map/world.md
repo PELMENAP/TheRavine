@@ -7,8 +7,8 @@ Tests: `Assets/Tests/EditMode/` — `ChunkStoreTests`, `ChunkPlacementTests`, `B
 Do not read `Assets/Scripts/ObjectSystem/Map/Tools/FastNoiseLite.cs` (vendored).
 `ChunkGenerator.cs` is over 500 lines: take the member's line from `docs/map/LARGE_FILES.md`.
 `MapGenerator` partial files in `Assets/Scripts/ObjectSystem/Map/WorldGeneration/`: `MapGenerator.Coordinates.cs`, `.Chunks.cs`, `.Terrain.cs`, `.Objects.cs`, `.Window.cs`, `.Persistence.cs`.
-Fields and lifecycle of `MapGenerator` stay in `MapGenerator.cs`.
-Camera rings and rendering: `docs/map/world-camera.md`.
+Transit spawning (`transitEnabled`): `ColonySites.ChooseSquare` + `EvaluateSite` across `±transitSpawnHalfExtent`, rejecting water/walls/mountains (`docs/map/economy.md`).
+Fields and lifecycle of `MapGenerator` stay in `MapGenerator.cs`. Camera rings and rendering: `docs/map/world-camera.md`.
 
 ## Entry points
 

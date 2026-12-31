@@ -2,10 +2,9 @@
 Root: `Assets/Scripts/EntitySystem/Economy/`. Assembly: `EntitySystem`. Save type: `Assets/Scripts/Core/Settings/WorldData/EconomySave.cs`.
 Flag: `SimulationRules.economyEnabled` (off in the asset). World switch: `featureEconomy`, on in new worlds, off in worlds saved before it.
 It turns on economy, bounties, caravans, knowledge trade and loans (`OpenEconomy`); without a loaded world it is off. Rules: `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Economy.cs`.
-Tests: `MoneyAccountsTests`, `WorldEconomyTests`, `ExchangeTests`, `GoodsCensusTests`, `MarketMakerTests`, `PlayerMarketTests`, `ColonyTraderTests`,
-`MarketViewDataTests`, `MarketViewTests`,
-`SiteServicesTests`, `LobbyTests`, `SlotLawTests`, `SlotMachineTests`, `SlotPacketTests`, `BountyTests`, `KnowledgeTradeTests`, `CaravanTests`, `LoanTests`,
-`DealPanelViewTests`, `PeddlerTests` in `Assets/Tests/EditMode/`.
+Tests: `MoneyAccountsTests`, `WorldEconomyTests`, `ExchangeTests`, `GoodsCensusTests`, `MarketMakerTests`, `PlayerMarketTests`, `ColonyTraderTests`, `MarketViewDataTests`, `MarketViewTests`,
+`SiteServicesTests`, `LobbyTests`, `SlotLawTests`, `SlotMachineTests`, `SlotPacketTests`, `BountyTests`, `KnowledgeTradeTests`, `CaravanTests`, `LoanTests`, `DealPanelViewTests`, `PeddlerTests`,
+`TransitNetworkTests`, `TransitServiceTests` in `Assets/Tests/EditMode/`.
 
 ## Entry points
 | Type | File | Role |
@@ -44,6 +43,8 @@ Tests: `MoneyAccountsTests`, `WorldEconomyTests`, `ExchangeTests`, `GoodsCensusT
 | `PeddlerTrade`, `IPeddlerWorld` | `Assets/Scripts/EntitySystem/Economy/PeddlerTrade.cs` | Peddlers bring goods from far places to the maker's stock |
 | `CaravanSnapshotCodec`, `CaravanSnapshotStream` | `Assets/Scripts/EntitySystem/AI/Population/CaravanSnapshotCodec.cs`, `CaravanSnapshotStream.cs` | `ravine.caravans` named message |
 | `CaravanViews` | `Assets/Scripts/EntitySystem/AI/Population/CaravanViews.cs` | Pooled pictures with cargo and guard count; art: `EntityManager.caravanPrefab` |
+| `TransitNetwork`, `TransitService` | `Assets/Scripts/EntitySystem/Economy/TransitNetwork.cs`, `TransitService.cs` | 2-opt catenary loop, equal `TryBoard`/`TryAlight`, Vault fares |
+| `TransitSnapshotCodec`, `TransitSnapshotStream`, `TransitViews` | `Assets/Scripts/EntitySystem/AI/Population/TransitSnapshotCodec.cs` (+Stream, Views) | `ravine.transit`, pooled `Trolleybus.fbx` |
 | `LoanBook` | `Assets/Scripts/EntitySystem/Economy/LoanBook.cs` | Loans to young colonies, repayment, credit history |
 | `DealsPane`, `DealPanelView` | `Assets/Scripts/UI/Market/DealsPane.cs`, `DealPanelView.cs` | Deal tabs of the market panel and their pure texts and requests |
 | `PriceHistory` | `Assets/Scripts/EntitySystem/Economy/PriceHistory.cs` | Per good a ring of `PriceBucket`: weighted price, range, volume, density |
@@ -51,12 +52,10 @@ Tests: `MoneyAccountsTests`, `WorldEconomyTests`, `ExchangeTests`, `GoodsCensusT
 | `MarketPanel`, `MarketLauncher` | `Assets/Scripts/UI/Market/MarketPanel.cs`, `MarketLauncher.cs` | Runtime UI Toolkit panel, key M, sheet `Assets/Resources/UI/Market.uss` |
 | `MarketView`, `MarketChart` | `Assets/Scripts/UI/Market/MarketView.cs`, `MarketChart.cs` | Pure scaling and texts; the `Painter2D` price chart |
 
-Shadow colonies that keep the market moving: `docs/map/shadow-market.md`.
-`WorldEconomy` is made by `EntityManager.CreateEconomy` only with the flag on, and is registered in `ServiceLocator`. Server only.
+`WorldEconomy` is made by `EntityManager.CreateEconomy` only with the flag on, registered in `ServiceLocator`. Server only. Shadow market: `docs/map/shadow-market.md`.
 
 ## Data flow
-1. A world without a saved block mints `vaultStartMoney`; colonies founded in it get `colonyStartMoney` in `Bind`.
-2. A new owner gets `playerStartMoney` from the vault, not from a mint.
+1. A world without a saved block mints `vaultStartMoney`; founded colonies get `colonyStartMoney` in `Bind`. New owners get `playerStartMoney` from the vault.
 3. A reseeded colony is funded from the vault; a daughter gets `buddingStorageShare` of the parent's treasury; a merged colony's goes to the colony its members join (`ColonyMerged`).
 4. The treasury of a colony without members goes to the vault (`ColonyPopulation.CheckExtinctions`).
 5. A dead player body with an heir keeps the account; without one the money goes to its colony, else to the vault (`PlayerEntity.ApplySuccession`).
@@ -116,6 +115,7 @@ Shadow colonies that keep the market moving: `docs/map/shadow-market.md`.
   Food on the way is in the energy stock (`EnergyLedger.StockCaravans`); lost or eaten by a player it is `CaravanOut`, once.
   Its way around water and ravine walls is planned (`Wayfinder`, cell `caravanPathCell`, looking `caravanDetour` beyond both ends); without a way it feels ahead,
   turns back when stuck or when the buyer dies, and is lost when both are gone. A colony orders only from a nest there is a way from.
+  With `transitEnabled` (`SimulationRules.Transit.cs`, off in code), caravans ride the trolleybus loop above bite reach; `TryBoard`/`TryAlight` are equal for all bodies.
 - `peddlersEnabled`: while the maker holds fewer goods than `peddlerShelf`, every `peddlerInterval` a peddler sets out in a loaded place
   at least `peddlerAway` from every nest. It walks from good to good and picks them up by `WorldEdits` (rocks count as blocks, standing blocks
   are left alone), leaves `peddlerLeaveShare` to grow and carries the load to the nearest nest it can reach. The load goes to

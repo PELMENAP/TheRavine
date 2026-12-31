@@ -50,6 +50,33 @@ public static class ColonySites
         return placed;
     }
 
+    // Draws candidate colony sites uniformly across [-halfExtent, +halfExtent]^2 respecting minSpacing against all prior sites.
+    public static int ChooseSquare(float2[] sites, int existing, int count, int seed, float halfExtent,
+        float spacing, int attempts, Func<float2, float> score)
+    {
+        if (sites == null || count <= 0 || existing < 0 || halfExtent <= 0f || attempts <= 0 || score == null) return 0;
+        var random = new Unity.Mathematics.Random(math.hash(new int2(seed ^ 0x51a7c3, existing)) | 1u);
+        float spacingSq = spacing * spacing;
+        int placed = 0;
+        while (placed < count && existing + placed < sites.Length)
+        {
+            float best = 0f;
+            int slot = existing + placed;
+            for (int i = 0; i < attempts; i++)
+            {
+                float2 p = new(random.NextFloat(-halfExtent, halfExtent), random.NextFloat(-halfExtent, halfExtent));
+                if (TooClose(sites, slot, p, spacingSq)) continue;
+                float value = score(p);
+                if (!(value > best)) continue;
+                sites[slot] = p;
+                best = value;
+            }
+            if (best == 0f) break;
+            placed++;
+        }
+        return placed;
+    }
+
     // Inset cells keep neighbours separated without a first-visitor tie break.
     public static float2 RegionalSite(int seed, int2 cell, float size, float inset)
     {

@@ -7,6 +7,9 @@ using TheRavine.EntityControl;
 // Goods are what a peddler carries; colonies order only the kinds before Count.
 public enum CargoKind : byte { Food, Stone, Count, Goods }
 
+// Phases of a caravan using the overhead trolleybus transit network.
+public enum TransitPhase : byte { Walk, ToStop, Waiting, Riding, FromStop }
+
 // What a caravan reads of the world and the few things it asks of the living.
 public interface ICaravanWorld
 {
@@ -58,6 +61,10 @@ public sealed class Caravan : Traveller
     public readonly GuardSlot[] Guards = new GuardSlot[MaxGuards];
     public readonly int[] Raiders = new int[MaxRaiders];
     public int RaiderCount;
+    public TransitPhase TransitPhase;
+    public int TransitCarriageId;
+    public int OriginStopIndex = -1;
+    public int TargetStopIndex = -1;
 
     public int GuardCount
     {
@@ -82,7 +89,9 @@ public sealed class Caravan : Traveller
 
     public void Clear()
     {
-        Id = Buyer = Seller = Payer = BackerCount = RaiderCount = 0;
+        Id = Buyer = Seller = Payer = BackerCount = RaiderCount = TransitCarriageId = 0;
+        TransitPhase = TransitPhase.Walk;
+        OriginStopIndex = TargetStopIndex = -1;
         ClearWay();
         Sent = Cargo = Length = Progress = 0f;
         Price = Fund = Raised = 0;
@@ -119,6 +128,8 @@ public sealed class CaravanTrade : IDealBook
     public ICaravanWorld World { get; set; }
     // The energy flows that take what leaves the stock for good.
     public EnergyLedger Energy { get; set; }
+    // Optional overhead trolleybus transit service linking colony stops.
+    public TransitService Transit { get; set; }
     public int Count => _count;
     public Caravan At(int i) => _items[i];
     public long Sent { get; private set; }
@@ -187,6 +198,14 @@ public sealed class CaravanTrade : IDealBook
         caravan.Price = price;
         caravan.Position = seller.Nest.Position;
         caravan.Length = caravan.Best = math.distance(seller.Nest.Position, buyer.Nest.Position);
+        if (_rules.TransitEnabled && Transit != null &&
+            Transit.TryGetStopForColony(seller.ColonyId, out int fromStop, out _) &&
+            Transit.TryGetStopForColony(buyer.ColonyId, out int toStop, out _))
+        {
+            caravan.TransitPhase = TransitPhase.ToStop;
+            caravan.OriginStopIndex = fromStop;
+            caravan.TargetStopIndex = toStop;
+        }
         Sent++;
 
         // The seller pays for the guard when it can.
@@ -214,6 +233,7 @@ public sealed class CaravanTrade : IDealBook
         for (int i = 0; i < _count; i++)
         {
             var c = _items[i];
+            if (c.TransitPhase == TransitPhase.Riding) continue;
             if (c.Kind != CargoKind.Food || !(c.Cargo > 0f) || c.Buyer == raiderColony || c.Seller == raiderColony) continue;
             if ((id != 0 && c.Id != id) || (raider != 0 && c.Payer == raider)) continue;
             float d2 = math.distancesq(c.Position, at);
@@ -257,6 +277,11 @@ public sealed class CaravanTrade : IDealBook
             else if (seller == null && c.Returning && buyer != null) GoOn(c, buyer.Nest.Position);
 
             float2 target = (c.Returning ? seller : buyer).Nest.Position;
+            if (c.TransitPhase != TransitPhase.Walk && _rules.TransitEnabled && Transit != null && Transit.HasLoop)
+            {
+                StepTransit(i, c, buyer, seller, target, dt);
+                continue;
+            }
             float gained = Move(c, target, dt);
             if (World != null) Guard(c, dt, gained);
 
@@ -443,6 +468,105 @@ public sealed class CaravanTrade : IDealBook
         c.Head(target);
     }
 
+    private void StepTransit(int i, Caravan c, ColonyState buyer, ColonyState seller, float2 targetNest, float dt)
+    {
+        int originStop = c.Returning ? c.TargetStopIndex : c.OriginStopIndex;
+        int destStop = c.Returning ? c.OriginStopIndex : c.TargetStopIndex;
+        if (originStop < 0 || destStop < 0 || originStop >= Transit.Network.StopCount || destStop >= Transit.Network.StopCount)
+        {
+            c.TransitPhase = TransitPhase.Walk;
+            return;
+        }
+
+        float2 originStopXZ = Transit.Network.GetStop(originStop).XZ;
+        float2 destStopXZ = Transit.Network.GetStop(destStop).XZ;
+        float stopArrive = math.max(_rules.TransitStopRadius, _rules.CaravanArriveRadius);
+
+        switch (c.TransitPhase)
+        {
+            case TransitPhase.ToStop:
+            {
+                // If the buyer died before we even boarded at the origin stop, walk straight home to the seller nest.
+                if (c.Returning)
+                {
+                    c.TransitPhase = TransitPhase.FromStop;
+                    c.Head(targetNest);
+                    break;
+                }
+                float gained = Move(c, originStopXZ, dt);
+                if (World != null) Guard(c, dt, gained);
+                if (math.distance(c.Position, originStopXZ) <= stopArrive)
+                {
+                    c.Position = originStopXZ;
+                    c.TransitPhase = TransitPhase.Waiting;
+                    c.Stuck = 0f;
+                }
+                else if (c.Stuck >= _rules.CaravanStuckSeconds)
+                {
+                    if (!c.Returning && seller != null)
+                    {
+                        c.TransitPhase = TransitPhase.FromStop;
+                        TurnBack(c, seller.Nest.Position);
+                    }
+                    else Lose(i);
+                }
+                break;
+            }
+            case TransitPhase.Waiting:
+            {
+                c.Stuck = 0f;
+                if (math.distance(c.Position, destStopXZ) <= stopArrive)
+                {
+                    c.TransitPhase = TransitPhase.FromStop;
+                    c.Head(targetNest);
+                    break;
+                }
+                if (World != null) Guard(c, dt, 0f);
+                if (Transit.TryBoardCargo(c.Id, c.Payer, originStop, destStop, out int carriageId) == TransitResult.Ok)
+                {
+                    c.TransitCarriageId = carriageId;
+                    c.TransitPhase = TransitPhase.Riding;
+                }
+                break;
+            }
+            case TransitPhase.Riding:
+            {
+                c.Stuck = 0f;
+                if (!Transit.TryGetCarriagePosition(c.TransitCarriageId, out UnityEngine.Vector3 wirePos, out bool dwelling, out int dwellStop))
+                {
+                    // Carriage disappeared (e.g., contract swap): step off at current location and walk.
+                    c.TransitCarriageId = 0;
+                    c.TransitPhase = TransitPhase.FromStop;
+                    c.Head(targetNest);
+                    break;
+                }
+                c.Position = new float2(wirePos.x, wirePos.z);
+                if (dwelling && dwellStop == destStop)
+                {
+                    Transit.TryAlightCargo(c.Id, c.TransitCarriageId, out _, true);
+                    c.TransitCarriageId = 0;
+                    c.Position = destStopXZ;
+                    c.TransitPhase = TransitPhase.FromStop;
+                    c.Head(targetNest);
+                }
+                break;
+            }
+            case TransitPhase.FromStop:
+            {
+                float gained = Move(c, targetNest, dt);
+                if (World != null) Guard(c, dt, gained);
+                if (math.distance(c.Position, targetNest) <= _rules.CaravanArriveRadius)
+                    Settle(i, c.Returning ? null : buyer, c.Returning ? seller : null);
+                else if (c.Stuck >= _rules.CaravanStuckSeconds)
+                {
+                    if (!c.Returning && seller != null) TurnBack(c, seller.Nest.Position);
+                    else Lose(i);
+                }
+                break;
+            }
+        }
+    }
+
     // Returns the share of the way there newly covered.
     private float Move(Caravan c, float2 target, float dt)
     {
@@ -563,6 +687,11 @@ public sealed class CaravanTrade : IDealBook
     private void End(int i)
     {
         var c = _items[i];
+        if (c.TransitCarriageId != 0)
+        {
+            Transit?.TryAlightCargo(c.Id, c.TransitCarriageId, out _, false);
+            c.TransitCarriageId = 0;
+        }
         long left = c.Fund;
         for (int b = 0; b < c.BackerCount; b++)
         {

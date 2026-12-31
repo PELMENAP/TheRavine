@@ -256,6 +256,7 @@ public sealed partial class SimulationRules : ScriptableObject
         ValidateSpatial();
         ValidateEconomy();
         ValidateShadowMarket();
+        ValidateTransit();
     }
 
     private static SimulationRules _active;

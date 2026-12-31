@@ -67,6 +67,15 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
     [SerializeField] private GameObject caravanPrefab;
     private CaravanSnapshotStream _caravanStream;
     private CaravanViews _caravanViews;
+    [Header("Overhead transit")]
+    [SerializeField] private GameObject transitCarriagePrefab;
+    [SerializeField] private GameObject transitPolePrefab;
+    [SerializeField] private Material transitWireMaterial;
+    [SerializeField] private Material transitPoleMaterial;
+    private TransitService _transit;
+    private TransitSnapshotStream _transitStream;
+    private TransitViews _transitViews;
+    private IDisposable _transitSave;
 
     [Header("Visual culling")]
     [SerializeField] private bool cullOutsideActiveChunks = true;
@@ -275,6 +284,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         {
             TickPuppets();
             TickCaravanViews();
+            TickTransitViews();
             return;
         }
 
@@ -282,6 +292,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         {
             double now = SimulationClock.TimeD;
             _economy?.Tick(now, _map);
+            if (_economy == null && _transit != null) _transit.Step(SimulationClock.DeltaTime);
             if (now >= _nextFitnessStatsTime)
             {
                 UpdateDiagnostics();
@@ -338,6 +349,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         if (GraphicsDeviceAvailability.HasDevice) UpdateVisibility();
         TickSnapshots();
         TickCaravanViews();
+        TickTransitViews();
     }
 
     private void TickSnapshots()
@@ -373,6 +385,86 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         }
         else _caravanViews?.Listen();
         _caravanViews?.Tick(SimulationClock.TimeD, SimulationClock.DeltaTime, puppetSmoothing);
+    }
+
+    private void TickTransitViews()
+    {
+        SimulationRules active = SimulationRules.Active;
+        if (!active.TransitEnabled) return;
+
+        bool authority = TheRavine.Base.WorldAuthority.IsAuthority;
+        if (_transitViews == null && !Application.isBatchMode)
+            _transitViews = new TransitViews(transitCarriagePrefab, transitPolePrefab, transitWireMaterial, transitPoleMaterial, transform);
+        if (authority)
+        {
+            if (_transit != null)
+            {
+                _transitViews?.SetNetwork(_transit.Network);
+                (_transitStream ??= new TransitSnapshotStream()).Tick(SimulationClock.TimeD, _transit, _transitViews,
+                    active.TransitSnapshotInterval, active.TransitSnapshotRadius);
+            }
+        }
+        else _transitViews?.Listen();
+        _transitViews?.Tick(SimulationClock.TimeD, SimulationClock.DeltaTime, puppetSmoothing);
+    }
+
+    private void SetupTransit(bool founded, TheRavine.Base.WorldRegistry registry)
+    {
+        SimulationRules active = SimulationRules.Active;
+        if (!active.TransitEnabled) return;
+
+        _transit = _economy != null ? _economy.Transit : new TransitService(null, active);
+        ServiceLocator.Register(_transit);
+
+        TheRavine.Base.TransitSave savedTransit = registry != null && registry.HasLoadedWorld
+            ? registry.GetCurrentState().transit
+            : null;
+        if (!founded && savedTransit != null)
+        {
+            if (!_transit.Restore(savedTransit, xz => TransitNetwork.SampleWorldGroundY(_map, xz), xz => TransitNetwork.SampleWorldWaterY(_map, xz)))
+                RavineLog.Warning("[EntityManager] Saved transit contract is invalid; rebuilding from current colonies");
+        }
+
+        if (!_transit.Seeded || !_transit.HasLoop)
+        {
+            int civil = _colonies.CivilCount;
+            if (civil > 0)
+            {
+                var ids = new int[civil];
+                var nests = new float2[civil];
+                int k = 0;
+                for (int i = 0; i < _colonies.Count; i++)
+                {
+                    var c = _colonies[i];
+                    if (c.IsWild) continue;
+                    ids[k] = c.ColonyId;
+                    nests[k] = c.Nest.Position;
+                    k++;
+                }
+                TransitNetwork network = TransitNetwork.BuildFromColonies(
+                    ids, nests,
+                    active.TransitStopDistance,
+                    active.TransitStopCandidates,
+                    active.TransitPoleSpacing,
+                    active.TransitPoleHeight,
+                    active.TransitPoleBaseClearance,
+                    active.TransitWireSag,
+                    xz => TransitNetwork.IsValidDryNonMountain(_map, xz),
+                    xz => TransitNetwork.SampleWorldGroundY(_map, xz),
+                    xz => TransitNetwork.SampleWorldWaterY(_map, xz));
+                _transit.Seed(network);
+            }
+        }
+
+        if (registry != null && registry.HasLoadedWorld && ServiceLocator.Services.TryGet(out TheRavine.Base.AutosaveCoordinator autosave))
+            _transitSave = autosave.SubscribeBeforeSave(() => CaptureTransit(registry));
+    }
+
+    private void CaptureTransit(TheRavine.Base.WorldRegistry registry)
+    {
+        if (_transit == null || !TheRavine.Base.WorldAuthority.IsAuthority || !registry.HasLoadedWorld) return;
+        TheRavine.Base.TransitSave save = _transit.Capture();
+        registry.UpdateState(state => state.transit = save);
     }
 
     private void StampAndTreadAgents(float dt)
@@ -902,8 +994,12 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
             home.Harvest = _yield;
             home.Cold = _cold;
         }
-        int placed = ColonySites.ChooseBand(sites, existing, count, _map != null ? _map.Seed : 0,
-            rules.SettlementInnerRadius, rules.ExtraColonyRadius, rules.MinColonySpacing, rules.ExtraColonyCandidates, EvaluateSite);
+        int placed = rules.TransitEnabled
+            ? ColonySites.ChooseSquare(sites, existing, count, _map != null ? _map.Seed : 0,
+                rules.TransitSpawnHalfExtent, math.max(rules.MinColonySpacing, rules.TransitMinColonySpacing),
+                rules.ExtraColonyCandidates, EvaluateSite)
+            : ColonySites.ChooseBand(sites, existing, count, _map != null ? _map.Seed : 0,
+                rules.SettlementInnerRadius, rules.ExtraColonyRadius, rules.MinColonySpacing, rules.ExtraColonyCandidates, EvaluateSite);
         for (int i = existing; i < existing + placed; i++)
         {
             var p = sites[i];
@@ -1120,6 +1216,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
             ApplyScenarioFood(foodIndex);
             InitializePopulation();
             _economy?.Bind(saved == null);
+            SetupTransit(saved == null, registry);
             _population.Economy = _economy;
             if (_economy != null) _food.Caravans = _economy.Caravans;
             bool worldBrains = registry != null && registry.HasLoadedWorld;
@@ -2011,6 +2108,8 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         _checkpointRegistry = null;
         _codexSave?.Dispose();
         _economySave?.Dispose();
+        _transitSave?.Dispose();
+        _transitSave = null;
         _brainSave?.Dispose();
         _brainSave = null;
         _entropySave?.Dispose();
@@ -2094,6 +2193,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         _anomalies?.Unbind();
         _puppets?.Dispose();
         _caravanViews?.Dispose();
+        _transitViews?.Dispose();
 #if UNITY_EDITOR
         for (int i = 0; i < _nestViews.Count; i++)
             if (_nestViews[i] != null) Destroy(_nestViews[i].gameObject);
