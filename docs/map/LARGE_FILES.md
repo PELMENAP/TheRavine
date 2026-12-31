@@ -16,9 +16,9 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Tests/EditMode/PopulationCheckpointTests.cs` | 905 |
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs` | 903 |
 | `Assets/Scripts/EntitySystem/AI/Population/ColonyPopulation.cs` | 887 |
+| `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 869 |
 | `Assets/Scripts/EntitySystem/Virology/VirologyComponent.cs` | 859 |
 | `Assets/Tests/EditMode/CellTests.cs` | 859 |
-| `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 856 |
 | `Assets/Tests/EditMode/PlayerLineageTests.cs` | 852 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereSystem.cs` | 842 |
 | `Assets/Scripts/UI/Inventory/UIInventory.cs` | 837 |
@@ -61,14 +61,14 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Tests/EditMode/ChunkStoreTests.cs` | 564 |
 | `Assets/Scripts/Terminal/Rive/Core/RiveExecutor.cs` | 561 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/EndlessTerrain.cs` | 556 |
-| `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | 554 |
+| `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | 555 |
 | `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Economy.cs` | 549 |
 | `Assets/Scripts/Core/Settings/WorldRegistry.cs` | 544 |
 | `Assets/Scripts/EntitySystem/Economy/TransitService.cs` | 542 |
 | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreValidator.cs` | 539 |
 | `Assets/Scripts/GameSceneManagerSystem/Menu/BoidsMenuBackground.cs` | 533 |
 | `Assets/Scripts/EntitySystem/AI/Colony/ColonyState.cs` | 530 |
-| `Assets/Scripts/EntitySystem/AI/Codex/WorldCodexService.cs` | 523 |
+| `Assets/Scripts/EntitySystem/AI/Codex/WorldCodexService.cs` | 524 |
 | `Assets/Scripts/Editor/StructurePresetsMenu.cs` | 522 |
 | `Assets/Scripts/Core/Settings/WorldData/PopulationRepository.cs` | 517 |
 | `Assets/Scripts/EntitySystem/AI/Critters/CritterStore.cs` | 516 |
@@ -765,6 +765,85 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 856 TickPredators
   - 44–48 struct PendingJoin
 
+## `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs`
+
+- 10–868 class PlayerEntity
+  - 51 AddComponentsToEntity
+  - 64 AddCreatureComponents
+  - 104 AddWorldComponents
+  - 111 MirrorMoney
+  - 118 Init
+  - 123 SetUp
+  - 128 UpdateEntityCycle
+  - 142 TickMetabolism
+  - 270 LearnRecipe
+  - 277 NoteCraft
+  - 283 RestoreLineRecipes
+  - 285 StepChronicle
+  - 303 PreviewHeir
+  - 313 TryGuestRest
+  - 324 ToggleRest
+  - 330 NoteMoveRequest
+  - 332 EndRest
+  - 339 ResolveSimulation
+  - 345 StepColony
+  - 360 StepStress
+  - 372 RefreshSkillEffects
+  - 380 RescaleBudget
+  - 390 AwardSkillXp
+  - 392 CaptureSkills
+  - 402 CaptureProfileSkills
+  - 410 RestoreProfileSkills
+  - 425 CaptureProfileBody
+  - 427 RestoreProfileBody
+  - 443 TryCourt
+  - 466 TrySenseFood
+  - 480 TrySenseFuel
+  - 491 AtMarketTerminal
+  - 499 TryFindSlotMachine
+  - 515 TryReadNeeds
+  - 523 RequestBoardWatch
+  - 525 RequestChronicleWatch
+  - 527 TryRead
+  - 585 ReportBirth
+  - 591 AdoptGenes
+  - 609 ApplySuccession
+  - 662 BurnDamage
+  - 680 WindDamage
+  - 696 LightningDamage
+  - 712 TornadoDamage
+  - 725 OnDied
+  - 739 Teleport
+  - 747 RequestEat
+  - 749 RequestMarketOrder
+  - 751 RequestMarketCancel
+  - 752 RequestMarketQuote
+  - 753 RequestMarketWatch
+  - 754 RequestCasino
+  - 756 RequestDeal
+  - 757 RequestDealView
+  - 758 BeginCodexRead
+  - 759 EndCodexRead
+  - 760 ReadCodex
+  - 763 RequestLawPayment
+  - 765 TakeLawResult
+  - 771 RequestLobby
+  - 774 TryEat
+  - 787 TryForage
+  - 806 SoundHarm
+  - 814 TakeHarmSounded
+  - 824 RaidCaravan
+  - 831 RequestPlace
+  - 832 RequestPickUp
+  - 833 RequestCraft
+  - 834 RequestTakeApart
+  - 835 RequestInventoryLayout
+  - 836 IsInventoryLayoutAcknowledged
+  - 838 RestoreProfileVitals
+  - 846 ApplyServerVitals
+  - 854 SetControlMode
+  - 864 DeepClean
+
 ## `Assets/Scripts/EntitySystem/Virology/VirologyComponent.cs`
 
 - 6–858 class VirologyComponent
@@ -878,80 +957,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 805 ReseedingWithTheFlagOnFoundsAnEmptyChunkButNotOneWithAnIncomingSeed
   - 821 ReseedingWithTheFlagOffKeepsTheCapRule
   - 836 TheBiosphereDefaultsAreDenserAndLeaveSelectionAlone
-
-## `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs`
-
-- 10–855 class PlayerEntity
-  - 51 AddComponentsToEntity
-  - 64 AddCreatureComponents
-  - 104 AddWorldComponents
-  - 111 MirrorMoney
-  - 118 Init
-  - 123 SetUp
-  - 128 UpdateEntityCycle
-  - 142 TickMetabolism
-  - 270 LearnRecipe
-  - 277 NoteCraft
-  - 283 RestoreLineRecipes
-  - 285 StepChronicle
-  - 303 PreviewHeir
-  - 313 TryGuestRest
-  - 324 ToggleRest
-  - 330 NoteMoveRequest
-  - 332 EndRest
-  - 339 ResolveSimulation
-  - 345 StepColony
-  - 360 StepStress
-  - 372 RefreshSkillEffects
-  - 380 RescaleBudget
-  - 390 AwardSkillXp
-  - 392 CaptureSkills
-  - 402 CaptureProfileSkills
-  - 410 RestoreProfileSkills
-  - 425 CaptureProfileBody
-  - 427 RestoreProfileBody
-  - 443 TryCourt
-  - 466 TrySenseFood
-  - 480 TrySenseFuel
-  - 491 AtMarketTerminal
-  - 499 TryFindSlotMachine
-  - 515 TryReadNeeds
-  - 523 RequestBoardWatch
-  - 525 RequestChronicleWatch
-  - 527 TryRead
-  - 585 ReportBirth
-  - 591 AdoptGenes
-  - 609 ApplySuccession
-  - 662 BurnDamage
-  - 680 WindDamage
-  - 696 LightningDamage
-  - 712 TornadoDamage
-  - 725 OnDied
-  - 739 Teleport
-  - 747 RequestEat
-  - 749 RequestMarketOrder
-  - 751 RequestMarketCancel
-  - 752 RequestMarketQuote
-  - 753 RequestMarketWatch
-  - 754 RequestCasino
-  - 756 RequestDeal
-  - 757 RequestDealView
-  - 758 RequestLobby
-  - 761 TryEat
-  - 774 TryForage
-  - 793 SoundHarm
-  - 801 TakeHarmSounded
-  - 811 RaidCaravan
-  - 818 RequestPlace
-  - 819 RequestPickUp
-  - 820 RequestCraft
-  - 821 RequestTakeApart
-  - 822 RequestInventoryLayout
-  - 823 IsInventoryLayoutAcknowledged
-  - 825 RestoreProfileVitals
-  - 833 ApplyServerVitals
-  - 841 SetControlMode
-  - 851 DeepClean
 
 ## `Assets/Tests/EditMode/PlayerLineageTests.cs`
 
@@ -2648,7 +2653,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs`
 
-- 22–553 class PlayerController
+- 22–554 class PlayerController
   - 188 OnNetworkSpawn
   - 197 SetInitialValues
   - 222 SetUp
@@ -2664,7 +2669,7 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 450 CancelInput
   - 466 ResetAim
   - 483 OnNetworkDespawn
-  - 528 OnDisable
+  - 529 OnDisable
 
 ## `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Economy.cs`
 
@@ -2832,37 +2837,38 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/AI/Codex/WorldCodexService.cs`
 
-- 5–523 class WorldCodexService
+- 5–524 class WorldCodexService
   - 42 ProposalRefusals
   - 43 EffectiveMultiplier
-  - 54 WorldCodexService
-  - 80 Balance
-  - 82 TryGetLaw
-  - 89 Find
-  - 96 Check
-  - 120 TryPropose
-  - 129 TryCreateLaw
-  - 157 TryInvest
-  - 177 TryOppose
-  - 191 CheckInvestment
-  - 199 FindStake
-  - 206 HasRoom
-  - 215 Stake
-  - 235 StepStakes
-  - 251 Fail
-  - 257 Spend
-  - 266 NoteEnergy
-  - 277 StepAtBoundary
-  - 285 Step
-  - 322 UpdatePerturbation
-  - 344 Reaggregate
-  - 364 SamplePrices
-  - 384 Capture
-  - 414 Restore
-  - 432 TryRestoreLaws
-  - 483 StakesAreLegal
-  - 496 IsLegal
-  - 513 Clear
+  - 44 AppliedPerturbation
+  - 55 WorldCodexService
+  - 81 Balance
+  - 83 TryGetLaw
+  - 90 Find
+  - 97 Check
+  - 121 TryPropose
+  - 130 TryCreateLaw
+  - 158 TryInvest
+  - 178 TryOppose
+  - 192 CheckInvestment
+  - 200 FindStake
+  - 207 HasRoom
+  - 216 Stake
+  - 236 StepStakes
+  - 252 Fail
+  - 258 Spend
+  - 267 NoteEnergy
+  - 278 StepAtBoundary
+  - 286 Step
+  - 323 UpdatePerturbation
+  - 345 Reaggregate
+  - 365 SamplePrices
+  - 385 Capture
+  - 415 Restore
+  - 433 TryRestoreLaws
+  - 484 StakesAreLegal
+  - 497 IsLegal
+  - 514 Clear
 
 ## `Assets/Scripts/Editor/StructurePresetsMenu.cs`
 

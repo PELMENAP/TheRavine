@@ -35,6 +35,16 @@ Tests: `Assets/Tests/EditMode/CodexMathTests.cs`, `Assets/Tests/EditMode/WorldCo
    otherwise tries the mirrored perturbation once.
 8. Save: world checkpoint hook writes `WorldState.codex`; on load `Restore` validates and θ is recomputed by the first `Step`. A missing or invalid block loads an empty codex.
 
+## Laws panel
+
+- `Assets/Scripts/EntitySystem/AI/Codex/CodexReading.cs` reads public records in id order, the applied multipliers, limits, prices and the owner's eligible colony.
+- `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.Codex.cs` serves owner reads while open. A replica expires stale data and rejects packets from earlier openings.
+- `Assets/Scripts/UI/Laws/LawsView.cs` converts signed percentages and log deltas. The effective value includes temporary changes. SeasonAmplitude has no field in ApplyVariance.
+- `Assets/Scripts/UI/Laws/LawPayment.cs` captures the reviewed action once. The panel calls the service only in solo play and sends colony offers through the market RPC.
+- `Assets/Scripts/EntitySystem/AI/Codex/CodexSession.cs` separates read openings from payment serials and rejects duplicate paid requests.
+- A lobby receipt belongs to the requesting owner across window close, ends on despawn and never triggers a retry.
+- Tests in `Assets/Tests/EditMode/CodexReadingTests.cs` and `Assets/Tests/EditMode/LawsViewTests.cs`. Window preferences in `docs/map/view-ui.md`.
+
 ## Perturbation schedule
 `SimulationRules.PerturbationSchedule` (`PerturbationEntry`: `startTime`, `duration`, `axis`, `multiplier`;
 empty by default) is applied inside `WorldCodexService.Step`, the same window-open path as the laws:

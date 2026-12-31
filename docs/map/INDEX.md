@@ -10,7 +10,7 @@ Files and lines of `.cs` directly in the folder.
 | Folder | Files | Lines |
 |---|---|---|
 | `Assets/Scripts/Core` | 33 | 3394 |
-| `Assets/Scripts/Core/Interface` | 1 | 173 |
+| `Assets/Scripts/Core/Interface` | 1 | 174 |
 | `Assets/Scripts/Core/Lighting` | 4 | 447 |
 | `Assets/Scripts/Core/Menu` | 8 | 1160 |
 | `Assets/Scripts/Core/NewInputSystem` | 2 | 2128 |
@@ -30,7 +30,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/Biosphere` | 19 | 3785 |
 | `Assets/Scripts/EntitySystem/AI/Buildings` | 9 | 899 |
 | `Assets/Scripts/EntitySystem/AI/Caste` | 1 | 39 |
-| `Assets/Scripts/EntitySystem/AI/Codex` | 10 | 1063 |
+| `Assets/Scripts/EntitySystem/AI/Codex` | 12 | 1281 |
 | `Assets/Scripts/EntitySystem/AI/Colony` | 18 | 2552 |
 | `Assets/Scripts/EntitySystem/AI/Craft` | 9 | 814 |
 | `Assets/Scripts/EntitySystem/AI/Critters` | 16 | 3899 |
@@ -60,7 +60,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/Entities` | 1 | 154 |
 | `Assets/Scripts/EntitySystem/Entities/Mimic/Scripts` | 10 | 1009 |
 | `Assets/Scripts/EntitySystem/Entities/Mob` | 4 | 382 |
-| `Assets/Scripts/EntitySystem/Entities/Player` | 37 | 6969 |
+| `Assets/Scripts/EntitySystem/Entities/Player` | 38 | 7090 |
 | `Assets/Scripts/EntitySystem/Entities/Player/Components` | 32 | 3244 |
 | `Assets/Scripts/EntitySystem/Entities/Player/JoystickPack` | 2 | 144 |
 | `Assets/Scripts/EntitySystem/Entities/Player/Mind` | 6 | 198 |
@@ -126,17 +126,18 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Craft` | 2 | 356 |
 | `Assets/Scripts/UI/Fight` | 5 | 702 |
 | `Assets/Scripts/UI/Guide` | 10 | 929 |
-| `Assets/Scripts/UI/Hints` | 6 | 854 |
+| `Assets/Scripts/UI/Hints` | 7 | 899 |
 | `Assets/Scripts/UI/Inventory` | 22 | 2940 |
+| `Assets/Scripts/UI/Laws` | 7 | 1198 |
 | `Assets/Scripts/UI/Log` | 3 | 168 |
 | `Assets/Scripts/UI/Market` | 8 | 1277 |
 | `Assets/Scripts/UI/Overlay` | 2 | 188 |
 | `Assets/Scripts/UI/Settings` | 6 | 950 |
 | `Assets/Scripts/UI/SkillGraph` | 10 | 1433 |
 | `Assets/Scripts/UI/Slot` | 5 | 857 |
-| `Assets/Scripts/UI/View` | 5 | 419 |
-| `Assets/Scripts/UI/Windows` | 2 | 361 |
-| `Assets/Tests/EditMode` | 281 | 63088 |
+| `Assets/Scripts/UI/View` | 5 | 425 |
+| `Assets/Scripts/UI/Windows` | 2 | 375 |
+| `Assets/Tests/EditMode` | 283 | 63328 |
 | `Assets/Tests/EditMode/Menu` | 1 | 207 |
 | `Assets/Tests/Performance` | 1 | 56 |
 
@@ -314,7 +315,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | ColonyTask | struct | `Assets/Scripts/EntitySystem/AI/Colony/ColonyTaskBoard.cs` | 11 |
 | CommandSource | enum | `Assets/Scripts/EntitySystem/AI/Entity/Commands/EntityCommandRunner.cs` | 1 |
 | ContinueNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 102 |
-| ControlHintsState | class | `Assets/Scripts/UI/Hints/ControlHintsView.cs` | 140 |
+| ControlHintsState | class | `Assets/Scripts/UI/Hints/ControlHintsView.cs` | 143 |
 | ControlType | enum | `Assets/Scripts/Core/Settings/GameSettings/GlobalSettings.cs` | 113 |
 | CorpseBite | struct | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 41 |
 | CourtInput | struct | `Assets/Scripts/EntitySystem/AI/Entity/CreatureReasons.cs` | 43 |
@@ -467,8 +468,8 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | HelpCommand | class | `Assets/Scripts/Terminal/BaseCommands.cs` | 10 |
 | HelpEntry | struct | `Assets/Scripts/EntitySystem/AI/Social/HelpLog.cs` | 5 |
 | HierarchicalBounds | struct | `Assets/Scripts/Core/Rendering/FrustumVisibility.cs` | 258 |
-| HintAction | enum | `Assets/Scripts/UI/Hints/ControlHintsView.cs` | 4 |
-| HintGroup | enum | `Assets/Scripts/UI/Hints/ControlHintsView.cs` | 34 |
+| HintAction | enum | `Assets/Scripts/UI/Hints/ControlHintsView.cs` | 5 |
+| HintGroup | enum | `Assets/Scripts/UI/Hints/ControlHintsView.cs` | 36 |
 | HostState | struct | `Assets/Scripts/EntitySystem/Virology/Ribosome.cs` | 72 |
 | HudGlyph | enum | `Assets/Scripts/UI/View/HudElementGlyphs.cs` | 5 |
 | IBlueprintSource | interface | `Assets/Scripts/ObjectSystem/ObjectInfo/BlueprintSource.cs` | 7 |
@@ -490,7 +491,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | IGrazeSite | interface | `Assets/Scripts/EntitySystem/AI/Biosphere/Graze.cs` | 26 |
 | IGridPoints | interface | `Assets/Scripts/EntitySystem/AI/Flock/PointGrid.cs` | 4 |
 | IInteractor | interface | `Assets/Scripts/Terminal/Rive/Core/RiveInteractors.cs` | 7 |
-| IIntStore | interface | `Assets/Scripts/Core/Interface/UiElements.cs` | 81 |
+| IIntStore | interface | `Assets/Scripts/Core/Interface/UiElements.cs` | 82 |
 | IInventoryDrain | interface | `Assets/Scripts/Model/InventoryModel/InventoryModel.cs` | 12 |
 | IInventoryGrant | interface | `Assets/Scripts/Model/InventoryModel/InventoryModel.cs` | 17 |
 | IInventoryLayoutRules | interface | `Assets/Scripts/Model/InventoryModel/InventoryModel.cs` | 6 |
@@ -538,8 +539,8 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | IWorldCommandTarget | interface | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 35 |
 | JumpCharge | struct | `Assets/Scripts/EntitySystem/Entities/Player/Components/StrikeCharge.cs` | 19 |
 | JumpChargeEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 36 |
-| KeyHint | struct | `Assets/Scripts/UI/Hints/ControlHintsView.cs` | 44 |
-| KeyHints | class | `Assets/Scripts/UI/Hints/ControlHintsView.cs` | 66 |
+| KeyHint | struct | `Assets/Scripts/UI/Hints/ControlHintsView.cs` | 46 |
+| KeyHints | class | `Assets/Scripts/UI/Hints/ControlHintsView.cs` | 68 |
 | KillSpeciesCommand | class | `Assets/Scripts/Terminal/DebugLifeCommands.cs` | 168 |
 | KnowledgeLevel | enum | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreData.cs` | 5 |
 | LabelState | enum | `Assets/Scripts/EntitySystem/AI/Entity/LabelView.cs` | 3 |
@@ -674,7 +675,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | PlayerBuildResult | enum | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerBuilding.cs` | 7 |
 | PlayerContext | struct | `Assets/Scripts/Model/BehavioursMap/EntityBaseComponents/Contexts.cs` | 2 |
 | PlayerDialogInput | class | `Assets/Scripts/EntitySystem/Entities/Player/PlayerDialoginput.cs` | 7 |
-| PlayerPrefsIntStore | class | `Assets/Scripts/Core/Interface/UiElements.cs` | 87 |
+| PlayerPrefsIntStore | class | `Assets/Scripts/Core/Interface/UiElements.cs` | 88 |
 | Point | struct | `Assets/Scripts/Terminal/PDollar/Scripts/PointCloudRecognizer.cs` | 105 |
 | PointCloudRecognizerPlus | class | `Assets/Scripts/Terminal/PDollar/Scripts/PointCloudRecognizer.cs` | 6 |
 | PointOfInterest | struct | `Assets/Scripts/EntitySystem/AI/Entity/Components/PointsOfInterestComponent.cs` | 3 |
@@ -832,9 +833,9 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | TweenEase | enum | `Assets/Scripts/Core/RavineTween.cs` | 7 |
 | TweenHandle | struct | `Assets/Scripts/Core/RavineTween.cs` | 17 |
 | UiElement | enum | `Assets/Scripts/Core/Interface/UiElements.cs` | 7 |
-| UiElementState | class | `Assets/Scripts/Core/Interface/UiElements.cs` | 103 |
-| UiLook | struct | `Assets/Scripts/Core/Interface/UiElements.cs` | 47 |
-| UiPlace | enum | `Assets/Scripts/Core/Interface/UiElements.cs` | 38 |
+| UiElementState | class | `Assets/Scripts/Core/Interface/UiElements.cs` | 104 |
+| UiLook | struct | `Assets/Scripts/Core/Interface/UiElements.cs` | 48 |
+| UiPlace | enum | `Assets/Scripts/Core/Interface/UiElements.cs` | 39 |
 | UISetupHelpers | class | `Assets/Scripts/Core/Utilities/CodeHelpers.cs` | 7 |
 | UISoundData | class | `Assets/Scripts/SFX/UISounds/UISoundLibrary.cs` | 43 |
 | UISoundType | enum | `Assets/Scripts/SFX/UISounds/UISoundLibrary.cs` | 57 |

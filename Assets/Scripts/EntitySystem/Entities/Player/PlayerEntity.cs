@@ -755,6 +755,19 @@ namespace TheRavine.EntityControl
             => playerController != null && playerController.RequestCasino(verb, cell, level, lines, coins);
         public bool RequestDeal(in DealRequest request) => playerController != null && playerController.RequestDeal(in request);
         public bool RequestDealView(int tab, bool keep) => playerController != null && playerController.RequestDealView(tab, keep);
+        public void BeginCodexRead() => playerController?.WatchCodex(true);
+        public void EndCodexRead() => playerController?.WatchCodex(false);
+        public TheRavine.EntitySystem.AI.Codex.CodexReading ReadCodex() => playerController != null ? playerController.ReadCodex() : null;
+        public long LawsMoney => playerController != null ? playerController.LawsMoney : -1;
+        public bool LawsPending => playerController != null && playerController.LawsPending;
+        public bool RequestLawPayment(LobbyAction action, int target, float[] delta, float energy, long offer, int colony)
+            => playerController != null && playerController.RequestLawPayment(action, target, delta, energy, offer, colony);
+        public bool TakeLawResult(out LobbyResultEvent result)
+        {
+            result = default;
+            return playerController != null && playerController.TakeLawResult(out result);
+        }
+
         public bool RequestLobby(LobbyAction action, int target, float[] delta, float energy, long offer)
             => playerController != null && playerController.RequestLobby(action, target, delta, energy, offer);
 

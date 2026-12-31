@@ -31,6 +31,7 @@ namespace TheRavine.Base
         SlotWindow,
         JumpCharge,
         SprintStamina,
+        LawsWindow,
         Count,
     }
 

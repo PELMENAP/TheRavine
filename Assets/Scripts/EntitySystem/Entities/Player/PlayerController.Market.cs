@@ -68,7 +68,7 @@ namespace TheRavine.EntityControl
         public bool RequestLobby(LobbyAction action, int target, float[] delta, float energy, long offer)
         {
             if (!IsSpawned || !IsOwner) return false;
-            LobbyServerRpc((byte)action, target, delta ?? Array.Empty<float>(), energy, offer);
+            LobbyServerRpc((byte)action, target, delta ?? Array.Empty<float>(), energy, offer, 0, 0);
             return true;
         }
 
@@ -231,25 +231,32 @@ namespace TheRavine.EntityControl
         }
 
         [ServerRpc]
-        private void LobbyServerRpc(byte action, int target, float[] delta, float energy, long offer)
+        private void LobbyServerRpc(byte action, int target, float[] delta, float energy, long offer, int colony, uint serial)
         {
             LobbyResult result = LobbyResult.NotReady;
             CodexError error = CodexError.None;
             long asked = 0;
             int lawId = 0;
             if (ProfileAuthorityReady)
-                result = TryConsumeMarket() ? TryLobby(action, target, delta, energy, offer, out asked, out lawId, out error) : LobbyResult.Busy;
-            LobbyResultClientRpc((byte)result, (byte)error, lawId, offer, asked, OwnerTarget());
+                result = TryConsumeMarket() ? TryLobby(action, target, delta, energy, offer, colony, serial, out asked, out lawId, out error) : LobbyResult.Busy;
+            LobbyResultClientRpc((byte)result, (byte)error, lawId, offer, asked, serial, OwnerTarget());
         }
 
-        private LobbyResult TryLobby(byte action, int target, float[] delta, float energy, long offer, out long asked, out int lawId,
+        private LobbyResult TryLobby(byte action, int target, float[] delta, float energy, long offer, int colony, uint serial, out long asked, out int lawId,
             out CodexError error)
         {
             asked = 0;
             lawId = 0;
             error = CodexError.None;
-            if (action > (byte)LobbyAction.Oppose || delta == null || delta.Length > (int)VarianceAxis.Count || !math.isfinite(energy))
+            if (serial != 0 && !codexSession.Admit(serial)) return LobbyResult.BadRequest;
+            if (action > (byte)LobbyAction.Oppose || delta == null || delta.Length > (int)VarianceAxis.Count || !math.isfinite(energy) ||
+                offer < 1 || (serial != 0 && !CodexAuthor.IsColony(colony)) || (serial == 0 && colony != 0) ||
+                (action == (byte)LobbyAction.Propose && delta.Length != (int)VarianceAxis.Count) ||
+                (action == (byte)LobbyAction.Support && target <= 0) ||
+                (action == (byte)LobbyAction.Oppose && (uint)target >= (int)VarianceAxis.Count))
                 return LobbyResult.BadRequest;
+            for (int i = 0; i < delta.Length; i++)
+                if (!math.isfinite(delta[i])) return LobbyResult.BadRequest;
             if (playerEntity is not PlayerEntity player || player.IsDisposed || !player.IsActive.Value) return LobbyResult.Dead;
             PlayerBody body = player.Body;
             if (body == null || !body.HasVitals) return LobbyResult.NotReady;
@@ -261,6 +268,12 @@ namespace TheRavine.EntityControl
             var rules = SimulationRules.Active;
             Vector3 self = transform.position;
             ColonyState host = SiteServices.HostAt(colonies, null, new float2(self.x, self.z));
+            if (serial != 0)
+            {
+                if (!rules.EconomyEnabled) return LobbyResult.NotReady;
+                if (host == null || CodexAuthor.ForColony(host.ColonyId) != colony) return LobbyResult.NoColony;
+                if (action == (byte)LobbyAction.Propose && energy != rules.CodexProposeCost) return LobbyResult.BadRequest;
+            }
             LobbyResult result = Lobby.TryOffer(economy, codex, host, MoneyAccount, (LobbyAction)action, target, delta, energy, offer,
                 Lobby.FoodPrice(economy, rules, EntityManager.IsPlantFood), PlayerEating.Nutrition(FoodKind.Plant, in SimulationRules.Frame),
                 rules, out asked, out lawId, out error);
@@ -269,10 +282,12 @@ namespace TheRavine.EntityControl
         }
 
         [ClientRpc]
-        private void LobbyResultClientRpc(byte result, byte error, int lawId, long offer, long asked, ClientRpcParams rpcParams = default)
+        private void LobbyResultClientRpc(byte result, byte error, int lawId, long offer, long asked, uint serial, ClientRpcParams rpcParams = default)
         {
-            if (IsOwner)
-                entityEventBus?.Invoke(playerEntity, new LobbyResultEvent { Result = result, Error = error, LawId = lawId, Offer = offer, Asked = asked });
+            if (!IsOwner) return;
+            var receipt = new LobbyResultEvent { Result = result, Error = error, LawId = lawId, Offer = offer, Asked = asked };
+            if (serial == 0) entityEventBus?.Invoke(playerEntity, receipt);
+            else if (codexSession.Receive(serial, receipt)) nextRead = 0;
         }
 
         [ServerRpc]

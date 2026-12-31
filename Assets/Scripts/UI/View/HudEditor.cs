@@ -2,6 +2,7 @@ using System;
 using UnityEngine;
 using UnityEngine.UIElements;
 using TheRavine.Base;
+using TheRavine.UI.Hints;
 
 public sealed class HudEditor : VisualElement
 {
@@ -11,6 +12,7 @@ public sealed class HudEditor : VisualElement
     private readonly VisualElement inspector;
     private readonly Button[] profiles = new Button[4];
     private UiElement selected = UiElement.HealthLine;
+    private int lawsKey = LawsKey.Index;
     private int profile = 3;
     private readonly UiLook[] custom = new UiLook[UiElementState.Count];
     private int customTiming = Timing;
@@ -92,12 +94,13 @@ public sealed class HudEditor : VisualElement
         inspector = UiKit.Box(right, "hud-inspector");
         var footer = UiKit.Box(this, "ui-row");
         footer.AddToClassList("hud-actions");
-        UiKit.PressKey(footer, "view.reset_all", () => { Profile(1); timing = 2; reduced = false; Render(); });
+        UiKit.PressKey(footer, "view.reset_all", () => { lawsKey = 0; Profile(1); timing = 2; reduced = false; Render(); });
         UiKit.PressKey(footer, "menu.cancel", close);
         var apply = UiKit.Press(footer, "", () =>
         {
             for (var e = (UiElement)0; e < UiElement.Count; e++)
                 if (UiElements.State.IsAvailable(e)) UiElements.State.Choose(e, draft.Look(e));
+            LawsKey.Apply(lawsKey);
             PlayerPrefs.SetInt("ravine.chargeDetail", timing);
             PlayerPrefs.SetInt("ravine.reducedMotion", reduced ? 1 : 0);
             PlayerPrefs.Save();
@@ -182,6 +185,8 @@ public sealed class HudEditor : VisualElement
             Choice(ViewText.Fade(current), () => draft.Choose(selected, current.NextFade()), active);
             if (ViewText.HasPlace(selected)) Choice(ViewText.Place(current.Place), () => draft.Choose(selected, current.NextPlace()), active);
         }
+        if (selected == UiElement.LawsWindow)
+            Choice(Loc.Format("laws.key", LawsKey.Keys[lawsKey]), () => lawsKey = (lawsKey + 1) % LawsKey.Keys.Length, active);
         if (selected is UiElement.StrikeCharge or UiElement.JumpCharge)
             Choice(Loc.Get(timing == 0 ? "hud.minimal" : timing == 1 ? "hud.standard" : "hud.detailed"), () => timing = (timing + 1) % 3, active);
         Choice(Loc.Get("hud.motion") + " · " + Loc.Get(reduced ? "settings.on" : "settings.off"), () => reduced = !reduced, true);

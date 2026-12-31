@@ -1,4 +1,5 @@
 using TheRavine.Base;
+using TheRavine.UI.Hints;
 using TheRavine.EntityControl;
 
 public enum HintAction : byte
@@ -29,6 +30,7 @@ public enum HintAction : byte
     View,
     Console,
     Slot,
+    Laws,
 }
 
 public enum HintGroup : byte
@@ -99,6 +101,7 @@ public static class KeyHints
         new(HintAction.View, HintGroup.Windows, Loc.Get("hints.adjust_display"), "F2", null, nameof(ViewLauncher)),
         new(HintAction.Console, HintGroup.Windows, Loc.Get("hints.terminal"), Loc.Get("hints.console_key"), null, "Terminal"),
         new(HintAction.Slot, HintGroup.Windows, Loc.Get("hints.nearby_slot_machine"), "U", null, nameof(SlotLauncher)),
+        new(HintAction.Laws, HintGroup.Windows, Loc.Get("laws.title"), LawsKey.Name, null, nameof(ControlHintsLauncher)),
     });
 
     public static readonly string[] PrefKeys = BuildPrefKeys();

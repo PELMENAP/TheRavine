@@ -33,6 +33,12 @@ Root: `Assets/Scripts/Core/Interface/`, `Assets/Scripts/UI/View/`, `Assets/Scrip
 - The group Sound switches music, radio and braams; they have a strength, which is their loudness, and no size (`ViewText.HasSize`).
 - A new window or indicator: a value at the end of `UiElement`, its name and group in `ViewText`, a row in `WindowTab.All` for a window. The names of the values are the keys of the store.
 
+## Laws window
+
+- `Assets/Scripts/UI/Laws/LawsPanel.cs` and its partials use `Assets/Resources/UI/Laws.uss`. `LawsArt` draws the tree and zero-centred bars.
+- `LawsKey` in `Assets/Scripts/UI/Hints/LawsKey.cs` selects O, V or X in F2. Apply updates the hints and binding, reset restores O.
+- `UiElement.LawsWindow` remains available for an empty codex. The tab follows Colony. See `docs/map/codex.md` for ownership and payments.
+
 ## Slot machine window
 
 - `Assets/Scripts/UI/Slot/`, sheet `Assets/Resources/UI/Slot.uss`; tests `SlotViewTests`, `SlotSpinTests`. The game and its money: `docs/map/economy.md`.

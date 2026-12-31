@@ -1062,3 +1062,129 @@ editor.status_hide	Hide output
 editor.console_show	Show console
 editor.console_hide	Hide console
 skills.manage_links	Manage links
+
+laws.title	Laws
+laws.world	World
+laws.key	Shortcut · {0}  ›
+laws.propose	+ Propose a law
+laws.resume	Continue draft
+laws.search	Find an axis, author or ID
+laws.find	Find a parameter
+laws.showAll	Show all parameters
+laws.changed	Changed only
+laws.back	‹ Back
+laws.loading	Waiting for the current codex…
+laws.unavailable	Account unavailable. Check your connection.
+laws.empty	No active laws. Each parameter starts at ×1 for this world. Temporary effects can still apply. Propose the first law above.
+laws.noInfluence	No active laws affect this parameter.
+laws.noMatches	Nothing matches this filter.
+laws.identity	Law #{0} · {1}
+laws.player	Player {0}
+laws.colony	Colony {0}
+laws.creature	Creature {0}
+laws.more	 · {0} more
+laws.expired	Law #{0} has expired. Its payment form was cleared.
+laws.nearest	Open law #{0}
+laws.strength	Support {0} · fades over time
+laws.supportValue	Support {0}
+laws.standalone	Gold shows the law’s own direction. Teal shows the applied change from this world’s baseline. The percentages do not add up.
+laws.now	In the world {0}
+laws.external	Temporary {0}
+laws.base	Baseline ×1
+laws.opposition	Opposition {0}
+laws.contributors	Laws affecting this parameter
+laws.together	Support strengthens all directions of this law together.
+laws.pulls	Opposition pulls the combined effect of all laws on this parameter toward ×1, including laws with opposite signs. It cannot cancel a law or a temporary event.
+laws.how	How it works
+laws.math	For each parameter, sum support × log shift, then divide by the support of the laws affecting it plus inertia {0} and opposition. Limit the result to the axis bounds and exponentiate. Support and opposition decay exponentially at rate {1} per simulation second. Below {2} they disappear. New payments count at a simulation boundary.
+laws.prior	preset
+laws.measured	estimated from energy flows
+laws.source	Price {0} · samples {1}. Price weights the admissibility check.
+laws.values	{0} · price {1} · log bounds [{2}, {3}] · opposition {4} · applied log shift {5} · laws ×{6} · including events ×{7}
+laws.request	 · requested log shift {0} (×{1})
+laws.energy	Energy {0}
+laws.money	Money {0}
+laws.balance	{0} → {1} after payment
+laws.support	Support
+laws.oppose	Weaken the influence of laws
+laws.via	Through a colony
+laws.personal	Pay personally
+laws.switch	Change who acts and pays energy
+laws.offer	Your money
+laws.theirEnergy	Colony energy
+laws.reviewLaw	Support law #{0}
+laws.reviewAxis	Weaken laws · {0}
+laws.review	{0} · You spend {1} energy.
+laws.reviewVia	{0} · You pay {1} coins. {2} acts and spends {3} energy.
+laws.confirm	Confirm payment
+laws.minimum	Minimum energy {0}.
+laws.pending	Awaiting the colony’s reply…
+laws.accepted	Payment accepted. World values update at a simulation boundary.
+laws.acceptedId	Law #{0} accepted. The effect updates at a simulation boundary.
+laws.changedCost	Terms changed. Review the amount again.
+laws.solo	Personal actions require solo play. Colony trading is disabled here.
+laws.asked	Price requested · {0} coins.
+laws.NotReady	The colony cannot respond yet.
+laws.Dead	A living body is required.
+laws.Busy	Too many requests. Try again later.
+laws.NoColony	Stand in a settled colony’s nest to make an offer.
+laws.BadRequest	Check the values. Offer a whole number of coins above zero.
+laws.OfferTooLow	Your offer is too low.
+laws.NoMoney	You do not have enough money.
+laws.StorageTooLow	The colony cannot spend that much energy from its stores.
+laws.draft	New law
+laws.delete	Discard
+laws.discard	Discard the unsent draft?
+laws.pick	Choose parameter
+laws.remove	Remove
+laws.zero	Zero
+laws.reset	Reset draft
+laws.add	+ Add parameter
+laws.range	Allowed {0} to {1}
+laws.fee	Proposal · {0} energy
+laws.budget	Admissibility {0} · limit {1}
+laws.trade	Each price times its log shift contributes to the limit. A negative contribution can offset a positive one. These are directions only. Support, opposition and other laws determine the result.
+laws.error.NotAuthority	Personal actions require solo play.
+laws.error.NoPurse	No energy account available.
+laws.error.BadValue	Enter a finite number in the allowed range.
+laws.error.EmptyLaw	Enter a nonzero change.
+laws.error.TooManyAxes	Too many parameters for one law.
+laws.error.DeltaTooLarge	Reduce the change.
+laws.error.OutOfBounds	The change is outside the bounds.
+laws.error.Inadmissible	The combined cost exceeds the admissibility limit.
+laws.error.CodexFull	No room for another law or stake.
+laws.error.NoSuchLaw	This law is no longer active.
+laws.error.BadAxis	Choose a parameter.
+laws.error.InsufficientEnergy	Insufficient energy.
+laws.error.EnergyTooSmall	Below the minimum investment.
+laws.axis.Metabolism	Metabolism
+laws.help.Metabolism	Energy spent on basic needs over time.
+laws.axis.FoodGrowth	Food growth
+laws.help.FoodGrowth	How quickly food grows and how much a chunk can hold.
+laws.axis.FoodValue	Food value
+laws.help.FoodValue	Energy from ordinary and large food.
+laws.axis.SeasonAmplitude	Seasonal amplitude
+laws.help.SeasonAmplitude	The codex tracks this multiplier. No seasonal rules currently use it.
+laws.axis.SeasonPeriod	Season length
+laws.help.SeasonPeriod	Duration of the seasonal cycle, with a minimum of 60 seconds.
+laws.axis.Starvation	Starvation
+laws.help.Starvation	The energy threshold for starvation and damage from hunger.
+laws.axis.Toxicity	Toxicity
+laws.help.Toxicity	Biome toxicity and damage from toxins.
+laws.axis.Mutation	Mutation
+laws.help.Mutation	Base mutation rate within genetic limits.
+laws.axis.VirusSpread	Virus spread
+laws.help.VirusSpread	Contact radius and chances of inheritance and recombination.
+laws.axis.Aggression	Aggression
+laws.help.Aggression	Range and energy cost of threats, and soldier attack strength.
+laws.axis.LearningRate	Learning rate
+laws.help.LearningRate	Learning rates for the critic and the optimizer.
+laws.axis.Exploration	Exploration
+laws.help.Exploration	How often creatures explore and how varied their choices are.
+laws.axis.Pheromone	Pheromones
+laws.help.Pheromone	Strength of deposited trails and the migration time constant.
+laws.axis.Juvenile	Juvenile period
+laws.help.Juvenile	Time spent as a juvenile, at least 10 seconds.
+laws.heading	LAWS
+laws.up	Increase {0}
+laws.down	Decrease {0}

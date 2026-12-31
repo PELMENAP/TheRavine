@@ -36,6 +36,14 @@ public abstract class WindowPanel : MonoBehaviour
     protected abstract void Refresh();
     protected virtual void OnOpened() { }
     protected virtual void OnClosing() { }
+    protected virtual bool AllowExit() => true;
+    private VisualElement _root;
+
+    private bool EditingText()
+    {
+        var focused = _root?.panel?.focusController?.focusedElement as VisualElement;
+        return focused is TextField || focused?.GetFirstAncestorOfType<TextField>() != null;
+    }
 
     // Opens the window for the local player in place of any other, or closes it when it is the open one.
     // A forced window opens whatever map holds the input, as the terminal needs.
@@ -43,7 +51,7 @@ public abstract class WindowPanel : MonoBehaviour
     {
         WindowPanel open = AnyOpen ? _current : null;
         if (SceneLoader.IsLoading || open == null && !UiFocus.CanOpenWindow(forced)) return;
-        if (open != null && (!UiFocus.Owns(open) || open.DismissChild())) return;
+        if (open != null && (!UiFocus.Owns(open) || open.EditingText() || open.DismissChild() || !open.AllowExit())) return;
         if (open is T)
         {
             open.Close();
@@ -84,7 +92,8 @@ public abstract class WindowPanel : MonoBehaviour
         if (panelSettings == null) panelSettings = _fallbackSettings = UiStyle.CreateSettings(PanelSortingOrder, out _fallbackTheme);
         document.panelSettings = panelSettings;
         gameObject.SetActive(true);
-        BuildTree(document.rootVisualElement);
+        _root = document.rootVisualElement;
+        BuildTree(_root);
 
         IsOpen = true;
         UiFocus.Set(this, true);
@@ -111,7 +120,7 @@ public abstract class WindowPanel : MonoBehaviour
         if (!IsOpen) return;
         if (Player == null || Player.IsDisposed || !WindowTab.IsOnFor(Tab))
         {
-            Close();
+            ForceClose();
             return;
         }
         ShowTabs();
@@ -125,7 +134,7 @@ public abstract class WindowPanel : MonoBehaviour
         if (UiFocus.ClaimEscape(this, Time.frameCount)) Close();
     }
 
-    public void Close() { if (!IsOpen || !DismissChild()) Close(false); }
+    public void Close() { if (IsOpen && !DismissChild() && AllowExit()) Close(false); }
 
     private void ForceClose() => Close(false);
 
@@ -178,11 +187,13 @@ public abstract class WindowPanel : MonoBehaviour
         previous.clicked += () => strip.scrollOffset -= Vector2.right * strip.contentViewport.layout.width * 0.75f;
         var next = Press("›", () => strip.scrollOffset += Vector2.right * strip.contentViewport.layout.width * 0.75f);
         header.Add(next);
+        VisualElement active = null;
         void Arrows()
         {
             bool overflow = strip.contentContainer.layout.width > strip.contentViewport.layout.width + 1;
             Show(previous, overflow);
             Show(next, overflow);
+            if (overflow && active?.panel != null) strip.ScrollTo(active);
         }
         strip.contentContainer.RegisterCallback<GeometryChangedEvent>(_ => Arrows());
         strip.contentViewport.RegisterCallback<GeometryChangedEvent>(_ => Arrows());
@@ -193,12 +204,14 @@ public abstract class WindowPanel : MonoBehaviour
         {
             ref readonly WindowTab tab = ref WindowTab.All[i];
             if (tab.Action == Tab || tab.Exists == null || tab.Exists()) _tabs[i] = AddTab(strip.contentContainer, in tab);
+            if (tab.Action == Tab) active = _tabs[i];
         }
+        active?.RegisterCallback<GeometryChangedEvent>(_ => Arrows());
         root.schedule.Execute(() =>
         {
             if (!IsOpen) return;
             foreach (var tab in _tabs)
-                if (tab != null && tab.ClassListContains("window__tab--own")) { tab.Focus(); return; }
+                if (tab != null && tab.ClassListContains("window__tab--own")) { tab.Focus(); strip.ScrollTo(tab); return; }
             root.Q<Button>("hud-first")?.Focus();
         });
         var close = Press("", Close);

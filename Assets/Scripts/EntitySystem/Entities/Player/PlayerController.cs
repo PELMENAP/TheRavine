@@ -482,6 +482,7 @@ namespace TheRavine.EntityControl
 
         public override void OnNetworkDespawn()
         {
+            ClearCodexSession();
             StopBreathing();
             if (playerEntity is PlayerEntity player) player.SetControlMode(PlayerControlMode.Suspended);
             UnsubscribeHeld();

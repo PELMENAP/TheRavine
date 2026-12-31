@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 
 using TheRavine.Base;
+using TheRavine.UI.Hints;
 using TheRavine.EntityControl;
 using TheRavine.Events;
 using TheRavine.Inventory;
@@ -11,7 +12,9 @@ public sealed class ControlHintsLauncher : MonoBehaviour
     private const string ToggleBinding = "<Keyboard>/f1";
     private const float BindRetrySeconds = 0.5f;
 
+    private InputAction _laws;
     private InputAction _toggle;
+
     private ControlHintsState _state;
     private ControlHintsPanel _panel;
     private PlayerEntity _player;
@@ -42,6 +45,8 @@ public sealed class ControlHintsLauncher : MonoBehaviour
         _toggle = new InputAction("ControlHints", InputActionType.Button, ToggleBinding);
         _toggle.performed += OnToggle;
         _toggle.Enable();
+        BindLaws();
+        LawsKey.Changed += BindLaws;
 
         BodyReasonsPanel.Opened += OnBodyReadingsOpened;
         SkillGraphPanel.Opened += OnSkillsOpened;
@@ -60,6 +65,8 @@ public sealed class ControlHintsLauncher : MonoBehaviour
 
     private void OnDestroy()
     {
+        LawsKey.Changed -= BindLaws;
+        _laws?.Dispose();
         CancelInvoke();
         Unbind();
         BodyReasonsPanel.Opened -= OnBodyReadingsOpened;
@@ -76,6 +83,17 @@ public sealed class ControlHintsLauncher : MonoBehaviour
         _toggle.performed -= OnToggle;
         _toggle.Dispose();
     }
+
+    private void BindLaws()
+    {
+        _laws?.Dispose();
+        _laws = new InputAction("Laws", InputActionType.Button, "<Keyboard>/" + LawsKey.Name.ToLowerInvariant());
+        _laws.performed += OnLaws;
+        _laws.Enable();
+        _panel?.SetKeyTexts(_keyTexts);
+    }
+
+    private static void OnLaws(InputAction.CallbackContext context) => TheRavine.UI.Laws.LawsPanel.ToggleLocal();
 
     private void OnToggle(InputAction.CallbackContext context)
     {

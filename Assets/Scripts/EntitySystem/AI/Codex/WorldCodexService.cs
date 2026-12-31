@@ -41,6 +41,7 @@ public sealed class WorldCodexService
     private readonly int[] _proposalRefusals = new int[(int)CodexError.Count];
     public int ProposalRefusals(CodexError error) => _proposalRefusals[(int)error];
     public float EffectiveMultiplier(int axis) => math.exp(_effective[axis]);
+    public float AppliedPerturbation(int axis) => _perturbApplied[axis];
     public int PerturbationActive { get; private set; }
     public int Axes => _axes;
     public bool NeedsEnergySamples => _count > 0;

@@ -19,7 +19,7 @@ public static class ViewText
 
     public static ViewGroup GroupOf(UiElement element) => element switch
     {
-        <= UiElement.EventsWindow or UiElement.SlotWindow => ViewGroup.Windows,
+        <= UiElement.EventsWindow or UiElement.SlotWindow or UiElement.LawsWindow => ViewGroup.Windows,
         <= UiElement.FightLines or UiElement.StrikeCharge => ViewGroup.Fight,
         <= UiElement.BodyCue or UiElement.MiningBar or UiElement.CraftReadout or UiElement.JumpCharge or UiElement.SprintStamina => ViewGroup.Body,
         UiElement.MusicSound or UiElement.RadioSound or UiElement.BraamSound => ViewGroup.Sound,
@@ -40,6 +40,7 @@ public static class ViewText
     {
         UiElement.BodyWindow => Loc.Get("hints.body_2"),
         UiElement.SkillsWindow => Loc.Get("hints.skills"),
+        UiElement.LawsWindow => Loc.Get("laws.title"),
         UiElement.ColonyWindow => Loc.Get("body.colony"),
         UiElement.ExchangeWindow => Loc.Get("hints.market"),
         UiElement.ChronicleWindow => Loc.Get("view.chronicle"),
