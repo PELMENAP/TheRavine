@@ -6,16 +6,80 @@ using Unity.Mathematics;
 public static class TransitSnapshotCodec
 {
     public const string MessageName = "ravine.transit";
+    public const string NetworkMessageName = "ravine.transit.net";
     public const byte Version = 1;
+    public const byte NetworkVersion = 1;
 
     public const int HeaderSize = 6;
     public const int EntrySize = 16;
     public const int MaxEntries = 64;
     public const int MaxMessageSize = HeaderSize + MaxEntries * EntrySize;
-    public const int MaxSpanIndex = 1_000_000;
-    public const int MaxSlotCount = 64;
+    public const int NetworkHeaderSize = 10;
+    public const int NetworkEntrySize = 20;
+    public const int MaxNetworkSize = NetworkHeaderSize + SimulationRules.MaxTransitStops * NetworkEntrySize;
+    public const float MaxCoordinate = 1.0e7f;
     public const int MinTtlMs = 100;
     public const int MaxTtlMs = 60000;
+    public const int MaxSpanIndex = 1_000_000;
+    public const int MaxSlotCount = 64;
+
+    public static int WriteNetwork(byte[] buffer, TransitNetwork network, int revision, bool seeded)
+    {
+        int count = network != null ? math.min(network.StopCount, SimulationRules.MaxTransitStops) : 0;
+        buffer[0] = NetworkVersion;
+        BinaryPrimitives.WriteInt32LittleEndian(buffer.AsSpan(1), math.max(revision, 0));
+        BinaryPrimitives.WriteInt32LittleEndian(buffer.AsSpan(5), count);
+        buffer[9] = seeded ? (byte)1 : (byte)0;
+
+        for (int i = 0; i < count; i++)
+        {
+            ref readonly TransitNetwork.Stop stop = ref network.GetStop(i);
+            Span<byte> s = buffer.AsSpan(NetworkHeaderSize + i * NetworkEntrySize, NetworkEntrySize);
+            BinaryPrimitives.WriteInt32LittleEndian(s, stop.ColonyId);
+            BinaryPrimitives.WriteInt32LittleEndian(s[4..], BitConverter.SingleToInt32Bits(stop.Position.x));
+            BinaryPrimitives.WriteInt32LittleEndian(s[8..], BitConverter.SingleToInt32Bits(stop.Position.y));
+            BinaryPrimitives.WriteInt32LittleEndian(s[12..], BitConverter.SingleToInt32Bits(stop.Position.z));
+            BinaryPrimitives.WriteInt32LittleEndian(s[16..], stop.LoopOrder);
+        }
+        return NetworkHeaderSize + count * NetworkEntrySize;
+    }
+
+    public static bool TryReadNetwork(byte[] buffer, int length, out int revision, out TheRavine.Base.TransitSave save)
+    {
+        revision = 0;
+        save = null;
+        if (buffer == null || length < NetworkHeaderSize || length > buffer.Length || buffer[0] != NetworkVersion) return false;
+        revision = BinaryPrimitives.ReadInt32LittleEndian(buffer.AsSpan(1));
+        int count = BinaryPrimitives.ReadInt32LittleEndian(buffer.AsSpan(5));
+        byte seeded = buffer[9];
+        if (revision < 0 || count < 0 || count > SimulationRules.MaxTransitStops || seeded > 1) return false;
+        if (length != NetworkHeaderSize + count * NetworkEntrySize) return false;
+
+        var stops = new TheRavine.Base.TransitStopSave[count];
+        for (int i = 0; i < count; i++)
+        {
+            ReadOnlySpan<byte> s = buffer.AsSpan(NetworkHeaderSize + i * NetworkEntrySize, NetworkEntrySize);
+            int colonyId = BinaryPrimitives.ReadInt32LittleEndian(s);
+            float x = BitConverter.Int32BitsToSingle(BinaryPrimitives.ReadInt32LittleEndian(s[4..]));
+            float y = BitConverter.Int32BitsToSingle(BinaryPrimitives.ReadInt32LittleEndian(s[8..]));
+            float z = BitConverter.Int32BitsToSingle(BinaryPrimitives.ReadInt32LittleEndian(s[12..]));
+            int order = BinaryPrimitives.ReadInt32LittleEndian(s[16..]);
+            if (colonyId <= 0 || order < 0 || order >= count) return false;
+            if (!math.isfinite(x) || !math.isfinite(y) || !math.isfinite(z)) return false;
+            if (math.abs(x) > MaxCoordinate || math.abs(y) > MaxCoordinate || math.abs(z) > MaxCoordinate) return false;
+            for (int j = 0; j < i; j++)
+                if (stops[j].colonyId == colonyId) return false;
+            stops[i] = new TheRavine.Base.TransitStopSave { colonyId = colonyId, x = x, y = y, z = z, loopOrder = order };
+        }
+
+        save = new TheRavine.Base.TransitSave
+        {
+            version = TheRavine.Base.TransitSave.CurrentVersion,
+            seeded = seeded == 1,
+            stops = stops,
+        };
+        return true;
+    }
 
     public struct Entry
     {

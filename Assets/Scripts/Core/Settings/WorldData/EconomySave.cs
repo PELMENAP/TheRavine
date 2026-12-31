@@ -64,6 +64,10 @@ namespace TheRavine.Base
         public long raised;
         public int[] backers;
         public long[] shares;
+        public byte transitPhase;
+        public int transitCarriageId;
+        public int originStop;
+        public int targetStop;
 
         public EconomyCaravan Clone()
         {

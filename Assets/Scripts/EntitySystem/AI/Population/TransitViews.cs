@@ -22,6 +22,8 @@ public sealed class TransitViews : IDisposable
     private readonly Material _poleMaterialOverride;
     private readonly Transform _parent;
     private readonly byte[] _read = new byte[TransitSnapshotCodec.MaxMessageSize];
+    private readonly byte[] _readNetwork = new byte[TransitSnapshotCodec.MaxNetworkSize];
+    private int _networkRevision = -1;
 
     private Material _fallbackWireMaterial;
     private Material _fallbackPoleMaterial;
@@ -78,7 +80,40 @@ public sealed class TransitViews : IDisposable
         NetworkManager network = NetworkManager.Singleton;
         if (_registered || network == null || network.CustomMessagingManager == null) return;
         network.CustomMessagingManager.RegisterNamedMessageHandler(TransitSnapshotCodec.MessageName, OnMessage);
+        network.CustomMessagingManager.RegisterNamedMessageHandler(TransitSnapshotCodec.NetworkMessageName, OnNetworkMessage);
         _registered = true;
+    }
+
+    private void OnNetworkMessage(ulong senderClientId, FastBufferReader reader)
+    {
+        if (_disposed || senderClientId != NetworkManager.ServerClientId) return;
+        int length = reader.Length;
+        if (length < TransitSnapshotCodec.NetworkHeaderSize || length > TransitSnapshotCodec.MaxNetworkSize)
+        {
+            Rejected++;
+            return;
+        }
+        byte[] read = _readNetwork;
+        reader.ReadBytesSafe(ref read, length);
+        if (!TransitSnapshotCodec.TryReadNetwork(read, length, out int revision, out TransitSave save))
+        {
+            Rejected++;
+            return;
+        }
+        if (revision == _networkRevision) return;
+        _networkRevision = revision;
+
+        ServiceLocator.Services.TryGet(out TheRavine.Generator.MapGenerator map);
+        SimulationRules rules = SimulationRules.Active;
+        TransitNetwork rebuilt = TransitNetwork.FromContract(
+            save,
+            rules.TransitPoleSpacing,
+            rules.TransitPoleHeight,
+            rules.TransitPoleBaseClearance,
+            rules.TransitWireSag,
+            xz => TransitNetwork.SampleWorldGroundY(map, xz),
+            xz => TransitNetwork.SampleWorldWaterY(map, xz));
+        SetNetwork(rebuilt);
     }
 
     private void OnMessage(ulong senderClientId, FastBufferReader reader)
@@ -454,7 +489,10 @@ public sealed class TransitViews : IDisposable
 
         NetworkManager network = NetworkManager.Singleton;
         if (_registered && network != null && network.CustomMessagingManager != null)
+        {
             network.CustomMessagingManager.UnregisterNamedMessageHandler(TransitSnapshotCodec.MessageName);
+            network.CustomMessagingManager.UnregisterNamedMessageHandler(TransitSnapshotCodec.NetworkMessageName);
+        }
         _registered = false;
 
         ClearInfrastructure();

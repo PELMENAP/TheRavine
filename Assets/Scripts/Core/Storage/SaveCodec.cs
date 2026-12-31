@@ -356,7 +356,7 @@ namespace TheRavine.Base
 
         private static void Field(SaveArchive io, ref EconomyCaravan v)
         {
-            int n = io.Members(v == null, 17);
+            int n = io.Members(v == null, 21, 17);
             if (n < 0) { v = null; return; }
             if (io.Reading) v = new EconomyCaravan();
             if (n >= 1) io.Field(ref v.buyer);
@@ -376,6 +376,10 @@ namespace TheRavine.Base
             if (n >= 15) io.Field(ref v.raised);
             if (n >= 16) Field(io, ref v.backers);
             if (n >= 17) Field(io, ref v.shares);
+            if (n >= 18) io.Field(ref v.transitPhase);
+            if (n >= 19) io.Field(ref v.transitCarriageId);
+            if (n >= 20) io.Field(ref v.originStop);
+            if (n >= 21) io.Field(ref v.targetStop);
         }
 
         private static void Field(SaveArchive io, ref EconomySave v)

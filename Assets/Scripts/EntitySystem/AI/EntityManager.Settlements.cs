@@ -53,6 +53,38 @@ public partial class EntityManager
         return relief >= settings.regions[mountain].height;
     }
 
+    // Evaluates a stop candidate using a loaded chunk when present, otherwise a cached disposable ChunkData buffer
+    // so distant 20k x 20k stop placement checks real water, walls, and mountains without inserting chunks into the map.
+    private bool EvaluateStopCandidate(ChunkData scratch, ref long cachedKey, ref bool hasCached, float2 xz, out float groundY)
+    {
+        groundY = 0f;
+        if (_map == null) return true;
+        if (RavineProfile.IsWall(_map.Ravine.Blend(xz.y))) return false;
+        if (_map.TrySampleHeightBilinear(xz.x, xz.y, out float loaded))
+        {
+            groundY = loaded;
+            return TransitNetwork.IsValidDryNonMountain(_map, xz);
+        }
+        if (_map.chunkGenerator == null || scratch == null) return true;
+
+        long world = SiteKey(xz);
+        long key = MapGenerator.WorldToChunk(world);
+        if (!hasCached || key != cachedKey)
+        {
+            scratch.ClearObjects();
+            _map.GeneratorAt(Position2Int.GetY(key)).Generate(scratch, key, 0, 1, 0, null, out _);
+            cachedKey = key;
+            hasCached = true;
+        }
+        int idx = MapGenerator.WorldToLocalIdxTerrain(world);
+        float height = scratch.HeightRaw[idx];
+        groundY = height;
+        return !scratch.TerrainCellOccupied(idx) &&
+               scratch.MoveCost[idx] != 0 &&
+               !IsMountainRegion(_map, xz.x, xz.y, height) &&
+               MapGenerator.AboveWater(_map.Ravine, height, xz.y, _map.WaterLevel) > 0f;
+    }
+
     private static long SiteKey(float2 p) => Position2Int.Pack((int)math.floor(p.x), (int)math.floor(p.y));
 
     // At startup use a disposable generation buffer. Never insert it into the map or visit the chunk store.

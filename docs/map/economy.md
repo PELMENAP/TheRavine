@@ -44,7 +44,7 @@ Tests: `MoneyAccountsTests`, `WorldEconomyTests`, `ExchangeTests`, `GoodsCensusT
 | `CaravanSnapshotCodec`, `CaravanSnapshotStream` | `Assets/Scripts/EntitySystem/AI/Population/CaravanSnapshotCodec.cs`, `CaravanSnapshotStream.cs` | `ravine.caravans` named message |
 | `CaravanViews` | `Assets/Scripts/EntitySystem/AI/Population/CaravanViews.cs` | Pooled pictures with cargo and guard count; art: `EntityManager.caravanPrefab` |
 | `TransitNetwork`, `TransitService` | `Assets/Scripts/EntitySystem/Economy/TransitNetwork.cs`, `TransitService.cs` | 2-opt catenary loop, equal `TryBoard`/`TryAlight`, Vault fares |
-| `TransitSnapshotCodec`, `TransitSnapshotStream`, `TransitViews` | `Assets/Scripts/EntitySystem/AI/Population/TransitSnapshotCodec.cs` (+Stream, Views) | `ravine.transit`, pooled `Trolleybus.fbx` |
+| `TransitSnapshotCodec/Stream`, `TransitViews` | `Assets/Scripts/EntitySystem/AI/Population/TransitSnapshotCodec.cs` (+Stream, Views) | `ravine.transit.net`, paged `ravine.transit` |
 | `LoanBook` | `Assets/Scripts/EntitySystem/Economy/LoanBook.cs` | Loans to young colonies, repayment, credit history |
 | `DealsPane`, `DealPanelView` | `Assets/Scripts/UI/Market/DealsPane.cs`, `DealPanelView.cs` | Deal tabs of the market panel and their pure texts and requests |
 | `PriceHistory` | `Assets/Scripts/EntitySystem/Economy/PriceHistory.cs` | Per good a ring of `PriceBucket`: weighted price, range, volume, density |
@@ -115,7 +115,7 @@ Tests: `MoneyAccountsTests`, `WorldEconomyTests`, `ExchangeTests`, `GoodsCensusT
   Food on the way is in the energy stock (`EnergyLedger.StockCaravans`); lost or eaten by a player it is `CaravanOut`, once.
   Its way around water and ravine walls is planned (`Wayfinder`, cell `caravanPathCell`, looking `caravanDetour` beyond both ends); without a way it feels ahead,
   turns back when stuck or when the buyer dies, and is lost when both are gone. A colony orders only from a nest there is a way from.
-  With `transitEnabled` (`SimulationRules.Transit.cs`, off in code), caravans ride the trolleybus loop above bite reach; `TryBoard`/`TryAlight` are equal for all bodies.
+  With `transitEnabled`, caravans ride the loop above bite reach (walking on `NoMoney`); phase and carriage id are saved and reattached. `TryBoard`/`TryAlight` are equal for all bodies.
 - `peddlersEnabled`: while the maker holds fewer goods than `peddlerShelf`, every `peddlerInterval` a peddler sets out in a loaded place
   at least `peddlerAway` from every nest. It walks from good to good and picks them up by `WorldEdits` (rocks count as blocks, standing blocks
   are left alone), leaves `peddlerLeaveShare` to grow and carries the load to the nearest nest it can reach. The load goes to

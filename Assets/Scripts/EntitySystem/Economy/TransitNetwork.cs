@@ -375,7 +375,8 @@ public sealed class TransitNetwork
         if (n == 3) return order;
 
         // Bounded 2-opt pass removes crossings and strictly shortens total cycle length.
-        for (int iter = 0; iter < MaxTwoOptIterations; iter++)
+        int maxIterations = math.max(MaxTwoOptIterations, n * 16);
+        for (int iter = 0; iter < maxIterations; iter++)
         {
             bool changed = false;
             for (int i = 0; i < n; i++)
@@ -614,7 +615,8 @@ public sealed class TransitNetwork
     }
 
     /// <summary>
-    /// Standard terrain height fallback chain: loaded MapGenerator height -> RavineProfile.Surface (+ ChunkGenerator.SampleFar if provided) -> waterLevel.
+    /// Fast, non-blocking terrain height lookup: loaded MapGenerator height when present, otherwise RavineProfile.Surface
+    /// clamped above local water level. Avoids triggering synchronous 64x64 ChunkGenerator.SampleFar jobs per pole.
     /// </summary>
     public static float SampleWorldGroundY(MapGenerator map, float2 xz)
     {
@@ -623,23 +625,7 @@ public sealed class TransitNetwork
             return loaded;
 
         float surface = map.Ravine.Surface(xz.x, xz.y);
-        float water = map.WaterLevel;
-        if (map.chunkGenerator != null && !RavineProfile.IsWall(map.Ravine.Blend(xz.y)))
-        {
-            // ChunkGenerator.SampleFar returns normalized relief added on top of RavineProfile.Surface (see FarLand).
-            try
-            {
-                int ix = (int)math.floor(xz.x / MapGenerator.TerrainScale);
-                int iz = (int)math.floor(xz.y / MapGenerator.TerrainScale);
-                map.chunkGenerator.SampleFar(ix, iz, 1, out var heights, out _);
-                if (heights.IsCreated && heights.Length > 0 && math.isfinite(heights[0]))
-                    surface += heights[0] * MapGenerator.maxTerrainHeight;
-            }
-            catch
-            {
-                // Fall back to RavineProfile.Surface when SampleFar cannot run.
-            }
-        }
+        float water = map.WaterSurfaceY(xz.y);
         return math.isfinite(water) ? math.max(surface, water) : surface;
     }
 

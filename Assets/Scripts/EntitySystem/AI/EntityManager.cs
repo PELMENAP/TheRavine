@@ -441,6 +441,10 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
                     nests[k] = c.Nest.Position;
                     k++;
                 }
+                using var scratch = new ChunkData();
+                long cachedChunkKey = 0L;
+                bool hasCachedChunk = false;
+                var stopHeights = new Dictionary<long, float>();
                 TransitNetwork network = TransitNetwork.BuildFromColonies(
                     ids, nests,
                     active.TransitStopDistance,
@@ -449,12 +453,22 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
                     active.TransitPoleHeight,
                     active.TransitPoleBaseClearance,
                     active.TransitWireSag,
-                    xz => TransitNetwork.IsValidDryNonMountain(_map, xz),
-                    xz => TransitNetwork.SampleWorldGroundY(_map, xz),
+                    xz =>
+                    {
+                        bool ok = EvaluateStopCandidate(scratch, ref cachedChunkKey, ref hasCachedChunk, xz, out float stopY);
+                        if (ok && math.isfinite(stopY)) stopHeights[SiteKey(xz)] = stopY;
+                        return ok;
+                    },
+                    xz => stopHeights.TryGetValue(SiteKey(xz), out float cachedStopY)
+                        ? cachedStopY
+                        : TransitNetwork.SampleWorldGroundY(_map, xz),
                     xz => TransitNetwork.SampleWorldWaterY(_map, xz));
                 _transit.Seed(network);
             }
         }
+
+        if (!founded && _economy != null && _transit.HasLoop)
+            _economy.Caravans.ReattachTransit();
 
         if (registry != null && registry.HasLoadedWorld && ServiceLocator.Services.TryGet(out TheRavine.Base.AutosaveCoordinator autosave))
             _transitSave = autosave.SubscribeBeforeSave(() => CaptureTransit(registry));

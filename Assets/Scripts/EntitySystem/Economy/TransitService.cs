@@ -66,10 +66,12 @@ public sealed class TransitService
     private readonly SimulationRules _rules;
     private Carriage[] _carriages = Array.Empty<Carriage>();
     private int _nextId = 1;
+    private int _contractRevision = 1;
     private double _upkeepElapsed;
 
     public TransitNetwork Network { get; private set; }
     public int CarriageCount => _carriages.Length;
+    public int ContractRevision => _contractRevision;
     public Carriage GetCarriage(int index) => _carriages[index];
     public bool HasLoop => Network != null && Network.HasLoop;
     public long FaresCollected { get; private set; }
@@ -86,10 +88,19 @@ public sealed class TransitService
     /// <summary>
     /// Installs a validated immutable network and seeds one carriage per stop at uniform arc spacing.
     /// </summary>
-    public void Seed(TransitNetwork network)
+    public void Seed(TransitNetwork network) => SeedInternal(network, resetIds: true);
+
+    /// <summary>
+    /// Swaps in a new immutable transit contract (e.g. from WorldCodexService parliament edits).
+    /// Keeps carriage IDs monotonic so stale carriage references held by caravans cannot alias to new carriages.
+    /// </summary>
+    public void ReplaceContract(TransitNetwork network) => SeedInternal(network, resetIds: false);
+
+    private void SeedInternal(TransitNetwork network, bool resetIds)
     {
         Network = network ?? TransitNetwork.Empty();
-        _nextId = 1;
+        if (resetIds) _nextId = 1;
+        _contractRevision++;
         _upkeepElapsed = 0d;
         int n = Network.HasLoop ? math.min(Network.StopCount, SimulationRules.MaxTransitCarriages) : 0;
         _carriages = new Carriage[n];
@@ -122,12 +133,6 @@ public sealed class TransitService
         }
         Seeded = true;
     }
-
-    /// <summary>
-    /// Swaps in a new immutable transit contract (e.g. from WorldCodexService parliament edits).
-    /// Carriages are re-spaced cleanly across the new loop while retaining passenger/cargo counts if preserved externally.
-    /// </summary>
-    public void ReplaceContract(TransitNetwork network) => Seed(network);
 
     public bool TryGetStopForColony(int colonyId, out int stopIndex, out TransitNetwork.Stop stop)
     {
@@ -336,6 +341,25 @@ public sealed class TransitService
         return TransitResult.Ok;
     }
 
+    /// <summary>
+    /// Re-attaches a previously saved caravan cargo slot to its carriage after restoring both TransitService and CaravanTrade.
+    /// </summary>
+    public bool ReattachCargo(int caravanId, int carriageId, int targetStopIndex)
+    {
+        if (caravanId <= 0 || carriageId <= 0 || Network == null || !Network.HasLoop) return false;
+        if ((uint)targetStopIndex >= (uint)Network.StopCount) return false;
+        Carriage c = FindCarriage(carriageId);
+        if (c == null) return false;
+        if (FindCargoCarriage(caravanId) != null) return true;
+        int cap = math.max(_rules.TransitCarriageCapacity, 1);
+        if (c.UsedSlots >= cap) return false;
+
+        int slot = c.CargoCount++;
+        c.CargoIds[slot] = caravanId;
+        c.CargoTargets[slot] = targetStopIndex;
+        return true;
+    }
+
     public TransitSave Capture()
     {
         TransitSave save = Network != null
@@ -398,11 +422,12 @@ public sealed class TransitService
                 continue;
             }
             highestId = math.max(highestId, s.id + 1);
+            float maxDwell = _rules.TransitDwellSeconds > 0f ? _rules.TransitDwellSeconds : 0f;
             var c = new Carriage
             {
                 Id = s.id,
                 ArcDistance = network.WrapArc(s.arcDistance),
-                DwellLeft = math.min(s.dwellLeft, math.max(_rules.TransitDwellSeconds, s.dwellLeft)),
+                DwellLeft = math.clamp(s.dwellLeft, 0f, maxDwell),
                 Direction = s.direction >= 0 ? (sbyte)1 : (sbyte)-1,
             };
             c.ResetSlots(cap);
@@ -414,6 +439,7 @@ public sealed class TransitService
 
         _carriages = restored.ToArray();
         _nextId = highestId;
+        _contractRevision++;
         return sound;
     }
 

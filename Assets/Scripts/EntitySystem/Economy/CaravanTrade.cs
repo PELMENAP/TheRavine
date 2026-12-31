@@ -363,6 +363,8 @@ public sealed class CaravanTrade : IDealBook
                 price = playerPays ? 0 : c.Price, x = c.Position.x, z = c.Position.y, returning = c.Returning || playerPays,
                 buyerGone = c.BuyerGone, sellerGone = c.SellerGone, progress = c.Progress, fund = fund, raised = math.max(raised, 0L),
                 backers = new int[kept], shares = new long[kept],
+                transitPhase = (byte)c.TransitPhase, transitCarriageId = c.TransitCarriageId,
+                originStop = c.OriginStopIndex, targetStop = c.TargetStopIndex,
             };
             for (int b = 0, k = 0; b < c.BackerCount; b++)
             {
@@ -409,8 +411,47 @@ public sealed class CaravanTrade : IDealBook
             c.BackerCount = s.backers.Length;
             Array.Copy(s.backers, c.Backers, s.backers.Length);
             Array.Copy(s.shares, c.Shares, s.shares.Length);
+            if (s.transitPhase > (byte)TransitPhase.Walk && s.transitPhase <= (byte)TransitPhase.FromStop && s.originStop >= 0 && s.targetStop >= 0)
+            {
+                c.TransitPhase = (TransitPhase)s.transitPhase;
+                c.TransitCarriageId = s.transitCarriageId > 0 ? s.transitCarriageId : 0;
+                c.OriginStopIndex = s.originStop;
+                c.TargetStopIndex = s.targetStop;
+            }
         }
         return sound;
+    }
+
+    /// <summary>
+    /// Re-attaches restored riding caravans to their restored TransitService carriages once both systems have loaded.
+    /// Falls back cleanly to overland walking if the contract or carriage no longer matches.
+    /// </summary>
+    public void ReattachTransit()
+    {
+        bool usable = _rules.TransitEnabled && Transit != null && Transit.HasLoop;
+        int stopCount = usable ? Transit.Network.StopCount : 0;
+        for (int i = 0; i < _count; i++)
+        {
+            var c = _items[i];
+            if (c.TransitPhase == TransitPhase.Walk) continue;
+            if (!usable || c.OriginStopIndex < 0 || c.TargetStopIndex < 0 ||
+                c.OriginStopIndex >= stopCount || c.TargetStopIndex >= stopCount)
+            {
+                c.TransitPhase = TransitPhase.Walk;
+                c.TransitCarriageId = 0;
+                c.OriginStopIndex = c.TargetStopIndex = -1;
+                continue;
+            }
+            if (c.TransitPhase == TransitPhase.Riding)
+            {
+                int destStop = c.Returning ? c.OriginStopIndex : c.TargetStopIndex;
+                if (c.TransitCarriageId <= 0 || !Transit.ReattachCargo(c.Id, c.TransitCarriageId, destStop))
+                {
+                    c.TransitCarriageId = 0;
+                    c.TransitPhase = TransitPhase.Walk;
+                }
+            }
+        }
     }
 
     private static bool Sound(EconomyCaravan s)
@@ -522,10 +563,17 @@ public sealed class CaravanTrade : IDealBook
                     break;
                 }
                 if (World != null) Guard(c, dt, 0f);
-                if (Transit.TryBoardCargo(c.Id, c.Payer, originStop, destStop, out int carriageId) == TransitResult.Ok)
+                TransitResult board = Transit.TryBoardCargo(c.Id, c.Payer, originStop, destStop, out int carriageId);
+                if (board == TransitResult.Ok)
                 {
                     c.TransitCarriageId = carriageId;
                     c.TransitPhase = TransitPhase.Riding;
+                }
+                else if (board == TransitResult.NoMoney || board == TransitResult.Closed || board == TransitResult.InvalidStop)
+                {
+                    // Unable to pay or use the line: walk overland instead of waiting indefinitely.
+                    c.TransitPhase = TransitPhase.Walk;
+                    c.Head(targetNest);
                 }
                 break;
             }

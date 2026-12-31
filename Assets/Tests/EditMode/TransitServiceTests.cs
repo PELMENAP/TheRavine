@@ -301,4 +301,122 @@ public class TransitServiceTests
         Assert.Greater(_rules.TransitSpeed, 0f);
         Assert.AreEqual(0L, _rules.TransitFare);
     }
+
+    [Test]
+    public void Caravan_CannotAffordFareAtStop_FallsBackToWalkingInsteadOfDeadlock()
+    {
+        var seller = _colonies[0];
+        var buyer = _colonies[1];
+        int buyerAccount = WorldEconomy.AccountOf(buyer);
+
+        Assert.AreEqual(DealResult.Ok, _economy.Caravans.Order(buyerAccount, buyer, seller, CargoKind.Food, 30f, 50, out _));
+        // Drain buyer's treasury before the caravan reaches the stop so transitFare (5) fails with NoMoney.
+        long remaining = _economy.Accounts.BalanceOf(buyerAccount);
+        if (remaining > 0) _economy.Accounts.TryTransfer(buyerAccount, MoneyAccounts.Vault, remaining, MoneyReason.Refund);
+
+        bool sawWalkFallback = false;
+        for (int step = 0; step < 600 && _economy.Caravans.Count > 0; step++)
+        {
+            _economy.Transit.Step(0.5f);
+            _economy.Caravans.Step(0.5f, _colonies);
+            if (_economy.Caravans.Count > 0 && _economy.Caravans.At(0).TransitPhase == TransitPhase.Walk)
+                sawWalkFallback = true;
+        }
+
+        Assert.IsTrue(sawWalkFallback);
+        Assert.AreEqual(0, _economy.Caravans.Count);
+        Assert.AreEqual(30f, buyer.Nest.Storage, 1e-3f);
+        Conserved();
+    }
+
+    [Test]
+    public void Caravan_RidingState_SurvivesCaptureRestoreAndReattach()
+    {
+        var seller = _colonies[0];
+        var buyer = _colonies[1];
+        int buyerAccount = WorldEconomy.AccountOf(buyer);
+
+        Assert.AreEqual(DealResult.Ok, _economy.Caravans.Order(buyerAccount, buyer, seller, CargoKind.Food, 40f, 80, out _));
+        for (int step = 0; step < 400 && _economy.Caravans.Count > 0; step++)
+        {
+            _economy.Transit.Step(0.5f);
+            _economy.Caravans.Step(0.5f, _colonies);
+            if (_economy.Caravans.Count > 0 && _economy.Caravans.At(0).TransitPhase == TransitPhase.Riding) break;
+        }
+        Assert.AreEqual(1, _economy.Caravans.Count);
+        Assert.AreEqual(TransitPhase.Riding, _economy.Caravans.At(0).TransitPhase);
+        int ridingCarriageId = _economy.Caravans.At(0).TransitCarriageId;
+
+        _economy.Caravans.Capture(out var savedCaravans);
+        var savedTransit = _economy.Transit.Capture();
+        var worldState = new WorldState
+        {
+            seed = 99,
+            transit = savedTransit,
+            economy = new EconomySave
+            {
+                version = WorldEconomy.SaveVersion,
+                vault = _economy.Accounts.BalanceOf(MoneyAccounts.Vault),
+                colonyIds = new[] { _colonies[0].ColonyId, _colonies[1].ColonyId, _colonies[2].ColonyId },
+                treasuries = new long[3],
+                stone = new float[3],
+                caravans = savedCaravans,
+            }
+        };
+        var reloaded = SaveCodec.Deserialize<WorldState>(SaveCodec.Serialize(worldState));
+
+        var loadedEconomy = new WorldEconomy(_colonies, _rules);
+        Assert.IsTrue(loadedEconomy.Load(null));
+        loadedEconomy.Bind(false);
+        Assert.IsTrue(loadedEconomy.Transit.Restore(reloaded.transit, _ => 10f, _ => 0f));
+        Assert.IsTrue(loadedEconomy.Caravans.Restore(reloaded.economy.caravans));
+        loadedEconomy.Caravans.ReattachTransit();
+
+        Assert.AreEqual(1, loadedEconomy.Caravans.Count);
+        var c = loadedEconomy.Caravans.At(0);
+        Assert.AreEqual(TransitPhase.Riding, c.TransitPhase);
+        Assert.AreEqual(ridingCarriageId, c.TransitCarriageId);
+        int totalCargo = 0;
+        for (int i = 0; i < loadedEconomy.Transit.CarriageCount; i++)
+            totalCargo += loadedEconomy.Transit.GetCarriage(i).CargoCount;
+        Assert.AreEqual(1, totalCargo);
+        Assert.AreEqual(0L, loadedEconomy.Accounts.Ledger.Residual(loadedEconomy.Accounts.Stock));
+    }
+
+    [Test]
+    public void ReplaceContract_KeepsCarriageIdsMonotonicAndBumpsRevision()
+    {
+        var transit = _economy.Transit;
+        int prevRev = transit.ContractRevision;
+        int prevMaxId = 0;
+        for (int i = 0; i < transit.CarriageCount; i++)
+            prevMaxId = math.max(prevMaxId, transit.GetCarriage(i).Id);
+
+        transit.ReplaceContract(transit.Network);
+        Assert.Greater(transit.ContractRevision, prevRev);
+        for (int i = 0; i < transit.CarriageCount; i++)
+            Assert.Greater(transit.GetCarriage(i).Id, prevMaxId);
+    }
+
+    [Test]
+    public void NetworkCodec_RoundTripsContractAndRejectsMalformedPayloads()
+    {
+        var buf = new byte[TransitSnapshotCodec.MaxNetworkSize];
+        int len = TransitSnapshotCodec.WriteNetwork(buf, _economy.Transit.Network, 5, true);
+        Assert.IsTrue(TransitSnapshotCodec.TryReadNetwork(buf, len, out int rev, out var save));
+        Assert.AreEqual(5, rev);
+        Assert.IsTrue(save.seeded);
+        Assert.AreEqual(_economy.Transit.Network.StopCount, save.stops.Length);
+
+        // Wrong version / truncated length / duplicate colonyId
+        buf[0] = 99;
+        Assert.IsFalse(TransitSnapshotCodec.TryReadNetwork(buf, len, out _, out _));
+        buf[0] = TransitSnapshotCodec.NetworkVersion;
+        Assert.IsFalse(TransitSnapshotCodec.TryReadNetwork(buf, len - 1, out _, out _));
+
+        // Duplicate colony id in stop 1 matching stop 0
+        System.Buffer.BlockCopy(buf, TransitSnapshotCodec.NetworkHeaderSize, buf,
+            TransitSnapshotCodec.NetworkHeaderSize + TransitSnapshotCodec.NetworkEntrySize, 4);
+        Assert.IsFalse(TransitSnapshotCodec.TryReadNetwork(buf, len, out _, out _));
+    }
 }
