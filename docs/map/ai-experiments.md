@@ -113,6 +113,8 @@ Log columns: `docs/simulation_log.md`. Analysis: `tools/simlog_analyze.py`. Pair
 
 - Headless run: `HeadlessSimulation.Run` (`Assets/Scripts/Editor/HeadlessSimulation.cs`, `-batchmode -nographics -executeMethod`) plays a scene, flushes `SimulationLog` and stores it per replicate;
   wrapper `tools/headless_run.sh`; `-simSet` overrides and `-simMeta` metadata: [benchmarks](benchmarks.md). It turns `lifeLeversEnabled` off unless `-simSet` names it.
+- Profiler marker EntityManager.SimulationLogSample covers navigation, collection, row formatting, synchronous writes and flush outside the agent tick.
+- `NestDebugView.Group` shares a runtime material among generated rings. Prefab rings keep their materials.
 - Debug, off the hot path: `ColonyDebugSettings`, `SimulationLog`, `BehaviourDescriptorLog`, `NestDebugView` in `Assets/Scripts/EntitySystem/AI/Debug/`.
   Logs and `ColonyCanvas` exports write to `worlds/{worldId}/debug/` (`NeuralModelStorage.DebugDirectory`) when a world is loaded.
 - `PerfAggregation` (`Assets/Scripts/EntitySystem/AI/Debug/PerfAggregation.cs`): mean per invocation, p95 and max per frame.

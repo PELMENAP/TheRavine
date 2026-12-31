@@ -82,10 +82,10 @@ public partial class EntityModel : IEntity, IFoodReceiver, TheRavine.EntitySyste
     }
 
     public int PlanMaxFailures
-        => math.max(0, (int)math.round(SimulationRules.Active.PlanMaxFailures * Brain.Context.CoordMLP.Params.PlanPatience));
+        => math.max(0, (int)math.round(SimulationRules.Frame.PlanMaxFailures * Brain.Context.CoordMLP.Params.PlanPatience));
 
     public int HuntMaxStrikes
-        => math.max(1, (int)math.round(SimulationRules.Active.HuntMaxStrikes * Brain.Context.CoordMLP.Params.HuntPersistence));
+        => math.max(1, (int)math.round(SimulationRules.Frame.HuntMaxStrikes * Brain.Context.CoordMLP.Params.HuntPersistence));
 
     private PlanRunner _plan;
     public PlanRunner Plan => _plan;
@@ -214,7 +214,7 @@ public partial class EntityModel : IEntity, IFoodReceiver, TheRavine.EntitySyste
     public void SetLeader(bool leader)
     {
         IsLeader = leader;
-        Brain?.Context.SetPositiveAdvantageScale(leader ? SimulationRules.Active.LeaderPositiveAdvMul : 1f);
+        Brain?.Context.SetPositiveAdvantageScale(leader ? SimulationRules.Frame.LeaderPositiveAdvMul : 1f);
     }
 
     public float2 Heading { get; private set; }

@@ -28,7 +28,7 @@ public sealed class CameraComponent : IComponent
         this.camera = camera;
         this.cameraTransform = cameraTransform;
 
-        var rules = SimulationRules.Active;
+        var rules = SimulationRules.CameraSettings;
         yaw = ViewOrientation.YawDegrees;
         pitch = rules.CameraPitchInitial;
         distance = DistanceFor(0f);
@@ -44,18 +44,14 @@ public sealed class CameraComponent : IComponent
 
     private void CameraPlaceHandleEvent(AEntity entity, CameraPlace e)
     {
-        var rules = SimulationRules.Active;
+        var rules = SimulationRules.CameraSettings;
         yaw = e.yaw;
         pitch = Mathf.Clamp(e.pitch, rules.CameraPitchMin, rules.CameraPitchMax);
         distance = DistanceFor(e.scale);
         ApplyView();
     }
 
-    private static float DistanceFor(float scale)
-    {
-        var rules = SimulationRules.Active;
-        return Mathf.Lerp(rules.CameraDistanceMax, rules.CameraDistanceMin, scale);
-    }
+    private static float DistanceFor(float scale) => SimulationRules.CameraSettings.Distance(scale);
 
 #if UNITY_EDITOR
     public bool HoldCapturePose { get; set; }
@@ -71,7 +67,7 @@ public sealed class CameraComponent : IComponent
         if (map != null || ServiceLocator.Services.TryGet(out map))
         {
             if (map.TrySampleHeightBilinear(position.x, position.z, out float ground))
-                position.y = Mathf.Max(position.y, ground + SimulationRules.Active.CameraTerrainClearance);
+                position.y = Mathf.Max(position.y, ground + SimulationRules.CameraSettings.CameraTerrainClearance);
         }
 
         cameraTransform.SetPositionAndRotation(position, rotation);
@@ -86,7 +82,7 @@ public sealed class CameraComponent : IComponent
     }
 
     private static Vector3 AnchorOf(Vector3 playerPosition) =>
-        playerPosition + new Vector3(0f, SimulationRules.Active.CameraPivotHeight, 0f);
+        playerPosition + new Vector3(0f, SimulationRules.CameraSettings.CameraPivotHeight, 0f);
 
     private void UpdatePivot()
     {

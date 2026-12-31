@@ -33,16 +33,12 @@ namespace TheRavine.Base
 
         public void NormalizeGraphics()
         {
-            if (graphicsVersion == 0)
-            {
-                qualityLevel = qualityLevel <= 0 ? (int)GraphicsPreset.Low : (int)GraphicsOptions.Initial;
-                graphicsVersion = GraphicsOptions.Version;
-            }
-            if (!GraphicsOptions.IsKnown((GraphicsPreset)qualityLevel)) qualityLevel = (int)GraphicsOptions.Initial;
-            if ((uint)scale > (uint)ScaleChoice.Performance) scale = ScaleChoice.Preset;
-            if ((uint)tone > (uint)ToneChoice.AgX) tone = ToneChoice.Preset;
-            if ((uint)ambient > (uint)AmbientChoice.High || qualityLevel == (int)GraphicsPreset.Low)
-                ambient = AmbientChoice.Preset;
+            var options = new GraphicsOptions(this);
+            if (graphicsVersion == 0) graphicsVersion = GraphicsOptions.Version;
+            qualityLevel = (int)options.Preset;
+            scale = options.RequestedScale;
+            tone = options.RequestedTone;
+            ambient = options.RequestedAmbient;
         }
 
         public void SelectPreset(GraphicsPreset preset)

@@ -273,6 +273,15 @@ public sealed class WorldCodexService
         _turnoverSum += turnover;
     }
 
+    // No law or live edit can replace the snapshot between batches of one window.
+    public bool StepAtBoundary(float dt, bool windowOpen, int population, int batch)
+    {
+        if (windowOpen || (population > 0 && batch <= 0)) return false;
+        Step(dt);
+        _rules.PublishFrame(population > 0);
+        return true;
+    }
+
     public void Step(float dt)
     {
         dt = math.max(dt, 0f);

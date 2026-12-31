@@ -94,7 +94,7 @@ public sealed class ColonyFood
         if (_index == null) return;
         using var scope = TickMarker.Auto();
 
-        var rules = SimulationRules.Active;
+        ref readonly var rules = ref SimulationRules.Frame;
         float now = SimulationClock.Time;
         float frameDt = now - _lastFrameTime;
         _lastFrameTime = now;
@@ -118,7 +118,7 @@ public sealed class ColonyFood
 
         if (!due)
         {
-            TickCritters(rules, now);
+            TickCritters(now, rules.EcologyTickInterval);
             return;
         }
 
@@ -142,7 +142,7 @@ public sealed class ColonyFood
         _biosphere.Tick(dt, _index, _ledger, int.MaxValue);
     }
 
-    private void TickCritters(SimulationRules rules, float now)
+    private void TickCritters(float now, float interval)
     {
         ref readonly var p = ref SimulationRules.Frame.Critters;
         if (!p.Enabled)
@@ -150,8 +150,8 @@ public sealed class ColonyFood
             if (_critters != null) DisposeCritters();
             return;
         }
-        _critters ??= new CritterSystem(new ChunkFoodCritterEnvironment(_index), _ledger, rules.CritterSpecies, p.Capacity,
-            rules.CritterMaxObservers) { Observers = CritterObservers };
+        _critters ??= new CritterSystem(new ChunkFoodCritterEnvironment(_index), _ledger, SimulationRules.Active.CritterSpecies, p.Capacity,
+            SimulationRules.Active.CritterMaxObservers) { Observers = CritterObservers };
         if (_critters.FoodEnvironment != null)
         {
             _critters.FoodEnvironment.Colonies = Colonies;
@@ -160,7 +160,7 @@ public sealed class ColonyFood
         _critters.Observers = CritterObservers;
         _critters.Deferred = SimulationRules.Frame.LifeJobsDeferred;
         _index.Critters = _critters;
-        _critters.Tick(now, rules.EcologyTickInterval);
+        _critters.Tick(now, interval);
     }
 
     public void DropCorpse(EntityModel model, DeathCause cause)
@@ -179,7 +179,7 @@ public sealed class ColonyFood
         ViralPayload payload = default;
         bool infected = virology != null && virology.TryExtractPayload(out payload);
 
-        var r = SimulationRules.Active;
+        ref readonly var r = ref SimulationRules.Frame;
         if (infected && virology.Modifiers.Liquefy >= r.LiquefyThreshold)
             _index.InfectNearby(position, r.LiquefyRadiusCells, r.LiquefyMaxCells, in payload);
 

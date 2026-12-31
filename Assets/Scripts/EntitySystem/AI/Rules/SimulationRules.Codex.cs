@@ -128,6 +128,7 @@ public sealed partial class SimulationRules
         if (lawBase == null || multipliers.Length != (int)VarianceAxis.Count) return;
 
         CopyAxisFields(lawBase);
+        frameDirty = true;
         bool identity = true;
         for (int i = 0; i < multipliers.Length; i++)
         {

@@ -318,4 +318,17 @@ public class ReflectionPlanTests
             Assert.AreEqual(reason, plan.Fallback);
         }
     }
+
+    [Test]
+    public void RendererReplacementRestoresTheRequestedSurfaces()
+    {
+        var selection = new ReflectionSelection();
+        selection.Set(ReflectionChoice.Full, ReflectionSurfaces.Transparent, Caps());
+        Assert.IsTrue(selection.Refresh(Caps(renderer: false)));
+        Assert.IsFalse(selection.Plan.Active);
+        Assert.IsTrue(selection.Refresh(Caps()));
+        Assert.IsTrue(selection.Plan.Transparent);
+        Assert.AreEqual(ReflectionChoice.Full, selection.Plan.Resolution);
+        Assert.IsFalse(selection.Refresh(Caps()));
+    }
 }

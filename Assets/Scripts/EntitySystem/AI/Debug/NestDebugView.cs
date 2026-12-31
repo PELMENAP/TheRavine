@@ -81,7 +81,40 @@ public sealed class NestDebugView : MonoBehaviour
 
     public ColonyState Colony => _colony;
 
-    public static NestDebugView Create(Transform parent)
+    public sealed class Group : System.IDisposable
+    {
+        private readonly System.Collections.Generic.List<NestDebugView> views = new();
+        private Material material;
+
+        public void Add(EntityManager manager, NestDebugView prefab, ColonyState colony)
+        {
+            NestDebugView view;
+            if (prefab != null) view = Instantiate(prefab);
+            else
+            {
+                if (material == null)
+                    material = new Material(Shader.Find("Sprites/Default")) { hideFlags = HideFlags.DontSave };
+                view = Create(null, material);
+            }
+            views.Add(view);
+            view.Bind(colony, manager);
+        }
+
+        public void Dispose()
+        {
+            foreach (var view in views)
+            {
+                if (view == null) continue;
+                view.enabled = false;
+                Destroy(view.gameObject);
+            }
+            views.Clear();
+            if (material != null) Destroy(material);
+            material = null;
+        }
+    }
+
+    private static NestDebugView Create(Transform parent, Material material)
     {
         var go = new GameObject("Nest");
         go.transform.SetParent(parent, false);
@@ -92,7 +125,7 @@ public sealed class NestDebugView : MonoBehaviour
         view.label = labelGo.AddComponent<TextMeshPro>();
 
         view.ring = go.AddComponent<LineRenderer>();
-        view.ring.material = new Material(Shader.Find("Sprites/Default"));
+        view.ring.sharedMaterial = material;
         return view;
     }
 
@@ -154,7 +187,7 @@ public sealed class NestDebugView : MonoBehaviour
         var colony = _colony;
         var nest   = colony.Nest;
         var st     = colony.Stats;
-        var r      = SimulationRules.Active;
+        var r      = SimulationRules.Diagnostics;
 
         nestPosition = new Vector2(nest.Position.x, nest.Position.y);
         nestRadius   = nest.Radius;
@@ -302,7 +335,7 @@ public sealed class NestDebugView : MonoBehaviour
         }
     }
 
-    private void WriteLabel(SimulationRules r)
+    private void WriteLabel(SimulationRules.DiagnosticInputs r)
     {
         if (label == null) return;
         var sb = _sb;

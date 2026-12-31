@@ -52,7 +52,8 @@ Tests: `Assets/Tests/EditMode/ServiceContainerTests.cs`, `Assets/Tests/EditMode/
   `RippleStampSystem`, `GameInitializer`, `FaderOnTransit`, `DialogSystem`.
 - The locator reads typed slots. Only `ServiceContainer.Shared` writes them, clearing removed slots before disposal. Other containers index their own registrations by type.
 - `ServiceContainer.Register` returns `false` on a repeated type or on `null`; it never replaces.
-- All registrations go through `ServiceLocator.Register`, which logs a failure through `RavineLogger`.
+- `ServiceLocator.Register` logs a failure through `RavineLogger`. Simulation startup uses `ServiceContainer.RegistrationScope` to fail on conflicts and withdraw only its own slots.
+- Failed `SceneSession` initialization awaits shutdown of the started services before propagating the error.
 - Scene services leave through `ServiceContainer.Unregister(instance)`, which removes only that instance.
 - `Replace` returns the previous instance.
 - `ServiceContainer.Clear` removes all registrations and disposes container-owned `IDisposable` services other than Unity objects.

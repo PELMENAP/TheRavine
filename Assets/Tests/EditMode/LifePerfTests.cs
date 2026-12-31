@@ -156,4 +156,29 @@ public class LifePerfTests
             registry.Dispose();
         }
     }
+
+    [Test]
+    public void ConsecutiveSamplesKeepTheWorldPrefixAndFlushEveryRow()
+    {
+        SetPerf(false);
+        using var registry = new ColonyRegistry();
+        registry.Add(new float2(0f, 0f), null, 8);
+        var writer = new StringWriter { NewLine = "\n" };
+        using (var log = new SimulationLog(writer))
+        {
+            log.Sample(1.23456789, registry, 0, null, null, null);
+            StringAssert.Contains("\n1.23457,", writer.ToString());
+            log.Sample(2.0, registry, 0, null, null, null);
+        }
+        var rows = writer.ToString().Split('\n');
+        Assert.AreEqual(4, rows.Length);
+        StringAssert.StartsWith("time_s,season,winter,scope,colony_id,alive,born,died,", rows[0]);
+        StringAssert.StartsWith("2,", rows[2]);
+        for (int i = 1; i <= 2; i++)
+        {
+            StringAssert.Contains(",world,-1,0,0,0,", rows[i]);
+            Assert.AreEqual(rows[0].Split(',').Length, rows[i].Split(',').Length);
+        }
+        Assert.IsEmpty(rows[3]);
+    }
 }

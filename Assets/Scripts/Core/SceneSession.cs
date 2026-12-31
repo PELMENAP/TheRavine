@@ -28,6 +28,13 @@ namespace TheRavine.Base
                 lifetime.Token.ThrowIfCancellationRequested();
                 return true;
             }
+            catch
+            {
+                // A concurrent shutdown may already be awaiting this stage.
+                initialized.TrySetResult();
+                await ShutdownAsync();
+                throw;
+            }
             finally
             {
                 initialized.TrySetResult();

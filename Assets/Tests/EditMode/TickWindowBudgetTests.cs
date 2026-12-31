@@ -111,4 +111,31 @@ public class TickWindowBudgetTests
         Assert.AreEqual(0f, SimulationClock.DeltaTime);
         SimulationClock.Reset();
     }
+
+    [TestCase(0)]
+    [TestCase(1)]
+    [TestCase(56)]
+    [TestCase(57)]
+    [TestCase(1024)]
+    public void SnapshotAndPromotionSlotsAreReservedBeforeTheFirstWindow(int count)
+    {
+        var agents = System.Array.Empty<EntityModel>();
+        var cycles = System.Array.Empty<int>();
+        var batches = new BatchMap(1);
+        EntityManager.ReserveSnapshot(count, ref agents, ref cycles, batches);
+        Assert.GreaterOrEqual(agents.Length, count + (count >> 3) + 1);
+        Assert.AreEqual(agents.Length, cycles.Length);
+        Assert.AreEqual(agents.Length, batches.Capacity);
+        var budget = new TickWindowBudget();
+        AllocationAssert.Zero(() =>
+        {
+            EntityManager.ReserveSnapshot(count, ref agents, ref cycles, batches);
+            batches.Begin(budget.Take(1f, 1f, count, count));
+        }, 50, "snapshot and batch");
+        int capacity = agents.Length;
+        EntityManager.ReserveSnapshot(capacity, ref agents, ref cycles, batches);
+        Assert.Greater(agents.Length, capacity);
+        Assert.AreEqual(agents.Length, cycles.Length);
+        Assert.AreEqual(agents.Length, batches.Capacity);
+    }
 }

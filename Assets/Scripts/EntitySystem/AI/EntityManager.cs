@@ -87,13 +87,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
     [SerializeField, Min(0.1f)] private float agentBoundsHeight = 3.5f;
     [SerializeField, Min(0f)] private float agentFootMargin = 0.5f;
     [SerializeField, Min(16)] private int parallelCullThreshold = 64;
-    private Camera _cullCamera;
-    private GlobalSettingsController _settingsCtrl;
-    private TheRavine.Base.CameraFrustumState _agentFrustum;
-    private NativeArray<int> _agentCullSlots;
-    private NativeArray<byte> _agentCullPrev;
-    private NativeArray<byte> _agentCullResults;
-    private int _lastVisibilityFrame = -1;
+    private AgentVisibility visibility;
     private MapGenerator _map;
     private FireEvent _fire;
     private int _fireStepSeen = -1;
@@ -106,7 +100,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
 #if UNITY_EDITOR
     [Header("Nest views")]
     [SerializeField] private NestDebugView nestViewPrefab;
-    private readonly List<NestDebugView> _nestViews = new();
+    private readonly NestDebugView.Group nestViews = new();
 #endif
 
     private InfectionCoordinator _infection;
@@ -202,14 +196,12 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
 
     [SerializeField] private float simulationTimeScale = 1f;
 
-    private EntityModel[] _tickSnapshot = new EntityModel[64];
+    private EntityModel[] _tickSnapshot = Array.Empty<EntityModel>();
     private int[] _cycleSlots;
     private int _tickCount;
     private int _tickCursor;
     private bool _windowOpen;
     private bool _simulationStarted;
-    private bool _simulationDisposed;
-    private bool _rulesMissing;
     private double _tickStartTime;
     private double _nextFitnessStatsTime;
     private double _nextEnergySampleTime;
@@ -221,6 +213,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
     private TickWindowBudget _tickBudget;
     private UrgentTickQueue _urgent;
 
+    private static readonly ProfilerMarker LogMarker = new("EntityManager.SimulationLogSample");
     private static readonly ProfilerMarker TickAgentsMarker  = new("EntityManager.TickAgents");
     private static readonly ProfilerMarker SnapshotMarker    = new("EntityManager.RebuildTickSnapshot");
     private static readonly ProfilerMarker BatchMarker       = new("EntityManager.RunTickBatch");
@@ -275,10 +268,9 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
 
     private void Update()
     {
+        if (session == null) return;
         SimulationClock.Advance(Time.deltaTime * simulationTimeScale);
         _speech?.ClearAudible();
-
-        if (_rulesMissing) return;
 
         if (!TheRavine.Base.WorldAuthority.IsAuthority)
         {
@@ -302,7 +294,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
             {
                 DecayWarmth(now);
                 if (EnergySamplingRequired) SampleEnergy();
-                _nextEnergySampleTime = now + SimulationRules.Active.EcologyTickInterval;
+                _nextEnergySampleTime = now + SimulationRules.Frame.EcologyTickInterval;
             }
             if (now >= _nextBuildingSweepTime)
             {
@@ -318,13 +310,14 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
             if (now >= _nextSoilFeedTime)
             {
                 _soilFeed.Update(FoodIndex, _map);
-                _nextSoilFeedTime = now + SimulationRules.Active.EcologyTickInterval;
+                _nextSoilFeedTime = now + SimulationRules.Frame.EcologyTickInterval;
             }
-            if (ColonyDebugSettings.Active.SimulationLogEnabled && now + SimulationRules.Active.EcologyTickInterval >= _nextSimulationLogTime)
+            if (ColonyDebugSettings.Active.SimulationLogEnabled && now + SimulationRules.Frame.EcologyTickInterval >= _nextSimulationLogTime)
                 _food?.Biosphere?.RequestElementMass();
             if (ColonyDebugSettings.Active.SimulationLogEnabled && now >= _nextSimulationLogTime)
             {
-                _simulationLog ??= new SimulationLog(scenario != null ? scenario.name : null, SimulationRules.Active.SystemFlagsLabel(), scenario, _anomalies, _scenarioOrigin);
+                using var sample = LogMarker.Auto();
+                _simulationLog ??= new SimulationLog(scenario != null ? scenario.name : null, SimulationRules.Diagnostics.SystemFlagsLabel(), scenario, _anomalies, _scenarioOrigin);
                 _simulationLog.SampleNavigation(now, _planner.Navigation, _entities);
                 _simulationLog.Sample(now, _colonies, _entities.Count, _ledger, _evolution, _speech, _descriptors, _entities, maxPopulation, _motifs, _canvas, _food?.Biosphere, FoodIndex, _food?.Critters, _economy, _knowledge);
                 _nextSimulationLogTime = now + ColonyDebugSettings.Active.SimulationLogIntervalSeconds;
@@ -346,7 +339,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         _planner.Flush();
         _motion.Step(agentAudioStride);
         StampAndTreadAgents(SimulationClock.DeltaTime);
-        if (GraphicsDeviceAvailability.HasDevice) UpdateVisibility();
+        if (GraphicsDeviceAvailability.HasDevice) visibility.Update();
         TickSnapshots();
         TickCaravanViews();
         TickTransitViews();
@@ -414,7 +407,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         if (!active.TransitEnabled) return;
 
         _transit = _economy != null ? _economy.Transit : new TransitService(null, active);
-        ServiceLocator.Register(_transit);
+        session.Registrations.Register(_transit);
 
         TheRavine.Base.TransitSave savedTransit = registry != null && registry.HasLoadedWorld
             ? registry.GetCurrentState().transit
@@ -682,7 +675,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
     {
         float dt = (float)(now - _lastWarmthDecayTime);
         _lastWarmthDecayTime = now;
-        float keep = dt > 0f ? math.exp(-SimulationRules.Active.WarmthDecayPerSecond * dt) : 1f;
+        float keep = dt > 0f ? math.exp(-SimulationRules.Frame.WarmthDecayPerSecond * dt) : 1f;
         _ledger.Flows.WarmthDecay += BuildingShield.Decay(_warmth, _colonies, keep, in SimulationRules.Frame);
     }
 
@@ -732,9 +725,102 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
     private int _capacity;
     public MotionSystem Motion => _motion;
 
+    private sealed class SimulationSession : IDisposable
+    {
+        private readonly EntityManager owner;
+        internal readonly ServiceContainer.RegistrationScope Registrations = new(ServiceLocator.Services);
+        private readonly UniTaskCompletionSource finished = new();
+        private CancellationTokenSource startup;
+        private bool disposed;
+        internal SimulationRules Applied;
+        internal SpeechAudioPlayer Audio;
+        internal SpeechLabelFeed Labels;
+        internal bool MotifsBound, EnvironmentBound;
+
+        internal SimulationSession(EntityManager owner) => this.owner = owner;
+
+        internal void Open()
+        {
+            // Reserve the world before touching any shared buffers or rule bindings.
+            if (SimulationRules.IsBound || !ServiceLocator.Services.Register(this))
+                throw new InvalidOperationException("Another simulation already owns this world");
+            owner.session = this;
+            owner.InitializeServices();
+        }
+
+        internal async UniTask StartAsync()
+        {
+            if (disposed) return;
+            startup = CancellationTokenSource.CreateLinkedTokenSource(owner.destroyCancellationToken);
+            try { await owner.InitializeSimulationAsync(startup.Token); }
+            catch (OperationCanceledException) when (startup.IsCancellationRequested) { }
+            catch (Exception ex) { owner.FailStartup(ex); }
+            finally
+            {
+                startup.Dispose();
+                startup = null;
+                finished.TrySetResult();
+            }
+        }
+
+        internal UniTask StopStartupAsync()
+        {
+            if (startup == null) return UniTask.CompletedTask;
+            startup.Cancel();
+            return finished.Task;
+        }
+
+        public void Dispose()
+        {
+            if (disposed) return;
+            disposed = true;
+            startup?.Cancel();
+            try
+            {
+                owner.ShutdownSimulation();
+            }
+            finally
+            {
+                Registrations.Dispose();
+                if (Applied != null)
+                {
+                    if (SimulationRules.IsBound && ReferenceEquals(SimulationRules.Active, Applied))
+                        ContextSlabs.DisposeAll();
+                    Applied.ReleaseOwnedVariant();
+                }
+                ServiceLocator.Services.Unregister(this);
+                owner.session = null;
+            }
+        }
+    }
+
+    private SimulationSession session;
+
     private void Awake()
     {
-        SimulationRules.ReleaseVariant();
+        if (rules == null)
+        {
+            enabled = false;
+            RavineLog.Error($"[EntityManager] SimulationRules asset is not assigned to '{name}': agent simulation is disabled");
+            return;
+        }
+        try { new SimulationSession(this).Open(); }
+        catch (Exception ex) { FailStartup(ex); }
+    }
+
+    private void FailStartup(Exception ex)
+    {
+        enabled = false;
+        if (session != null)
+        {
+            if (_checkpointRegistry != null) _checkpointRegistry.ReportLoadError(ex.Message);
+            session.Dispose();
+        }
+        RavineLog.Error($"EntityManager startup failed: {ex.Message}");
+    }
+
+    private void InitializeServices()
+    {
         ColonyDebugSettings.Bind(debugSettings);
         if (ServiceLocator.Services.TryGet(out TheRavine.Base.WorldRegistry activeWorld) && activeWorld.HasLoadedWorld
             && TheRavine.Base.WorldRegistry.TryGetSafeWorldDirectory(activeWorld.GetCurrentWorldId(), out string worldDir))
@@ -747,25 +833,17 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
             NeuralModelStorage.ClearWorldDirectory();
             TheRavine.Base.WorldEntropy.Reset();
         }
-        SimulationRules resolved = ResolveRules();
-        SimulationRules applied = resolved != null ? resolved.CreateLawApplied() : null;
-        applied?.ApplyWorldFeatures(WorldFeatures());
-        SimulationRules.Bind(applied);
-        if (resolved == null)
-        {
-            _rulesMissing = true;
-            RavineLog.Error($"[EntityManager] SimulationRules asset is not assigned to '{name}': agent simulation is disabled");
-            return;
-        }
+        visibility = new AgentVisibility(this);
+        session.Applied = ResolveRules().CreateLawApplied();
+        session.Applied.ApplyWorldFeatures(WorldFeatures());
+        SimulationRules.Bind(session.Applied);
         VirologyRuntime.Initialize();
         _capacity = maxPopulation + math.max(0, SimulationRules.Active.PredatorCount);
-        // The snapshot includes spare slots for urgent promotions.
-        int maxSnapshot = math.ceilpow2(math.max(_tickSnapshot.Length, _capacity + (_capacity >> 3) + 1));
-        _cycleSlots = new int[maxSnapshot];
-        _batchMap.EnsureCapacity(maxSnapshot);
+        ReserveSnapshot(_capacity, ref _tickSnapshot, ref _cycleSlots, _batchMap);
+        if (_entities.Capacity < _capacity) _entities.Capacity = _capacity;
         ContextSlabs.Reserve(_capacity);
         _motion = new MotionSystem(_capacity);
-        ServiceLocator.Register(_motion, disposeOnClear: false);
+        session.Registrations.Register(_motion);
         _instincts = new InstinctSystem(_capacity);
         _survey    = new SurveySystem(_capacity);
         _activeRows = new ActiveRowList(_capacity);
@@ -775,49 +853,55 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         SkillAtlas.Bind(skillAtlas);
         _skills      = new SkillGraphStore(_capacity, SkillAtlas.Active.Count);
         _skillSolver = new SkillGraphSolver();
-        ServiceLocator.Register(_skills, disposeOnClear: false);
+        session.Registrations.Register(_skills);
         _speech     = new SpeechBus(_capacity, _entities);
         SpeechMetrics.Reset();
         TheRavine.EntityControl.Virology.VirologyEvents.Reset();
-        ServiceLocator.Register(_thresholds, disposeOnClear: false);
-        ServiceLocator.Register(_speech, disposeOnClear: false);
+        session.Registrations.Register(_thresholds);
+        session.Registrations.Register(_speech);
         _noveltyProgress = new NoveltyProgressSystem(_capacity);
-        ServiceLocator.Register(_noveltyProgress, disposeOnClear: false);
+        session.Registrations.Register(_noveltyProgress);
         bool logging = ColonyDebugSettings.Active.SimulationLogEnabled;
         _experimentLogs = AgentExperimentLogs.Create(_capacity,
             logging && ColonyDebugSettings.Active.BehaviourDescriptorsEnabled,
             logging ? ColonyDebugSettings.Active.MotifTopK : 0);
         _descriptors = _experimentLogs?.Descriptors;
         _motifs = _experimentLogs?.Motifs;
-        if (_descriptors != null) ServiceLocator.Register(_descriptors, disposeOnClear: false);
-        if (_motifs != null) ServiceLocator.Register(_motifs, disposeOnClear: false);
+        if (_descriptors != null) session.Registrations.Register(_descriptors);
+        if (_motifs != null) session.Registrations.Register(_motifs);
         if (logging) _canvas = new ColonyCanvas();
         if (logging && SimulationRules.Active.HandleEnabled)
         {
             _handleLog = new HandleLog();
-            ServiceLocator.Register(_handleLog);
+            session.Registrations.Register(_handleLog);
         }
         if (SimulationRules.Active.HelpLogEnabled)
         {
             _helpLog = new HelpLog(_capacity, SimulationRules.Active.HelpLogSize);
-            ServiceLocator.Register(_helpLog, disposeOnClear: false);
+            session.Registrations.Register(_helpLog);
         }
         if (SimulationRules.Active.KnowledgeEnabled)
         {
             _knowledge = new KnowledgeSystem(_capacity);
-            ServiceLocator.Register(_knowledge);
+            session.Registrations.Register(_knowledge);
         }
         if (speechAudio && FindAnyObjectByType<SpeechAudioPlayer>() == null)
-            gameObject.AddComponent<SpeechAudioPlayer>().Bind(_speech);
+        {
+            session.Audio = gameObject.AddComponent<SpeechAudioPlayer>();
+            session.Audio.Bind(_speech);
+        }
         if (speechLabels && FindAnyObjectByType<SpeechLabelFeed>() == null)
-            gameObject.AddComponent<SpeechLabelFeed>().Bind(_speech);
-        ServiceLocator.Register(_grid, disposeOnClear: false);
-        ServiceLocator.Register(_players);
-        ServiceLocator.Register(_ledger);
+        {
+            session.Labels = gameObject.AddComponent<SpeechLabelFeed>();
+            session.Labels.Bind(_speech);
+        }
+        session.Registrations.Register(_grid);
+        session.Registrations.Register(_players);
+        session.Registrations.Register(_ledger);
         _warmth = new WarmthField(SimulationRules.Active.WarmthCellSize, SimulationRules.Active.WarmthBuckets);
-        ServiceLocator.Register(_warmth);
+        session.Registrations.Register(_warmth);
         _colonies = new ColonyRegistry();
-        ServiceLocator.Register(_colonies, disposeOnClear: false);
+        session.Registrations.Register(_colonies);
         if (ColonyDebugSettings.Active.SimulationLogEnabled)
         {
             var sim = SimulationRules.Active;
@@ -828,8 +912,8 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         CreateEconomy();
         if (TheRavine.Base.WorldAuthority.IsAuthority && ServiceLocator.Services.TryGet(out TheRavine.Base.WorldRegistry registry) && registry.HasLoadedWorld)
         {
-            _checkpointRegistry = registry;
             registry.RegisterPopulation(CapturePopulation);
+            _checkpointRegistry = registry;
             if (ServiceLocator.Services.TryGet(out TheRavine.Base.AutosaveCoordinator autosave))
             {
                 _brainSave = autosave.SubscribeBeforeSave(SaveBrainsForWorldAsync);
@@ -838,10 +922,10 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         }
         _planner = new MovePlanner(_motion);
         _planner.BindColonies(_colonies);
-        ServiceLocator.Register(_planner, disposeOnClear: false);
+        session.Registrations.Register(_planner);
         NeuralModelStorage.RegisterFactory(new SharedBrainSnapshotFactory());
         _infection = new InfectionCoordinator((uint)UnityEngine.Random.Range(1, int.MaxValue));
-        ServiceLocator.Register(_infection.Service, disposeOnClear: false);
+        session.Registrations.Register(_infection.Service);
         _food       = new ColonyFood(_ledger) { CritterObservers = this, Colonies = _colonies };
         _soilFeed   = new SoilShaderFeed();
     }
@@ -853,7 +937,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
             _entities, _colonies, _wild, _food, _evolution, _grid, _motion, _instincts, _utility, _thresholds, _skills, _boids, _ledger, _speech, !snapshotStream, _experimentLogs, _noveltyProgress, _helpLog, _knowledge);
         _evolution.Grid = _grid;
         _evolution.Players = _players;
-        ServiceLocator.Register(_population, disposeOnClear: false);
+        session.Registrations.Register(_population);
         _population.ColonyFactory = AddRuntimeColony;
         _population.SurveyBud = EvaluateSite;
         _population.Spawned += RaiseSpawned;
@@ -872,7 +956,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         _codex = new WorldCodexService(SimulationRules.Active, _ledger, new EntityCodexPurse(_colonies, _entities));
         _codex.Anomalies = _anomalies;
         _legislator = new ColonyLegislator(_codex);
-        ServiceLocator.Register(_codex);
+        session.Registrations.Register(_codex);
 
         if (ServiceLocator.Services.TryGet(out TheRavine.Base.WorldRegistry registry) && registry.HasLoadedWorld)
         {
@@ -884,8 +968,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
                 _codexSave = autosave.SubscribeBeforeSave(() => CaptureCodex(registry));
         }
 
-        _codex.Step(0f);
-        SimulationRules.CaptureFrame();
+        _codex.StepAtBoundary(0f, false, 0, 0);
     }
 
     private void CaptureCodex(TheRavine.Base.WorldRegistry registry)
@@ -902,7 +985,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         var active = SimulationRules.Active;
         if (!active.EconomyEnabled) return;
         _economy = new WorldEconomy(_colonies, active);
-        ServiceLocator.Register(_economy);
+        session.Registrations.Register(_economy);
         _trader = new ColonyTrader(_economy, _ledger, active, IsPlantFood, _warmth);
         _economyWorld = new EconomyWorld(this);
         _economy.Lessons.World = _economyWorld;
@@ -955,14 +1038,6 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
             state.economy = save;
             if (hosting) state.currency = (int)Math.Min(money, int.MaxValue);
         });
-    }
-
-    private void StepCodex()
-    {
-        double now = SimulationClock.TimeD;
-        float dt = (float)(now - _lastCodexTime);
-        _lastCodexTime = now;
-        _codex.Step(dt);
     }
 
     private void CreateColonies(ChunkFoodIndex foodIndex)
@@ -1082,7 +1157,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         colony.Harvest = _yield;
         colony.Cold = _cold;
 #if UNITY_EDITOR
-        if (ColonyDebugSettings.Active.ShowNestViews) CreateNestView(colony);
+        if (ColonyDebugSettings.Active.ShowNestViews) nestViews.Add(this, nestViewPrefab, colony);
 #endif
         return colony;
     }
@@ -1156,43 +1231,27 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         await _brainPool.LoadAsync(baseName, _colonies, _entities, token);
     }
 
-    private CancellationTokenSource startup;
-    private readonly UniTaskCompletionSource startupFinished = new();
-
-    private async void Start()
+    private void Start()
     {
-        startup = CancellationTokenSource.CreateLinkedTokenSource(destroyCancellationToken);
-        try { await InitializeSimulationAsync(startup.Token); }
-        catch (OperationCanceledException) when (startup.IsCancellationRequested) { }
-        catch (Exception ex) { RavineLog.Error($"EntityManager startup failed: {ex}"); }
-        finally
-        {
-            startup.Dispose();
-            startup = null;
-            startupFinished.TrySetResult();
-        }
+        if (session != null) session.StartAsync().Forget();
     }
 
-    public UniTask StopStartupAsync()
-    {
-        if (startup == null) return UniTask.CompletedTask;
-        startup.Cancel();
-        return startupFinished.Task;
-    }
+    public UniTask StopStartupAsync() => session?.StopStartupAsync() ?? UniTask.CompletedTask;
 
     private async UniTask InitializeSimulationAsync(CancellationToken token)
     {
-        if (_rulesMissing) return;
         if (await DelaySimulation(SimulationRules.Active.StartupDelaySeconds, token)) return;
+        token.ThrowIfCancellationRequested();
 
         var (mapCancelled, map) = await ServiceLocator.WaitUntilServiceReady<MapGenerator>(token).SuppressCancellationThrow();
-        if (mapCancelled) return;
+        if (mapCancelled || token.IsCancellationRequested) return;
         _motion.Inject(map);
         _map = map;
         SeasonClockSource.BindMotifs();
+        session.MotifsBound = true;
 
         var (foodCancelled, foodIndex) = await ServiceLocator.WaitUntilServiceReady<ChunkFoodIndex>(token).SuppressCancellationThrow();
-        if (foodCancelled) return;
+        if (foodCancelled || token.IsCancellationRequested) return;
         _food.Bind(foodIndex, SimulationClock.Time);
         foodIndex.Handled = _handleLog;
 
@@ -1212,6 +1271,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         ServiceLocator.Services.TryGet(out WindField ambientWind);
         ServiceLocator.Services.TryGet(out ObjectSystem soundObjects);
         var probe = new TheRavine.EntityControl.WorldAmbienceProbe(map, soundObjects != null ? soundObjects.infoRegistry : null, _weather, _fire, ambientWind);
+        session.EnvironmentBound = true;
         AmbientSystem.Instance?.SetEnvironment(probe);
         MusicSystem.Instance?.SetEnvironment(probe);
         RippleStampSystem.OnSplash += OnSplash;
@@ -1240,7 +1300,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
                 catch (OperationCanceledException) { return; }
                 catch (Exception ex) { RavineLog.Warning($"[EntityManager] Using initialized brain: {ex.Message}"); }
             }
-            if (this == null || !isActiveAndEnabled || (registry != null && !registry.OwnsPopulation(CapturePopulation))) return;
+            if (token.IsCancellationRequested || this == null || !isActiveAndEnabled || (registry != null && !registry.OwnsPopulation(CapturePopulation))) return;
             if (saved != null)
             {
                 RestoreAgents(saved);
@@ -1298,22 +1358,18 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         }
         catch (Exception ex)
         {
-            if (registry != null) registry.ReportLoadError(ex.Message);
-            else RavineLog.Error($"[EntityManager] Population startup failed: {ex.Message}");
-            enabled = false;
-            if (TryGetComponent(out SpeechAudioPlayer audio)) audio.enabled = false;
-            if (TryGetComponent(out SpeechLabelFeed labels)) labels.enabled = false;
-            DisposeSimulation();
+            FailStartup(ex);
             return;
         }
         _population.StartPredatorClock(SimulationClock.TimeD);
         _lastColonyTime   = SimulationClock.Time;
         _lastCodexTime    = SimulationClock.TimeD;
 #if UNITY_EDITOR
-        CreateNestViews();
+        if (ColonyDebugSettings.Active.ShowNestViews)
+            for (int c = 0; c < _colonies.Count; c++) nestViews.Add(this, nestViewPrefab, _colonies[c]);
 #endif
 
-        _nextGenerationTime = SimulationClock.Time + SimulationRules.Active.GenerationInterval;
+        _nextGenerationTime = SimulationClock.Time + SimulationRules.Frame.GenerationInterval;
         _lastNestTime       = SimulationClock.Time;
 
         _nextFitnessStatsTime = SimulationClock.TimeD;
@@ -1342,9 +1398,15 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         using var scope = TickAgentsMarker.Auto();
         _food.CompleteCritters();
         if (!SimulationRules.Frame.SpatialMemoryEnabled) _planner.Navigation.CancelAll();
-        if (!_windowOpen && _entities.Count == 0)
+        int count = _windowOpen ? _tickCount : _entities.Count;
+        bool empty = !_windowOpen && count == 0;
+        int batch = empty ? 0 : _tickBudget.Take(dt, SimulationRules.Frame.AgentTickInterval, count, count - _tickCursor);
+        double now = SimulationClock.TimeD;
+        if (_codex.StepAtBoundary((float)(now - _lastCodexTime), _windowOpen, count, batch))
+            _lastCodexTime = now;
+
+        if (empty)
         {
-            StepCodex();
             _tickBudget.Reset();
             _population.ProcessPendingDeaths();
             _population.CheckExtinctions();
@@ -1359,14 +1421,10 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
             return;
         }
 
-        int count = _windowOpen ? _tickCount : _entities.Count;
-        int batch = _tickBudget.Take(dt, SimulationRules.Active.AgentTickInterval, count, count - _tickCursor);
-
         if (batch > 0)
         {
             if (!_windowOpen)
             {
-                StepCodex();
                 RebuildTickSnapshot();
                 _planner.Navigation.BeginWindow();
                 _windowOpen = true;
@@ -1419,13 +1477,13 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         _trader?.Tick(_colonies, SimulationClock.TimeD);
         SweepSkills();
         SolveSkills();
-        if (!GraphicsDeviceAvailability.HasDevice) UpdateVisibility();
+        if (!GraphicsDeviceAvailability.HasDevice) visibility.Update();
 
         float now = SimulationClock.Time;
         if (now >= _nextGenerationTime)
         {
-            if (SimulationRules.Active.PeriodicGenotypeOverwrite) EvolveGenotypes();
-            _nextGenerationTime = now + SimulationRules.Active.GenerationInterval;
+            if (SimulationRules.Frame.PeriodicGenotypeOverwrite) EvolveGenotypes();
+            _nextGenerationTime = now + SimulationRules.Frame.GenerationInterval;
         }
     }
 
@@ -1745,20 +1803,24 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         if (visible && !wasVisible && culling.IsVisible) model.NotifyView();
     }
 
-    private void SetEntityLabelNear(EntityModel model, bool near)
-    {
-        var culling = model.VisualCulling;
-        if (culling == null) return;
-
-        bool wasNear = culling.IsLabelNear;
-        culling.SetLabelNear(near);
-        if (near && !wasNear && culling.IsLabelShown) model.NotifyView();
-    }
-
     public void SetEntitiesVisible(IReadOnlyList<EntityModel> targets, bool visible)
     {
         for (int i = 0; i < targets.Count; i++)
             SetEntityVisible(targets[i], visible);
+    }
+
+    // Between windows only. Urgent promotions can use the spare slots.
+    public static void ReserveSnapshot(int count, ref EntityModel[] snapshot, ref int[] cycles, BatchMap batches)
+    {
+        int required = checked(count + (count >> 3) + 1);
+        int capacity = snapshot.Length;
+        if (capacity < required)
+        {
+            capacity = math.ceilpow2(math.max(64, required));
+            snapshot = new EntityModel[capacity];
+        }
+        if (cycles == null || cycles.Length < capacity) cycles = new int[capacity];
+        batches.EnsureCapacity(capacity);
     }
 
     private void RebuildTickSnapshot()
@@ -1766,15 +1828,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         using var scope = SnapshotMarker.Auto();
         int count = _entities.Count;
 
-        int required = count + (count >> 3) + 1;
-        if (required > _tickSnapshot.Length)
-        {
-            int cap = _tickSnapshot.Length;
-            while (cap < required) cap <<= 1;
-            _tickSnapshot = new EntityModel[cap];
-            if (_cycleSlots.Length < cap) _cycleSlots = new int[cap];
-        }
-        _batchMap.EnsureCapacity(_tickSnapshot.Length);
+        ReserveSnapshot(count, ref _tickSnapshot, ref _cycleSlots, _batchMap);
 
         for (int i = 0; i < count; i++)
         {
@@ -1788,316 +1842,336 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
 
         _tickCount = count;
 
-        SimulationRules.CaptureFrame();
         _grid.Rebuild(_tickSnapshot, _tickCount, tuning.DetectionRadius, _motion.Positions);
         _speech.Flush(_grid, SimulationClock.TimeD);
         RunFlocking();
     }
 
-    private void EnsureAgentCullBuffers(int count)
+    private sealed class AgentVisibility : IDisposable
     {
-        if (_agentCullSlots.IsCreated && _agentCullSlots.Length >= count) return;
-        int cap = math.ceilpow2(math.max(count, 64));
-        if (_agentCullSlots.IsCreated) _agentCullSlots.Dispose();
-        if (_agentCullPrev.IsCreated) _agentCullPrev.Dispose();
-        if (_agentCullResults.IsCreated) _agentCullResults.Dispose();
-        _agentCullSlots = new NativeArray<int>(cap, Allocator.Persistent);
-        _agentCullPrev = new NativeArray<byte>(cap, Allocator.Persistent);
-        _agentCullResults = new NativeArray<byte>(cap, Allocator.Persistent);
-    }
+        private readonly EntityManager owner;
+        internal AgentVisibility(EntityManager owner) => this.owner = owner;
 
-    private void UpdateVisibility()
-    {
-        if (!cullOutsideActiveChunks || _map == null) return;
-        int currentFrame = Time.frameCount;
-        Camera camera = Camera.main;
-        bool cameraChanged = !ReferenceEquals(_cullCamera, camera);
-        if (currentFrame == _lastVisibilityFrame && !cameraChanged) return;
-        _lastVisibilityFrame = currentFrame;
-        _cullCamera = camera;
+        private Camera _cullCamera;
+        private GlobalSettingsController _settingsCtrl;
+        private TheRavine.Base.CameraFrustumState _agentFrustum;
+        private NativeArray<int> _agentCullSlots;
+        private NativeArray<byte> _agentCullPrev;
+        private NativeArray<byte> _agentCullResults;
+        private int _lastVisibilityFrame = -1;
 
-        bool diag = TheRavine.Base.VisibilityDiagnostics.Enabled;
-        long start = diag ? System.Diagnostics.Stopwatch.GetTimestamp() : 0L;
-        if (diag) TheRavine.Base.VisibilityDiagnostics.EnsureFrame(currentFrame);
-        if (TheRavine.Base.VisibilityDebugOverlay.IsEnabled) TheRavine.Base.VisibilityDebugOverlay.BeginFrame(currentFrame);
-
-        if (camera != null)
+        private static void SetEntityLabelNear(EntityModel model, bool near)
         {
-            if (TheRavine.Base.VisibilityRuntime.Effective.Agent3DCulling)
-                UpdateVisibility3D(camera, diag, cameraChanged);
-            else
-                UpdateVisibilityByCamera(camera, diag, cameraChanged);
-            if (diag)
-                TheRavine.Base.VisibilityDiagnostics.Current.CpuAgentCullMs +=
-                    (System.Diagnostics.Stopwatch.GetTimestamp() - start) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
-            return;
+            var culling = model.VisualCulling;
+            if (culling == null) return;
+
+            bool wasNear = culling.IsLabelNear;
+            culling.SetLabelNear(near);
+            if (near && !wasNear && culling.IsLabelShown) model.NotifyView();
         }
 
-        _agentFrustum.Update(null);
-        bool hasViewer = _map.TryGetViewerChunk(out int vx, out int vz);
-        int range = MapGenerator.chunkScale + cullChunkMargin;
-
-        for (int i = 0; i < _entities.Count; i++)
+        private void EnsureAgentCullBuffers(int count)
         {
-            var e = _entities[i];
-            if (e.IsDisposed || e.IsDeathPending) continue;
-            bool visible = true;
-            if (hasViewer)
+            if (_agentCullSlots.IsCreated && _agentCullSlots.Length >= count) return;
+            int cap = math.ceilpow2(math.max(count, 64));
+            ReleaseBuffers();
+            _agentCullSlots = new NativeArray<int>(cap, Allocator.Persistent);
+            _agentCullPrev = new NativeArray<byte>(cap, Allocator.Persistent);
+            _agentCullResults = new NativeArray<byte>(cap, Allocator.Persistent);
+        }
+
+        internal void Update()
+        {
+            if (!owner.cullOutsideActiveChunks || owner._map == null) return;
+            int currentFrame = Time.frameCount;
+            Camera camera = Camera.main;
+            bool cameraChanged = !ReferenceEquals(_cullCamera, camera);
+            if (currentFrame == _lastVisibilityFrame && !cameraChanged) return;
+            _lastVisibilityFrame = currentFrame;
+            _cullCamera = camera;
+
+            bool diag = TheRavine.Base.VisibilityDiagnostics.Enabled;
+            long start = diag ? System.Diagnostics.Stopwatch.GetTimestamp() : 0L;
+            if (diag) TheRavine.Base.VisibilityDiagnostics.EnsureFrame(currentFrame);
+            if (TheRavine.Base.VisibilityDebugOverlay.IsEnabled) TheRavine.Base.VisibilityDebugOverlay.BeginFrame(currentFrame);
+
+            if (camera != null)
             {
-                float2 p = e.Position2D;
-                visible = math.abs(MapGenerator.ChunkCoord(p.x) - vx) <= range
-                       && math.abs(MapGenerator.ChunkCoord(p.y) - vz) <= range;
-            }
-            SetEntityVisible(e, visible);
-        }
-    }
-
-    private void UpdateVisibility3D(Camera cam, bool diag, bool cameraChanged)
-    {
-        int count = _entities.Count;
-        if (count == 0) return;
-
-        using var scope = TheRavine.Base.VisibilityDiagnostics.AgentCullMarker.Auto();
-        ref readonly var cfg = ref TheRavine.Base.VisibilityRuntime.Config;
-        ref readonly var eff = ref TheRavine.Base.VisibilityRuntime.Effective;
-
-        float renderScale = 1f;
-        if (_settingsCtrl == null) ServiceLocator.Services.TryGet(out _settingsCtrl);
-        if (_settingsCtrl != null && _settingsCtrl.Graphics != null)
-            renderScale = _settingsCtrl.Graphics.Current;
-        _agentFrustum.Update(cam, renderScale);
-        if (!_agentFrustum.Valid)
-        {
-            UpdateVisibilityByCamera(cam, diag, cameraChanged);
-            return;
-        }
-
-        float radius = math.max(agentBoundsRadius, 0.25f) + cfg.BoundsMargin * 0.25f;
-        float height = math.max(agentBoundsHeight, 0.5f) + cfg.AnimationMargin * 0.5f;
-        float foot = math.max(agentFootMargin, 0f);
-        float maxDist = cfg.AgentPresentationDistance;
-        float maxDistSq = maxDist > 0f ? maxDist * maxDist : 0f;
-        float effLabelRadius = cfg.AgentLabelDistance > 0f ? cfg.AgentLabelDistance : labelRadius;
-        float effHysteresis = cfg.Hysteresis > 0f ? cfg.Hysteresis : labelHysteresis;
-        float3 camPos = _agentFrustum.Position;
-
-        TheRavine.Base.TerrainHorizonOcclusion horizon = null;
-        bool hasHorizon = eff.TerrainHorizonOcclusion && _map.TryGetTerrainHorizon(cam, out horizon);
-        bool keepOffCameraShadows = eff.AgentOffCameraShadows && eff.ShadowPassPreserveOffCamera;
-        bool debugVis = TheRavine.Base.VisibilityDebugOverlay.IsEnabled;
-
-        NativeArray<float3> positions = _motion.Positions;
-        int posLen = positions.Length;
-        bool parallel = count >= parallelCullThreshold && positions.IsCreated;
-        if (parallel)
-        {
-            EnsureAgentCullBuffers(count);
-            for (int i = 0; i < count; i++)
-            {
-                var e = _entities[i];
-                _agentCullSlots[i] = e != null && !e.IsDisposed && !e.IsDeathPending ? e.ManagerIndex : -1;
-                _agentCullPrev[i] = !cameraChanged && e?.VisualCulling != null && e.VisualCulling.IsVisible ? (byte)1 : (byte)0;
+                if (TheRavine.Base.VisibilityRuntime.Effective.Agent3DCulling)
+                    UpdateVisibility3D(camera, diag, cameraChanged);
+                else
+                    UpdateVisibilityByCamera(camera, diag, cameraChanged);
+                if (diag)
+                    TheRavine.Base.VisibilityDiagnostics.Current.CpuAgentCullMs +=
+                        (System.Diagnostics.Stopwatch.GetTimestamp() - start) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+                return;
             }
 
-            new AgentVisibilityCuller.AgentFrustumJob
+            _agentFrustum.Update(null);
+            bool hasViewer = owner._map.TryGetViewerChunk(out int vx, out int vz);
+            int range = MapGenerator.chunkScale + owner.cullChunkMargin;
+
+            for (int i = 0; i < owner._entities.Count; i++)
             {
-                Positions = positions,
-                ManagerIndices = _agentCullSlots,
-                WasVisible = _agentCullPrev,
-                Results = _agentCullResults,
-                Frustum = _agentFrustum.Frustum,
-                CameraPos = camPos,
-                Radius = radius,
-                FootMargin = foot,
-                Height = height,
-                MaxDistSq = maxDistSq,
-                Hysteresis = effHysteresis
-            }.Schedule(count, 32).Complete();
+                var e = owner._entities[i];
+                if (e.IsDisposed || e.IsDeathPending) continue;
+                bool visible = true;
+                if (hasViewer)
+                {
+                    float2 p = e.Position2D;
+                    visible = math.abs(MapGenerator.ChunkCoord(p.x) - vx) <= range
+                           && math.abs(MapGenerator.ChunkCoord(p.y) - vz) <= range;
+                }
+                owner.SetEntityVisible(e, visible);
+            }
         }
 
-        int candidates = 0;
-        int visibleBodies = 0;
-        int rejected = 0;
-        int occluded = 0;
-        int labels = 0;
-        int animations = 0;
-        int shadowOnly = 0;
-
-        for (int i = 0; i < count; i++)
+        private void UpdateVisibility3D(Camera cam, bool diag, bool cameraChanged)
         {
-            var e = _entities[i];
-            if (e == null || e.IsDisposed || e.IsDeathPending) continue;
-            var culling = e.VisualCulling;
-            if (culling == null) continue;
-            candidates++;
+            int count = owner._entities.Count;
+            if (count == 0) return;
 
-            int slot = e.ManagerIndex;
-            float3 pos = (uint)slot < (uint)posLen ? positions[slot] : (float3)e.Motor.Position();
-            float3 boxMin = default;
-            float3 boxMax = default;
-            byte state;
-            bool hasBox;
+            using var scope = TheRavine.Base.VisibilityDiagnostics.AgentCullMarker.Auto();
+            ref readonly var cfg = ref TheRavine.Base.VisibilityRuntime.Config;
+            ref readonly var eff = ref TheRavine.Base.VisibilityRuntime.Effective;
 
+            float renderScale = 1f;
+            if (_settingsCtrl == null) ServiceLocator.Services.TryGet(out _settingsCtrl);
+            if (_settingsCtrl != null && _settingsCtrl.Graphics != null)
+                renderScale = _settingsCtrl.Graphics.Current;
+            _agentFrustum.Update(cam, renderScale);
+            if (!_agentFrustum.Valid)
+            {
+                UpdateVisibilityByCamera(cam, diag, cameraChanged);
+                return;
+            }
+
+            float radius = math.max(owner.agentBoundsRadius, 0.25f) + cfg.BoundsMargin * 0.25f;
+            float height = math.max(owner.agentBoundsHeight, 0.5f) + cfg.AnimationMargin * 0.5f;
+            float foot = math.max(owner.agentFootMargin, 0f);
+            float maxDist = cfg.AgentPresentationDistance;
+            float maxDistSq = maxDist > 0f ? maxDist * maxDist : 0f;
+            float effLabelRadius = cfg.AgentLabelDistance > 0f ? cfg.AgentLabelDistance : owner.labelRadius;
+            float effHysteresis = cfg.Hysteresis > 0f ? cfg.Hysteresis : owner.labelHysteresis;
+            float3 camPos = _agentFrustum.Position;
+
+            TheRavine.Base.TerrainHorizonOcclusion horizon = null;
+            bool hasHorizon = eff.TerrainHorizonOcclusion && owner._map.TryGetTerrainHorizon(cam, out horizon);
+            bool keepOffCameraShadows = eff.AgentOffCameraShadows && eff.ShadowPassPreserveOffCamera;
+            bool debugVis = TheRavine.Base.VisibilityDebugOverlay.IsEnabled;
+
+            NativeArray<float3> positions = owner._motion.Positions;
+            int posLen = positions.Length;
+            bool parallel = count >= owner.parallelCullThreshold && positions.IsCreated;
             if (parallel)
             {
-                state = _agentCullResults[i];
-                hasBox = false;
-            }
-            else
-            {
-                state = AgentVisibilityCuller.ClassifyAgent(pos, radius, foot, height, in _agentFrustum.Frustum,
-                    camPos, maxDistSq, effHysteresis, !cameraChanged && culling.IsVisible, out boxMin, out boxMax);
-                hasBox = true;
-            }
-
-            if (state == AgentVisibilityCuller.FlagVisible && hasHorizon)
-            {
-                if (!hasBox)
+                EnsureAgentCullBuffers(count);
+                for (int i = 0; i < count; i++)
                 {
-                    boxMin = new float3(pos.x - radius, pos.y - foot, pos.z - radius);
-                    boxMax = new float3(pos.x + radius, pos.y + height, pos.z + radius);
-                    hasBox = true;
+                    var e = owner._entities[i];
+                    _agentCullSlots[i] = e != null && !e.IsDisposed && !e.IsDeathPending ? e.ManagerIndex : -1;
+                    _agentCullPrev[i] = !cameraChanged && e?.VisualCulling != null && e.VisualCulling.IsVisible ? (byte)1 : (byte)0;
                 }
-                if (horizon.IsOccluded(boxMin, boxMax, cfg.AnimationMargin * 0.5f))
-                    state = AgentVisibilityCuller.FlagOccluded;
-            }
 
-            if (debugVis && !hasBox)
-            {
-                boxMin = new float3(pos.x - radius, pos.y - foot, pos.z - radius);
-                boxMax = new float3(pos.x + radius, pos.y + height, pos.z + radius);
-            }
-
-            if (state == AgentVisibilityCuller.FlagVisible)
-            {
-                SetEntityVisible(e, true);
-                bool near = AgentVisibilityCuller.IsLabelNear(pos, camPos, effLabelRadius, effHysteresis, !cameraChanged && culling.IsLabelNear);
-                SetEntityLabelNear(e, near);
-                visibleBodies++;
-                if (culling.IsLabelShown) labels++;
-                if (culling.HasActiveAnimation) animations++;
-                if (debugVis)
-                    TheRavine.Base.VisibilityDebugOverlay.Record(boxMin, boxMax,
-                        TheRavine.Base.VisibilityCullReason.Visible, TheRavine.Base.VisibilityCategory.Agent);
-            }
-            else
-            {
-                if (keepOffCameraShadows && state != AgentVisibilityCuller.FlagDistanceCulled)
+                new AgentVisibilityCuller.AgentFrustumJob
                 {
-                    culling.SetShadowOnly(true);
-                    shadowOnly++;
-                    if (debugVis)
-                        TheRavine.Base.VisibilityDebugOverlay.Record(boxMin, boxMax,
-                            TheRavine.Base.VisibilityCullReason.ShadowOnly, TheRavine.Base.VisibilityCategory.Agent);
+                    Positions = positions,
+                    ManagerIndices = _agentCullSlots,
+                    WasVisible = _agentCullPrev,
+                    Results = _agentCullResults,
+                    Frustum = _agentFrustum.Frustum,
+                    CameraPos = camPos,
+                    Radius = radius,
+                    FootMargin = foot,
+                    Height = height,
+                    MaxDistSq = maxDistSq,
+                    Hysteresis = effHysteresis
+                }.Schedule(count, 32).Complete();
+            }
+
+            int candidates = 0;
+            int visibleBodies = 0;
+            int rejected = 0;
+            int occluded = 0;
+            int labels = 0;
+            int animations = 0;
+            int shadowOnly = 0;
+
+            for (int i = 0; i < count; i++)
+            {
+                var e = owner._entities[i];
+                if (e == null || e.IsDisposed || e.IsDeathPending) continue;
+                var culling = e.VisualCulling;
+                if (culling == null) continue;
+                candidates++;
+
+                int slot = e.ManagerIndex;
+                float3 pos = (uint)slot < (uint)posLen ? positions[slot] : (float3)e.Motor.Position();
+                float3 boxMin = default;
+                float3 boxMax = default;
+                byte state;
+                bool hasBox;
+
+                if (parallel)
+                {
+                    state = _agentCullResults[i];
+                    hasBox = false;
                 }
                 else
                 {
-                    SetEntityVisible(e, false);
-                    if (debugVis)
-                        TheRavine.Base.VisibilityDebugOverlay.Record(boxMin, boxMax,
-                            state == AgentVisibilityCuller.FlagOccluded
-                                ? TheRavine.Base.VisibilityCullReason.TerrainOccluded
-                                : TheRavine.Base.VisibilityCullReason.FrustumCulled,
-                            TheRavine.Base.VisibilityCategory.Agent);
+                    state = AgentVisibilityCuller.ClassifyAgent(pos, radius, foot, height, in _agentFrustum.Frustum,
+                        camPos, maxDistSq, effHysteresis, !cameraChanged && culling.IsVisible, out boxMin, out boxMax);
+                    hasBox = true;
                 }
 
-                if (state == AgentVisibilityCuller.FlagOccluded) occluded++;
-                else rejected++;
+                if (state == AgentVisibilityCuller.FlagVisible && hasHorizon)
+                {
+                    if (!hasBox)
+                    {
+                        boxMin = new float3(pos.x - radius, pos.y - foot, pos.z - radius);
+                        boxMax = new float3(pos.x + radius, pos.y + height, pos.z + radius);
+                        hasBox = true;
+                    }
+                    if (horizon.IsOccluded(boxMin, boxMax, cfg.AnimationMargin * 0.5f))
+                        state = AgentVisibilityCuller.FlagOccluded;
+                }
+
+                if (debugVis && !hasBox)
+                {
+                    boxMin = new float3(pos.x - radius, pos.y - foot, pos.z - radius);
+                    boxMax = new float3(pos.x + radius, pos.y + height, pos.z + radius);
+                }
+
+                if (state == AgentVisibilityCuller.FlagVisible)
+                {
+                    owner.SetEntityVisible(e, true);
+                    bool near = AgentVisibilityCuller.IsLabelNear(pos, camPos, effLabelRadius, effHysteresis, !cameraChanged && culling.IsLabelNear);
+                    SetEntityLabelNear(e, near);
+                    visibleBodies++;
+                    if (culling.IsLabelShown) labels++;
+                    if (culling.HasActiveAnimation) animations++;
+                    if (debugVis)
+                        TheRavine.Base.VisibilityDebugOverlay.Record(boxMin, boxMax,
+                            TheRavine.Base.VisibilityCullReason.Visible, TheRavine.Base.VisibilityCategory.Agent);
+                }
+                else
+                {
+                    if (keepOffCameraShadows && state != AgentVisibilityCuller.FlagDistanceCulled)
+                    {
+                        culling.SetShadowOnly(true);
+                        shadowOnly++;
+                        if (debugVis)
+                            TheRavine.Base.VisibilityDebugOverlay.Record(boxMin, boxMax,
+                                TheRavine.Base.VisibilityCullReason.ShadowOnly, TheRavine.Base.VisibilityCategory.Agent);
+                    }
+                    else
+                    {
+                        owner.SetEntityVisible(e, false);
+                        if (debugVis)
+                            TheRavine.Base.VisibilityDebugOverlay.Record(boxMin, boxMax,
+                                state == AgentVisibilityCuller.FlagOccluded
+                                    ? TheRavine.Base.VisibilityCullReason.TerrainOccluded
+                                    : TheRavine.Base.VisibilityCullReason.FrustumCulled,
+                                TheRavine.Base.VisibilityCategory.Agent);
+                    }
+
+                    if (state == AgentVisibilityCuller.FlagOccluded) occluded++;
+                    else rejected++;
+                }
             }
-        }
 
-        if (diag)
-        {
-            ref var stats = ref TheRavine.Base.VisibilityDiagnostics.Current;
-            stats.CandidateAgents = candidates;
-            stats.VisibleAgentBodies = visibleBodies;
-            stats.FrustumRejectedAgents = rejected;
-            stats.OccludedAgents = occluded;
-            stats.VisibleAgentLabels = labels;
-            stats.ActiveVisualAnimations = animations;
-            stats.ShadowOnlyAgentBodies = shadowOnly;
-        }
-    }
-
-    private void UpdateVisibilityByCamera(Camera cam, bool diag, bool cameraChanged)
-    {
-        Vector3 cp = cam.transform.position;
-        math.sincos(math.radians(cam.transform.eulerAngles.y), out float yawSin, out float yawCos);
-        float2 forwardAxis = new float2(yawSin, yawCos);
-        float2 rightAxis = new float2(yawCos, -yawSin);
-        float margin = cullAxisMargin;
-        bool ortho = cam.orthographic;
-        float orthoHalf = cam.orthographicSize * cam.aspect;
-        float halfWidthPerDepth = math.tan(math.radians(cam.fieldOfView * 0.5f)) * cam.aspect;
-        float height2 = cp.y * cp.y;
-        bool labelLod = labelRadius > 0f;
-        float labelShow2 = labelRadius * labelRadius;
-        float labelHide = labelRadius * (1f + labelHysteresis);
-        float labelHide2 = labelHide * labelHide;
-        float labelHeight2 = ortho ? 0f : height2;
-
-        int candidates = 0;
-        int visibleBodies = 0;
-        int rejected = 0;
-        int labels = 0;
-        int animations = 0;
-
-        for (int i = 0; i < _entities.Count; i++)
-        {
-            var e = _entities[i];
-            if (e.IsDisposed || e.IsDeathPending) continue;
-            candidates++;
-
-            float2 p = e.Position2D;
-            float2 rel = new float2(p.x - cp.x, p.y - cp.z);
-            float forward = rel.x * forwardAxis.x + rel.y * forwardAxis.y;
-            bool visible = forward >= -margin;
-            if (visible)
+            if (diag)
             {
-                float halfWidth = ortho ? orthoHalf : math.sqrt(forward * forward + height2) * halfWidthPerDepth;
-                visible = math.abs(rel.x * rightAxis.x + rel.y * rightAxis.y) <= halfWidth + margin;
+                ref var stats = ref TheRavine.Base.VisibilityDiagnostics.Current;
+                stats.CandidateAgents = candidates;
+                stats.VisibleAgentBodies = visibleBodies;
+                stats.FrustumRejectedAgents = rejected;
+                stats.OccludedAgents = occluded;
+                stats.VisibleAgentLabels = labels;
+                stats.ActiveVisualAnimations = animations;
+                stats.ShadowOnlyAgentBodies = shadowOnly;
             }
-            SetEntityVisible(e, visible);
-
-            if (!visible)
-            {
-                rejected++;
-                continue;
-            }
-            visibleBodies++;
-            var culling = e.VisualCulling;
-            if (culling == null) continue;
-            bool near = !labelLod || math.lengthsq(rel) + labelHeight2 <= (!cameraChanged && culling.IsLabelNear ? labelHide2 : labelShow2);
-            SetEntityLabelNear(e, near);
-            if (culling.IsLabelShown) labels++;
-            if (culling.HasActiveAnimation) animations++;
         }
 
-        if (diag)
+        private void UpdateVisibilityByCamera(Camera cam, bool diag, bool cameraChanged)
         {
-            ref var stats = ref TheRavine.Base.VisibilityDiagnostics.Current;
-            stats.CandidateAgents = candidates;
-            stats.VisibleAgentBodies = visibleBodies;
-            stats.FrustumRejectedAgents = rejected;
-            stats.VisibleAgentLabels = labels;
-            stats.ActiveVisualAnimations = animations;
+            Vector3 cp = cam.transform.position;
+            math.sincos(math.radians(cam.transform.eulerAngles.y), out float yawSin, out float yawCos);
+            float2 forwardAxis = new float2(yawSin, yawCos);
+            float2 rightAxis = new float2(yawCos, -yawSin);
+            float margin = owner.cullAxisMargin;
+            bool ortho = cam.orthographic;
+            float orthoHalf = cam.orthographicSize * cam.aspect;
+            float halfWidthPerDepth = math.tan(math.radians(cam.fieldOfView * 0.5f)) * cam.aspect;
+            float height2 = cp.y * cp.y;
+            bool labelLod = owner.labelRadius > 0f;
+            float labelShow2 = owner.labelRadius * owner.labelRadius;
+            float labelHide = owner.labelRadius * (1f + owner.labelHysteresis);
+            float labelHide2 = labelHide * labelHide;
+            float labelHeight2 = ortho ? 0f : height2;
+
+            int candidates = 0;
+            int visibleBodies = 0;
+            int rejected = 0;
+            int labels = 0;
+            int animations = 0;
+
+            for (int i = 0; i < owner._entities.Count; i++)
+            {
+                var e = owner._entities[i];
+                if (e.IsDisposed || e.IsDeathPending) continue;
+                candidates++;
+
+                float2 p = e.Position2D;
+                float2 rel = new float2(p.x - cp.x, p.y - cp.z);
+                float forward = rel.x * forwardAxis.x + rel.y * forwardAxis.y;
+                bool visible = forward >= -margin;
+                if (visible)
+                {
+                    float halfWidth = ortho ? orthoHalf : math.sqrt(forward * forward + height2) * halfWidthPerDepth;
+                    visible = math.abs(rel.x * rightAxis.x + rel.y * rightAxis.y) <= halfWidth + margin;
+                }
+                owner.SetEntityVisible(e, visible);
+
+                if (!visible)
+                {
+                    rejected++;
+                    continue;
+                }
+                visibleBodies++;
+                var culling = e.VisualCulling;
+                if (culling == null) continue;
+                bool near = !labelLod || math.lengthsq(rel) + labelHeight2 <= (!cameraChanged && culling.IsLabelNear ? labelHide2 : labelShow2);
+                SetEntityLabelNear(e, near);
+                if (culling.IsLabelShown) labels++;
+                if (culling.HasActiveAnimation) animations++;
+            }
+
+            if (diag)
+            {
+                ref var stats = ref TheRavine.Base.VisibilityDiagnostics.Current;
+                stats.CandidateAgents = candidates;
+                stats.VisibleAgentBodies = visibleBodies;
+                stats.FrustumRejectedAgents = rejected;
+                stats.VisibleAgentLabels = labels;
+                stats.ActiveVisualAnimations = animations;
+            }
+        }
+
+        public void Dispose()
+        {
+            _cullCamera = null;
+            _settingsCtrl = null;
+            ReleaseBuffers();
+        }
+
+        private void ReleaseBuffers()
+        {
+            if (_agentCullSlots.IsCreated) _agentCullSlots.Dispose();
+            if (_agentCullPrev.IsCreated) _agentCullPrev.Dispose();
+            if (_agentCullResults.IsCreated) _agentCullResults.Dispose();
         }
     }
-
-#if UNITY_EDITOR
-    private void CreateNestViews()
-    {
-        if (!ColonyDebugSettings.Active.ShowNestViews) return;
-        for (int c = 0; c < _colonies.Count; c++) CreateNestView(_colonies[c]);
-    }
-
-    private void CreateNestView(ColonyState colony)
-    {
-        var view = nestViewPrefab != null ? Instantiate(nestViewPrefab) : NestDebugView.Create(null);
-        view.Bind(colony, this);
-        _nestViews.Add(view);
-    }
-#endif
 
     public void DropCarriedObjects()
     {
@@ -2112,12 +2186,12 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
     public void ReleaseServices()
     {
         enabled = false;
-        UnregisterServices();
+        session?.Dispose();
     }
 
     private void UnregisterServices()
     {
-        RippleStampSystem.OnSplash -= OnSplash;
+        if (session.EnvironmentBound) RippleStampSystem.OnSplash -= OnSplash;
         _checkpointRegistry?.ReleasePopulation(CapturePopulation);
         _checkpointRegistry = null;
         _codexSave?.Dispose();
@@ -2128,27 +2202,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         _brainSave = null;
         _entropySave?.Dispose();
         _entropySave = null;
-        var services = ServiceLocator.Services;
-        services.Unregister(_thresholds);
-        services.Unregister(_skills);
-        services.Unregister(_grid);
-        services.Unregister(_speech);
-        services.Unregister(_noveltyProgress);
-        if (_descriptors != null) services.Unregister(_descriptors);
-        if (_motifs != null) services.Unregister(_motifs);
-        if (_helpLog != null) services.Unregister(_helpLog);
-        if (_handleLog != null) services.Unregister(_handleLog);
-        if (_knowledge != null) services.Unregister(_knowledge);
-        services.Unregister(_players);
-        services.Unregister(_ledger);
-        services.Unregister(_warmth);
-        services.Unregister(_colonies);
-        if (_population != null) services.Unregister(_population);
-        services.Unregister(_codex);
-        if (_economy != null) services.Unregister(_economy);
-        services.Unregister(_planner);
-        services.Unregister(_motion);
-        services.Unregister(_infection?.Service);
+        session.Registrations.Dispose();
     }
 
     private static void OnSplash(SplashEvent splash)
@@ -2184,24 +2238,20 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         return rules.CreateVariant(multipliers);
     }
 
-    private void OnDestroy()
-    {
-        startup?.Cancel();
-        DisposeSimulation();
-        SimulationRules.ReleaseVariant();
-    }
+    private void OnDestroy() => session?.Dispose();
 
-    private void DisposeSimulation()
+    private void ShutdownSimulation()
     {
-        if (_simulationDisposed) return;
-        _simulationDisposed = true;
-        SeasonClockSource.UnbindMotifs();
+        if (session.MotifsBound) SeasonClockSource.UnbindMotifs();
+        if (session.Audio != null) session.Audio.enabled = false;
+        if (session.Labels != null) session.Labels.enabled = false;
         _simulationStarted = false;
         OnEntitySpawned = null;
         OnEntityDied = null;
         UnregisterServices();
         _population?.DiscardEntities();
         _soilFeed?.Dispose();
+        if (_food?.Index != null && ReferenceEquals(_food.Index.Handled, _handleLog)) _food.Index.Handled = null;
         _food?.Dispose();
         _simulationLog?.Dispose();
         _anomalies?.Unbind();
@@ -2209,9 +2259,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         _caravanViews?.Dispose();
         _transitViews?.Dispose();
 #if UNITY_EDITOR
-        for (int i = 0; i < _nestViews.Count; i++)
-            if (_nestViews[i] != null) Destroy(_nestViews[i].gameObject);
-        _nestViews.Clear();
+        nestViews.Dispose();
 #endif
         _fire = null;
         _wind = null;
@@ -2222,16 +2270,17 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         }
         TheRavine.Base.WorldEntropy.Reset();
         _weather = null;
-        AmbientSystem.Instance?.SetEnvironment(null);
-        MusicSystem.Instance?.SetEnvironment(null);
+        if (session.EnvironmentBound)
+        {
+            AmbientSystem.Instance?.SetEnvironment(null);
+            MusicSystem.Instance?.SetEnvironment(null);
+        }
         _infection?.Dispose();
         _population?.FlushDeferredDisposals();
         _population = null;
         _planner?.Dispose();
         _motion?.Dispose();
-        if (_agentCullSlots.IsCreated) _agentCullSlots.Dispose();
-        if (_agentCullPrev.IsCreated) _agentCullPrev.Dispose();
-        if (_agentCullResults.IsCreated) _agentCullResults.Dispose();
+        visibility?.Dispose();
         _instincts?.Dispose();
         _survey?.Dispose();
         _activeRows?.Dispose();
@@ -2250,6 +2299,5 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         _brainPool = null;
         ColonyDebugSettings.Release();
         NeuralModelStorage.ClearWorldDirectory();
-        ContextSlabs.DisposeAll();
     }
 }

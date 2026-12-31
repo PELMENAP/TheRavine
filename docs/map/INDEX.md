@@ -9,32 +9,32 @@ Files and lines of `.cs` directly in the folder.
 
 | Folder | Files | Lines |
 |---|---|---|
-| `Assets/Scripts/Core` | 33 | 3387 |
+| `Assets/Scripts/Core` | 33 | 3394 |
 | `Assets/Scripts/Core/Interface` | 1 | 173 |
 | `Assets/Scripts/Core/Lighting` | 4 | 447 |
 | `Assets/Scripts/Core/Menu` | 8 | 1160 |
 | `Assets/Scripts/Core/NewInputSystem` | 2 | 2128 |
 | `Assets/Scripts/Core/Rendering` | 6 | 1832 |
-| `Assets/Scripts/Core/ServiceLocator` | 3 | 361 |
-| `Assets/Scripts/Core/Settings` | 8 | 1344 |
-| `Assets/Scripts/Core/Settings/GameSettings` | 2 | 146 |
+| `Assets/Scripts/Core/ServiceLocator` | 3 | 400 |
+| `Assets/Scripts/Core/Settings` | 8 | 1379 |
+| `Assets/Scripts/Core/Settings/GameSettings` | 2 | 142 |
 | `Assets/Scripts/Core/Settings/WorldData` | 18 | 2334 |
 | `Assets/Scripts/Core/Settings/WorldSettings` | 2 | 180 |
 | `Assets/Scripts/Core/Storage` | 7 | 1054 |
 | `Assets/Scripts/Core/Utilities` | 10 | 973 |
 | `Assets/Scripts/DialogueSystem` | 2 | 38 |
 | `Assets/Scripts/Editor` | 50 | 9735 |
-| `Assets/Scripts/Editor/Menu` | 7 | 2762 |
-| `Assets/Scripts/EntitySystem` | 10 | 1427 |
-| `Assets/Scripts/EntitySystem/AI` | 19 | 4556 |
+| `Assets/Scripts/Editor/Menu` | 7 | 2767 |
+| `Assets/Scripts/EntitySystem` | 10 | 1426 |
+| `Assets/Scripts/EntitySystem/AI` | 19 | 4604 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere` | 19 | 3785 |
 | `Assets/Scripts/EntitySystem/AI/Buildings` | 9 | 899 |
 | `Assets/Scripts/EntitySystem/AI/Caste` | 1 | 39 |
-| `Assets/Scripts/EntitySystem/AI/Codex` | 10 | 1054 |
+| `Assets/Scripts/EntitySystem/AI/Codex` | 10 | 1063 |
 | `Assets/Scripts/EntitySystem/AI/Colony` | 18 | 2552 |
 | `Assets/Scripts/EntitySystem/AI/Craft` | 9 | 814 |
 | `Assets/Scripts/EntitySystem/AI/Critters` | 16 | 3899 |
-| `Assets/Scripts/EntitySystem/AI/Debug` | 26 | 5967 |
+| `Assets/Scripts/EntitySystem/AI/Debug` | 26 | 6051 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron` | 5 | 1180 |
 | `Assets/Scripts/EntitySystem/AI/Entity` | 38 | 5726 |
 | `Assets/Scripts/EntitySystem/AI/Entity/Commands` | 16 | 2252 |
@@ -45,10 +45,10 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/LSTM` | 2 | 257 |
 | `Assets/Scripts/EntitySystem/AI/Lineage` | 3 | 239 |
 | `Assets/Scripts/EntitySystem/AI/Nest` | 4 | 538 |
-| `Assets/Scripts/EntitySystem/AI/Perception` | 26 | 5822 |
+| `Assets/Scripts/EntitySystem/AI/Perception` | 26 | 5829 |
 | `Assets/Scripts/EntitySystem/AI/Plans` | 3 | 814 |
 | `Assets/Scripts/EntitySystem/AI/Population` | 23 | 3831 |
-| `Assets/Scripts/EntitySystem/AI/Rules` | 31 | 6839 |
+| `Assets/Scripts/EntitySystem/AI/Rules` | 31 | 6918 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI` | 27 | 4126 |
 | `Assets/Scripts/EntitySystem/AI/Skills` | 24 | 2824 |
 | `Assets/Scripts/EntitySystem/AI/Social` | 2 | 302 |
@@ -57,8 +57,8 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/Utility` | 1 | 135 |
 | `Assets/Scripts/EntitySystem/Casino` | 4 | 455 |
 | `Assets/Scripts/EntitySystem/Economy` | 32 | 7337 |
-| `Assets/Scripts/EntitySystem/Entities` | 1 | 158 |
-| `Assets/Scripts/EntitySystem/Entities/Mimic/Scripts` | 10 | 1006 |
+| `Assets/Scripts/EntitySystem/Entities` | 1 | 154 |
+| `Assets/Scripts/EntitySystem/Entities/Mimic/Scripts` | 10 | 1009 |
 | `Assets/Scripts/EntitySystem/Entities/Mob` | 4 | 382 |
 | `Assets/Scripts/EntitySystem/Entities/Player` | 37 | 6959 |
 | `Assets/Scripts/EntitySystem/Entities/Player/Components` | 32 | 3244 |
@@ -68,7 +68,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/Info/InteractionComponent` | 1 | 8 |
 | `Assets/Scripts/EntitySystem/Job` | 9 | 3423 |
 | `Assets/Scripts/EntitySystem/Virology` | 17 | 2572 |
-| `Assets/Scripts/GameSceneManagerSystem` | 10 | 1661 |
+| `Assets/Scripts/GameSceneManagerSystem` | 10 | 1837 |
 | `Assets/Scripts/GameSceneManagerSystem/MainSceneManagerSystem` | 2 | 431 |
 | `Assets/Scripts/GameSceneManagerSystem/Menu` | 3 | 1143 |
 | `Assets/Scripts/GameSceneManagerSystem/StateMachine` | 2 | 342 |
@@ -90,7 +90,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather` | 16 | 4069 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Wind` | 5 | 839 |
 | `Assets/Scripts/ObjectSystem/Map/Tools` | 3 | 3139 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration` | 35 | 7704 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration` | 35 | 7720 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkJobs` | 10 | 1286 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Collision` | 7 | 397 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator` | 7 | 1338 |
@@ -114,7 +114,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/ScriptableData/Item` | 5 | 161 |
 | `Assets/Scripts/ScriptableData/Item/Description` | 2 | 123 |
 | `Assets/Scripts/ScriptableData/Item/Description/Lore` | 8 | 1460 |
-| `Assets/Scripts/Terminal` | 17 | 2870 |
+| `Assets/Scripts/Terminal` | 17 | 2872 |
 | `Assets/Scripts/Terminal/PDollar/Scripts` | 8 | 981 |
 | `Assets/Scripts/Terminal/Rive` | 11 | 1742 |
 | `Assets/Scripts/Terminal/Rive/Core` | 13 | 2701 |
@@ -131,12 +131,12 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Log` | 3 | 168 |
 | `Assets/Scripts/UI/Market` | 8 | 1277 |
 | `Assets/Scripts/UI/Overlay` | 2 | 188 |
-| `Assets/Scripts/UI/Settings` | 6 | 949 |
+| `Assets/Scripts/UI/Settings` | 6 | 950 |
 | `Assets/Scripts/UI/SkillGraph` | 10 | 1433 |
 | `Assets/Scripts/UI/Slot` | 5 | 857 |
 | `Assets/Scripts/UI/View` | 5 | 419 |
 | `Assets/Scripts/UI/Windows` | 2 | 361 |
-| `Assets/Tests/EditMode` | 281 | 62675 |
+| `Assets/Tests/EditMode` | 281 | 63080 |
 | `Assets/Tests/EditMode/Menu` | 1 | 207 |
 | `Assets/Tests/Performance` | 1 | 56 |
 
@@ -315,7 +315,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | CommandSource | enum | `Assets/Scripts/EntitySystem/AI/Entity/Commands/EntityCommandRunner.cs` | 1 |
 | ContinueNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 102 |
 | ControlHintsState | class | `Assets/Scripts/UI/Hints/ControlHintsView.cs` | 140 |
-| ControlType | enum | `Assets/Scripts/Core/Settings/GameSettings/GlobalSettings.cs` | 117 |
+| ControlType | enum | `Assets/Scripts/Core/Settings/GameSettings/GlobalSettings.cs` | 113 |
 | CorpseBite | struct | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 41 |
 | CourtInput | struct | `Assets/Scripts/EntitySystem/AI/Entity/CreatureReasons.cs` | 43 |
 | CourtOutcomeEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 19 |
@@ -603,7 +603,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | MineEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 5 |
 | MiningWork | struct | `Assets/Scripts/EntitySystem/AI/Entity/MiningLaw.cs` | 17 |
 | MobNAL | class | `Assets/Scripts/EntitySystem/MobGenerator.cs` | 275 |
-| MobPrefabTests | class | `Assets/Tests/EditMode/ServiceContainerTests.cs` | 250 |
+| MobPrefabTests | class | `Assets/Tests/EditMode/ServiceContainerTests.cs` | 343 |
 | MobSpawnData | struct | `Assets/Scripts/EntitySystem/MobGenerator.cs` | 268 |
 | MoneyReason | enum | `Assets/Scripts/EntitySystem/Economy/MoneyLedger.cs` | 1 |
 | MoneyResult | enum | `Assets/Scripts/EntitySystem/Economy/MoneyAccounts.cs` | 4 |
@@ -682,7 +682,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | PooledObject | class | `Assets/Scripts/Core/PoolManager.cs` | 8 |
 | PriceBucket | struct | `Assets/Scripts/EntitySystem/Economy/PriceHistory.cs` | 4 |
 | PrintCommand | class | `Assets/Scripts/Terminal/BaseCommands.cs` | 42 |
-| ProbeDaylightTests | class | `Assets/Tests/EditMode/LightingModeTests.cs` | 259 |
+| ProbeDaylightTests | class | `Assets/Tests/EditMode/LightingModeTests.cs` | 268 |
 | ProgramNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 121 |
 | ProjectedSizePreset | enum | `Assets/Scripts/Core/Rendering/VisibilityConfig.cs` | 16 |
 | ProteinAction | enum | `Assets/Scripts/EntitySystem/Virology/ProteinTable.cs` | 6 |
@@ -729,7 +729,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | RotateCommand | class | `Assets/Scripts/Terminal/GeneratorCommands.cs` | 11 |
 | RuleEdit | enum | `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Access.cs` | 8 |
 | RulesCommand | class | `Assets/Scripts/Terminal/DebugLifeCommands.cs` | 300 |
-| RuntimeProbeSetTests | class | `Assets/Tests/EditMode/LightingModeTests.cs` | 85 |
+| RuntimeProbeSetTests | class | `Assets/Tests/EditMode/LightingModeTests.cs` | 94 |
 | RussianUiTests | class | `Assets/Tests/EditMode/LocTests.cs` | 6 |
 | SalvagePart | struct | `Assets/Scripts/ObjectSystem/ObjectInfo/CraftAttractor.cs` | 50 |
 | SaveScriptCommand | class | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 382 |
@@ -789,7 +789,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | StrideEvent | enum | `Assets/Scripts/EntitySystem/Entities/Player/Components/StrideCycle.cs` | 5 |
 | StrikeChargeEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 34 |
 | StrikeReport | struct | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerFight.cs` | 30 |
-| StringBuilderNumeric | class | `Assets/Scripts/EntitySystem/AI/Debug/NestDebugView.cs` | 361 |
+| StringBuilderNumeric | class | `Assets/Scripts/EntitySystem/AI/Debug/NestDebugView.cs` | 394 |
 | StructurePlacement | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/StructGenerator/StructureSpawnJob.cs` | 8 |
 | StructurePreset | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/StructGenerator/StructureTable.cs` | 8 |
 | StructureSeed | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/StructGenerator/StructureTable.cs` | 42 |

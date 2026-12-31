@@ -80,6 +80,15 @@ public class LightingModeTests
         Assert.AreEqual(LightingMode.SurfaceCache, status.Requested);
         Assert.AreEqual(reason, status.Fallback);
     }
+
+    [Test]
+    public void ReplacingTheCameraCanRestoreTheRequestedLighting()
+    {
+        var blocked = LightingResolver.Resolve(LightingMode.SurfaceCache, Caps(camera: false));
+        var restored = LightingResolver.Resolve(blocked.Requested, Caps());
+        Assert.AreEqual(LightingMode.SurfaceCache, restored.Effective);
+        Assert.AreEqual(LightingFallback.None, restored.Fallback);
+    }
 }
 
 public class RuntimeProbeSetTests

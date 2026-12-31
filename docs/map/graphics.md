@@ -7,7 +7,7 @@
 
 ## Presets
 
-The existing Unity quality levels remain Low and Default. The menu entries map to stable stored IDs independently of Unity indices.
+Unity quality is selected by name. A missing level keeps the current one. Menu indices and stored IDs are independent of Unity indices.
 Positional settings fields for the graphics version and overrides follow the previous last field, sfxVolume.
 Version zero maps index 0 and below to Low, the rest to Medium. ID 1 is reserved: it belonged to a removed preset and loads as Medium with its overrides kept.
 New settings and invalid IDs use `GraphicsOptions.Initial` (Medium).
@@ -21,18 +21,18 @@ New settings and invalid IDs use `GraphicsOptions.Initial` (Medium).
 
 An asterisk marks manual overrides. Changing presets or running `~gfx reset` clears them.
 The spatial modes use URP unity.auto. When the pipeline rejects this provider the runtime asset uses native scale.
-The main camera receives a local runtime profile with fixed exposure (0 EV) for explicit tone modes. GTAO uses the fragment path without temporal filtering.
+Camera overrides require existing URP camera data. The renderer determines AO availability. Explicit tone uses a local runtime volume at 0 EV. GTAO uses the fragment path without temporal filtering.
 Profile changes, a new main camera and jumps over 32 world units reset camera history. The runtime URP copy and volume are released on service teardown.
 
 ## Renderer setup
 
 `Assets/Scripts/Editor/GraphicsProfileSetup.cs` adds `RavineAmbientOcclusion` once to the HighFidelity renderer before interactive Play or a client build.
-The same operation is available from **Tools → Ravine → Rendering → Install profile ambient occlusion**. Save the renderer asset in version control after installation.
+Play and build hooks can write renderer, pipeline and normal map assets. Use disposable copies for checks that trigger them.
 The feature remains available for URP shader stripping and only enqueues passes for the selected main camera when AO is requested.
 
 ## Terminal
 
-`~gfx` shows profile, scale, tone, AO and the active and available URP upscalers. Changes apply to the local client. Each option accepts `preset` to clear its override.
+`~gfx` reports requests, effective quality, scale, shadows, tone, AO, upscalers and fallback reasons. Use Frame Debugger to confirm pass execution.
 
 | Command | Values |
 |---|---|
@@ -49,7 +49,7 @@ The request lives only in `ClientGraphics`: it is not in `GlobalSettings`, survi
 The D2 renderer uses `Assets/Scripts/GameSceneManagerSystem/SurfaceCacheBinding.cs`. It targets the main camera and checks the blended volume state.
 `ClientGraphics` looks up the feature on the camera renderer. Hardware and compute backends must support inline ray tracing.
 The feature skips the entire GI pass for off, fallback and other cameras. This preserves normal indirect lighting and avoids the URP disabled-state zero GI pass.
-The local volume uses `SurfaceCacheGIVolumeOverride.enabled`. Changing targets releases the previous cache. Platforms without Surface Cache use a no-op feature.
+The installed feature forwards to an owned runtime copy gated by `SurfaceCacheGIVolumeOverride.enabled`. Changing targets releases the previous cache.
 Probes use the Unity 6.7 runtime API, one `LightProbes` object per chunk: constructor, `SetPositionsSelf`, `SetSHCoefficientsSelf`, then static `Append`, `Remove` and `Tetrahedralize`.
 `RuntimeProbeLayer` follows `MapGenerator.ChunkLoaded/ChunkUnloaded` with `RuntimeProbeSet` (radius 2, hysteresis 1, 3x3 probes at two heights per chunk).
 Membership events, focus changes and retries trigger planning. A failed registration releases its reservation until the next retry.
@@ -84,7 +84,7 @@ To be confirmed in the Player; none of them is verified here.
 | D2 | off | Raw | AO and Surface Cache |
 | E1 | as found | as found | AO and opaque SSR |
 
-All variants clone the shared renderer and Low and Default pipelines into a unique folder. AO is installed on the copy before the manifest is captured.
+All variants clone the control renderer and Low and Default pipelines into a unique folder. AO is installed on the copy before the manifest is captured.
 The editor writes StageDLightingState.json in Library. This snapshot records settings and copy GUIDs. Restoration runs in finally and at editor startup.
 Cleanup checks the folder GUID and removes only owned copies after the settings match. Unresolved snapshots block another build.
 Batch entry point is `LightingVariantBuild.BuildFromCommandLine` with `-stageDVariant D0|D1|D2|E1` and `-stageDOut <dir>`.
@@ -95,7 +95,7 @@ The manifest records commit, pre-build dirty state, Unity and URP versions, sett
 
 **Tools → Ravine → Lighting → Stage E → Build E1** prepares the isolated renderer with `Assets/Scripts/GameSceneManagerSystem/RavineReflections.cs`.
 `~gfx ssr off|half|full` selects the local opaque reflection mode. `~gfx ssr` reports the selection or a missing renderer or perspective camera.
-SSR starts off. Only the main perspective camera may enqueue the pass. The local volume requests linear marching and half or full resolution.
+SSR starts off. Only the main perspective camera may enqueue the pass. The local volume requests hierarchical marching and half or full resolution.
 The feature leaves transparent water and its own reflection path unchanged. The request is independent of GI and never written to GlobalSettings.
 
 ## Transparent water reflections (E2, source-reviewed only)

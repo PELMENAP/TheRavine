@@ -59,7 +59,7 @@ namespace TheRavine.EntityControl
             _bus = bus;
             _settings = settings;
             _yaw = ViewOrientation.YawDegrees;
-            _pitch = SimulationRules.Active.CameraPitchInitial;
+            _pitch = SimulationRules.CameraSettings.CameraPitchInitial;
         }
 
         public void Start() => Run(_cts.Token).Forget();
@@ -100,8 +100,7 @@ namespace TheRavine.EntityControl
                 return;
             }
 
-            var rules = SimulationRules.Active;
-            _scale = math.clamp(_scale + math.sign(wheel) * rules.CameraScaleStep, rules.CameraScaleMin, rules.CameraScaleMax);
+            _scale = SimulationRules.CameraSettings.Scroll(_scale, math.sign(wheel));
             Publish();
         }
 
@@ -172,7 +171,7 @@ namespace TheRavine.EntityControl
 
         private void Move(Vector2 position)
         {
-            var rules = SimulationRules.Active;
+            var rules = SimulationRules.CameraSettings;
             bool still = !_gesture.HasMoved;
             bool held = Time.unscaledTimeAsDouble - _pressTime >= rules.CameraHoldSeconds;
             float threshold = held ? rules.CameraHeldDragThresholdPixels : rules.CameraDragThresholdPixels;

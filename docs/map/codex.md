@@ -25,7 +25,7 @@ Tests: `Assets/Tests/EditMode/CodexMathTests.cs`, `Assets/Tests/EditMode/WorldCo
    `codexVoteScale · (sqrt(E + energy) − sqrt(E))`, where `E` is the author's stake behind the same push (`StakeGain`).
    A push is an axis and a direction; a law takes the gain of the push the author already backs most. `TryOppose` stakes per axis the same way.
    Stakes decay at twice `codexSupportDecay`, are pruned with `codexPruneSupport`, are saved, and are at most `codexStakeCapacity` (then `CodexFull`).
-3. `EntityManager.TickAgents` calls `Step` only when a tick window opens, before `CaptureFrame`: decay, prune, aggregate, `SimulationRules.ApplyLaws` on the law-applied instance.
+3. `StepAtBoundary` steps laws at startup, at window open and with zero agents. It publishes dirty rules before ecology. An open window keeps its frame.
 4. `SimulationRules.CreateLawApplied` makes one instance per world; `ApplyLaws` copies the axis fields from its base (the world variant) and runs `ApplyVariance`; all-ones θ is a plain copy.
 5. Price per axis: `EntityManager.SampleEnergy` feeds `NoteEnergy` (net balance over turnover, own spending excluded);
    at each `codexWindow` the pair (mean θ, balance) goes to the estimator;

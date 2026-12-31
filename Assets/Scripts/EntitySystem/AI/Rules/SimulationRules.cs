@@ -10,7 +10,45 @@ public sealed partial class SimulationRules : ScriptableObject
     private static RulesFrame _frame;
     public static ref readonly RulesFrame Frame => ref _frame;
 
-    public static void CaptureFrame() => _frame = new RulesFrame(Active);
+    [System.NonSerialized] private bool frameDirty;
+
+    public static void CaptureFrame()
+    {
+        var rules = Active;
+        _frame = new RulesFrame(rules);
+        rules.frameDirty = false;
+    }
+
+    internal void PublishFrame(bool openingWindow)
+    {
+        if (ReferenceEquals(this, _active) && (openingWindow || frameDirty)) CaptureFrame();
+    }
+
+    public static DiagnosticInputs Diagnostics => new(Active);
+
+    public readonly struct DiagnosticInputs
+    {
+        private readonly SimulationRules rules;
+        internal DiagnosticInputs(SimulationRules rules) => this.rules = rules;
+        public string Name => rules.name;
+        public string SystemFlagsLabel() => rules.SystemFlagsLabel();
+        public bool GradientConflictEnabled => rules.GradientConflictEnabled;
+        public bool BuildingsEnabled => rules.BuildingsEnabled;
+        public System.ReadOnlySpan<string> BiosphereElements => rules.BiosphereElements;
+        public System.ReadOnlySpan<CritterSpeciesRule> CritterSpecies => rules.CritterSpecies;
+        public int QuorumSize => rules.QuorumSize;
+        public float CodexMinColonyStore => rules.CodexMinColonyStore;
+        public float StressHighThreshold => rules.StressHighThreshold;
+        public float HelpBalanceTau => rules.HelpBalanceTau;
+        public float CoverageExploredThreshold => rules.CoverageExploredThreshold;
+        public int EconomyGoodCount => rules.EconomyGoodCount;
+        public EconomyGood GoodAt(int index) => rules.GoodAt(index);
+        public bool BountiesEnabled => rules.BountiesEnabled;
+        public bool KnowledgeTradeEnabled => rules.KnowledgeTradeEnabled;
+        public bool CaravansEnabled => rules.CaravansEnabled;
+        public bool LoansEnabled => rules.LoansEnabled;
+        public bool PeddlersEnabled => rules.PeddlersEnabled;
+    }
 
     public static void Bind(SimulationRules rules)
     {
@@ -139,6 +177,7 @@ public sealed partial class SimulationRules : ScriptableObject
 
     private void OnValidate()
     {
+        frameDirty = true;
         skillInputScale = skillInputScale >= 0f ? math.min(skillInputScale, 10f) : 0f;
         if (!(minLearningRate >= LearningRateFloor)) minLearningRate = LearningRateFloor;
         if (!(lrDecayPerSecond >= 0f)) lrDecayPerSecond = 0f;

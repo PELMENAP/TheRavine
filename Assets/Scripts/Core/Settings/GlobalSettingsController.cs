@@ -37,6 +37,7 @@ namespace TheRavine.Base
             _applyDisplay = applyDisplay;
 
             GlobalSettings baseline = _ledger.Latest();
+            baseline?.NormalizeGraphics();
             _loaded = baseline != null;
             _settings = new ObservableValue<GlobalSettings>(baseline ?? Defaults());
             Settings = _settings;
