@@ -11,8 +11,37 @@ using FeatureBase = UnityEngine.Rendering.Universal.ScriptableRendererFeature;
 // URP's disabled volume alone still enqueues a black irradiance pass, so the whole pass is skipped.
 public sealed class SurfaceCacheBinding : FeatureBase
 {
-    private Camera target;
-    internal bool Rejected { get; private set; }
+    private static Selection current;
+
+    // The installed feature only dispatches. Camera state and the URP cache belong to the client.
+    internal sealed class Selection
+    {
+        internal Camera Target;
+        internal SurfaceCacheBinding Source, Runtime;
+        internal bool Rejected;
+
+        internal void Select(SurfaceCacheBinding source, Camera camera)
+        {
+            if (camera != null && Source == source && Target == camera && Runtime != null) return;
+            if (current == this) current = null;
+            if (Runtime != null)
+            {
+                Runtime.Dispose();
+                if (Application.isPlaying) Destroy(Runtime);
+                else DestroyImmediate(Runtime);
+            }
+            Runtime = Source = null;
+            Target = null;
+            Rejected = false;
+            if (source == null || camera == null) return;
+            Source = source;
+            Target = camera;
+            Runtime = Instantiate(source);
+            Runtime.hideFlags = HideFlags.HideAndDontSave;
+            current = this;
+            Runtime.Create();
+        }
+    }
 
     internal static string Backend
     {
@@ -28,43 +57,26 @@ public sealed class SurfaceCacheBinding : FeatureBase
         }
     }
 
-    internal void Select(Camera camera)
-    {
-        if (ReferenceEquals(target, camera)) return;
-        ReleaseCache();
-        target = camera;
-        Rejected = false;
-    }
-
     public override void Create()
     {
 #if SURFACE_CACHE_SUPPORTED || UNITY_EDITOR
-        if (target != null) base.Create();
+        if (current?.Runtime == this) base.Create();
 #endif
     }
 
     public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData renderingData)
     {
 #if SURFACE_CACHE_SUPPORTED || UNITY_EDITOR
-        if (target == null || renderingData.cameraData.camera != target || target != Camera.main) return;
+        var selection = current;
+        if (selection == null || selection.Source != this || selection.Target == null ||
+            renderingData.cameraData.camera != selection.Target || selection.Target != Camera.main) return;
         var state = VolumeManager.instance.stack.GetComponent<SurfaceCacheGIVolumeOverride>();
-        Rejected = state == null || !state.enabled.value;
-        if (Rejected) return;
-        base.AddRenderPasses(renderer, ref renderingData);
+        selection.Rejected = state == null || !state.enabled.value;
+        if (!selection.Rejected) selection.Runtime.Enqueue(renderer, ref renderingData);
 #endif
     }
 
-    private void ReleaseCache()
-    {
 #if SURFACE_CACHE_SUPPORTED || UNITY_EDITOR
-        if (!ReferenceEquals(target, null)) base.Dispose(true);
+    private void Enqueue(ScriptableRenderer renderer, ref RenderingData data) => base.AddRenderPasses(renderer, ref data);
 #endif
-    }
-
-    protected override void Dispose(bool disposing)
-    {
-        target = null;
-        Rejected = false;
-        base.Dispose(disposing);
-    }
 }

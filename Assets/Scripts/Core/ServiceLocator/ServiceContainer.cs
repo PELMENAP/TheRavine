@@ -21,6 +21,7 @@ public class ServiceContainer
         public bool DisposeOnClear;
         public bool Application;
         public Action Reset;
+        public RegistrationScope Owner;
     }
 
     private Registration[] _services = Array.Empty<Registration>();
@@ -32,6 +33,38 @@ public class ServiceContainer
         if (service == null || TryGet<T>(out _)) return false;
         Store(service, disposeOnClear, application);
         return true;
+    }
+
+    // The owner disposes resources in dependency order. This scope only withdraws its registrations.
+    public sealed class RegistrationScope : IDisposable
+    {
+        private readonly ServiceContainer services;
+        private readonly List<int> slots = new();
+        private bool disposed;
+
+        public RegistrationScope(ServiceContainer services) => this.services = services;
+
+        public void Register<T>(T service) where T : class
+        {
+            if (disposed) throw new ObjectDisposedException(nameof(RegistrationScope));
+            if (!services.Register(service, disposeOnClear: false))
+                throw new InvalidOperationException($"Cannot register {typeof(T).Name}: missing or already registered");
+            int index = Slot<T>.Index;
+            services._services[index].Owner = this;
+            slots.Add(index);
+        }
+
+        public void Dispose()
+        {
+            if (disposed) return;
+            disposed = true;
+            for (int i = slots.Count - 1; i >= 0; i--)
+            {
+                int index = slots[i];
+                if (services._services[index].Owner == this) services.Remove(index);
+            }
+            slots.Clear();
+        }
     }
 
     public T Replace<T>(T service) where T : class
@@ -50,6 +83,7 @@ public class ServiceContainer
 
         ref var entry = ref _services[index];
         if (entry.Service == null) _registrationOrder.Add(index);
+        entry.Owner = null;
         entry.Type = typeof(T);
         entry.Service = service;
         entry.DisposeOnClear = disposeOnClear;
@@ -65,10 +99,15 @@ public class ServiceContainer
     {
         if (service == null || !TryGet<T>(out var current) || !ReferenceEquals(current, service))
             return false;
-        _registrationOrder.Remove(Slot<T>.Index);
-        _services[Slot<T>.Index] = default;
-        if (this == Shared) Slot<T>.Value = null;
+        Remove(Slot<T>.Index);
         return true;
+    }
+
+    private void Remove(int index)
+    {
+        _registrationOrder.Remove(index);
+        _services[index].Reset?.Invoke();
+        _services[index] = default;
     }
 
     public bool TryGet<T>(out T service) where T : class

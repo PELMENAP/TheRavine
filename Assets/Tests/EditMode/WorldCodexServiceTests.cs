@@ -435,4 +435,64 @@ public class WorldCodexServiceTests
         change(copy);
         return copy;
     }
+
+    [TestCase(0)]
+    [TestCase(1)]
+    public void FoodValuePublishesOnlyAtBoundariesAndRevertsBeforeEcology(int population)
+    {
+        var previous = SimulationRules.IsBound ? SimulationRules.Active : null;
+        try
+        {
+            SimulationRules.Bind(_applied);
+            float initial = SimulationRules.Frame.EatEnergyFood;
+            Assert.IsTrue(_codex.TryPropose(1, Delta((VarianceAxis.FoodValue, -0.2f)), out _, out var error), error.ToString());
+            Assert.IsFalse(_codex.StepAtBoundary(0f, true, population, 1));
+            if (population != 0) Assert.IsFalse(_codex.StepAtBoundary(0f, false, population, 0));
+            Assert.AreEqual(initial, SimulationRules.Frame.EatEnergyFood);
+            Assert.IsTrue(_codex.StepAtBoundary(0f, false, population, population));
+            float changed = SimulationRules.Frame.EatEnergyFood;
+            Assert.Less(changed, initial);
+            CheckNutrition();
+            Assert.IsFalse(_codex.StepAtBoundary(1e7f, true, population, 1));
+            Assert.AreEqual(changed, SimulationRules.Frame.EatEnergyFood);
+            Assert.IsTrue(_codex.StepAtBoundary(1e7f, false, population, population));
+            Assert.AreEqual(initial, SimulationRules.Frame.EatEnergyFood);
+            CheckNutrition();
+            AllocationAssert.Zero(() => _codex.StepAtBoundary(0f, false, population, population), 50, "rule boundary");
+        }
+        finally { SimulationRules.Bind(previous); }
+
+        void CheckNutrition()
+        {
+            Assert.AreEqual(_applied.EatEnergyFood, ChunkFoodIndex.Nutrition(FoodKind.Plant, 1f, 255, in SimulationRules.Frame), 1e-5f);
+            Assert.AreEqual(_applied.LargeFoodEnergy, ChunkFoodIndex.Nutrition(FoodKind.Large, 1f, 0, in SimulationRules.Frame));
+        }
+    }
+
+    [Test]
+    public void CameraInputsFollowTheBoundWorldAndRetainTheControlDefaults()
+    {
+        var previous = SimulationRules.IsBound ? SimulationRules.Active : null;
+        try
+        {
+            SimulationRules.Bind(_applied);
+            var camera = SimulationRules.CameraSettings;
+            Assert.AreEqual(40f, camera.CameraPitchInitial);
+            Assert.AreEqual(15f, camera.CameraPitchMin);
+            Assert.AreEqual(65f, camera.CameraPitchMax);
+            Assert.AreEqual(0.05f, camera.CameraScaleStep);
+            Assert.AreEqual(0f, camera.Scroll(0f, -1f));
+            Assert.AreEqual(1f, camera.Scroll(1f, 1f));
+            Assert.AreEqual(0.55f, camera.Scroll(0.5f, 1f));
+            Assert.AreEqual(30f, camera.Distance(0.5f));
+            Assert.AreEqual(46f, camera.Distance(-0.2f));
+            Assert.AreEqual(14f, camera.Distance(1.2f));
+            Assert.AreEqual(46f, camera.CameraDistanceMax);
+            Assert.AreEqual(14f, camera.CameraDistanceMin);
+            Assert.AreEqual(6f, camera.CameraDragThresholdPixels);
+            Assert.AreEqual(48f, camera.CameraHeldDragThresholdPixels);
+            Assert.IsFalse(camera.CameraInvertDragYaw || camera.CameraInvertDragPitch);
+        }
+        finally { SimulationRules.Bind(previous); }
+    }
 }

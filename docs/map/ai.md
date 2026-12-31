@@ -21,7 +21,7 @@ Large files (`EntityManager.cs`, `ChunkFoodIndex.cs`, `EntityModel.cs`): `docs/m
 
 | Type | File | Role |
 |---|---|---|
-| `EntityManager` | `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | MonoBehaviour: lifecycle, tick driver, colonies, visibility, brain saving |
+| `EntityManager` | `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | Tick driver and colonies. `SimulationSession` owns startup and cleanup. `AgentVisibility` owns culling buffers. |
 | `EntityModel` | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs` | One agent; partial files below |
 | `SoilShaderFeed` | `Assets/Scripts/EntitySystem/AI/Perception/SoilShaderFeed.cs` | soil, humus and compaction of 5x5 chunks to the grass shader, only when dirty; owned by `EntityManager` |
 | `SharedHierarchicalBrain` | `Assets/Scripts/EntitySystem/AI/SharedAI/SharedHierarchicalBrain.cs` | Shared weights; `SharedBrainPool` owns the per-world pool (`sharedBrainCount`) |

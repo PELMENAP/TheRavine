@@ -53,7 +53,7 @@ public sealed partial class SimulationRules
     [SerializeField, FrameField] private float outnumberedNorm = 3f;
     [SerializeField] private float startupDelaySeconds = 3f;
     [SerializeField] private float tickLoopWarmupSeconds = 3f;
-    [SerializeField] private float agentTickInterval = 1f;
+    [SerializeField, FrameField] private float agentTickInterval = 1f;
     [SerializeField, FrameField] private float cycleFallbackDt = 1f / 60f;
     [SerializeField] private float childSpawnOffset = 2f;
     [SerializeField] private float childSpawnLift = 5f;

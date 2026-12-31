@@ -36,6 +36,7 @@ public sealed partial class SimulationRules
         public readonly float HuntFinishHp;
         public readonly float OutnumberedStress;
         public readonly float OutnumberedNorm;
+        public readonly float AgentTickInterval;
         public readonly float CycleFallbackDt;
         public readonly float MaxCycleDt;
         public readonly float ModifierDecayTau;
@@ -920,6 +921,7 @@ public sealed partial class SimulationRules
             HuntFinishHp = r.huntFinishHp;
             OutnumberedStress = r.outnumberedStress;
             OutnumberedNorm = r.outnumberedNorm;
+            AgentTickInterval = r.agentTickInterval;
             CycleFallbackDt = r.cycleFallbackDt;
             MaxCycleDt = r.maxCycleDt;
             ModifierDecayTau = r.modifierDecayTau;

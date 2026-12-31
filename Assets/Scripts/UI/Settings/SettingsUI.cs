@@ -74,8 +74,9 @@ namespace TheRavine.Base
             _refresh = s =>
             {
                 language(Array.IndexOf(Loc.Available, Loc.Current));
-                custom = s.scale != ScaleChoice.Preset || s.tone != ToneChoice.Preset || s.ambient != AmbientChoice.Preset;
-                quality(GraphicsOptions.IndexOf((GraphicsPreset)s.qualityLevel));
+                var options = new GraphicsOptions(s);
+                custom = options.Custom;
+                quality(GraphicsOptions.IndexOf(options.Preset));
                 shadows(s.enableShadows);
                 particles(s.enableParticles);
                 grass(s.enableGrass);

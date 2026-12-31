@@ -362,4 +362,25 @@ public class EcologySliceTests
             data.Dispose();
         }
     }
+
+    [Test]
+    public void LoadedChunksReserveScratchBeforeTheFirstSliceAndReuseIt()
+    {
+        var world = MakeWorld();
+        long[] Buffer(string name) => (long[])typeof(ChunkFoodIndex)
+            .GetField(name, BindingFlags.Instance | BindingFlags.NonPublic).GetValue(world.Index);
+        var keys = Buffer("_ecologyKeys");
+        var prune = Buffer("_pruneKeys");
+        Assert.GreaterOrEqual(keys.Length, Chunks);
+        Assert.GreaterOrEqual(prune.Length, Chunks);
+        double now = 0;
+        AllocationAssert.Zero(() =>
+        {
+            now += Frame;
+            world.Index.TickEcologyFrame(Frame, 0f, now, false, out _, out _, out _, out _, out _);
+            world.Index.PruneUnloaded();
+        }, 64, "steady ecology");
+        Assert.AreSame(keys, Buffer("_ecologyKeys"));
+        Assert.AreSame(prune, Buffer("_pruneKeys"));
+    }
 }

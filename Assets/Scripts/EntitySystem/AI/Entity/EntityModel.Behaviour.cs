@@ -73,7 +73,7 @@ public partial class EntityModel
 
         if (!cmd.CanExecute(in decision))
         {
-            float penalty = SimulationRules.Active.InfeasibleActionHealthPenalty;
+            float penalty = SimulationRules.Frame.InfeasibleActionHealthPenalty;
             if (source == CommandSource.Brain && penalty > 0f) Stats.Hp -= penalty;
             return false;
         }

@@ -423,4 +423,27 @@ public class GlobalSettingsHandoverTests
         await old.SaveAsync();
         Assert.AreEqual(0.1f, _storage.Stored.musicVolume);
     }
+
+    [Test]
+    public async Task ManualChoicesSurviveSaveAndHandoverWithoutBakingInDefaults()
+    {
+        using var first = NewController();
+        await first.WhenReady();
+        first.Update(s =>
+        {
+            s.SelectPreset(GraphicsPreset.High);
+            s.enableShadows = false;
+            GraphicsOptions.TrySet(s, "scale", "performance");
+            GraphicsOptions.TrySet(s, "ao", "ssao");
+        }, persist: false);
+        Assert.IsTrue(await first.SaveAsync());
+        using var second = NewController();
+        var stored = _storage.Stored;
+        Assert.AreEqual(3, stored.qualityLevel);
+        Assert.AreEqual(ScaleChoice.Performance, stored.scale);
+        Assert.AreEqual(ToneChoice.Preset, stored.tone);
+        Assert.AreEqual(AmbientChoice.SSAO, stored.ambient);
+        Assert.IsFalse(stored.enableShadows);
+        Assert.IsTrue(stored.Equals(second.GetCurrent()));
+    }
 }

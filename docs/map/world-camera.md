@@ -47,7 +47,8 @@ Tests: `Assets/Tests/EditMode/` — `GrassLodBandsTests`.
   CPU visibility filtering runs before packing, with visible instances ahead of shadow-only casters.
 - `GrassSystem` ring 0 passes six frustum planes to `PlaceGrass.compute` and checks ortho/near/far/dimension changes.
   `GrassSystem.Far` retains cached block buffers and filters builds and draws by frustum, horizon and projected size.
-- `EntityManager` runs `AgentVisibilityCuller` (3D frustum, optional horizon, label hysteresis, optional `SetShadowOnly`) when `HasDevice`;
+- `CameraComponent` and `CameraInputController` read `SimulationRules.CameraSettings`. Log and nest views use `SimulationRules.Diagnostics`.
+- `EntityManager.AgentVisibility` runs `AgentVisibilityCuller` (3D frustum, optional horizon, label hysteresis, optional `SetShadowOnly`) when `HasDevice`;
   legacy horizontal culling remains the fallback when `Agent3DCulling` is off.
 - `CellRenderer`/`CellInstances` and `CritterView`/`CritterInstances` keep tight per-group bounds and cull by frustum and projected size without completing pending jobs.
 - `VisibilityDebugVisualizer` renders cull decisions, active/frozen frustum and horizon rings only while `VisibilityDebugOverlay.IsEnabled`.

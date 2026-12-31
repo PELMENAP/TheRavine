@@ -15,7 +15,7 @@ namespace TheRavine.Base
 
         public UniTask ExecuteAsync(string[] args, CommandContext context)
         {
-            if (Application.isBatchMode || !GraphicsDeviceAvailability.HasDevice || !ServiceLocator.Services.TryGet(out GlobalSettingsController controller))
+            if (Application.isBatchMode || !GraphicsDeviceAvailability.HasDevice || !ServiceLocator.Services.TryGet(out GlobalSettingsController controller) || controller.Graphics == null)
                 return UniTask.CompletedTask;
             if (args.Length >= 2 && args[1] == "vis")
             {
@@ -117,9 +117,9 @@ namespace TheRavine.Base
                 nextChange = Time.unscaledTimeAsDouble + 0.5;
             }
             var options = new GraphicsOptions(controller.GetCurrent());
-            var pipeline = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
-            var scale = pipeline == null ? 1f : pipeline.renderScale;
-            context.Display($"{options.Preset} · {options.Scale} ({scale:P0}) · {options.Tone} · AO {options.Ambient}");
+            context.Display($"Requested {options.Preset} · scale {options.RequestedScale} → {options.Scale} · " +
+                $"tone {options.RequestedTone} → {options.Tone} · AO {options.RequestedAmbient} → {options.Ambient} · shadows {options.Shadows}");
+            context.Display(controller.Graphics is ClientGraphics client ? client.Status : "Effective graphics unknown");
             if (args.Length == 1 && RenderPipelineManager.currentPipeline is UniversalRenderPipeline urp)
             {
                 context.Display($"URP: {urp.activeUpscalerName}");

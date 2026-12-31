@@ -671,7 +671,7 @@ public partial class EntityModel
 
         BeginHomeostasis();
         if (TryStartCommand(decision.Action, in decision, CommandSource.Brain)) return;
-        Brain.CompleteDecision(in decision, SimulationRules.Active.InfeasibleActionReward,
+        Brain.CompleteDecision(in decision, SimulationRules.Frame.InfeasibleActionReward,
             SimulationClock.Time, EntityCommandStatus.Failed);
     }
 

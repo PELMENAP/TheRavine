@@ -106,6 +106,9 @@ public sealed partial class ChunkFoodIndex : ISeedSite
     {
         _map      = map;
         _registry = registry;
+        int capacity = math.ceilpow2(math.max(16, map != null ? map.LoadedChunkCount : 0));
+        _pruneKeys = new long[capacity];
+        _ecologyKeys = new long[capacity];
     }
 
     private ObjectInfo FoodByKind(FoodKind kind)
@@ -265,8 +268,8 @@ public sealed partial class ChunkFoodIndex : ISeedSite
     private LargeClaim[] _claims = new LargeClaim[8];
     private int _claimCount;
 
-    private long[] _pruneKeys = new long[16];
-    private long[] _ecologyKeys = new long[16];
+    private long[] _pruneKeys;
+    private long[] _ecologyKeys;
     private int _ecologyKeyCount;
     private int _ecologyCursor;
     private float _sliceBudget;
@@ -787,11 +790,15 @@ public sealed partial class ChunkFoodIndex : ISeedSite
     private float NutritionOf(FoodChunk fc, int idx, ObjectInfo food)
     {
         ref readonly var r = ref SimulationRules.Frame;
-        if (food.FoodKind == FoodKind.Large) return r.LargeFoodEnergy * food.YieldMul;
+        return Nutrition(food.FoodKind, food.YieldMul, fc.Maturity[idx], in r);
+    }
 
-        float maturity = fc.Maturity[idx] * (1f / 255f);
-        float energy   = r.EatEnergyFood * food.YieldMul * math.lerp(r.FoodMinNutritionFraction, 1f, maturity);
-        return food.FoodKind == FoodKind.Toxic ? energy * r.ToxicNutritionMul : energy;
+    public static float Nutrition(FoodKind kind, float yieldMul, byte age, in SimulationRules.RulesFrame r)
+    {
+        if (kind == FoodKind.Large) return r.LargeFoodEnergy * yieldMul;
+        float maturity = age * (1f / 255f);
+        float energy = r.EatEnergyFood * yieldMul * math.lerp(r.FoodMinNutritionFraction, 1f, maturity);
+        return kind == FoodKind.Toxic ? energy * r.ToxicNutritionMul : energy;
     }
 
     public bool TryClaim(long cell, IFoodReceiver eater, double now, out FoodClaim claim, bool takeOrigin = false)

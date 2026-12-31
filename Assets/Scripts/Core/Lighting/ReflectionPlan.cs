@@ -180,7 +180,7 @@ namespace TheRavine.Base
                 ReflectionFallback.WaterLayer => " (transparent requested: the water layer is outside the renderer's transparent layer mask, opaque only)",
                 _ => string.Empty
             };
-            return $"SSR configured: {surfaces} · {plan.Resolution} · Linear{note}";
+            return $"SSR configured: {surfaces} · {plan.Resolution} · Hierarchical{note}";
         }
     }
 }

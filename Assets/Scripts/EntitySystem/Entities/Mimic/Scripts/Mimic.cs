@@ -1,3 +1,4 @@
+using Cysharp.Threading.Tasks;
 using UnityEngine;
 using Unity.Mathematics;
 using TheRavine.Generator;
@@ -103,7 +104,9 @@ public class Mimic : MonoBehaviour
         minimumAnchoredParts = minimumAnchoredLegs * partsPerLeg;
         maxLegDistance = newLegRadius * 2.1f;
 
-        MapGenerator = await ServiceLocator.WaitUntilServiceReady<MapGenerator>();
+        var token = destroyCancellationToken;
+        var (cancelled, map) = await ServiceLocator.WaitUntilServiceReady<MapGenerator>(token).SuppressCancellationThrow();
+        if (!cancelled && !token.IsCancellationRequested) MapGenerator = map;
     }
 
     private void InitializeStructures()

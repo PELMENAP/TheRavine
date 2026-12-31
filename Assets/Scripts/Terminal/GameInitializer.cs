@@ -33,7 +33,7 @@ public class GameInitializer : MonoBehaviour
 
     private void InitializeServices()
     {
-        bool graphics = GraphicsDeviceAvailability.HasDevice;
+        bool graphics = !Application.isBatchMode && !DedicatedLaunchArgs.Requested && GraphicsDeviceAvailability.HasDevice;
 
         RavineLogger logger = new RavineLogger(graphics ? terminal.Display : null);
         ServiceLocator.Register(logger, application: true);
@@ -45,7 +45,7 @@ public class GameInitializer : MonoBehaviour
         IAsyncPersistentStorage persistenceStorage = new EncryptedPlayerPrefsStorage();
 
         ServiceLocator.Register(persistenceStorage, application: true);
-        GlobalSettingsController globalSettings = new(persistenceStorage, logger, graphics ? new ClientGraphics() : null);
+        GlobalSettingsController globalSettings = new(persistenceStorage, logger, graphics ? new ClientGraphics() : null, applyDisplay: graphics);
         ServiceLocator.Register(globalSettings, application: true);
 
         WorldRegistry worldRegistry = new(persistenceStorage, logger, EntityManager.ValidatePopulationGenes);
@@ -69,12 +69,14 @@ public class GameInitializer : MonoBehaviour
         }
     }
 
+    private bool HasGraphics => ServiceLocator.Services.TryGet(out GlobalSettingsController settings) && settings.Graphics != null;
+
     public void ReleaseWorld()
     {
-        if (GraphicsDeviceAvailability.HasDevice) terminal.ReleaseWorld();
+        if (HasGraphics) terminal.ReleaseWorld();
         var actions = ServiceLocator.GetService<ActionMapController>();
         actions.DisableAll();
-        if (GraphicsDeviceAvailability.HasDevice)
+        if (HasGraphics)
         {
             actions.EnableUI();
             actions.SwitchToGameplay();

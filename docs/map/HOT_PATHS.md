@@ -8,7 +8,7 @@ Section 9 excludes menus, editor code, loading, UI and debug views.
 Driver: `EntityManager.Update` in `Assets/Scripts/EntitySystem/AI/EntityManager.cs`. Order inside one frame:
 1. `SimulationClock.Advance`.
 2. Periodic, not per agent: `UpdateDiagnostics`, `DecayWarmth`, `SampleEnergy`, `SimulationLog.Sample`.
-3. `TickAgents`: `TickWindowBudget.Take` decides how many agents tick this frame.
+3. `TickAgents`: `TickWindowBudget.Take` decides the batch. `StepAtBoundary` publishes rules before the first batch or empty-world ecology.
 4. At the start of a window: `RebuildTickSnapshot` (snapshot, spatial grid, flocking) and `SpatialMemory.Navigation.BeginWindow` (resume budgeted searches).
 5. `RunTickBatch`, first loop: `EntityModel.BeginCycle` (phase A), then `SurveySystem.Write` into the next `BatchMap` slot (agents that skipped get none); `SurveySystem.Run`, one `Complete`.
 6. For started cycles only, run `EntityModel.ContinueCycle`, `InstinctSystem.Write`, `UtilityPriorSystem.Write`, `ActiveRowList.TryAdd` and both `Schedule(ActiveRowList)` calls with one `Complete`.

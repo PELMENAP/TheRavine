@@ -59,6 +59,8 @@ public class SceneSessionTests
         var init = first.InitializeAsync(new[] { a }, new[] { b }, new[] { c });
         var failure = Assert.Throws<InvalidOperationException>(() => init.GetAwaiter().GetResult());
         StringAssert.Contains("World[0] Service", failure.Message);
+        Assert.AreEqual(1, a.Stops, "failed initialization rolls back before the caller retries");
+        Assert.AreEqual(1, b.Stops);
         first.ShutdownAsync().GetAwaiter().GetResult();
         Assert.AreEqual(1, a.Stops);
         Assert.AreEqual(1, b.Stops);
