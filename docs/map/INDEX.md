@@ -126,7 +126,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Craft` | 2 | 356 |
 | `Assets/Scripts/UI/Fight` | 5 | 702 |
 | `Assets/Scripts/UI/Guide` | 10 | 929 |
-| `Assets/Scripts/UI/Hints` | 7 | 899 |
+| `Assets/Scripts/UI/Hints` | 7 | 900 |
 | `Assets/Scripts/UI/Inventory` | 22 | 2940 |
 | `Assets/Scripts/UI/Laws` | 7 | 1198 |
 | `Assets/Scripts/UI/Log` | 3 | 168 |
@@ -315,7 +315,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | ColonyTask | struct | `Assets/Scripts/EntitySystem/AI/Colony/ColonyTaskBoard.cs` | 11 |
 | CommandSource | enum | `Assets/Scripts/EntitySystem/AI/Entity/Commands/EntityCommandRunner.cs` | 1 |
 | ContinueNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 102 |
-| ControlHintsState | class | `Assets/Scripts/UI/Hints/ControlHintsView.cs` | 143 |
+| ControlHintsState | class | `Assets/Scripts/UI/Hints/ControlHintsView.cs` | 144 |
 | ControlType | enum | `Assets/Scripts/Core/Settings/GameSettings/GlobalSettings.cs` | 113 |
 | CorpseBite | struct | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 41 |
 | CourtInput | struct | `Assets/Scripts/EntitySystem/AI/Entity/CreatureReasons.cs` | 43 |

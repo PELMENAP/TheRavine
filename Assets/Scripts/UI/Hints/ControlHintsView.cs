@@ -106,7 +106,7 @@ public static class KeyHints
 
     public static readonly string[] PrefKeys = BuildPrefKeys();
 
-    public static int Count => All.Length;
+    public static int Count => PrefKeys.Length;
 
     public static string GroupName(HintGroup group) => group switch
     {
@@ -134,8 +134,9 @@ public static class KeyHints
 
     private static string[] BuildPrefKeys()
     {
-        var keys = new string[All.Length];
-        for (int i = 0; i < keys.Length; i++) keys[i] = PrefPrefix + All[i].Action;
+        var actions = (HintAction[])System.Enum.GetValues(typeof(HintAction));
+        var keys = new string[actions.Length];
+        for (int i = 0; i < keys.Length; i++) keys[i] = PrefPrefix + actions[i];
         return keys;
     }
 }
