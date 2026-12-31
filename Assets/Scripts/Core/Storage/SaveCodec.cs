@@ -231,7 +231,12 @@ namespace TheRavine.Base
             if (n >= 1) io.Field(ref v.id);
             if (n >= 2) io.Field(ref v.arcDistance);
             if (n >= 3) io.Field(ref v.dwellLeft);
-            if (n >= 4) io.Field(ref v.direction);
+            if (n >= 4)
+            {
+                byte dir = unchecked((byte)v.direction);
+                io.Field(ref dir);
+                if (io.Reading) v.direction = unchecked((sbyte)dir);
+            }
             if (n >= 5) io.Field(ref v.passengerCount);
             if (n >= 6) io.Field(ref v.cargoCount);
         }
