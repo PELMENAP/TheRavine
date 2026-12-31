@@ -335,9 +335,13 @@ public class PlayerLineageTests
             Assert.IsNull(body.StepResidence(registry, float2.zero, r.ColonyJoinSeconds * 0.5f, in r));
             var joined = body.StepResidence(registry, float2.zero, r.ColonyJoinSeconds, in r);
             Assert.AreSame(colony, joined);
+            Assert.AreEqual(r.ColonyJoinSeconds, body.ResidenceSeconds, 0.001f);
+            Assert.AreSame(colony, body.StepResidence(registry, float2.zero, 5f, in r));
+            Assert.AreEqual(r.ColonyJoinSeconds, body.ResidenceSeconds, 0.001f);
 
             body.SetColony(joined);
             Assert.AreSame(colony, body.Colony);
+            Assert.Zero(body.ResidenceSeconds);
             Assert.IsNull(body.StepResidence(registry, float2.zero, r.ColonyJoinSeconds * 2f, in r));
         }
         finally { registry.Dispose(); }

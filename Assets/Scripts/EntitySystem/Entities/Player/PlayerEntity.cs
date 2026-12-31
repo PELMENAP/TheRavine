@@ -557,7 +557,17 @@ namespace TheRavine.EntityControl
             };
             var colony = body.Colony;
             bool civil = colony != null && !colony.IsWild;
-            var court = CourtInput.Of(body, civil && population != null && population.HasFreeSlot(colony), body.ResidenceSeconds, SimulationRules.Active);
+            bool freeSlot;
+            if (civil)
+                freeSlot = population != null && population.HasFreeSlot(colony);
+            else if (body.ResidenceSeconds >= r.ColonyJoinSeconds)
+            {
+                var waiting = colonies != null ? colonies.NestAt(here) : null;
+                freeSlot = waiting != null && !waiting.IsWild && (population == null || population.HasFreeSlot(waiting));
+            }
+            else
+                freeSlot = false;
+            var court = CourtInput.Of(body, freeSlot, body.ResidenceSeconds, SimulationRules.Active);
 
             CreatureCore.ReadVitals(stats, virology, out into.Health, out into.Energy, out _);
             into.Stress = stress.Smooth;

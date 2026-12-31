@@ -341,7 +341,6 @@ public static class CreatureCore
             joined = null;
             return false;
         }
-        residence.Reset();
         return true;
     }
 

@@ -42,7 +42,12 @@ public static class BodyAdvice
     // What stands in the way: joining a colony first, then the conditions in the order the server checks them.
     public static AdviceLine Court(BodyReading reading, string key)
     {
-        if (TryRow(reading, ReasonKind.CourtResidence, out Reason stay) && !stay.Met) return new AdviceLine(Loc.Get("body.cannot_court_yet"), Missing(in stay), false);
+        if (TryRow(reading, ReasonKind.CourtResidence, out Reason stay))
+        {
+            if (!stay.Met) return new AdviceLine(Loc.Get("body.cannot_court_yet"), Missing(in stay), false);
+            if (TryRow(reading, ReasonKind.CourtSlot, out Reason slot) && !slot.Met)
+                return new AdviceLine(Loc.Get("body.cannot_court_yet"), Missing(in slot), false);
+        }
         for (var kind = ReasonKind.CourtColony; kind < ReasonKind.CourtResidence; kind++)
         {
             if (!TryRow(reading, kind, out Reason row) || row.Met) continue;

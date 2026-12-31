@@ -47,6 +47,10 @@ public class BodyAdviceTests : RussianUiTests
             Row(ReasonKind.CourtColony, 0f, 1f, false), Row(ReasonKind.CourtResidence, 12f, 30f, false)), "C");
         StringAssert.Contains("12 с из 30 с", stranger.Advice);
 
+        AdviceLine waitingFull = BodyAdvice.Court(Reading(
+            Row(ReasonKind.CourtColony, 0f, 1f, false), Row(ReasonKind.CourtSlot, 0f, 1f, false), Row(ReasonKind.CourtResidence, 60f, 60f, true)), "C");
+        StringAssert.Contains("свободных мест", waitingFull.Advice);
+
         AdviceLine full = BodyAdvice.Court(Reading(
             Row(ReasonKind.CourtColony, 1f, 1f, true), Row(ReasonKind.CourtSlot, 0f, 1f, false), Row(ReasonKind.CourtAbility, 0f, 1f, false)), "C");
         StringAssert.Contains("свободных мест", full.Advice);

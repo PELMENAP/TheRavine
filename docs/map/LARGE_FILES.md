@@ -18,8 +18,8 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/AI/Population/ColonyPopulation.cs` | 887 |
 | `Assets/Scripts/EntitySystem/Virology/VirologyComponent.cs` | 859 |
 | `Assets/Tests/EditMode/CellTests.cs` | 859 |
-| `Assets/Tests/EditMode/PlayerLineageTests.cs` | 848 |
-| `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 846 |
+| `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 856 |
+| `Assets/Tests/EditMode/PlayerLineageTests.cs` | 852 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereSystem.cs` | 842 |
 | `Assets/Scripts/UI/Inventory/UIInventory.cs` | 837 |
 | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 807 |
@@ -879,72 +879,9 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 821 ReseedingWithTheFlagOffKeepsTheCapRule
   - 836 TheBiosphereDefaultsAreDenserAndLeaveSelectionAlone
 
-## `Assets/Tests/EditMode/PlayerLineageTests.cs`
-
-- 12–848 class PlayerLineageTests
-  - 16 SetUp
-  - 23 TearDown
-  - 26 SetRule
-  - 58 NewBody
-  - 61 NewBody
-  - 71 BodyPastItsMaxAgeDiesOfAgeAndAYoungBodyDoesNot
-  - 87 ABlowOfACreatureWoundsAndKillsThePlayerBody
-  - 103 AGrowingBodyPaysLessUpkeepAndAGrownOneAllOfIt
-  - 113 BodyAndCreatureCoreShareTheAgingFormulas
-  - 131 ConsentNeedsCourtingAndEnergyAndCanBeSwitchedOff
-  - 145 TournamentOnlyPicksConsentingCandidatesAndReportsDecline
-  - 175 TournamentNeverMissesTheOnlyConsentingCandidate
-  - 209 DeclineNeedsASameColonyCandidateWhoRefuses
-  - 241 TournamentKeepsSelectionPressureAmongConsentingCandidates
-  - 270 ConsentSwitchRestoresTheOldTournament
-  - 282 TournamentAllocatesNothing
-  - 294 DeclinedChoiceBecomesAnExplicitBirthFailure
-  - 305 ResidenceAtANestCompletesOnlyAfterTheRequiredStay
-  - 321 BodyWithoutAColonyJoinsTheNestItStaysAt
-  - 346 SickMarksUseTheSameThresholdsForEveryCreature
-  - 355 BodyMarksTheSameCellsByTheSameAmountsAsAnAgent
-  - 399 BodyWithoutACivilColonyMarksNothing
-  - 424 BodyMarkingAllocatesNothing
-  - 448 CourtingLastsTheRuleWindow
-  - 459 BodyJoinsTheTournamentLikeAnAgent
-  - 478 ReproductionCostsComeFromTheSameTuningAsAgents
-  - 489 HeirIsTheNearestDescendantAndTiesGoToTheYoungest
-  - 502 DescendantsAreFoundThroughTheLineage
-  - 519 BodyGenesRoundTripAndRejectBadData
-  - 539 ABodySavedBeforeTheNewGenesKeepsItsOwnAndTakesNeutralOnes
-  - 555 FirstBodyGetsFreshFiniteGenesAndEveryBodyDiffers
-  - 567 ProfileKeepsTheBodyAndReadsOlderVersions
-  - 613 ProfileRefusesMalformedBodies
-  - 667 SharedCreatureRulesAllocateNothing
-  - 749 HumanMindTurnsControllerInputIntoADecision
-  - 765 ScriptedMindReplaysItsScriptAndThenIdles
-  - 781 SuspensionDiscardsElapsedMovementTime
-  - 795 ExecutorSendsMovesAtTheInterval_AndPassesActsToTheBody
-  - 32–56 class Fake
-    - 51 Fake
-  - 691–736 class Recorder
-    - 706 SendMove
-    - 714 RequestPlace
-    - 715 RequestPickUp
-    - 716 RequestCourt
-    - 717 RequestMark
-    - 721 RequestCraft
-    - 725 RequestBlueprint
-    - 727 RequestBuild
-    - 729 RequestRest
-    - 731 RequestForage
-    - 734 RequestFight
-    - 735 RequestDeposit
-  - 738–747 class FakeController
-    - 742 GetMove
-    - 743 GetAim
-    - 744 MeetEnds
-    - 745 EnableView
-    - 746 DisableView
-
 ## `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs`
 
-- 10–845 class PlayerEntity
+- 10–855 class PlayerEntity
   - 51 AddComponentsToEntity
   - 64 AddCreatureComponents
   - 104 AddWorldComponents
@@ -982,39 +919,102 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 523 RequestBoardWatch
   - 525 RequestChronicleWatch
   - 527 TryRead
-  - 575 ReportBirth
-  - 581 AdoptGenes
-  - 599 ApplySuccession
-  - 652 BurnDamage
-  - 670 WindDamage
-  - 686 LightningDamage
-  - 702 TornadoDamage
-  - 715 OnDied
-  - 729 Teleport
-  - 737 RequestEat
-  - 739 RequestMarketOrder
-  - 741 RequestMarketCancel
-  - 742 RequestMarketQuote
-  - 743 RequestMarketWatch
-  - 744 RequestCasino
-  - 746 RequestDeal
-  - 747 RequestDealView
-  - 748 RequestLobby
-  - 751 TryEat
-  - 764 TryForage
-  - 783 SoundHarm
-  - 791 TakeHarmSounded
-  - 801 RaidCaravan
-  - 808 RequestPlace
-  - 809 RequestPickUp
-  - 810 RequestCraft
-  - 811 RequestTakeApart
-  - 812 RequestInventoryLayout
-  - 813 IsInventoryLayoutAcknowledged
-  - 815 RestoreProfileVitals
-  - 823 ApplyServerVitals
-  - 831 SetControlMode
-  - 841 DeepClean
+  - 585 ReportBirth
+  - 591 AdoptGenes
+  - 609 ApplySuccession
+  - 662 BurnDamage
+  - 680 WindDamage
+  - 696 LightningDamage
+  - 712 TornadoDamage
+  - 725 OnDied
+  - 739 Teleport
+  - 747 RequestEat
+  - 749 RequestMarketOrder
+  - 751 RequestMarketCancel
+  - 752 RequestMarketQuote
+  - 753 RequestMarketWatch
+  - 754 RequestCasino
+  - 756 RequestDeal
+  - 757 RequestDealView
+  - 758 RequestLobby
+  - 761 TryEat
+  - 774 TryForage
+  - 793 SoundHarm
+  - 801 TakeHarmSounded
+  - 811 RaidCaravan
+  - 818 RequestPlace
+  - 819 RequestPickUp
+  - 820 RequestCraft
+  - 821 RequestTakeApart
+  - 822 RequestInventoryLayout
+  - 823 IsInventoryLayoutAcknowledged
+  - 825 RestoreProfileVitals
+  - 833 ApplyServerVitals
+  - 841 SetControlMode
+  - 851 DeepClean
+
+## `Assets/Tests/EditMode/PlayerLineageTests.cs`
+
+- 12–852 class PlayerLineageTests
+  - 16 SetUp
+  - 23 TearDown
+  - 26 SetRule
+  - 58 NewBody
+  - 61 NewBody
+  - 71 BodyPastItsMaxAgeDiesOfAgeAndAYoungBodyDoesNot
+  - 87 ABlowOfACreatureWoundsAndKillsThePlayerBody
+  - 103 AGrowingBodyPaysLessUpkeepAndAGrownOneAllOfIt
+  - 113 BodyAndCreatureCoreShareTheAgingFormulas
+  - 131 ConsentNeedsCourtingAndEnergyAndCanBeSwitchedOff
+  - 145 TournamentOnlyPicksConsentingCandidatesAndReportsDecline
+  - 175 TournamentNeverMissesTheOnlyConsentingCandidate
+  - 209 DeclineNeedsASameColonyCandidateWhoRefuses
+  - 241 TournamentKeepsSelectionPressureAmongConsentingCandidates
+  - 270 ConsentSwitchRestoresTheOldTournament
+  - 282 TournamentAllocatesNothing
+  - 294 DeclinedChoiceBecomesAnExplicitBirthFailure
+  - 305 ResidenceAtANestCompletesOnlyAfterTheRequiredStay
+  - 321 BodyWithoutAColonyJoinsTheNestItStaysAt
+  - 350 SickMarksUseTheSameThresholdsForEveryCreature
+  - 359 BodyMarksTheSameCellsByTheSameAmountsAsAnAgent
+  - 403 BodyWithoutACivilColonyMarksNothing
+  - 428 BodyMarkingAllocatesNothing
+  - 452 CourtingLastsTheRuleWindow
+  - 463 BodyJoinsTheTournamentLikeAnAgent
+  - 482 ReproductionCostsComeFromTheSameTuningAsAgents
+  - 493 HeirIsTheNearestDescendantAndTiesGoToTheYoungest
+  - 506 DescendantsAreFoundThroughTheLineage
+  - 523 BodyGenesRoundTripAndRejectBadData
+  - 543 ABodySavedBeforeTheNewGenesKeepsItsOwnAndTakesNeutralOnes
+  - 559 FirstBodyGetsFreshFiniteGenesAndEveryBodyDiffers
+  - 571 ProfileKeepsTheBodyAndReadsOlderVersions
+  - 617 ProfileRefusesMalformedBodies
+  - 671 SharedCreatureRulesAllocateNothing
+  - 753 HumanMindTurnsControllerInputIntoADecision
+  - 769 ScriptedMindReplaysItsScriptAndThenIdles
+  - 785 SuspensionDiscardsElapsedMovementTime
+  - 799 ExecutorSendsMovesAtTheInterval_AndPassesActsToTheBody
+  - 32–56 class Fake
+    - 51 Fake
+  - 695–740 class Recorder
+    - 710 SendMove
+    - 718 RequestPlace
+    - 719 RequestPickUp
+    - 720 RequestCourt
+    - 721 RequestMark
+    - 725 RequestCraft
+    - 729 RequestBlueprint
+    - 731 RequestBuild
+    - 733 RequestRest
+    - 735 RequestForage
+    - 738 RequestFight
+    - 739 RequestDeposit
+  - 742–751 class FakeController
+    - 746 GetMove
+    - 747 GetAim
+    - 748 MeetEnds
+    - 749 EnableView
+    - 750 DisableView
 
 ## `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereSystem.cs`
 

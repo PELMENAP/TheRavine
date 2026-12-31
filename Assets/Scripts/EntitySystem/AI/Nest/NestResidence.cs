@@ -16,7 +16,11 @@ public struct NestResidence
             ColonyId = colonyIdHere;
             Seconds = 0f;
         }
-        Seconds += dt;
+        if (Seconds < requiredSeconds)
+        {
+            Seconds += dt;
+            if (Seconds > requiredSeconds) Seconds = requiredSeconds;
+        }
         return Reached(Seconds, requiredSeconds);
     }
 
