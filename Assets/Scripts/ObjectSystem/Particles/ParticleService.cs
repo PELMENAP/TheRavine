@@ -240,7 +240,7 @@ namespace TheRavine.Generator
         private void LateUpdate()
         {
             int count = _channels.Count;
-            if (count == 0) return;
+            if (_disposed || count == 0) return;
 
             using (TickMarker.Auto())
             {
@@ -357,9 +357,15 @@ namespace TheRavine.Generator
         private void OnApplicationQuit()
         {
             _shuttingDown = true;
+            DisposeResources();
         }
 
         private void OnDestroy()
+        {
+            DisposeResources();
+        }
+
+        private void DisposeResources()
         {
             if (_disposed) return;
             _disposed = true;
@@ -371,7 +377,12 @@ namespace TheRavine.Generator
                 ch.Buffer?.Release();
                 ch.Buffer = null;
                 ch.Pool?.Dispose();
-                if (ch.OwnsMaterial && ch.Material != null) Destroy(ch.Material);
+                if (ch.OwnsMaterial && ch.Material != null)
+                {
+                    if (Application.isPlaying) Destroy(ch.Material);
+                    else DestroyImmediate(ch.Material);
+                }
+                ch.Material = null;
             }
             _channels.Clear();
 

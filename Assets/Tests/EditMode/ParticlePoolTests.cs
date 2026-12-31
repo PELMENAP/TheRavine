@@ -1,3 +1,4 @@
+using System.Reflection;
 using NUnit.Framework;
 using TheRavine.Generator;
 using Unity.Collections;
@@ -284,5 +285,45 @@ public class ParticlePoolTests
         Assert.AreEqual(0f, pool.GetEmitterAlive(defaultEmitter));
         Assert.AreEqual(1f, pool.GetEmitterAlive(customEmitter));
         Assert.Less(pool.GetPosition(0).y, 17f);
+    }
+
+    [Test]
+    public void ParticleServiceOnApplicationQuitDisposesChannelsAndPools()
+    {
+        const BindingFlags PrivateStatic = BindingFlags.NonPublic | BindingFlags.Static;
+        const BindingFlags PrivateInstance = BindingFlags.NonPublic | BindingFlags.Instance;
+
+        var resetStatic = typeof(ParticleService).GetMethod("ResetStatic", PrivateStatic);
+        var onQuit = typeof(ParticleService).GetMethod("OnApplicationQuit", PrivateInstance);
+        Assert.IsNotNull(resetStatic);
+        Assert.IsNotNull(onQuit);
+
+        resetStatic.Invoke(null, null);
+        ParticleService service = ParticleService.GetOrCreate();
+        Assert.IsNotNull(service);
+
+        var preset = ScriptableObject.CreateInstance<ParticlePreset>();
+        preset.poolCapacity = 32;
+        try
+        {
+            int handle = service.Register(preset, float3.zero, Vector3.one, 1f, 4, null, out int channelKey);
+            Assert.GreaterOrEqual(handle, 0);
+            Assert.GreaterOrEqual(channelKey, 0);
+            Assert.AreEqual(1, service.ChannelCount);
+            Assert.AreEqual(1, service.TotalEmitterCount);
+
+            onQuit.Invoke(service, null);
+
+            Assert.AreEqual(0, service.ChannelCount);
+            Assert.AreEqual(0, service.TotalEmitterCount);
+            Assert.IsNull(ParticleService.Instance);
+            Assert.IsNull(ParticleService.GetOrCreate());
+        }
+        finally
+        {
+            if (service != null) Object.DestroyImmediate(service.gameObject);
+            Object.DestroyImmediate(preset);
+            resetStatic.Invoke(null, null);
+        }
     }
 }
