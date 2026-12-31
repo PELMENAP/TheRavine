@@ -143,9 +143,9 @@ Material:
     - _MieAnisotropy: 0.99
     - _MieStrength: 2.9
     - _Mode: 0
-    - _MoonFlare: 0.05
+    - _MoonFlare: 0.2
     - _MoonSize: -8
-    - _NightBlend: -0.00638564
+    - _NightBlend: 0.8365849
     - _OcclusionStrength: 1
     - _Parallax: 0.02
     - _PhaseLayer1: 0.018
@@ -182,7 +182,7 @@ Material:
     - _StarBlockSize: 200
     - _StarBrightness: 0.5
     - _StarDensity: 0.1
-    - _StarSize: 300
+    - _StarSize: 200
     - _SunFlare: 0.08
     - _SunSize: 0.2
     - _UVSec: 0
@@ -201,7 +201,7 @@ Material:
     - _FogColor: {r: 1, g: 1, b: 1, a: 1}
     - _HazeColor: {r: 1, g: 1, b: 1, a: 1}
     - _HazeRotationAxis: {r: 0, g: -1, b: 0, a: 1}
-    - _MoonDirection: {r: 0.32372722, g: -0.7042185, b: 0.6318841, a: 0}
+    - _MoonDirection: {r: 0.78492755, g: 0.5340176, b: -0.31418806, a: 0}
     - _NightTintColor: {r: 0, g: 0, b: 0, a: 1}
     - _SkyNightColor: {r: 0, g: 0, b: 0, a: 1}
     - _SkyTint: {r: 0, g: 0.50425243, b: 1, a: 1}

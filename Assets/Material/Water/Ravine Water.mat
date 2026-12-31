@@ -90,8 +90,8 @@ Material:
     - FoamThreshold: 0.1
     - FresnelF0: 0.1
     - GustRipples: 2
-    - GustSize: 18
-    - GustSpeed: 6
+    - GustSize: 20
+    - GustSpeed: 10
     - LocalCaustics: 0
     - Metallic: 0.084
     - NightFloor: 0.1
@@ -149,7 +149,7 @@ Material:
     - _WaveTiling: 1
     m_Colors:
     - Absorption: {r: 0.35, g: 0.08, b: 0.04, a: 1}
-    - DeepColor: {r: 0.032039877, g: 0.09246624, b: 0.1509434, a: 1}
+    - DeepColor: {r: 0, g: 0.021359831, b: 0.2830189, a: 1}
     - FoamColor: {r: 3.013325, g: 3.013325, b: 3.013325, a: 1}
     - ShallowColor: {r: 0.2688679, g: 0.44663343, b: 1, a: 1}
     - UV1: {r: 0.1, g: 0.1, b: 0, a: 0}

@@ -54,4 +54,4 @@ MonoBehaviour:
   birdSpeedScale: 0.95
   plateTint: {r: 1.04, g: 0.94, b: 0.86, a: 1}
   plateExposure: 0.98
-  plateSaturation: 1.02
+  plateSaturation: 1

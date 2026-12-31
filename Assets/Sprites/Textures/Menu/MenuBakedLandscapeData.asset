@@ -13,47 +13,47 @@ MonoBehaviour:
   m_Name: MenuBakedLandscapeData
   m_EditorClassIdentifier: Core::TheRavine.Base.MenuBakedLandscapeData
   schemaVersion: 1
-  captureUtcIso: 2026-12-30T16:30:06.7815515Z
+  captureUtcIso: 2026-12-31T12:25:33.7528678Z
   sourceSceneName: FirstAct
   sourceOriginNote: 
   worldSeed: 385176595
-  windowChunkX: 0
-  windowChunkZ: 0
+  windowChunkX: 5
+  windowChunkZ: 3
   windowOriginWorld: {x: 512, y: 0, z: 256}
   waterHeight: 5
-  projectedHorizonViewportY: 0.43823618
-  cameraPosition: {x: 677.1571, y: 20.373524, z: 460.69458}
-  cameraRotation: {x: -0.024223188, y: 0.53909665, z: 0.015513632, w: 0.8417526}
-  baseVerticalFov: 50
-  captureVerticalFov: 64.95432
+  projectedHorizonViewportY: 0.4004596
+  cameraPosition: {x: 691.74176, y: 15.530053, z: 448.86325}
+  cameraRotation: {x: -0.048567325, y: 0.5271005, z: 0.030192912, w: 0.84787655}
+  baseVerticalFov: 60
+  captureVerticalFov: 76.48209
   captureAspect: 1.7777778
   overscanFraction: 0.18
   nearClip: 0.01
   farClip: 2500
   viewMatrix:
-    e00: 0.4182682
-    e01: 0.0000000018626451
-    e02: -0.9083236
-    e03: 135.22647
-    e10: -0.05223456
-    e11: 0.99834514
-    e12: -0.024053168
-    e13: 26.112358
-    e20: -0.9068205
-    e21: -0.057506558
-    e22: -0.41757607
-    e23: 807.60657
+    e00: 0.44250685
+    e01: 0
+    e02: -0.8967651
+    e03: 96.42444
+    e10: -0.102399446
+    e11: 0.9934592
+    e12: -0.05052879
+    e13: 78.08602
+    e20: -0.89089954
+    e21: -0.11418758
+    e22: -0.4396125
+    e23: 815.37164
     e30: 0
     e31: 0
     e32: 0
     e33: 1
   projectionMatrix:
-    e00: 0.88372535
+    e00: 0.7137572
     e01: 0
     e02: 0
     e03: 0
     e10: 0
-    e11: 1.5710673
+    e11: 1.2689017
     e12: 0
     e13: 0
     e20: 0
@@ -65,22 +65,22 @@ MonoBehaviour:
     e32: -1
     e33: 0
   viewProjectionMatrix:
-    e00: 0.3696342
-    e01: 0.0000000016460667
-    e02: -0.80270857
-    e03: 119.50306
-    e10: -0.08206401
-    e11: 1.5684674
-    e12: -0.037789147
-    e13: 41.024273
-    e20: 0.90682775
-    e21: 0.057507016
-    e22: 0.4175794
-    e23: -807.633
-    e30: 0.9068205
-    e31: 0.057506558
-    e32: 0.41757607
-    e33: -807.60657
+    e00: 0.31584245
+    e01: 0
+    e02: -0.6400726
+    e03: 68.82364
+    e10: -0.12993483
+    e11: 1.2606021
+    e12: -0.06411607
+    e13: 99.08349
+    e20: 0.89090663
+    e21: 0.11418849
+    e22: 0.43961602
+    e23: -815.39813
+    e30: 0.89089954
+    e31: 0.11418758
+    e32: 0.4396125
+    e33: -815.37164
   centralSafeCropUv:
     serializedVersion: 2
     x: 0.13369966
@@ -89,14 +89,14 @@ MonoBehaviour:
     height: 0.7326007
   masterWidth: 3840
   masterHeight: 2160
-  isLinearHdr: 0
+  isLinearHdr: 1
   skyBakedIntoPlate: 1
-  fogBakedIntoPlate: 0
+  fogBakedIntoPlate: 1
   tonemappingAppliedInPlate: 1
   lighting:
-    sunColor: {r: 1, g: 0.8178275, b: 0.5549125, a: 1}
-    sunIntensity: 0.9423195
-    sunEuler: {x: 22.172829, y: 280.26123, z: 42.95039}
+    sunColor: {r: 1, g: 0.7500892, b: 0.46035236, a: 1}
+    sunIntensity: 0.9072756
+    sunEuler: {x: 18.853523, y: 277.02826, z: 41.816746}
     ambientSky: {r: 0.212, g: 0.227, b: 0.259, a: 1}
     ambientEquator: {r: 0.114, g: 0.125, b: 0.133, a: 1}
     ambientGround: {r: 0.047, g: 0.043, b: 0.035, a: 1}
@@ -108,16 +108,37 @@ MonoBehaviour:
     skyTint: {r: 0.212, g: 0.227, b: 0.259, a: 1}
     skyTintUpward: {r: 0.212, g: 0.227, b: 0.259, a: 1}
     skyFogColor: {r: 0.5, g: 0.5, b: 0.5, a: 1}
-  rendererWarnings:
-  - "Active renderer feature 'VolumetricFogFeature' may bypass layer masks or bake fullscreen effects \u2014 temporarily disabled during capture."
-  - "Active renderer feature 'WaterUnderwaterFeature' may bypass layer masks or bake fullscreen effects \u2014 temporarily disabled during capture."
-  - "Active renderer feature 'Ravine Ambient Occlusion' may bypass layer masks or bake fullscreen effects \u2014 temporarily disabled during capture."
-  - "Active renderer feature 'Ravine Sun Shafts' may bypass layer masks or bake fullscreen effects \u2014 temporarily disabled during capture."
+  rendererWarnings: []
   compareNotes: 
   seasonPlates:
   - season: 1
-    plateTexture: {fileID: 2800000, guid: 2662c254ce0b8ed479eec9fb67001488, type: 3}
+    plateTexture: {fileID: 2800000, guid: 31cd3bed62c1d2e459a658fadd206596, type: 3}
     silhouetteMask: {fileID: 0}
     waterReflectionTexture: {fileID: 2800000, guid: c0450abaf44ff8e4983fd062d82f9d4b, type: 3}
     lowCostFlattenedStill: {fileID: 0}
     hasSeparateSky: 0
+    waterMask: {fileID: 0}
+    captureFov: 76.48209
+    aspect: 1.7777778
+    rotation: {x: -0.048567325, y: 0.5271005, z: 0.030192912, w: 0.84787655}
+    lighting:
+      sunColor: {r: 1, g: 0.7500892, b: 0.46035236, a: 1}
+      sunIntensity: 0.9072756
+      sunEuler: {x: 18.853523, y: 277.02826, z: 41.816746}
+      ambientSky: {r: 0.212, g: 0.227, b: 0.259, a: 1}
+      ambientEquator: {r: 0.114, g: 0.125, b: 0.133, a: 1}
+      ambientGround: {r: 0.047, g: 0.043, b: 0.035, a: 1}
+      fogEnabled: 0
+      fogColor: {r: 0.5, g: 0.5, b: 0.5, a: 1}
+      fogDensity: 0.01
+      nightBlend: 0
+      skyExposure: 1
+      skyTint: {r: 0.212, g: 0.227, b: 0.259, a: 1}
+      skyTintUpward: {r: 0.212, g: 0.227, b: 0.259, a: 1}
+      skyFogColor: {r: 0.5, g: 0.5, b: 0.5, a: 1}
+    capturedUtc: 2026-12-31T12:25:33.7528678Z
+    quality: Gameplay
+    sourcePath: Assets/Sprites/Textures/Menu/MenuFarPlate_Summer.exr
+    imageHash: c5b03111fc49473f02aa5edfd5ddd995
+    diagnostics: "Seed 385176595 \xB7 Live \xB7 frame 31463 \xB7 MainCamera(Clone) \xB7 sections 12/20 \xB7 eye (691.74, 15.53, 448.86) \xB7 origin X 672,0 \xB7 FOV 50,00 \xB7 aspect 1,778 \xB7 far 2500 \xB7 screen\nGameplay \xB7 frame 31471 \xB7 MainCamera(Clone) \xB7 sections 12/20 \xB7 eye (691.74, 15.53, 448.86) \xB7 origin X 672,0 \xB7 FOV 76,48 \xB7 aspect 1,778 \xB7 far 2500 \xB7 3840\xD72160 D32_SFloat_S8_UInt\nPreview \xB7 frame 31479 \xB7 MainCamera(Clone) \xB7 sections 12/20 \xB7 eye (691.74, 15.53, 448.86) \xB7 origin X 672,0 \xB7 FOV 76,48 \xB7 aspect 1,778 \xB7 far 2500 \xB7 3840\xD72160 D32_SFloat_S8_UInt \xB7 5 hidden renderers \xB7 settling, 900 chunks, 2522 built, 44 active, water 5, 8/8 stable frames"
+    framingFov: 60

@@ -387,22 +387,6 @@ namespace TheRavine.Generator
 
             lastReportClock = clock;
             lastReportTicks = t.Ticks;
-            Report();
-        }
-
-        private void Report()
-        {
-            NalStats s = Stats;
-            RavineLog.Info(
-                $"[NAL] processed={s.Processed} far={s.FarEvents} born={s.BornApplied}/{s.BornRejected} " +
-                $"deaths={s.Deaths} removeNoEffect={s.RemoveNoEffect} stale={s.StaleRemovals} " +
-                $"deathRoll={s.RollDeaths} deathClose={s.CloseDeaths} growDecay={s.GrowDecays} evolved={s.Evolved} " +
-                $"spawnPushed={s.SpawnPushed} decay={s.Decays} dropStale={s.StaleDrops} dropHeight={s.HeightDrops} dropWindow={s.WindowDrops} " +
-                $"ticks={s.Ticks} tps={s.TicksPerSecond:F2} events={s.Events} eventsDropped={s.EventsDropped} " +
-                $"catchUp[epochs={s.CatchUpEpochs} closedForm={s.CatchUpClosedFormObjects} budgetHits={s.CatchUpBudgetHits} ticksSim={s.CatchUpTicksSimulated}] " +
-                $"regionChunks={s.RegionChunks} clock={s.ClockTime:F2} " +
-                $"cmdQ={s.CommandQueueLength}/{s.CommandQueueMax} batchMs={s.BatchMs}/{s.BatchMsMax} jobMs={s.JobMs:F3} dispatchMs={s.DispatchMs:F3}",
-                showInTerminal: false);
         }
     }
 }

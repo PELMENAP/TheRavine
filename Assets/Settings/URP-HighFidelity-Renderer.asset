@@ -59,7 +59,7 @@ MonoBehaviour:
     m_Bits: 1
   m_TransparentLayerMask:
     serializedVersion: 2
-    m_Bits: 49
+    m_Bits: 17
   m_DefaultStencilState:
     overrideStencilState: 0
     stencilReference: 15

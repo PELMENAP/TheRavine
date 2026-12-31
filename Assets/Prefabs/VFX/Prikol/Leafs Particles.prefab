@@ -48,5 +48,23 @@ MonoBehaviour:
   boxOffset: {x: 0, y: 0, z: 0}
   boxSize: {x: 5, y: 10, z: 5}
   emissionRate: 5
-  maxParticles: 20
+  maxParticles: 30
   dynamicTransform: 0
+  overrideLifetime: 0
+  lifetimeRange: {x: 24, y: 36}
+  overrideMotion: 0
+  baseForce: {x: 0, y: -1.8, z: 0}
+  drag: 1.5
+  windInfluence: 1.5
+  flutterStrength: 0.45
+  flutterFrequency: 1.6
+  initialVelocity: {x: 0, y: 0, z: 0}
+  initialVelocitySpread: {x: 0, y: 0, z: 0}
+  overrideAppearance: 0
+  sizeRange: {x: 0.51, y: 1}
+  startRotationDeg: {x: 0, y: 180}
+  angularVelocityDeg: {x: 45, y: 45}
+  colorMin: {r: 0.676, g: 0.78, b: 0.3, a: 1}
+  colorMax: {r: 0.52, g: 0.9, b: 0.32, a: 1}
+  overrideViewDistance: 0
+  viewDistance: 180

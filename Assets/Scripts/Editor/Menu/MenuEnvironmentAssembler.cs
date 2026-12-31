@@ -11,11 +11,6 @@ using UnityEngine.SceneManagement;
 
 namespace TheRavine.MenuEditor
 {
-    /// <summary>
-    /// Deterministically assembles the hybrid Menu lakeshore scene under a single MenuEnvironmentRoot,
-    /// triggers baked near-field lighting with moving foliage/water/flock excluded, and provides
-    /// clean revert of generated content.
-    /// </summary>
     public static class MenuEnvironmentAssembler
     {
         public const string EnvironmentRootName = "MenuEnvironmentRoot";
@@ -54,7 +49,7 @@ namespace TheRavine.MenuEditor
 
             var nearRoot = CreateChild(envRoot.transform, "NearField");
             var foliageRoot = CreateChild(envRoot.transform, "FoliageAndReeds");
-            CreateChild(envRoot.transform, "OverheadLines");
+            var wiresRoot = CreateChild(envRoot.transform, "OverheadLines");
 
             static float GroundY(float x, float z) => MenuEnvironmentMeshBuilder.SampleShorelineHeight(x, z);
 
