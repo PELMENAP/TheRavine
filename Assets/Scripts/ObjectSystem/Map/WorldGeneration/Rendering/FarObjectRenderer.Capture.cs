@@ -150,7 +150,7 @@ namespace TheRavine.Generator.EndlessGenerators
                     if (cmd.Mesh == renderer.billboardQuad) proxies.Add(cmd.Batch);
                 foreach (var cluster in renderer.activeClusters)
                 {
-                    if (cluster.ShadowOnly || cluster.Ring > ring || cluster.Owner == null) continue;
+                    if (cluster.ShadowOnly || cluster.Ring > OuterRing || cluster.Owner == null) continue;
                     ref var stats = ref counts[cluster.Ring];
                     stats.Gameplay += cluster.CandidateCount;
                     var items = cluster.Owner.Objects;

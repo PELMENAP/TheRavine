@@ -115,10 +115,17 @@ namespace TheRavine.Generator.EndlessGenerators
         private static bool CanBatch(MeshRenderer renderer)
         {
             // Lightmapped surfaces and nonstandard shadow or layer settings keep the individual path.
-            return renderer.receiveShadows && renderer.shadowCastingMode == ShadowCastingMode.On
-                && renderer.gameObject.layer == 0 && renderer.renderingLayerMask == 1u
-                && (renderer.lightmapIndex < 0 || renderer.lightmapIndex >= UnbakedLightmapIndex)
-                && (renderer.realtimeLightmapIndex < 0 || renderer.realtimeLightmapIndex >= UnbakedLightmapIndex);
+            if (!renderer.receiveShadows || renderer.shadowCastingMode != ShadowCastingMode.On
+                || renderer.gameObject.layer != 0 || renderer.renderingLayerMask != 1u) return false;
+
+            int baked = renderer.lightmapIndex;
+            if (baked >= 0 && baked < UnbakedLightmapIndex) return false;
+
+            // Unity 6.7 still exposes Enlighten bindings. Merging would discard their per-renderer UVs.
+#pragma warning disable CS0618
+            int realtime = renderer.realtimeLightmapIndex;
+#pragma warning restore CS0618
+            return realtime < 0 || realtime >= UnbakedLightmapIndex;
         }
 
         private void FinishConstruction()
