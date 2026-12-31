@@ -58,7 +58,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/Casino` | 4 | 455 |
 | `Assets/Scripts/EntitySystem/Economy` | 32 | 7337 |
 | `Assets/Scripts/EntitySystem/Entities` | 1 | 154 |
-| `Assets/Scripts/EntitySystem/Entities/Mimic/Scripts` | 10 | 1009 |
+| `Assets/Scripts/EntitySystem/Entities/Mimic/Scripts` | 10 | 1027 |
 | `Assets/Scripts/EntitySystem/Entities/Mob` | 4 | 382 |
 | `Assets/Scripts/EntitySystem/Entities/Player` | 38 | 7090 |
 | `Assets/Scripts/EntitySystem/Entities/Player/Components` | 32 | 3244 |
@@ -159,7 +159,7 @@ References are resolved from GUIDs; `+N` is the number of package assemblies out
 | Info | `Assets/Scripts/ScriptableData/Item` | BehavioursMap, Inventory |
 | Rive | `Assets/Scripts/Terminal/Rive/Core` | Core, UniTask |
 | UIInventory | `Assets/Scripts/UI` | Audio, BehavioursMap, Core, EntitySystem, EventSystem, Info, Inventory, ObjectSystem, UniTask +5 |
-| EntitySystem.Tests.EditMode | `Assets/Tests/EditMode` | Audio, BehavioursMap, Core, EntitySystem, Info, Inventory, ObjectSystem, Rive, UIInventory, UniTask, Unity.Netcode.Runtime +5 |
+| EntitySystem.Tests.EditMode | `Assets/Tests/EditMode` | Audio, BehavioursMap, Core, EntitySystem, EventSystem, Info, Inventory, ObjectSystem, Rive, UIInventory, UniTask, Unity.Netcode.Runtime +5 |
 | EntitySystem.Tests.Performance | `Assets/Tests/Performance` | Core, EntitySystem, Unity.PerformanceTesting +2 |
 
 Folders compiled into `Assembly-CSharp` (no asmdef above them): `Assets/Scripts/Editor`, `Assets/Scripts/GameSceneManagerSystem`, `Assets/Scripts/Terminal`.
