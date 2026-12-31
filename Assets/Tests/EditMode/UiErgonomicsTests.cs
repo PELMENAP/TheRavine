@@ -112,4 +112,34 @@ public class UiErgonomicsTests
         Assert.AreEqual(0, MarketView.LastTrade(new[] { new PriceBucket { Price = 4, Min = 2, Max = 6, Volume = 2 } }));
         Assert.AreEqual(4, MarketView.LastTrade(new[] { new PriceBucket { Price = 4, Min = 4, Max = 4, Volume = 1 } }));
     }
+
+    [Test]
+    public void DismissRequestedClearsSubscribedFocusOwners()
+    {
+        object window = new(), console = new(), pause = new();
+        void CloseWindow() => UiFocus.Set(window, false);
+        void CloseConsole() => UiFocus.Set(console, false);
+        UiFocus.DismissRequested += CloseWindow;
+        UiFocus.DismissRequested += CloseConsole;
+        try
+        {
+            UiFocus.Set(window, true);
+            UiFocus.Set(console, true);
+            Assert.IsFalse(UiFocus.Free);
+            UiFocus.RequestDismiss();
+            Assert.IsTrue(UiFocus.Free);
+
+            UiFocus.Set(pause, true);
+            UiFocus.RequestDismiss();
+            Assert.IsTrue(UiFocus.Owns(pause));
+        }
+        finally
+        {
+            UiFocus.DismissRequested -= CloseWindow;
+            UiFocus.DismissRequested -= CloseConsole;
+            UiFocus.Set(window, false);
+            UiFocus.Set(console, false);
+            UiFocus.Set(pause, false);
+        }
+    }
 }

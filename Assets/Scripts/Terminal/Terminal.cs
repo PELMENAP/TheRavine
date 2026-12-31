@@ -76,6 +76,23 @@ namespace TheRavine.Base
             UiKit.Show(backdrop, false);
             UiFocus.ConsoleOwner = this;
             UiFocus.Changed += RestoreFocus;
+            UiFocus.DismissRequested += Dismiss;
+        }
+
+        private void Dismiss()
+        {
+            if (!opened) return;
+            opened = false;
+            escape.Disable();
+            scriptEditor.SetEditorActive(false);
+            UiKit.Show(backdrop, false);
+            UiFocus.Set(this, false);
+            if (UiFocus.Free)
+            {
+                actionMapController?.SwitchToGameplay();
+                PlayerUiInput.EndTyping(ref typing);
+            }
+            else typing = null;
         }
 
         private void RestoreFocus()
@@ -461,6 +478,7 @@ namespace TheRavine.Base
             }
             if (touchSettings != null) touchSettings.Settings.Changed -= _showTouch;
             UiFocus.Changed -= RestoreFocus;
+            UiFocus.DismissRequested -= Dismiss;
             if (UiFocus.Owns(this) || ReferenceEquals(UiFocus.ConsoleOwner, this)) UiFocus.ConsoleOwner = null;
             UiFocus.Set(this, false);
             layer?.Dispose();

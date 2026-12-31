@@ -44,7 +44,16 @@ public sealed partial class ColonyPopulation
         while (_pendingSuccession.Count > 0)
         {
             var item = _pendingSuccession.Dequeue();
-            item.Done(PassAway(item.Body, item.Position, item.Cause));
+            BodyHeir heir = default;
+            try
+            {
+                heir = PassAway(item.Body, item.Position, item.Cause);
+            }
+            catch (Exception ex)
+            {
+                Debug.LogException(ex);
+            }
+            item.Done(heir);
         }
     }
 

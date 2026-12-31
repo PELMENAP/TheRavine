@@ -88,6 +88,7 @@ public abstract class WindowPanel : MonoBehaviour
 
         IsOpen = true;
         UiFocus.Set(this, true);
+        UiFocus.DismissRequested += ForceClose;
         if (_input != null)
         {
             _input.DisableAll();
@@ -126,6 +127,8 @@ public abstract class WindowPanel : MonoBehaviour
 
     public void Close() { if (!IsOpen || !DismissChild()) Close(false); }
 
+    private void ForceClose() => Close(false);
+
     private void Close(bool silent)
     {
         if (!IsOpen) return;
@@ -142,6 +145,7 @@ public abstract class WindowPanel : MonoBehaviour
     {
         if (!IsOpen) return;
         IsOpen = false;
+        UiFocus.DismissRequested -= ForceClose;
         UiFocus.Set(this, false);
         if (_current == this) _current = null;
         _escape.performed -= OnEscape;

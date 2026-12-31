@@ -8,6 +8,7 @@ public static class UiFocus
     private static readonly List<object> Owners = new();
     private static int dismissed = -1;
     public static event Action Changed;
+    public static event Action DismissRequested;
     public static object ConsoleOwner { get; set; }
     public static bool CanOpenWindow(bool forced) => Free || forced && Owns(ConsoleOwner);
 
@@ -27,7 +28,10 @@ public static class UiFocus
         dismissed = -1;
         ConsoleOwner = null;
         Changed = null;
+        DismissRequested = null;
     }
+
+    public static void RequestDismiss() => DismissRequested?.Invoke();
 
     public static void Set(object owner, bool visible)
     {

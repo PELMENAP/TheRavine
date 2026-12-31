@@ -9,7 +9,7 @@ Files and lines of `.cs` directly in the folder.
 
 | Folder | Files | Lines |
 |---|---|---|
-| `Assets/Scripts/Core` | 33 | 3383 |
+| `Assets/Scripts/Core` | 33 | 3387 |
 | `Assets/Scripts/Core/Interface` | 1 | 173 |
 | `Assets/Scripts/Core/Lighting` | 4 | 447 |
 | `Assets/Scripts/Core/Menu` | 8 | 1160 |
@@ -20,7 +20,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Core/Settings/GameSettings` | 2 | 146 |
 | `Assets/Scripts/Core/Settings/WorldData` | 18 | 2330 |
 | `Assets/Scripts/Core/Settings/WorldSettings` | 2 | 180 |
-| `Assets/Scripts/Core/Storage` | 7 | 1045 |
+| `Assets/Scripts/Core/Storage` | 7 | 1050 |
 | `Assets/Scripts/Core/Utilities` | 10 | 973 |
 | `Assets/Scripts/DialogueSystem` | 2 | 38 |
 | `Assets/Scripts/Editor` | 50 | 9735 |
@@ -47,7 +47,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/Nest` | 4 | 538 |
 | `Assets/Scripts/EntitySystem/AI/Perception` | 26 | 5822 |
 | `Assets/Scripts/EntitySystem/AI/Plans` | 3 | 814 |
-| `Assets/Scripts/EntitySystem/AI/Population` | 23 | 3684 |
+| `Assets/Scripts/EntitySystem/AI/Population` | 23 | 3693 |
 | `Assets/Scripts/EntitySystem/AI/Rules` | 31 | 6839 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI` | 27 | 4126 |
 | `Assets/Scripts/EntitySystem/AI/Skills` | 24 | 2824 |
@@ -60,7 +60,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/Entities` | 1 | 158 |
 | `Assets/Scripts/EntitySystem/Entities/Mimic/Scripts` | 10 | 1006 |
 | `Assets/Scripts/EntitySystem/Entities/Mob` | 4 | 382 |
-| `Assets/Scripts/EntitySystem/Entities/Player` | 37 | 6956 |
+| `Assets/Scripts/EntitySystem/Entities/Player` | 37 | 6959 |
 | `Assets/Scripts/EntitySystem/Entities/Player/Components` | 32 | 3244 |
 | `Assets/Scripts/EntitySystem/Entities/Player/JoystickPack` | 2 | 144 |
 | `Assets/Scripts/EntitySystem/Entities/Player/Mind` | 6 | 198 |
@@ -114,8 +114,8 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/ScriptableData/Item` | 5 | 161 |
 | `Assets/Scripts/ScriptableData/Item/Description` | 2 | 123 |
 | `Assets/Scripts/ScriptableData/Item/Description/Lore` | 8 | 1460 |
-| `Assets/Scripts/Terminal` | 17 | 2852 |
-| `Assets/Scripts/Terminal/PDollar/Scripts` | 8 | 979 |
+| `Assets/Scripts/Terminal` | 17 | 2870 |
+| `Assets/Scripts/Terminal/PDollar/Scripts` | 8 | 981 |
 | `Assets/Scripts/Terminal/Rive` | 11 | 1742 |
 | `Assets/Scripts/Terminal/Rive/Core` | 13 | 2701 |
 | `Assets/Scripts/UI` | 2 | 315 |
@@ -127,7 +127,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Fight` | 5 | 702 |
 | `Assets/Scripts/UI/Guide` | 10 | 929 |
 | `Assets/Scripts/UI/Hints` | 6 | 854 |
-| `Assets/Scripts/UI/Inventory` | 22 | 2933 |
+| `Assets/Scripts/UI/Inventory` | 22 | 2940 |
 | `Assets/Scripts/UI/Log` | 3 | 168 |
 | `Assets/Scripts/UI/Market` | 8 | 1277 |
 | `Assets/Scripts/UI/Overlay` | 2 | 188 |
@@ -135,8 +135,8 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/SkillGraph` | 10 | 1433 |
 | `Assets/Scripts/UI/Slot` | 5 | 857 |
 | `Assets/Scripts/UI/View` | 5 | 419 |
-| `Assets/Scripts/UI/Windows` | 2 | 357 |
-| `Assets/Tests/EditMode` | 281 | 62527 |
+| `Assets/Scripts/UI/Windows` | 2 | 361 |
+| `Assets/Tests/EditMode` | 281 | 62557 |
 | `Assets/Tests/EditMode/Menu` | 1 | 207 |
 | `Assets/Tests/Performance` | 1 | 56 |
 

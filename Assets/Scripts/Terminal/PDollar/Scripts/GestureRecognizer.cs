@@ -88,6 +88,7 @@ namespace TheRavine.Extensions
             closeLibrary.performed += TapAlt;
             ServiceLocator.Players.PlayerRegistered += BindCamera;
             ServiceLocator.Players.PlayerUnregistered += UnbindCamera;
+            UiFocus.DismissRequested += Close;
             foreach (var player in ServiceLocator.Players.GetAllPlayers()) BindCamera(player);
         }
 
@@ -119,6 +120,7 @@ namespace TheRavine.Extensions
             if (layer == null) return;
             ServiceLocator.Players.PlayerRegistered -= BindCamera;
             ServiceLocator.Players.PlayerUnregistered -= UnbindCamera;
+            UiFocus.DismissRequested -= Close;
             libraryView.Selected -= SelectGesture;
             libraryView.Release();
             gestureAreaEnable.action.performed -= ToggleDrawArea;

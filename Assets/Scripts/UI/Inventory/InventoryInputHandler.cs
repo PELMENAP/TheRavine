@@ -23,6 +23,7 @@ namespace TheRavine.Inventory
         public void RegisterInput(PlayerEntity playerData, int hotbarSize)
         {
             if (this.playerData != null) UnregisterInput();
+            UiFocus.DismissRequested += Dismiss;
             FightButtonsLauncher.InventoryRequested += Toggle;
             enterToggleAction.action.performed += ToggleInventory;
             quitToggleAction.action.performed += ToggleInventory;
@@ -40,22 +41,28 @@ namespace TheRavine.Inventory
 
         public void UnregisterInput()
         {
-            UiFocus.Set(this, false);
-            if (isInventoryActive)
-            {
-                isInventoryActive = false;
-                if (playerData != null && !playerData.IsDisposed && actionMapController.IsActive("Inventory"))
-                {
-                    actionMapController.SwitchToGameplay();
-                    playerData.SetControlMode(PlayerControlMode.Active);
-                }
-                ShownChanged?.Invoke(false);
-            }
+            UiFocus.DismissRequested -= Dismiss;
+            Dismiss();
             playerData = null;
             FightButtonsLauncher.InventoryRequested -= Toggle;
             enterToggleAction.action.performed -= ToggleInventory;
             quitToggleAction.action.performed -= ToggleInventory;
             selectSlot.action.performed -= HandleDigitInput;
+        }
+
+        private void Dismiss()
+        {
+            bool wasOpen = isInventoryActive;
+            isInventoryActive = false;
+            UiFocus.Set(this, false);
+            if (!wasOpen) return;
+            if (UiFocus.Free && actionMapController != null && actionMapController.IsActive("Inventory"))
+            {
+                actionMapController.SwitchToGameplay();
+                if (playerData != null && !playerData.IsDisposed)
+                    playerData.SetControlMode(PlayerControlMode.Active);
+            }
+            ShownChanged?.Invoke(false);
         }
 
         private void OnDestroy() => UnregisterInput();

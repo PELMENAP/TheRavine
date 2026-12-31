@@ -139,6 +139,9 @@ namespace TheRavine.EntityControl
             CancelInput();
             NotifyAudioRelocated();
             if (!IsServer && ServiceLocator.Services.TryGet(out IInventoryDrain drain)) drain.DrainAll();
+            UiFocus.RequestDismiss();
+            if (UiFocus.Free && playerEntity is PlayerEntity player && !player.IsDisposed && player.ControlMode != PlayerControlMode.Active)
+                player.SetControlMode(PlayerControlMode.Active);
             entityEventBus?.Invoke(playerEntity, new BodyChangedEvent { Heir = heir, Cause = cause });
         }
 
