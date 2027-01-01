@@ -124,7 +124,8 @@ public sealed class TransitViews : IDisposable
             rules.TransitWireSag,
             xz => TransitNetwork.SampleWorldGroundY(map, xz),
             xz => TransitNetwork.SampleWorldWaterY(map, xz),
-            rules.TransitLineHeightMultiplier);
+            rules.TransitLineHeightMultiplier,
+            rules.TransitPoleEmbedDepth);
         SetNetwork(rebuilt);
     }
 
@@ -186,7 +187,6 @@ public sealed class TransitViews : IDisposable
         else if (_infrastructureBuilt && _pendingChunks.Count > 0) DrainPendingChunks();
 
         SimulationRules rules = SimulationRules.Active;
-        float hangOffset = rules.TransitCarriageHangOffset;
         float drawDist = rules.TransitWireDrawDistance;
         float drawDistSq = drawDist * drawDist;
 
@@ -214,10 +214,10 @@ public sealed class TransitViews : IDisposable
             _currentU[i] = u;
             int spanIndex = _spanIndices[i];
             Vector3 wirePos = _network.EvaluateSpan(spanIndex, u);
-            Vector3 bodyPos = new(wirePos.x, wirePos.y - hangOffset, wirePos.z);
-
+            // Both TransitCarriage.prefab and the primitive fallback anchor the top of HangerRod at local y = 0,
+            // so the transform sits directly on the wire midpoint with no extra hangOffset subtraction.
             Transform tr = _carriages[i].transform;
-            tr.position = bodyPos;
+            tr.position = wirePos;
             Vector3 fwd = _network.SpanDirectionXZ(spanIndex);
             Quaternion yaw = Quaternion.LookRotation(fwd, Vector3.up);
             float sway = _dwelling[i] ? 0f : math.sin((float)now * SwayFreq + _ids[i]) * SwayAmplitudeDeg;
@@ -396,6 +396,22 @@ public sealed class TransitViews : IDisposable
             RebuildSpanWireMeshes(s);
             _wireObjects[s] = spanGo;
         }
+
+        // Mark already terrain-synced infrastructure as static shadow casters (stops skip TextMesh labels).
+        for (int i = 0; i < poleCount; i++)
+        {
+            if (!_poleHeightSynced[i]) continue;
+            MarkStaticShadowCaster(_poleObjects[i], true);
+            ref readonly TransitNetwork.Pole pole = ref _network.GetPole(i);
+            if (pole.IsStopPole && (uint)pole.StopIndex < (uint)_stopObjects.Length)
+                MarkStaticShadowCaster(_stopObjects[pole.StopIndex], true);
+        }
+        for (int s = 0; s < spanCount; s++)
+        {
+            ref readonly TransitNetwork.Span span = ref _network.GetSpan(s);
+            if (!span.IsReverseDuplicate && _poleHeightSynced[span.StartPole] && _poleHeightSynced[span.EndPole])
+                MarkStaticShadowCaster(_wireObjects[s], true);
+        }
     }
 
     private void RebuildSpanWireMeshes(int spanIndex)
@@ -458,22 +474,58 @@ public sealed class TransitViews : IDisposable
         if (_map == null || (uint)poleIndex >= (uint)_network.PoleCount) return;
         ref readonly TransitNetwork.Pole pole = ref _network.GetPole(poleIndex);
         if (!_map.TrySampleHeightBilinear(pole.BasePosition.x, pole.BasePosition.z, out float loaded)) return;
+        bool wasSynced = _poleHeightSynced[poleIndex];
         _poleHeightSynced[poleIndex] = true;
 
-        if (!_network.UpdatePoleGroundY(poleIndex, loaded, _map.WaterSurfaceY(pole.BasePosition.z))) return;
+        bool moved = _network.UpdatePoleGroundY(poleIndex, loaded, _map.WaterSurfaceY(pole.BasePosition.z));
+        if (!moved && wasSynced) return;
+
         ref readonly TransitNetwork.Pole updated = ref _network.GetPole(poleIndex);
-        if ((uint)poleIndex < (uint)_poleObjects.Length && _poleObjects[poleIndex] != null)
-            _poleObjects[poleIndex].transform.position = updated.BasePosition;
-        if (updated.IsStopPole && (uint)updated.StopIndex < (uint)_stopObjects.Length && _stopObjects[updated.StopIndex] != null)
-            _stopObjects[updated.StopIndex].transform.position = updated.BasePosition;
+        GameObject poleGo = (uint)poleIndex < (uint)_poleObjects.Length ? _poleObjects[poleIndex] : null;
+        GameObject stopGo = updated.IsStopPole && (uint)updated.StopIndex < (uint)_stopObjects.Length ? _stopObjects[updated.StopIndex] : null;
+        if (moved)
+        {
+            MarkStaticShadowCaster(poleGo, false);
+            MarkStaticShadowCaster(stopGo, false);
+            if (poleGo != null)
+            {
+                poleGo.transform.position = updated.BasePosition;
+                MeshFilter mf = poleGo.GetComponentInChildren<MeshFilter>();
+                if (mf != null)
+                {
+                    SimulationRules rules = SimulationRules.Active;
+                    mf.sharedMesh = GetOrBuildPoleMesh(updated.Height, rules.TransitPoleHeight, rules.TransitWireSeparation);
+                }
+            }
+            if (stopGo != null)
+                stopGo.transform.position = _network.GetStop(updated.StopIndex).Position;
+        }
+        MarkStaticShadowCaster(poleGo, true);
+        MarkStaticShadowCaster(stopGo, true);
 
         if (!rebuildWires) return;
         for (int s = 0; s < _network.SpanCount; s++)
         {
             ref readonly TransitNetwork.Span span = ref _network.GetSpan(s);
-            if (!span.IsReverseDuplicate && (span.StartPole == poleIndex || span.EndPole == poleIndex))
+            if (span.IsReverseDuplicate || (span.StartPole != poleIndex && span.EndPole != poleIndex)) continue;
+            GameObject wireGo = (uint)s < (uint)_wireObjects.Length ? _wireObjects[s] : null;
+            if (moved)
+            {
+                MarkStaticShadowCaster(wireGo, false);
                 RebuildSpanWireMeshes(s);
+            }
+            if (_poleHeightSynced[span.StartPole] && _poleHeightSynced[span.EndPole])
+                MarkStaticShadowCaster(wireGo, true);
         }
+    }
+
+    private static void MarkStaticShadowCaster(GameObject go, bool isStatic)
+    {
+        if (go == null) return;
+        MeshRenderer[] renderers = go.GetComponentsInChildren<MeshRenderer>(true);
+        for (int i = 0; i < renderers.Length; i++)
+            if (renderers[i].GetComponent<TextMesh>() == null)
+                renderers[i].staticShadowCaster = isStatic;
     }
 
     private Vector3 ComputePoleTangent(int poleIndex)
@@ -592,7 +644,7 @@ public sealed class TransitViews : IDisposable
     {
         Shader shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
         if (shader == null) return null;
-        var mat = new Material(shader) { name = name };
+        var mat = new Material(shader) { name = name, enableInstancing = true };
         if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", color);
         else if (mat.HasProperty("_Color")) mat.SetColor("_Color", color);
         if (mat.HasProperty("_Metallic")) mat.SetFloat("_Metallic", metallic);

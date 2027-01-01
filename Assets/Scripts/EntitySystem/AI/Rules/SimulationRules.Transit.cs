@@ -23,6 +23,8 @@ public sealed partial class SimulationRules
     // Height multiplier for intermediate line poles; stops stay at transitPoleHeight so carriages descend to board.
     [SerializeField] private float transitLineHeightMultiplier = 4f;
     [SerializeField] private float transitPoleBaseClearance = 2f;
+    // How far below ground/seabed each pole mast extends so underwater and sloped poles never float at the water surface.
+    [SerializeField] private float transitPoleEmbedDepth = 30f;
     [SerializeField] private float transitWireSag = 3.5f;
     [SerializeField] private int transitWireCount = 2;
     [SerializeField] private float transitWireSeparation = 0.5f;
@@ -54,6 +56,7 @@ public sealed partial class SimulationRules
     public float TransitLineHeightMultiplier => transitLineHeightMultiplier;
     public float TransitLinePoleHeight => transitPoleHeight * transitLineHeightMultiplier;
     public float TransitPoleBaseClearance => transitPoleBaseClearance;
+    public float TransitPoleEmbedDepth => transitPoleEmbedDepth;
     public float TransitWireSag => transitWireSag;
     public int TransitWireCount => transitWireCount;
     public float TransitWireSeparation => transitWireSeparation;
@@ -83,6 +86,7 @@ public sealed partial class SimulationRules
         transitPoleHeight = FiniteClamp(transitPoleHeight, 2f, 200f, 14f);
         transitLineHeightMultiplier = FiniteClamp(transitLineHeightMultiplier, 1f, 16f, 4f);
         transitPoleBaseClearance = FiniteClamp(transitPoleBaseClearance, 0f, 50f, 2f);
+        transitPoleEmbedDepth = FiniteClamp(transitPoleEmbedDepth, 0f, 200f, 30f);
         transitWireSag = FiniteClamp(transitWireSag, 0f, transitPoleHeight * 0.8f, 3.5f);
         transitWireCount = Mathf.Clamp(transitWireCount, 1, 4);
         transitWireSeparation = FiniteClamp(transitWireSeparation, 0f, 10f, 0.5f);

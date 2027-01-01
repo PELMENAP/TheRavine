@@ -394,7 +394,8 @@ public sealed class TransitService
             _rules.TransitWireSag,
             sampleGroundY,
             sampleWaterY,
-            _rules.TransitLineHeightMultiplier);
+            _rules.TransitLineHeightMultiplier,
+            _rules.TransitPoleEmbedDepth);
 
         Network = network;
         Seeded = save.seeded;

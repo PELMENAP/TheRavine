@@ -459,7 +459,8 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
                         ? cachedStopY
                         : TransitNetwork.SampleWorldGroundY(_map, xz),
                     xz => TransitNetwork.SampleWorldWaterY(_map, xz),
-                    active.TransitLineHeightMultiplier);
+                    active.TransitLineHeightMultiplier,
+                    active.TransitPoleEmbedDepth);
                 _transit.Seed(network);
             }
         }

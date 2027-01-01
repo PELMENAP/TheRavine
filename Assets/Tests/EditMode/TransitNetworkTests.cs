@@ -260,6 +260,45 @@ public class TransitNetworkTests
         Assert.AreEqual(51.5f, net.GetPole(0).WireAnchor.y, 1e-3f);
     }
 
+    [Test]
+    public void UnderwaterPole_ExtendsToSeabedWhileKeepingWireAndStopAboveWater()
+    {
+        var ids = new[] { 1, 2 };
+        var nests = new float2[] { new(0f, 0f), new(400f, 0f) };
+        const float waterY = 0f;
+        const float seabedY = -22f;
+        const float embed = 30f;
+
+        var net = TransitNetwork.BuildFromColonies(
+            ids, nests, 0f, 1, 100f, 14f, 2f, 3.5f,
+            _ => true,
+            xz => (xz.x > 50f && xz.x < 350f) ? seabedY : 10f,
+            _ => waterY,
+            lineHeightMultiplier: 4f,
+            poleEmbedDepth: embed);
+
+        Assert.AreEqual(embed, net.PoleEmbedDepth, 1e-3f);
+        Assert.AreEqual(10f, net.GetStop(0).Position.y, 1e-3f);
+        Assert.AreEqual(10f - embed, net.GetPole(0).BasePosition.y, 1e-3f);
+
+        bool foundUnderwater = false;
+        for (int i = 0; i < net.PoleCount; i++)
+        {
+            ref readonly TransitNetwork.Pole pole = ref net.GetPole(i);
+            if (pole.IsStopPole) continue;
+            foundUnderwater = true;
+            Assert.AreEqual(seabedY - embed, pole.BasePosition.y, 1e-3f);
+            Assert.AreEqual(waterY + 1f + 56f, pole.WireAnchor.y, 1e-3f);
+            Assert.AreEqual(pole.WireAnchor.y - pole.BasePosition.y, pole.Height, 1e-3f);
+        }
+        Assert.IsTrue(foundUnderwater);
+
+        // Deeper seabed update pulls the pole foot further down without dropping the wire anchor into water.
+        Assert.IsTrue(net.UpdatePoleGroundY(2, -40f, waterY));
+        Assert.AreEqual(-40f - embed, net.GetPole(2).BasePosition.y, 1e-3f);
+        Assert.AreEqual(waterY + 1f + 56f, net.GetPole(2).WireAnchor.y, 1e-3f);
+    }
+
     private static void AssertValidMesh(Mesh mesh)
     {
         Assert.Greater(mesh.vertexCount, 0);

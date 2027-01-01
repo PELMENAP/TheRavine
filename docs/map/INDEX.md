@@ -23,10 +23,10 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Core/Storage` | 7 | 1058 |
 | `Assets/Scripts/Core/Utilities` | 10 | 973 |
 | `Assets/Scripts/DialogueSystem` | 2 | 38 |
-| `Assets/Scripts/Editor` | 51 | 10024 |
+| `Assets/Scripts/Editor` | 51 | 10026 |
 | `Assets/Scripts/Editor/Menu` | 7 | 2762 |
 | `Assets/Scripts/EntitySystem` | 10 | 1449 |
-| `Assets/Scripts/EntitySystem/AI` | 19 | 4625 |
+| `Assets/Scripts/EntitySystem/AI` | 19 | 4626 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere` | 19 | 4153 |
 | `Assets/Scripts/EntitySystem/AI/Buildings` | 9 | 899 |
 | `Assets/Scripts/EntitySystem/AI/Caste` | 1 | 39 |
@@ -47,8 +47,8 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/Nest` | 4 | 542 |
 | `Assets/Scripts/EntitySystem/AI/Perception` | 26 | 5975 |
 | `Assets/Scripts/EntitySystem/AI/Plans` | 3 | 814 |
-| `Assets/Scripts/EntitySystem/AI/Population` | 23 | 4105 |
-| `Assets/Scripts/EntitySystem/AI/Rules` | 31 | 6986 |
+| `Assets/Scripts/EntitySystem/AI/Population` | 23 | 4157 |
+| `Assets/Scripts/EntitySystem/AI/Rules` | 31 | 6990 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI` | 27 | 4126 |
 | `Assets/Scripts/EntitySystem/AI/Skills` | 24 | 2824 |
 | `Assets/Scripts/EntitySystem/AI/Social` | 2 | 302 |
@@ -56,7 +56,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/Storage` | 3 | 157 |
 | `Assets/Scripts/EntitySystem/AI/Utility` | 1 | 135 |
 | `Assets/Scripts/EntitySystem/Casino` | 4 | 455 |
-| `Assets/Scripts/EntitySystem/Economy` | 32 | 7382 |
+| `Assets/Scripts/EntitySystem/Economy` | 32 | 7404 |
 | `Assets/Scripts/EntitySystem/Entities` | 1 | 154 |
 | `Assets/Scripts/EntitySystem/Entities/Mimic/Scripts` | 10 | 1027 |
 | `Assets/Scripts/EntitySystem/Entities/Mob` | 4 | 394 |
@@ -137,7 +137,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Slot` | 5 | 857 |
 | `Assets/Scripts/UI/View` | 5 | 425 |
 | `Assets/Scripts/UI/Windows` | 2 | 375 |
-| `Assets/Tests/EditMode` | 284 | 65147 |
+| `Assets/Tests/EditMode` | 284 | 65186 |
 | `Assets/Tests/EditMode/Menu` | 1 | 208 |
 | `Assets/Tests/Performance` | 1 | 56 |
 
