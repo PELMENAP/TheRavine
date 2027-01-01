@@ -88,7 +88,7 @@ namespace TheRavine.Generator
             {
                 for (int i = 0; i < _count; i++)
                 {
-                    float charge = _charge[i] * WeatherMath.Envelope(_age[i], _life[i]);
+                    float charge = math.saturate(_charge[i] * WeatherMath.Envelope(_age[i], _life[i]) + ChargeBiasAt(_position[i]));
                     float expected = WeatherMath.StrikeRate(charge, _rules) * lightningFactor * step;
                     if (!(expected > 0f)) continue;
 

@@ -144,7 +144,7 @@ Log columns: `docs/simulation_log.md`. Analysis: `tools/simlog_analyze.py`. Pair
 - Revision 14 (stage 1): `PerceptionCounters` (sensor call counters, reset by `SimulationLog` per sample), `PerfRecorders` (`ProfilerRecorder` per marker, only with `perfColumnsEnabled`).
   `NestState.ExploredShare` feeds `coverage`; `ColonyStats.RecordPlan` and `FoodEatenEnergy` feed the plan termination and `food_eaten_energy` columns;
   `SharedHierarchicalBrain.ExplorationDecayNow` feeds `exploration_scale`. Tests: `PlanTerminationTests`. Analysis: `--perturb-at`, `--self-check` of `tools/simlog_analyze.py`.
-- Comparison runs take the rules asset with `--set "rules.<field>=<value>"` (`tools/headless_run.sh`, `HeadlessSimulation.ApplyOverrides`); no rules variants are kept. Recipes per topic
-  (consent, stress habit, life load, budding, food, pursuit): `docs/simulation_log.md`. Tests: `StressHabitTests`.
+- Runs take `--set "rules.<field>=<value>"` (`HeadlessSimulation.ApplyOverrides`) or in-memory variants: `CritterRuleVariant` (`Baseline`, `HighCognitionCost`, `SymbioticCoEvolution`) and
+  `BiosphereRuleVariant` (`SolitarySporers`, `MycelialWeb`, `ChemicalCompetitors`) via `TryParse*`/`Apply*`. Recipes: `docs/simulation_log.md`. Tests: `StressHabitTests`, `AnomalyAndVariantTests`.
 - Log columns: `docs/simulation_log.md`.
 - Ecology matrix, logs and selection: [ecology experiments](../ECOLOGY_EXPERIMENTS.md).

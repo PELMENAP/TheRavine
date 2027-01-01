@@ -101,6 +101,7 @@ namespace TheRavine.EntitySystem.Biosphere
         public float SoilBudget;
         public float Moisture;
         public float Season;
+        public float MutationMul;
         public uint  Seed;
         public int   FieldSide;
         public int   FieldShift;
@@ -155,7 +156,7 @@ namespace TheRavine.EntitySystem.Biosphere
             return new CellTickJob
             {
                 Chem = chem, P = p, Dt = dt,
-                SoilBudget = slot.SoilBudget, Moisture = slot.Moisture, Season = slot.Season, Seed = slot.Seed,
+                SoilBudget = slot.SoilBudget, Moisture = slot.Moisture, Season = slot.Season, MutationMul = slot.MutationMul > 0f ? slot.MutationMul : 1f, Seed = slot.Seed,
                 FieldSide = slot.FieldSide, FieldShift = slot.FieldShift,
                 SeedCount = slot.SeedCount, GrazeCount = slot.GrazeCount, SpeciesCount = speciesCount, KillMask = slot.KillMask,
                 Capacity = slot.Capacity, FruitCapacity = math.min(math.max(p.FruitPerChunkTick, 1) * slot.Ticks, slot.FruitCapacity),
@@ -633,7 +634,7 @@ namespace TheRavine.EntitySystem.Biosphere
 
         private GeneParameters Mutate(GeneParameters gene, ref Random rng)
         {
-            if (rng.NextFloat() < P.MutationChance)
+            if (rng.NextFloat() < math.saturate(P.MutationChance * MutationMul))
             {
                 gene.threshold += (math.abs(gene.threshold) + P.MutationSigma) * rng.NextFloat(-1f, 1f) * P.MutationSigma;
                 gene.rate = math.max(0f, gene.rate * (1f + rng.NextFloat(-1f, 1f) * P.MutationSigma));

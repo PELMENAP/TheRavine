@@ -79,3 +79,13 @@ Tests: `Assets/Tests/EditMode/StructureGeneratorTests.cs`.
 - The cross and the terminal are `Static` without an item: nobody carries them away. The radio and the machine are ordinary things and can be taken.
 - The hub belongs to nobody: fees go to the vault, a machine in it plays for the vault (`SiteServices.HouseAt`).
 - Tests: `Assets/Tests/EditMode/TradeHubAssetTests.cs`, ignored until the menu was run.
+
+## Ecological anomalies (folder `Anomalies` next to the generator, written by `Tools/TheRavine/Setup/World Objects/Create Anomaly Presets`)
+
+- `AnomalyPresetsMenu` (`Assets/Scripts/Editor/AnomalyPresetsMenu.cs`) creates 4 rare `GenerationSettingsSO` presets (`AnomalyKind` on `StructurePreset`, recorded as `ChunkData.Anomaly` by
+  `ChunkGenerator`) with procedural meshes generated under the Structures/Anomalies mesh folder by the menu:
+  - `SporeRift`: bounded morphogen signal + elevated `ChunkBiosphere.MutationMul` (`BiosphereSystem.ApplySporeRift`, element mass unchanged).
+  - `ThermalFissure`: winter-active warmth emitted to `WarmthField` (booked as `FuelHeat`/`WarmthEmit` in `EnergyLedger`) + faster moisture drying (`ColonyFood.TickAnomalies`).
+  - `StormBald`: sparse rock cairn raising local `WeatherEvent.ChargeBiasAt` inside its radius (lightning strikes scale with charge; no trees).
+  - `MineralOutcrop`: `RockChunk` chips + bounded `ChunkFoodIndex.RaiseFertility` bonus (no artificial creature spawns).
+- Tests: `Assets/Tests/EditMode/AnomalyAndVariantTests.cs`.

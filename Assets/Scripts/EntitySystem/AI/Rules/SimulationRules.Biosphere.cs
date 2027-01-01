@@ -398,6 +398,63 @@ public sealed partial class SimulationRules
     public Material BiosphereViewMaterial => biosphereViewMaterial;
     public float MyceliumWebAlpha => myceliumWebAlpha;
     public float MyceliumWebDensityRef => myceliumWebDensityRef;
+
+    public enum BiosphereRuleVariant : byte
+    {
+        SolitarySporers = 0,
+        MycelialWeb = 1,
+        ChemicalCompetitors = 2,
+    }
+
+    public static bool TryParseBiosphereVariant(string name, out BiosphereRuleVariant variant)
+    {
+        variant = BiosphereRuleVariant.SolitarySporers;
+        if (string.IsNullOrWhiteSpace(name)) return false;
+        return Enum.TryParse(name.Trim(), true, out variant) && Enum.IsDefined(typeof(BiosphereRuleVariant), variant);
+    }
+
+    // Applies a data-only biosphere comparison profile to this in-memory rules instance without touching the asset file.
+    public void ApplyBiosphereVariant(BiosphereRuleVariant variant)
+    {
+        switch (variant)
+        {
+            case BiosphereRuleVariant.SolitarySporers:
+                cellAdhesionCost *= 2f;
+                cellBondShareRate *= 0.25f;
+                biosphereSporeMaxCells *= 1.75f;
+                biosphereSporesPerChunkTick = math.min(biosphereSporesPerChunkTick + 2, 64);
+                cellSporeEnergy *= 0.75f;
+                break;
+
+            case BiosphereRuleVariant.MycelialWeb:
+                cellAdhesionCost *= 0.5f;
+                cellBondShareRate *= 2f;
+                cellBondDrainSave = math.max(cellBondDrainSave, 0.75f);
+                cellBondGuard = math.max(cellBondGuard, 0.70f);
+                if (biosphereCellTypes != null && biosphereCellTypes.Length > 2)
+                    biosphereCellTypes[2].bondPull = math.max(biosphereCellTypes[2].bondPull, 4.5f);
+                break;
+
+            case BiosphereRuleVariant.ChemicalCompetitors:
+                cellMorphogenCost *= 0.5f;
+                biosphereMorphogenDiffusion0 *= 1.4f;
+                biosphereMorphogenDiffusion1 *= 1.4f;
+                biosphereMorphogenDiffusion2 *= 1.4f;
+                biosphereMorphogenDiffusion3 *= 1.4f;
+                cellUptakeRate *= 1.5f;
+                cellExcretionRate *= 1.6f;
+                if (biosphereSubstances != null)
+                {
+                    for (int i = 0; i < biosphereSubstances.Length; i++)
+                    {
+                        if (biosphereSubstances[i].name == "Ethanol" || biosphereSubstances[i].name == "Urea")
+                            biosphereSubstances[i].toxicity = math.max(biosphereSubstances[i].toxicity, 0.25f);
+                    }
+                }
+                break;
+        }
+        ValidateBiosphere();
+    }
     public string[] BiosphereElements => biosphereElements;
     public SubstanceRule[] BiosphereSubstances => biosphereSubstances;
     public ReactionRule[] BiosphereReactions => biosphereReactions;

@@ -24,6 +24,8 @@ public sealed class ColonyFood
     private Bird[] _birds;
     private long[] _habitats = System.Array.Empty<long>();
     private int _count;
+    private int _anomalyChunkVersion = -1;
+    public WarmthField Warmth { get; set; }
 
     private void ClearBirds()
     {
@@ -240,7 +242,64 @@ public sealed class ColonyFood
 
         _critters?.NoteEcologyTick();
         TickBirds(dt, in rules);
+        TickAnomalies(dt);
         TickBiosphere(dt);
+    }
+
+    // Drives persistent ecological anomalies without spawning creatures:
+    // ThermalFissure emits bounded warmth (active in winter, booked as FuelHeat/WarmthEmit) and dries soil;
+    // StormBald registers local charge bias on WeatherEvent; MineralOutcrop raises fertility within the stone ceiling once per chunk load.
+    public void TickAnomalies(float dt)
+    {
+        if (_index == null || !(dt > 0f)) return;
+        int n = _index.CopyChunkKeys(ref _habitats);
+        if (n == 0) return;
+
+        int version = _index.ChunkSetVersion;
+        bool syncWeather = version != _anomalyChunkVersion;
+        var weather = _index.Map?.Events?.Weather;
+        if (syncWeather && weather != null)
+        {
+            weather.ClearChargeAnomalies();
+            _anomalyChunkVersion = version;
+        }
+
+        WarmthField warmth = Warmth;
+        if (warmth == null) ServiceLocator.Services.TryGet(out warmth);
+        float fertilityCeiling = SimulationRules.Frame.CritterStoneFertilityCeiling;
+
+        for (int i = 0; i < n; i++)
+        {
+            long key = _habitats[i];
+            if (!_index.TryGetGround(key, out ChunkData cd, out _) || !cd.Anomaly.Active) continue;
+            ChunkAnomaly a = cd.Anomaly;
+            switch (a.Kind)
+            {
+                case AnomalyKind.ThermalFissure:
+                    if (warmth != null && a.Strength > 0f)
+                    {
+                        int cell = warmth.Index(a.WorldPos);
+                        if (cell >= 0)
+                        {
+                            float heat = a.Strength * dt;
+                            warmth.Add(cell, heat);
+                            _ledger.Flows.FuelHeat += heat;
+                            _ledger.Flows.WarmthEmit += heat;
+                        }
+                    }
+                    if (a.Secondary > 0f) _index.DryMoisture(key, math.exp2(-dt * a.Secondary));
+                    break;
+
+                case AnomalyKind.StormBald:
+                    if (syncWeather && weather != null) weather.AddChargeAnomaly(a.WorldPos, a.Radius, a.Strength);
+                    break;
+
+                case AnomalyKind.MineralOutcrop:
+                    if (cd.AnomalyApplied == 0 && _index.RaiseFertility(key, a.Strength, fertilityCeiling))
+                        cd.AnomalyApplied = 1;
+                    break;
+            }
+        }
     }
 
     private void TickBiosphere(float dt)

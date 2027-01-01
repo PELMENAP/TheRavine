@@ -29,6 +29,10 @@ namespace TheRavine.Generator
         public int SeedCount;
         public bool StandsWhole;
         public bool Rocky; // holds natural stone, so the biome decides how many of its sites stand
+        public AnomalyKind AnomalyKind;
+        public float AnomalyStrength;
+        public float AnomalyRadius;
+        public float AnomalySecondary;
     }
 
     public struct StructureTile
@@ -112,7 +116,11 @@ namespace TheRavine.Generator
                         StandsWhole = source.standsWhole,
                         SeedStart = seedStart,
                         SeedCount = seeds.Count - seedStart,
-                        Rocky = HoldsStone(tiles, start, count)
+                        Rocky = HoldsStone(tiles, start, count),
+                        AnomalyKind = source.anomalyKind,
+                        AnomalyStrength = math.max(0f, source.anomalyStrength),
+                        AnomalyRadius = math.max(0f, source.anomalyRadius),
+                        AnomalySecondary = math.max(0f, source.anomalySecondary)
                     });
                 }
             }

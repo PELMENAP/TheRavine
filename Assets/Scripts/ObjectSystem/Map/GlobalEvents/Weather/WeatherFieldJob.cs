@@ -37,6 +37,8 @@ namespace TheRavine.Generator
         public float Heat;
         public float Dt;
         public WeatherFieldParams Rules;
+        [ReadOnly] public NativeArray<float4> ChargeAnomalies;
+        public int ChargeAnomalyCount;
 
         public void Execute(int slot)
         {
@@ -77,6 +79,17 @@ namespace TheRavine.Generator
 
             rain = math.saturate(rain);
             cloud = math.saturate(cloud);
+            if (ChargeAnomalyCount > 0 && ChargeAnomalies.IsCreated)
+            {
+                float bias = 0f;
+                for (int a = 0; a < ChargeAnomalyCount; a++)
+                {
+                    float4 an = ChargeAnomalies[a];
+                    float dist = math.distance(p, an.xy);
+                    if (dist < an.z) bias = math.max(bias, an.w * WeatherMath.Falloff(dist, an.z));
+                }
+                charge += bias;
+            }
             charge = math.saturate(charge);
             float wet = WeatherMath.WetnessStep(previous.w, rain, Heat, math.length(Wind + Air.At(p)), Dt,
                 Rules.WetnessGain, Rules.WetnessDry, Rules.WetnessDryHeat, Rules.WetnessDryWind);

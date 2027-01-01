@@ -59,6 +59,7 @@ namespace TheRavine.EntitySystem.Biosphere
         public NativeArray<float> Sums;
         public float Moisture = 1f;
         public float Season;
+        public float MutationMul = 1f;
         public bool HasSoil;
         public bool HadFire;
         public int Stamp;
@@ -370,6 +371,7 @@ namespace TheRavine.EntitySystem.Biosphere
             slot.SoilBudget  = soilBudget;
             slot.Moisture    = Moisture;
             slot.Season      = Season;
+            slot.MutationMul = MutationMul > 0f ? MutationMul : 1f;
             slot.HasSoil     = (byte)(HasSoil ? 1 : 0);
             slot.Seed        = seed;
             slot.SeedCount   = SeedCount;

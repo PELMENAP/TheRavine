@@ -257,6 +257,48 @@ public sealed partial class SimulationRules
     public CritterSpeciesRule[] CritterSpecies => critterSpecies;
     public ProteinAction[] CritterViralRecipe => critterViralRecipe;
 
+    public enum CritterRuleVariant : byte
+    {
+        Baseline = 0,
+        HighCognitionCost = 1,
+        SymbioticCoEvolution = 2,
+    }
+
+    public static bool TryParseCritterVariant(string name, out CritterRuleVariant variant)
+    {
+        variant = CritterRuleVariant.Baseline;
+        if (string.IsNullOrWhiteSpace(name)) return false;
+        return Enum.TryParse(name.Trim(), true, out variant) && Enum.IsDefined(typeof(CritterRuleVariant), variant);
+    }
+
+    // Applies a data-only critter comparison profile to this in-memory rules instance without touching the asset file.
+    public void ApplyCritterVariant(CritterRuleVariant variant)
+    {
+        switch (variant)
+        {
+            case CritterRuleVariant.Baseline:
+                break;
+
+            case CritterRuleVariant.HighCognitionCost:
+                critterSpeedUpkeep *= 2f;
+                critterImmuneUpkeep *= 1.8f;
+                critterSpeedCostExponent += 0.5f;
+                critterLegMaxCells += 4;
+                critterLegMaxSeconds *= 1.5f;
+                break;
+
+            case CritterRuleVariant.SymbioticCoEvolution:
+                critterViralCrossSpecies = math.max(critterViralCrossSpecies, 0.12f);
+                critterViralContactChance = math.max(critterViralContactChance, 0.25f);
+                critterViralEmergence *= 2f;
+                cellSeedShare = math.max(cellSeedShare, 0.45f);
+                cellGrazeFraction = math.max(cellGrazeFraction, 0.65f);
+                break;
+        }
+        ValidateCritters();
+        ValidateBiosphere();
+    }
+
     // The list of an asset with every default species it lacks appended by name; existing entries and their order stay.
     // Fails on a list that is not made of default species, each once: nothing is to be written then.
     public static bool TryAppendSpecies(CritterSpeciesRule[] have, CritterSpeciesRule[] defaults, out CritterSpeciesRule[] merged,

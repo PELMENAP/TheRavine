@@ -51,6 +51,7 @@ namespace TheRavine.EntitySystem.Biosphere
         public float SoilBudget;
         public float Moisture;
         public float Season;
+        public float MutationMul;
         public uint  Seed;
         public int   SeedCount;
         public int   GrazeCount;

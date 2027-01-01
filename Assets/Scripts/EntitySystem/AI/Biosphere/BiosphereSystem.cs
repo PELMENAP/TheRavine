@@ -232,10 +232,12 @@ namespace TheRavine.EntitySystem.Biosphere
 
         private void SyncEnvironment(ChunkFoodIndex index, float season, TheRavine.Generator.FireEvent fire)
         {
+            ChemistryView chem = _table.View;
             for (int i = 0; i < _count; i++)
             {
                 ChunkBiosphere chunk = _active[i];
                 chunk.Season = season;
+                chunk.MutationMul = 1f;
                 if (index.TryGetMoisture(chunk.Key, out float moisture)) chunk.Moisture = moisture;
                 if (index.TryGetGround(chunk.Key, out TheRavine.Generator.ChunkData cd, out float[] humus))
                 {
@@ -249,6 +251,8 @@ namespace TheRavine.EntitySystem.Biosphere
                         dstComp[s] = hasComp ? srcComp[s] : 0f;
                     }
                     chunk.HasSoil = true;
+                    if (cd.Anomaly.Kind == TheRavine.Generator.AnomalyKind.SporeRift)
+                        ApplySporeRift(chunk, in cd.Anomaly, in chem);
                 }
                 if (chunk.HadFire) chunk.ClearBurning();
             }
@@ -264,6 +268,24 @@ namespace TheRavine.EntitySystem.Biosphere
                 chunk.Burning[sub] = 1;
                 chunk.HadFire = true;
             }
+        }
+
+        // Morphogens are non-matter signals (element mass stays conserved); mutation multiplier applies per division.
+        public static void ApplySporeRift(ChunkBiosphere chunk, in TheRavine.Generator.ChunkAnomaly anomaly, in ChemistryView chem)
+        {
+            if (chunk == null || anomaly.Kind != TheRavine.Generator.AnomalyKind.SporeRift) return;
+            chunk.MutationMul = 1f + math.max(anomaly.Secondary, 0f);
+            if (chem.Morphogens <= 0 || !(anomaly.Strength > 0f)) return;
+
+            int side = chunk.Field.Side;
+            const float chunkWorld = CellTickJob.ChunkSide * TheRavine.Generator.MapGenerator.TerrainScale;
+            float baseX = TheRavine.Extensions.Position2Int.GetX(chunk.Key) * chunkWorld;
+            float baseZ = TheRavine.Extensions.Position2Int.GetY(chunk.Key) * chunkWorld;
+            int fx = math.clamp((int)math.floor((anomaly.WorldPos.x - baseX) / chunkWorld * side), 0, side - 1);
+            int fz = math.clamp((int)math.floor((anomaly.WorldPos.y - baseZ) / chunkWorld * side), 0, side - 1);
+            var field = chunk.Field.Current;
+            int offset = (fz * side + fx) * chem.Channels + chem.Substances;
+            if (field[offset] < anomaly.Strength) field[offset] = anomaly.Strength;
         }
 
         private void RefreshNear(float distance)

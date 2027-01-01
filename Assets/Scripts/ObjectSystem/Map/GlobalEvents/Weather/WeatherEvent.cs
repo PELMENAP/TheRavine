@@ -34,6 +34,8 @@ namespace TheRavine.Generator
         private NativeArray<float4> _mapA;
         private NativeArray<int2> _keys;
         private NativeArray<float2> _windFallback;
+        private NativeArray<float4> _chargeAnomalies;
+        private int _chargeAnomalyCount;
         private int2 _origin;
         private readonly AirField _air;
 
@@ -91,6 +93,7 @@ namespace TheRavine.Generator
             _mapA = new NativeArray<float4>(texels, Allocator.Persistent);
             _keys = new NativeArray<int2>(texels, Allocator.Persistent);
             _windFallback = new NativeArray<float2>(1, Allocator.Persistent);
+            _chargeAnomalies = new NativeArray<float4>(32, Allocator.Persistent);
             _strikes = new NativeArray<WeatherStrike>(math.max(rules.strikeHistory, 1), Allocator.Persistent);
             _strikeBounds = EmptyBounds;
             for (int i = 0; i < texels; i++) _keys[i] = new int2(int.MinValue, int.MinValue);
@@ -111,7 +114,29 @@ namespace TheRavine.Generator
 
         public float RainAt(float2 p) => _disposed ? 0f : BilinearA(p).x;
         public float CloudCoverAt(float2 p) => _disposed ? 0f : BilinearA(p).y;
-        public float ChargeAt(float2 p) => _disposed ? 0f : BilinearA(p).z;
+        public void ClearChargeAnomalies() => _chargeAnomalyCount = 0;
+
+        public bool AddChargeAnomaly(float2 position, float radius, float bias)
+        {
+            if (_disposed || !_chargeAnomalies.IsCreated || _chargeAnomalyCount >= _chargeAnomalies.Length || !(radius > 0f) || !(bias > 0f)) return false;
+            _chargeAnomalies[_chargeAnomalyCount++] = new float4(position.x, position.y, radius, bias);
+            return true;
+        }
+
+        public float ChargeBiasAt(float2 p)
+        {
+            if (_disposed || _chargeAnomalyCount <= 0 || !_chargeAnomalies.IsCreated) return 0f;
+            float best = 0f;
+            for (int i = 0; i < _chargeAnomalyCount; i++)
+            {
+                float4 an = _chargeAnomalies[i];
+                float dist = math.distance(p, an.xy);
+                if (dist < an.z) best = math.max(best, an.w * WeatherMath.Falloff(dist, an.z));
+            }
+            return best;
+        }
+
+        public float ChargeAt(float2 p) => _disposed ? 0f : math.saturate(BilinearA(p).z + ChargeBiasAt(p));
         public float WetnessAt(float2 p) => _disposed ? 0f : BilinearA(p).w;
         // What the weather adds to the prevailing wind, tornadoes aside. The whole wind is WindField.Read.
         public float2 WindAt(float2 p) => _disposed ? float2.zero : _air.Grid.At(p);
@@ -220,7 +245,9 @@ namespace TheRavine.Generator
                         WetnessDryWind = _rules.wetnessDryWind,
                         CloudSpread = _rules.cloudSpread,
                         CloudBase = _rules.cloudBase
-                    }
+                    },
+                    ChargeAnomalies = _chargeAnomalies,
+                    ChargeAnomalyCount = _chargeAnomalyCount
                 }.Schedule(_side * _side, 64).Complete();
 
                 LastStep = step;
@@ -413,6 +440,7 @@ namespace TheRavine.Generator
             if (_mapA.IsCreated) _mapA.Dispose();
             if (_keys.IsCreated) _keys.Dispose();
             if (_windFallback.IsCreated) _windFallback.Dispose();
+            if (_chargeAnomalies.IsCreated) _chargeAnomalies.Dispose();
             if (_strikes.IsCreated) _strikes.Dispose();
             _wind = null;
             _count = 0;

@@ -1,8 +1,29 @@
 using UnityEngine;
+using Unity.Mathematics;
 using System.Collections.Generic;
 
 namespace TheRavine.Generator
 {
+    public enum AnomalyKind : byte
+    {
+        None = 0,
+        SporeRift = 1,
+        ThermalFissure = 2,
+        StormBald = 3,
+        MineralOutcrop = 4
+    }
+
+    public struct ChunkAnomaly
+    {
+        public AnomalyKind Kind;
+        public float2 WorldPos;
+        public float Radius;
+        public float Strength;
+        public float Secondary;
+
+        public readonly bool Active => Kind != AnomalyKind.None;
+    }
+
     [CreateAssetMenu(fileName = "StructurePreset", menuName = "WFC/Structure Preset")]
     public class GenerationSettingsSO : ScriptableObject
     {
@@ -58,5 +79,18 @@ namespace TheRavine.Generator
 
         [Tooltip("A building that stands whole: it keeps off ground another structure of the chunk took, and the ground under its grid is brought to one level.")]
         public bool standsWhole;
+
+        [Header("Anomaly")]
+        [Tooltip("Optional persistent ecological anomaly stamped with this preset.")]
+        public AnomalyKind anomalyKind = AnomalyKind.None;
+
+        [Min(0f), Tooltip("Primary strength: morphogen/toxin bias, warmth/s, lightning charge bias, or fertility bonus.")]
+        public float anomalyStrength;
+
+        [Min(0f), Tooltip("Effect radius in world units around the placed structure.")]
+        public float anomalyRadius = 24f;
+
+        [Min(0f), Tooltip("Secondary parameter: SporeRift mutation bonus, ThermalFissure drying multiplier, etc.")]
+        public float anomalySecondary;
     }
 }

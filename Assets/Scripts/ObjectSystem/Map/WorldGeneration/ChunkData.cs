@@ -139,6 +139,8 @@ namespace TheRavine.Generator
             }
         }
         public bool EcologyPending;
+        public ChunkAnomaly Anomaly;
+        public byte AnomalyApplied;
         public NativeArray<float> Compaction;
         /// <summary>Bumped on any change to <see cref="Compaction"/> (add, relax, restore or reset).</summary>
         public int CompactionVersion { get; private set; }
@@ -659,6 +661,8 @@ namespace TheRavine.Generator
             Ecology = null;
             EcologyDirty = false;
             EcologyPending = false;
+            Anomaly = default;
+            AnomalyApplied = 0;
             if (Compaction.IsCreated) for (int i = 0; i < SoilGrid.Cells; i++) Compaction[i] = 0f;
             CompactionVersion++;
             HumusVersion++;

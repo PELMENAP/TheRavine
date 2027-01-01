@@ -706,6 +706,31 @@ namespace TheRavine.Generator
                 StructurePlacement placement = structureOutput[i];
                 StructureStamp.Apply(chunkData, chunkOrigin, in placement, structures.TileInfos[placement.Tile],
                     structures.Tiles[placement.Tile], settings.levelHeight);
+                if (!chunkData.Anomaly.Active) RecordAnomaly(chunkData, chunkOrigin, in placement, structures);
+            }
+        }
+
+        private static void RecordAnomaly(ChunkData chunkData, int2 chunkOrigin, in StructurePlacement placement, StructureTable structures)
+        {
+            for (int p = 0; p < structures.Presets.Length; p++)
+            {
+                StructurePreset preset = structures.Presets[p];
+                if (placement.Tile < preset.TileStart || placement.Tile >= preset.TileStart + preset.TileCount) continue;
+                if (preset.AnomalyKind == AnomalyKind.None) return;
+                int tx = placement.TerrainIdx & MapGenerator.TerrainRowMask;
+                int tz = placement.TerrainIdx >> MapGenerator.TerrainRowShift;
+                float2 pos = new(
+                    (chunkOrigin.x * MapGenerator.TerrainSide + tx + 0.5f) * MapGenerator.TerrainScale,
+                    (chunkOrigin.y * MapGenerator.TerrainSide + tz + 0.5f) * MapGenerator.TerrainScale);
+                chunkData.Anomaly = new ChunkAnomaly
+                {
+                    Kind = preset.AnomalyKind,
+                    WorldPos = pos,
+                    Radius = preset.AnomalyRadius,
+                    Strength = preset.AnomalyStrength,
+                    Secondary = preset.AnomalySecondary
+                };
+                return;
             }
         }
 

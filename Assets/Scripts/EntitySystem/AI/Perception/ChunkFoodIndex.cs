@@ -1624,6 +1624,22 @@ public sealed partial class ChunkFoodIndex : ISeedSite
         return false;
     }
 
+    public void DryMoisture(long chunkKey, float keep)
+    {
+        if (_chunks.TryGetValue(chunkKey, out FoodChunk fc) && fc.Fertility >= 0f && fc.Moisture > 0f)
+            fc.Moisture *= math.saturate(keep);
+    }
+
+    public bool RaiseFertility(long chunkKey, float bonus, float ceiling)
+    {
+        if (!_chunks.TryGetValue(chunkKey, out FoodChunk fc) || fc.Fertility < 0f) return false;
+        if (!(bonus > 0f)) return true;
+        float cap = math.max(ceiling, fc.Fertility);
+        float next = math.min(fc.Fertility + bonus, cap);
+        if (next > fc.Fertility) fc.Fertility = next;
+        return true;
+    }
+
     public bool TryGetSoil(long chunkKey, out float fertility, out float depletion, out float soilEnergy)
     {
         if (_chunks.TryGetValue(chunkKey, out FoodChunk fc) && fc.Fertility >= 0f)
