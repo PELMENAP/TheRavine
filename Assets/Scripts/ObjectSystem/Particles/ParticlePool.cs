@@ -52,6 +52,9 @@ namespace TheRavine.Generator
         private NativeArray<int> _particleEmitterGen;
         private NativeArray<ParticleGpuData> _gpu;
         private NativeArray<int> _counters;
+        private NativeArray<float3> _bounds;
+        public float3 BoundsMin => _bounds[0];
+        public float3 BoundsMax => _bounds[1];
 
         private NativeArray<float3> _emitterPos;
         private NativeArray<float3> _emitterHalfExtents;
@@ -96,6 +99,7 @@ namespace TheRavine.Generator
             _particleEmitter = new NativeArray<int>(_capacity, Allocator.Persistent);
             _particleEmitterGen = new NativeArray<int>(_capacity, Allocator.Persistent);
             _gpu = new NativeArray<ParticleGpuData>(_capacity, Allocator.Persistent);
+            _bounds = new NativeArray<float3>(2, Allocator.Persistent);
             _counters = new NativeArray<int>(2, Allocator.Persistent);
 
             AllocateEmitters(_emitterCapacity);
@@ -260,6 +264,7 @@ namespace TheRavine.Generator
                     ParticleEmitterGen = _particleEmitterGen,
                     Gpu = _gpu,
                     Counters = _counters,
+                    Bounds = _bounds,
                     EmitterPos = _emitterPos,
                     EmitterHalfExtents = _emitterHalfExtents,
                     EmitterRate = _emitterRate,
@@ -281,7 +286,7 @@ namespace TheRavine.Generator
             ParticleStepMath.Execute(
                 dt, time, cameraPos, extraWind, in wind, in Params, _capacity, _activeEmitterCount,
                 _pos, _vel, _age, _life, _size0, _rot, _rotSpeed, _seed, _color,
-                _particleEmitter, _particleEmitterGen, _gpu, _counters,
+                _particleEmitter, _particleEmitterGen, _gpu, _counters, _bounds,
                 _emitterPos, _emitterHalfExtents, _emitterRate, _emitterMaxAlive, _emitterAlive,
                 _emitterAccum, _emitterRng, _emitterGen, _emitterOverrides, _activeHandles);
         }
@@ -321,6 +326,7 @@ namespace TheRavine.Generator
             if (_particleEmitter.IsCreated) _particleEmitter.Dispose();
             if (_particleEmitterGen.IsCreated) _particleEmitterGen.Dispose();
             if (_gpu.IsCreated) _gpu.Dispose();
+            if (_bounds.IsCreated) _bounds.Dispose();
             if (_counters.IsCreated) _counters.Dispose();
 
             if (_emitterPos.IsCreated) _emitterPos.Dispose();
@@ -375,7 +381,7 @@ namespace TheRavine.Generator
             NativeArray<int> particleEmitter,
             NativeArray<int> particleEmitterGen,
             NativeArray<ParticleGpuData> gpu,
-            NativeArray<int> counters,
+            NativeArray<int> counters, NativeArray<float3> bounds,
             NativeArray<float3> emitterPos,
             NativeArray<float3> emitterHalfExtents,
             NativeArray<float> emitterRate,
@@ -388,6 +394,8 @@ namespace TheRavine.Generator
             NativeArray<int> activeHandles)
         {
             int count = counters[0];
+            float3 low = new(float.PositiveInfinity);
+            float3 high = new(float.NegativeInfinity);
             float viewDistSq = p.ViewDistanceSq;
             bool cullByDistance = viewDistSq > 0f;
 
@@ -476,6 +484,8 @@ namespace TheRavine.Generator
                 age[i] = a;
                 rot[i] = r;
 
+                low = math.min(low, cp - math.abs(sz));
+                high = math.max(high, cp + math.abs(sz));
                 gpu[i] = new ParticleGpuData
                 {
                     PosSize = new float4(cp, sz),
@@ -559,6 +569,8 @@ namespace TheRavine.Generator
                         particleEmitter[idx] = h;
                         particleEmitterGen[idx] = gen;
 
+                        low = math.min(low, pPos - math.abs(sz));
+                        high = math.max(high, pPos + math.abs(sz));
                         gpu[idx] = new ParticleGpuData
                         {
                             PosSize = new float4(pPos, sz),
@@ -572,6 +584,8 @@ namespace TheRavine.Generator
                 }
             }
 
+            bounds[0] = low;
+            bounds[1] = high;
             counters[0] = count;
         }
     }
@@ -601,6 +615,7 @@ namespace TheRavine.Generator
         public NativeArray<int> ParticleEmitterGen;
         public NativeArray<ParticleGpuData> Gpu;
         public NativeArray<int> Counters;
+        public NativeArray<float3> Bounds;
 
         [ReadOnly] public NativeArray<float3> EmitterPos;
         [ReadOnly] public NativeArray<float3> EmitterHalfExtents;
@@ -618,7 +633,7 @@ namespace TheRavine.Generator
             ParticleStepMath.Execute(
                 Dt, Time, CameraPos, ExtraWind, in Wind, in Params, Capacity, ActiveEmitterCount,
                 Pos, Vel, Age, Life, Size0, Rot, RotSpeed, Seed, Color,
-                ParticleEmitter, ParticleEmitterGen, Gpu, Counters,
+                ParticleEmitter, ParticleEmitterGen, Gpu, Counters, Bounds,
                 EmitterPos, EmitterHalfExtents, EmitterRate, EmitterMaxAlive, EmitterAlive,
                 EmitterAccum, EmitterRng, EmitterGen, EmitterOverrides, ActiveHandles);
         }

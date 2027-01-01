@@ -1350,11 +1350,16 @@ public sealed partial class ChunkFoodIndex : ISeedSite
     }
 
     public bool FillLandMask(long chunkKey, NativeArray<byte> mask, NativeArray<float> heights)
+        => FillLandMask(chunkKey, mask, heights, out _, false);
+
+    public bool FillLandMask(long chunkKey, NativeArray<byte> mask, NativeArray<float> heights, out float2 range, bool needRange = true)
     {
+        range = default;
         if (_map == null) return false;
         var fc = Resolve(chunkKey, out ChunkData cd);
         if (fc == null) return false;
 
+        if (needRange) range = cd.TerrainRange();
         int baseZ = Position2Int.GetY(chunkKey) << ChunkShift;
         float water = SimulationRules.Frame.WaterLevel;
         for (int idx = 0; idx < ChunkData.TerrainCells; idx++)

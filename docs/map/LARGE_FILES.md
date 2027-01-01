@@ -8,8 +8,8 @@ Line numbers are those of the last generation; after local edits treat them as a
 |---|---|
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 2391 |
 | `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 2304 |
-| `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1942 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/FarObjectRenderer.cs` | 1793 |
+| `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1947 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/FarObjectRenderer.cs` | 1797 |
 | `Assets/Tests/EditMode/ItemDescriberTests.cs` | 1552 |
 | `Assets/Tests/EditMode/PopulationCheckpointTests.cs` | 1169 |
 | `Assets/Scripts/EntitySystem/AI/Critters/CritterSystem.cs` | 1026 |
@@ -31,13 +31,13 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/Editor/RemainsMeshBuilder.cs` | 750 |
 | `Assets/Scripts/GameSceneManagerSystem/ClientGraphics.cs` | 731 |
 | `Assets/Scripts/Core/Rendering/VisibilityConfig.cs` | 725 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 715 |
 | `Assets/Tests/EditMode/PlayerSkillGraphTests.cs` | 713 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs` | 707 |
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs` | 702 |
 | `Assets/Scripts/EntitySystem/Economy/TransitNetwork.cs` | 697 |
 | `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs` | 694 |
 | `Assets/Tests/EditMode/RiveInterpreterSecurityTests.cs` | 690 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 685 |
 | `Assets/Scripts/EntitySystem/Economy/WorldEconomy.cs` | 671 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere/CellTickJob.cs` | 657 |
 | `Assets/Tests/EditMode/SoilGroundTests.cs` | 655 |
@@ -45,17 +45,17 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/Editor/Menu/MenuEnvironmentMeshBuilder.cs` | 651 |
 | `Assets/Scripts/EntitySystem/AI/Population/TransitViews.cs` | 651 |
 | `Assets/Scripts/Editor/Menu/MenuLandscapeCaptureWindow.cs` | 642 |
+| `Assets/Scripts/ObjectSystem/Particles/ParticlePool.cs` | 641 |
 | `Assets/Tests/EditMode/WillTests.cs` | 637 |
 | `Assets/Tests/EditMode/SkillGraphTests.cs` | 633 |
 | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 632 |
-| `Assets/Scripts/ObjectSystem/Particles/ParticlePool.cs` | 626 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkStore.cs` | 625 |
 | `Assets/Tests/EditMode/AgentRowsLifecycleTests.cs` | 614 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/EndlessObjects.cs` | 607 |
 | `Assets/Scripts/Editor/HeadlessSimulation.cs` | 601 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/EndlessObjects.cs` | 598 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherView.cs` | 592 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 587 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 586 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 587 |
 | `Assets/Tests/EditMode/CritterLifecycleTests.cs` | 586 |
 | `Assets/Tests/EditMode/ChunkStoreTests.cs` | 584 |
 | `Assets/Scripts/SFX/Audio/AudioService.cs` | 565 |
@@ -291,7 +291,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 - 41–66 struct CorpseBite
   - 48 CorpseBite
   - 56 Plan
-- 68–1942 class ChunkFoodIndex
+- 68–1947 class ChunkFoodIndex
   - 105 ChunkFoodIndex
   - 114 FoodByKind
   - 120 BuildFoodTable
@@ -364,52 +364,53 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 1324 PickPlant
   - 1341 TickEcologyGlobal
   - 1352 FillLandMask
-  - 1374 FillFoodBlocks
-  - 1388 FillReachRows
-  - 1407 BitsPerByte
-  - 1414 CopyFruitCells
-  - 1423 TryEatNear
-  - 1459 NoFoodAround
-  - 1468 TryEatCarrion
-  - 1495 NoteEaten
-  - 1502 TryTakeEatenPayload
-  - 1510 TryPlantSeed
-  - 1513 ReturnSeedToSoil
-  - 1515 FreeOrigin
-  - 1517 ToxinOf
-  - 1519 DrawSoil
-  - 1528 ChunkCenter
-  - 1532 TryAddFruit
-  - 1535 TryAddFruit
-  - 1579 TryGetSoil
-  - 1594 TryGetGround
-  - 1607 TryMeanFertility
-  - 1621 TryMeanWetness
-  - 1631 NestScarcity
-  - 1654 RefreshSoil
-  - 1662 ComputeAltitude
-  - 1669 ComputeFertility
-  - 1678 SpoilToSoil
-  - 1686 WiltPlants
-  - 1720 AgeFood
-  - 1747 SumEnergy
-  - 1754 SumEnergyScan
-  - 1788 SetMeat
-  - 1795 RemoveMeat
-  - 1800 AddFood
-  - 1806 AddSoil
-  - 1822 AddSoilAt
-  - 1830 Commit
-  - 1841 TryFood
-  - 1847 ScanFood
-  - 1864 TickMeat
-  - 1896 RemoveSpoiledCorpse
-  - 1904 MarkUnreachable
-  - 1906 ExpireUnreachable
-  - 1917 FindClaim
-  - 1924 AddClaim
-  - 1930 RemoveClaimAt
-  - 1937 ExpireClaims
+  - 1355 FillLandMask
+  - 1379 FillFoodBlocks
+  - 1393 FillReachRows
+  - 1412 BitsPerByte
+  - 1419 CopyFruitCells
+  - 1428 TryEatNear
+  - 1464 NoFoodAround
+  - 1473 TryEatCarrion
+  - 1500 NoteEaten
+  - 1507 TryTakeEatenPayload
+  - 1515 TryPlantSeed
+  - 1518 ReturnSeedToSoil
+  - 1520 FreeOrigin
+  - 1522 ToxinOf
+  - 1524 DrawSoil
+  - 1533 ChunkCenter
+  - 1537 TryAddFruit
+  - 1540 TryAddFruit
+  - 1584 TryGetSoil
+  - 1599 TryGetGround
+  - 1612 TryMeanFertility
+  - 1626 TryMeanWetness
+  - 1636 NestScarcity
+  - 1659 RefreshSoil
+  - 1667 ComputeAltitude
+  - 1674 ComputeFertility
+  - 1683 SpoilToSoil
+  - 1691 WiltPlants
+  - 1725 AgeFood
+  - 1752 SumEnergy
+  - 1759 SumEnergyScan
+  - 1793 SetMeat
+  - 1800 RemoveMeat
+  - 1805 AddFood
+  - 1811 AddSoil
+  - 1827 AddSoilAt
+  - 1835 Commit
+  - 1846 TryFood
+  - 1852 ScanFood
+  - 1869 TickMeat
+  - 1901 RemoveSpoiledCorpse
+  - 1909 MarkUnreachable
+  - 1911 ExpireUnreachable
+  - 1922 FindClaim
+  - 1929 AddClaim
+  - 1935 RemoveClaimAt
+  - 1942 ExpireClaims
   - 184–240 class FoodChunk
     - 211 Reset
     - 235 ClearSeeds
@@ -417,50 +418,50 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/FarObjectRenderer.cs`
 
-- 19–1741 class FarObjectRenderer
-  - 225 FarObjectRenderer
-  - 471 ClassifyCategory
-  - 479 Supported
-  - 482 ValidBillboard
-  - 488 CompleteMesh
-  - 497 ComputeTypeBounds
-  - 542 RefreshBatchMetaThresholds
-  - 569 BindBufferToProps
-  - 578 EnsureGpuResources
-  - 654 ReleaseGpuResources
-  - 690 CreateQuad
-  - 703 UpdateChunk
-  - 711 SetSector
-  - 719 SetSunReach
-  - 726 OnChunkDirty
-  - 740 Tick
-  - 875 UpdateCommandShadowModes
-  - 885 CollectSources
-  - 948 CollectBlock
-  - 997 RebuildChunkCache
-  - 1054 DefaultWorldBounds
-  - 1065 RebuildBaseline
-  - 1122 RebuildSpatialCpu
-  - 1243 RebuildGpuSource
-  - 1305 EvaluateClustersAndDispatchGpu
-  - 1438 ClassifyCluster
-  - 1514 RecordDebugEntriesOnly
-  - 1527 CountShadowTotals
-  - 1546 Render
-  - 1603 Dispose
+- 19–1745 class FarObjectRenderer
+  - 226 FarObjectRenderer
+  - 472 ClassifyCategory
+  - 480 Supported
+  - 483 ValidBillboard
+  - 489 CompleteMesh
+  - 498 ComputeTypeBounds
+  - 543 RefreshBatchMetaThresholds
+  - 570 BindBufferToProps
+  - 579 EnsureGpuResources
+  - 655 ReleaseGpuResources
+  - 691 CreateQuad
+  - 704 UpdateChunk
+  - 712 SetSector
+  - 720 SetSunReach
+  - 727 OnChunkDirty
+  - 745 Tick
+  - 881 UpdateCommandShadowModes
+  - 891 CollectSources
+  - 954 CollectBlock
+  - 1001 RebuildChunkCache
+  - 1058 DefaultWorldBounds
+  - 1069 RebuildBaseline
+  - 1126 RebuildSpatialCpu
+  - 1247 RebuildGpuSource
+  - 1309 EvaluateClustersAndDispatchGpu
+  - 1442 ClassifyCluster
+  - 1518 RecordDebugEntriesOnly
+  - 1531 CountShadowTotals
+  - 1550 Render
+  - 1607 Dispose
   - 57–64 struct ChunkSource
   - 66–78 struct TypeInfo
   - 80–88 struct BatchCullMeta
   - 90–106 class Command
   - 108–127 class CachedChunk
-  - 1641–1740 struct CollectJob
-    - 1664 BatchOf
-    - 1689 Execute
-- 1743–1792 class FarBatchMath
-  - 1749 TryMeshRange
-  - 1775 ValidTriangleRange
-  - 1779 ShadowOnlyBatchIndex
-  - 1786 BatchIndex
+  - 1645–1744 struct CollectJob
+    - 1668 BatchOf
+    - 1693 Execute
+- 1747–1796 class FarBatchMath
+  - 1753 TryMeshRange
+  - 1779 ValidTriangleRange
+  - 1783 ShadowOnlyBatchIndex
+  - 1790 BatchIndex
 
 ## `Assets/Tests/EditMode/ItemDescriberTests.cs`
 
@@ -1532,6 +1533,66 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 707 Describe
   - 716 Recompute
 
+## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs`
+
+- 11–714 class ChunkData
+  - 41 SetFoodTable
+  - 53 SetGnawTable
+  - 58 IsGnawPrefab
+  - 61 WearOf
+  - 64 WearOf
+  - 73 IsFoodPrefab
+  - 87 TerrainRange
+  - 96 ReduceRange
+  - 157 ChunkData
+  - 179 ChunkData
+  - 196 CompactionAt
+  - 198 AddCompaction
+  - 209 RelaxCompaction
+  - 228 RestoreCompaction
+  - 244 TryAddObject
+  - 248 TryAddObject
+  - 251 TryAddObject
+  - 254 TryAddObject
+  - 297 UpperKey
+  - 300 CanAdd
+  - 303 Validate
+  - 328 UpperLevelsFree
+  - 336 UpperLevelsFree
+  - 344 RegisterUpper
+  - 359 UnregisterUpper
+  - 374 RemapUpper
+  - 385 AddVolume
+  - 404 TryGetBuilding
+  - 410 HasRoofAt
+  - 412 HasLevelAt
+  - 419 TryGetObject
+  - 433 TryGetObject
+  - 448 TerrainCellOccupied
+  - 456 TryGetTerrainCellObject
+  - 459 TryGetTerrainCellObject
+  - 472 TrySetAppearance
+  - 492 TryAddObjectAmount
+  - 513 RemoveTerrainCellObject
+  - 516 RemoveObject
+  - 518 RemoveObject
+  - 585 ClearDirty
+  - 587 ClearObjects
+  - 612 SetHeight
+  - 625 RestoreHeight
+  - 636 LevelsAt
+  - 638 MarkPersisted
+  - 639 MarkPersistedAt
+  - 640 MarkEcologyPersistedAt
+  - 642 CommitRestore
+  - 649 ResetForReuse
+  - 673 CommitErosion
+  - 679 HeightsReplaced
+  - 685 InvalidateWater
+  - 693 CommitGeneration
+  - 698 Dispose
+  - 46–50 struct WearMark
+
 ## `Assets/Tests/EditMode/PlayerSkillGraphTests.cs`
 
 - 7–713 class PlayerSkillGraphTests
@@ -1779,63 +1840,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 650 VariableSubstitutionDoesNotRewriteCommandWords
   - 664 VariableSubstitutionIsSinglePassAndKeepsUnknownPlaceholders
   - 676 SubstitutionOfManyBracesIsLinear
-
-## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs`
-
-- 11–684 class ChunkData
-  - 40 SetFoodTable
-  - 52 SetGnawTable
-  - 57 IsGnawPrefab
-  - 60 WearOf
-  - 63 WearOf
-  - 72 IsFoodPrefab
-  - 129 ChunkData
-  - 151 ChunkData
-  - 168 CompactionAt
-  - 170 AddCompaction
-  - 181 RelaxCompaction
-  - 200 RestoreCompaction
-  - 216 TryAddObject
-  - 220 TryAddObject
-  - 223 TryAddObject
-  - 226 TryAddObject
-  - 269 UpperKey
-  - 272 CanAdd
-  - 275 Validate
-  - 300 UpperLevelsFree
-  - 308 UpperLevelsFree
-  - 316 RegisterUpper
-  - 331 UnregisterUpper
-  - 346 RemapUpper
-  - 357 AddVolume
-  - 376 TryGetBuilding
-  - 382 HasRoofAt
-  - 384 HasLevelAt
-  - 391 TryGetObject
-  - 405 TryGetObject
-  - 420 TerrainCellOccupied
-  - 428 TryGetTerrainCellObject
-  - 431 TryGetTerrainCellObject
-  - 444 TrySetAppearance
-  - 464 TryAddObjectAmount
-  - 488 RemoveTerrainCellObject
-  - 491 RemoveObject
-  - 493 RemoveObject
-  - 560 ClearDirty
-  - 562 ClearObjects
-  - 587 SetHeight
-  - 600 RestoreHeight
-  - 611 LevelsAt
-  - 613 MarkPersisted
-  - 614 MarkPersistedAt
-  - 615 MarkEcologyPersistedAt
-  - 617 CommitRestore
-  - 624 ResetForReuse
-  - 648 CommitErosion
-  - 655 InvalidateWater
-  - 663 CommitGeneration
-  - 668 Dispose
-  - 45–49 struct WearMark
 
 ## `Assets/Scripts/EntitySystem/Economy/WorldEconomy.cs`
 
@@ -2090,6 +2094,35 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 532 CommitPreview
   - 38–38 enum Detail
 
+## `Assets/Scripts/ObjectSystem/Particles/ParticlePool.cs`
+
+- 10–30 struct EmitterOverrides
+- 32–346 class ParticlePool
+  - 84 ParticlePool
+  - 108 AllocateEmitters
+  - 126 GrowEmitters
+  - 145 ResizeCopy
+  - 153 ResizeCopyFill
+  - 162 RegisterEmitter
+  - 196 UnregisterEmitter
+  - 217 SetEmitterTransform
+  - 224 SetEmitterEmission
+  - 231 SetEmitterOverrides
+  - 237 Step
+  - 283 StepNaiveReference
+  - 294 Clear
+  - 307 GetPosition
+  - 308 GetVelocity
+  - 309 GetAge
+  - 310 GetEmitterAlive
+  - 312 Dispose
+- 348–591 class ParticleStepMath
+  - 352 NextHash
+  - 360 Next01
+  - 363 Execute
+- 593–640 struct ParticleStepJob
+  - 631 Execute
+
 ## `Assets/Tests/EditMode/WillTests.cs`
 
 - 10–198 class WillPriceTests
@@ -2221,35 +2254,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 616 RemoveSwapBack
   - 624 Dispose
 
-## `Assets/Scripts/ObjectSystem/Particles/ParticlePool.cs`
-
-- 10–30 struct EmitterOverrides
-- 32–340 class ParticlePool
-  - 81 ParticlePool
-  - 104 AllocateEmitters
-  - 122 GrowEmitters
-  - 141 ResizeCopy
-  - 149 ResizeCopyFill
-  - 158 RegisterEmitter
-  - 192 UnregisterEmitter
-  - 213 SetEmitterTransform
-  - 220 SetEmitterEmission
-  - 227 SetEmitterOverrides
-  - 233 Step
-  - 278 StepNaiveReference
-  - 289 Clear
-  - 302 GetPosition
-  - 303 GetVelocity
-  - 304 GetAge
-  - 305 GetEmitterAlive
-  - 307 Dispose
-- 342–577 class ParticleStepMath
-  - 346 NextHash
-  - 354 Next01
-  - 357 Execute
-- 579–625 struct ParticleStepJob
-  - 616 Execute
-
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkStore.cs`
 
 - 14–624 class ChunkStore
@@ -2318,6 +2322,42 @@ Line numbers are those of the last generation; after local edits treat them as a
     - 154 Pick
     - 156 Dispose
 
+## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/EndlessObjects.cs`
+
+- 12–484 class EndlessObjects
+  - 74 EndlessObjects
+  - 93 UpdateChunk
+  - 125 OnChunkDirty
+  - 132 AddView
+  - 140 RemoveView
+  - 148 OnChunkLoaded
+  - 155 OnChunkUnloaded
+  - 162 Tick
+  - 226 RegisterMeshes
+  - 242 InvalidateVisibility
+  - 250 OnGrowthFinished
+  - 263 Refresh
+  - 370 Dismiss
+  - 378 TryGrow
+  - 388 GrowthRatioOf
+  - 413 CollisionHeight
+  - 422 TryMeasure
+  - 445 ReleaseView
+  - 467 Dispose
+  - 17–27 struct Slot
+  - 30–59 class ChunkView
+- 487–606 class NearObjectVisibility
+  - 510 HideConstruction
+  - 517 ClearConstruction
+  - 526 Add
+  - 535 AddChunkMesh
+  - 537 AddToGroup
+  - 555 Apply
+  - 573 SetHidden
+  - 596 Clear
+  - 490–497 struct Group
+  - 499–504 struct Entry
+
 ## `Assets/Scripts/Editor/HeadlessSimulation.cs`
 
 - 10–601 class HeadlessSimulation
@@ -2344,42 +2384,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 594 ReadFloat
   - 333–344 class RuntimeStats
   - 364–389 class RunMeta
-
-## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/EndlessObjects.cs`
-
-- 12–475 class EndlessObjects
-  - 74 EndlessObjects
-  - 92 UpdateChunk
-  - 124 OnChunkDirty
-  - 131 AddView
-  - 139 RemoveView
-  - 147 OnChunkLoaded
-  - 154 OnChunkUnloaded
-  - 161 Tick
-  - 225 RegisterMeshes
-  - 241 InvalidateVisibility
-  - 249 OnGrowthFinished
-  - 266 Refresh
-  - 365 Dismiss
-  - 373 TryGrow
-  - 391 GrowthRatioOf
-  - 406 CollisionHeight
-  - 415 TryMeasure
-  - 438 ReleaseView
-  - 460 Dispose
-  - 17–27 struct Slot
-  - 30–59 class ChunkView
-- 478–597 class NearObjectVisibility
-  - 501 HideConstruction
-  - 508 ClearConstruction
-  - 517 Add
-  - 526 AddChunkMesh
-  - 528 AddToGroup
-  - 546 Apply
-  - 564 SetHidden
-  - 587 Clear
-  - 481–488 struct Group
-  - 490–495 struct Entry
 
 ## `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherView.cs`
 
@@ -2449,25 +2453,26 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs`
 
-- 10–571 class GrassSystem
+- 10–570 class GrassSystem
   - 137 Start
   - 159 Update
-  - 205 InitializeSystem
-  - 291 MeshForRing
-  - 294 UpdateGrassPlacement
-  - 309 PlaceGrass
-  - 334 UploadHeights
-  - 349 WindowBounds
-  - 360 PlaceBlock
-  - 376 DispatchPlace
-  - 403 UpdateViewCamera
-  - 420 PublishView
-  - 429 ViewChanged
-  - 448 DispatchNear
-  - 521 RenderGrass
-  - 544 OnDisable
-- 573–586 class GrassCullMath
-  - 575 CellRect
+  - 202 InitializeSystem
+  - 288 MeshForRing
+  - 291 UpdateGrassPlacement
+  - 306 PlaceGrass
+  - 331 UploadHeights
+  - 346 WindowBounds
+  - 357 PlaceBlock
+  - 373 DispatchPlace
+  - 400 UpdateViewCamera
+  - 417 PublishView
+  - 426 ViewChanged
+  - 446 DispatchNear
+  - 520 RenderGrass
+  - 543 OnDisable
+- 572–587 class GrassCullMath
+  - 574 UsesView
+  - 576 CellRect
 
 ## `Assets/Tests/EditMode/CritterLifecycleTests.cs`
 

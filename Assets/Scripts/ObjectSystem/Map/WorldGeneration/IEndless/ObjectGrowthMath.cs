@@ -25,6 +25,15 @@ public static class ObjectGrowthMath
             Mathf.Max(1f, ratio.z * fraction));
     }
 
+    public static Vector3 LocalSize(Vector3 size, Matrix4x4 local)
+    {
+        Vector3 result = default;
+        for (int axis = 0; axis < 3; axis++)
+            result[axis] = Mathf.Abs(local[axis, 0]) * size.x + Mathf.Abs(local[axis, 1]) * size.y
+                + Mathf.Abs(local[axis, 2]) * size.z;
+        return result;
+    }
+
     public static Vector3 SizeAtBase(Vector3 boundsSize, Vector3 localScale, Vector3 baseScale)
     {
         return new Vector3(

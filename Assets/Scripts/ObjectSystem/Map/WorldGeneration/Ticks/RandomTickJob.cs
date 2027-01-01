@@ -43,6 +43,7 @@ namespace TheRavine.Generator
         public unsafe void Execute(int index)
         {
             ChunkTickSource s = Sources[index];
+            if (s.Count == 0) return;
             var rng = Random.CreateFromIndex(Seed + (uint)index * 747796405u);
 
             float cells = (s.Ring == 0 ? CellsPerChunkPerTick : CellsPerChunkPerTick / (FarCellDivisor * s.Ring)) * s.Rounds;

@@ -167,9 +167,6 @@ public partial class GrassSystem : MonoBehaviour
 
         Camera cam = UpdateViewCamera();
 
-        bool visChanged = seenVisRevision != VisibilityRuntime.Revision;
-        if (visChanged) seenVisRevision = VisibilityRuntime.Revision;
-
         if (hasPending && instanceBuffer != null)
         {
             hasPending = false;
@@ -186,7 +183,7 @@ public partial class GrassSystem : MonoBehaviour
         {
             PublishView(cam);
 
-            if (windowReady && (visChanged || ViewChanged(cam)))
+            if (windowReady && (seenVisRevision != VisibilityRuntime.Revision || ViewChanged(cam)))
                 DispatchNear(cam);
         }
 
@@ -428,7 +425,8 @@ public partial class GrassSystem : MonoBehaviour
 
     private bool ViewChanged(Camera cam)
     {
-        if (cam == null) return placedWithCull;
+        ref readonly var eff = ref VisibilityRuntime.Effective;
+        if (!GrassCullMath.UsesView(cam != null, eff.HierarchicalFrustum, eff.GpuInstanceCulling)) return placedWithCull;
         if (!placedWithCull || placedCamera != cam) return true;
 
         Transform camTransform = cam.transform;
@@ -448,7 +446,8 @@ public partial class GrassSystem : MonoBehaviour
     private void DispatchNear(Camera cam)
     {
         ref readonly var eff = ref VisibilityRuntime.Effective;
-        bool cull = cam != null && (eff.HierarchicalFrustum || eff.GpuInstanceCulling);
+        bool cull = GrassCullMath.UsesView(cam != null, eff.HierarchicalFrustum, eff.GpuInstanceCulling);
+        seenVisRevision = VisibilityRuntime.Revision;
         placedWithCull = cull;
         placedCamera = cull ? cam : null;
 
@@ -572,6 +571,8 @@ public partial class GrassSystem : MonoBehaviour
 
 public static class GrassCullMath
 {
+    public static bool UsesView(bool camera, bool frustum, bool gpu) => camera && (frustum || gpu);
+
     public static bool CellRect(float2 center, float reach, int minX, int minZ, int width, int height,
         out int rectMinX, out int rectMinZ, out int rectWidth, out int rectHeight)
     {

@@ -411,7 +411,7 @@ namespace TheRavine.EntitySystem.Biosphere
                 }
 
                 chunk = new ChunkBiosphere(key, in p, in view, _programs) { World = this, Turn = _turns++, Soil = index.AltitudeSoil };
-                if (!index.FillLandMask(key, chunk.Land, chunk.Height))
+                if (!index.FillLandMask(key, chunk.Land, chunk.Height, out chunk.HeightRange))
                 {
                     chunk.Dispose();
                     allReady = false;

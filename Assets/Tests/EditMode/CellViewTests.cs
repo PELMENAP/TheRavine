@@ -31,6 +31,25 @@ public class CellViewTests
     }
 
     [Test]
+    public void RotationRebuildsOnlyWhenTheSelectedChunksChange()
+    {
+        Place(0, Cell(10, 5), 0, 0, _look.EnergyMax, 7f);
+        _chunk.HeightRange = new float2(7f);
+        float3 eye = new(149f, 7f, 200f);
+        float3 up = new(0, 1, 0), right = new(1, 0, 0), forward = new(0, 0, 1);
+        var front = TheRavine.Base.Frustum6.FromPerspective(eye, forward, right, up, 70, 1, 1, 500);
+        var back = TheRavine.Base.Frustum6.FromPerspective(eye, -forward, -right, up, 70, 1, 1, 500);
+        Assert.IsTrue(_instances.Refresh(_chunks, 149f, 267f, _look, front, false));
+        Assert.AreEqual(1, _instances.Total);
+        Assert.IsFalse(_instances.Refresh(_chunks, 149f, 267f, _look, front, true));
+        Assert.IsTrue(_instances.Refresh(_chunks, 149f, 267f, _look, back, true));
+        Assert.AreEqual(0, _instances.Total);
+        Assert.IsTrue(_instances.Refresh(_chunks, 149f, 267f, _look, front, true));
+        Assert.AreEqual(1, _instances.Total);
+        AllocationAssert.Zero(() => _instances.Refresh(_chunks, 149f, 267f, _look, front, true), 32, "cell view");
+    }
+
+    [Test]
     public void LifeViewsAndSeedingUseTheLocalPivotWithoutACameraTag()
     {
         bool hadPivot = ViewOrientation.HasPivot;

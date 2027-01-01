@@ -23,6 +23,35 @@ public class VisibilityCullingTests
         Frustum6.FromPerspective(pos, new float3(0f, 0f, 1f), new float3(1f, 0f, 0f), new float3(0f, 1f, 0f), fov, aspect, near, far);
 
     [Test]
+    public void OffAxisProjectionInvalidatesStationaryCamera()
+    {
+        var go = new GameObject("projection", typeof(Camera));
+        try
+        {
+            var camera = go.GetComponent<Camera>();
+            var state = new CameraFrustumState();
+            Assert.IsTrue(state.Update(camera));
+            Matrix4x4 projection = camera.projectionMatrix;
+            projection.m02 += 0.25f;
+            camera.projectionMatrix = projection;
+            Assert.IsTrue(state.Update(camera));
+            Assert.IsFalse(state.Update(camera));
+            Assert.IsTrue(state.Frustum.SameAs(Frustum6.FromViewProjection(projection * camera.worldToCameraMatrix)));
+        }
+        finally { UnityEngine.Object.DestroyImmediate(go); }
+    }
+
+    [Test]
+    public void CellGroupsKeepUnknownHeightsAndIntersectingCorners()
+    {
+        var view = ForwardPerspective(float3.zero);
+        var behind = new float2(-64f, -256f);
+        Assert.IsFalse(TheRavine.EntitySystem.Biosphere.CellInstances.Intersects(view, behind, float2.zero, 1f));
+        Assert.IsTrue(TheRavine.EntitySystem.Biosphere.CellInstances.Intersects(view, behind, new float2(float.NaN), 1f));
+        Assert.IsTrue(TheRavine.EntitySystem.Biosphere.CellInstances.Intersects(view, new float2(-64f, -128f), new float2(-50f, 50f), 3f));
+    }
+
+    [Test]
     public void MainCameraHandoffInvalidatesFrustumEvenWhenThePoseMatches()
     {
         var existing = System.Array.FindAll(Camera.allCameras, camera => camera.CompareTag("MainCamera") && camera.isActiveAndEnabled);

@@ -85,7 +85,8 @@ namespace TheRavine.Generator.EndlessGenerators
             for (int i = 0; i < count; i++)
             {
                 ObjectInfo info = registry.GetDense(i);
-                objectSystem.TryGetPool(info.Id, out poolByDense[i]);
+                if (objectSystem.TryGetPool(info.Id, out poolByDense[i]))
+                    poolByDense[i].Released += motion.Cancel;
             }
         }
 
@@ -113,7 +114,7 @@ namespace TheRavine.Generator.EndlessGenerators
 
                 if (views.TryGetValue(key, out ChunkView view))
                 {
-                    if (view.Version != cd.Version) Refresh(view, cd, true);
+                    if (view.Version != cd.SceneryVersion) Refresh(view, cd, true);
                     continue;
                 }
 
@@ -125,7 +126,7 @@ namespace TheRavine.Generator.EndlessGenerators
         {
             if (!views.TryGetValue(chunkKey, out ChunkView view)) return;
             if (!generator.TryGetChunk(chunkKey, out ChunkData cd)) return;
-            if (view.Version != cd.Version) Refresh(view, cd, true);
+            if (view.Version != cd.SceneryVersion) Refresh(view, cd, true);
         }
 
         private void AddView(long key, ChunkData chunk)
@@ -248,17 +249,13 @@ namespace TheRavine.Generator.EndlessGenerators
 
         public void OnGrowthFinished(long viewKey, int cell, PooledObject grown, PoolManager.Pool next, Vector3 nextPosition)
         {
-            views.TryGetValue(viewKey, out ChunkView view);
-            if (view != null)
-            {
-                InvalidateVisibility(view);
-                InvalidateConstructionAround(viewKey);
-            }
+            if (!views.TryGetValue(viewKey, out ChunkView view)) return;
+            Slot slot = view[cell];
+            if (slot.Object != grown || !grown.IsActive) return;
+            InvalidateVisibility(view);
+            InvalidateConstructionAround(viewKey);
             constructionVisuals.Restore(grown);
             grown.Owner.Release(grown);
-            if (view == null) return;
-            Slot slot = view[cell];
-            if (slot.Object != grown) return;
             slot.Object = next.Get(nextPosition);
             view[cell] = slot;
         }
@@ -314,6 +311,14 @@ namespace TheRavine.Generator.EndlessGenerators
                         continue;
                     }
 
+                    if (animate && motion.TryGetSlot(current, out var active) &&
+                        active.Kind == ObjectViewMotion.Kind.Grow && active.NextPool == pool)
+                    {
+                        active.NextPosition = position;
+                        entry.Stamp = s;
+                        view[cell] = entry;
+                        continue;
+                    }
                     InvalidateVisibility(view);
                     if (animate && TryGrow(view, cell, current, pool, info.PrefabID, position))
                     {
@@ -359,7 +364,7 @@ namespace TheRavine.Generator.EndlessGenerators
             }
 
             view.Cells.RemoveRange(write, view.Cells.Count - write);
-            view.Version = cd.Version;
+            view.Version = cd.SceneryVersion;
         }
 
         private void Dismiss(ChunkView view, PooledObject obj, bool animate)
@@ -372,24 +377,26 @@ namespace TheRavine.Generator.EndlessGenerators
 
         private bool TryGrow(ChunkView view, int cell, PooledObject current, PoolManager.Pool next, int nextId, Vector3 position)
         {
-            if (motion.TryGetSlot(current, out ObjectViewMotion.Slot running)
-                && running.Kind == ObjectViewMotion.Kind.Grow
-                && running.NextPool == next)
-            {
-                running.NextPosition = position;
-                return true;
-            }
-
             ObjectInfo from = registry.Get(current.Owner.Id);
             ObjectInfo to = registry.Get(nextId);
             if (from == null || to == null || from.BehaviourType != BehaviourType.GROW || !ReferenceEquals(from.EvolutionStep, to))
                 return false;
 
-            return motion.Grow(current, view.Key, cell, next, position, GrowthRatioOf(current, next, from, to));
+            return motion.Grow(current, view.Key, cell, next, position, GrowthRatioOf(current, next, from, to, position));
         }
 
-        private Vector3 GrowthRatioOf(PooledObject from, PoolManager.Pool next, ObjectInfo infoFrom, ObjectInfo infoNext)
+        private Vector3 GrowthRatioOf(PooledObject from, PoolManager.Pool next, ObjectInfo infoFrom, ObjectInfo infoNext, Vector3 position)
         {
+            RuntimeTreePlacer nextTree = null;
+            if (infoNext.ObjectPrefab != null) infoNext.ObjectPrefab.TryGetComponent(out nextTree);
+            if (from.GameObject.TryGetComponent(out RuntimeTreePlacer tree) || nextTree != null)
+            {
+                Vector3 source = tree != null ? tree.SizeAtBase(from.BaseScale, 0, true) : default;
+                Vector3 target = nextTree != null
+                    ? nextTree.SizeAtBase(nextTree.transform.localScale, PooledObject.SeedOf(position), false) : default;
+                return ObjectGrowthMath.Resolve(source, target, CollisionHeight(infoFrom.Id), CollisionHeight(infoNext.Id));
+            }
+
             long key = ((long)from.Owner.Id << 32) | (uint)next.Id;
             if (growthRatios.TryGetValue(key, out Vector3 cached)) return cached;
 
@@ -459,6 +466,8 @@ namespace TheRavine.Generator.EndlessGenerators
 
         public void Dispose()
         {
+            for (int i = 0; i < poolByDense.Length; i++)
+                if (poolByDense[i] != null) poolByDense[i].Released -= motion.Cancel;
             generator.ChunkLoaded -= OnChunkLoaded;
             generator.ChunkUnloaded -= OnChunkUnloaded;
             foreach (var kv in views)

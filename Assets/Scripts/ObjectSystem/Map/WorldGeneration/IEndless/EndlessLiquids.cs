@@ -44,6 +44,8 @@ namespace TheRavine.Generator
                 public int Bx;
                 public int Bz;
                 public int Level;
+                public int MeshKey = -1;
+                public bool Dirty;
             }
 
             private readonly MapGenerator generator;
@@ -56,6 +58,11 @@ namespace TheRavine.Generator
             private readonly Dictionary<int, Mesh> meshes = new();
             private readonly Mesh centralOriginal;
 
+            private static readonly int Displacement = Shader.PropertyToID("Displacement");
+            private static readonly Unity.Profiling.ProfilerMarker DryMarker = new("Spatial.WaterDry");
+            private bool pending;
+            private float offset;
+            private float amplitude;
             private long center;
             private bool hasCenter;
             private ViewSector sector;
@@ -89,7 +96,8 @@ namespace TheRavine.Generator
                 for (int i = 0; i < poolSize; i++)
                     pool[i] = CreateBlock(i, material, root);
 
-                ApplySector();
+                generator.ChunkLoaded += OnTerrainChanged;
+                generator.ChunkUnloaded += OnTerrainChanged;
             }
 
             private WaterBlock CreateBlock(int index, Material material, Transform root)
@@ -147,6 +155,8 @@ namespace TheRavine.Generator
             private void AssignMesh(WaterBlock block)
             {
                 int key = (block.Level << 4) | StitchMask(block.Bx, block.Bz, block.Level);
+                if (block.MeshKey == key) return;
+                block.MeshKey = key;
                 if (!meshes.TryGetValue(key, out Mesh mesh))
                 {
                     mesh = BuildMesh(block.Level, key & 15);
@@ -157,7 +167,7 @@ namespace TheRavine.Generator
 
             private void ApplySector()
             {
-                AssignMesh(central);
+                if (!hasCenter) return;
 
                 int count = pool.Length > 0 ? ViewWedge.Collect(sector, ringCount, wanted) : 0;
                 for (int i = 0; i < pool.Length; i++)
@@ -165,7 +175,7 @@ namespace TheRavine.Generator
                     WaterBlock block = pool[i];
                     if (i >= count)
                     {
-                        block.Renderer.enabled = false;
+                        if (block.Level >= 0) block.Renderer.enabled = false;
                         block.Level = -1;
                         continue;
                     }
@@ -173,11 +183,9 @@ namespace TheRavine.Generator
                     block.Bx = wanted[i].X;
                     block.Bz = wanted[i].Z;
                     block.Level = wanted[i].Ring;
-                    AssignMesh(block);
-                    block.Renderer.enabled = true;
                 }
 
-                if (hasCenter) Place();
+                Place();
             }
 
             private Mesh BuildMesh(int level, int mask)
@@ -270,36 +278,88 @@ namespace TheRavine.Generator
                 ApplySector();
             }
 
-            private void Place()
+            private void Place(bool all = true)
             {
+                pending = false;
+                offset = generator.waterOffset.y;
+                amplitude = WaveMargin();
                 Vector3 origin = MapGenerator.WindowOriginWorld(center);
                 origin.y = generator.waterOffset.y;
 
-                PlaceBlock(central, origin);
+                if (all || central.Dirty) PlaceBlock(central, origin);
                 for (int i = 0; i < pool.Length; i++)
                 {
                     WaterBlock block = pool[i];
-                    if (block.Level < 0) continue;
+                    if (block.Level < 0 || (!all && !block.Dirty)) continue;
                     PlaceBlock(block, origin + new Vector3(block.Bx * BlockWorld, 0f, block.Bz * BlockWorld));
                 }
             }
 
             private void PlaceBlock(WaterBlock block, Vector3 position)
             {
+                block.Dirty = false;
                 float2 span = generator.Ravine.ElevationRange(position.z, position.z + BlockWorld);
                 // The foot of the range is a shore; higher on the wall and across the edge of the plateau there is no water.
                 bool shore = span.x < MapGenerator.maxTerrainHeight;
-                block.Renderer.enabled = shore || span.x == span.y;
                 position.y += shore ? 0f : span.x;
-                block.Transform.position = position;
+                if ((!shore && span.x != span.y) || (generator.Settings.endlessFlag[0] &&
+                    generator.TerrainAbove(position.x, position.z, BlockWorld, position.y + amplitude)))
+                {
+                    using var dry = DryMarker.Auto();
+                    if (block.Renderer.enabled) block.Renderer.enabled = false;
+                    return;
+                }
+
+                AssignMesh(block);
+                if (!block.Transform.position.Equals(position)) block.Transform.position = position;
+                if (!block.Renderer.enabled) block.Renderer.enabled = true;
             }
 
-            public void Tick(long deadline) { }
+            private float WaveMargin()
+            {
+                Material mat = central.Renderer.sharedMaterial;
+                // Water.shader: three Gerstner amplitudes plus (sqrt(2) + 0.5) * 0.15 noise.
+                return mat != null && mat.HasProperty(Displacement)
+                    ? 0.28f + 0.3f * math.abs(mat.GetFloat(Displacement)) : float.PositiveInfinity;
+            }
+
+            public bool WindowDry(float x, float z, float size)
+            {
+                if (!hasCenter || !generator.Settings.endlessFlag[0]) return false;
+                float half = size * 0.5f;
+                float surface = math.max(generator.WaterSurfaceY(z - half), generator.WaterSurfaceY(z + half));
+                if (central.Renderer.enabled) surface = math.max(surface, central.Transform.position.y);
+                return generator.TerrainAbove(x - half, z - half, size, surface + WaveMargin());
+            }
+
+            public void Tick(long deadline)
+            {
+                if (!hasCenter) return;
+                bool all = offset != generator.waterOffset.y || amplitude != WaveMargin();
+                if (all || pending) Place(all);
+            }
+
+            public void OnTerrainChanged(long chunkKey)
+            {
+                if (!hasCenter) return;
+                if (MapGenerator.IsInWindow(center, chunkKey, HeightWindow.Radius))
+                    pending = central.Dirty = true;
+                for (int i = 0; i < pool.Length; i++)
+                {
+                    WaterBlock block = pool[i];
+                    if (block.Level < 0 || block.Dirty) continue;
+                    long key = MapGenerator.BlockCenterChunk(center, block.Bx, block.Bz);
+                    if (MapGenerator.IsInWindow(key, chunkKey, HeightWindow.Radius))
+                        pending = block.Dirty = true;
+                }
+            }
 
             public void OnChunkDirty(long chunkKey) { }
 
             public void Dispose()
             {
+                generator.ChunkLoaded -= OnTerrainChanged;
+                generator.ChunkUnloaded -= OnTerrainChanged;
                 if (pool != null)
                 {
                     for (int i = 0; i < pool.Length; i++)

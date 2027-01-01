@@ -38,6 +38,15 @@ public class ChunkSnapshotTests
         Path.Combine(ChunkStore.DirectoryFor(_worldId), $"{Position2Int.GetX(key)}_{Position2Int.GetY(key)}.chunk");
 
     [Test]
+    public void FullHeightReplacementWithoutEditsInvalidatesRange()
+    {
+        Assert.AreEqual(0f, _restored.TerrainRange().x);
+        _source.HeightRaw[0] = -3f;
+        Assert.IsTrue(ChunkSnapshotCodec.TryApply(_restored, ChunkSnapshotCodec.Capture(_source)));
+        Assert.AreEqual(-3f, _restored.TerrainRange().x);
+    }
+
+    [Test]
     public void SnapshotWithoutAppearanceFieldUsesTheDefaultSentinel()
     {
         var info = Info(21);

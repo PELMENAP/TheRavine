@@ -63,6 +63,19 @@ public class RandomTickJobTests
     }
 
     [Test]
+    public void EmptySourceConsumesNoEventsAndKeepsFollowingSampleIndices()
+    {
+        Setup(1, true, 64, 2, 0, 1);
+        Assert.AreEqual(16, Run(8f, 2));
+        int expected = _output[8].Cell;
+        _counter[0] = 0;
+        _sources[0] = default;
+        Assert.AreEqual(8, Run(8f, 2));
+        Assert.AreEqual(expected, _output[0].Cell);
+        AllocationAssert.Zero(() => Run(8f, 1), 32, "empty random ticks");
+    }
+
+    [Test]
     public void WindowChunkSamplesConfiguredCells()
     {
         Setup(1, true, 1024, 3, 0, 1);

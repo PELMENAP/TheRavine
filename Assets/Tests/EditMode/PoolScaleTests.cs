@@ -26,6 +26,27 @@ public class PoolScaleTests
     }
 
     [Test]
+    public void ReleasingDuringGrowthCancelsBeforeReuse()
+    {
+        var motion = new ObjectViewMotion(new ObjectViewMotionSettings { budget = 1 }, null);
+        var pool = manager.Register(1, prefab);
+        var next = manager.Register(2, prefab);
+        pool.Released += motion.Cancel;
+        var item = pool.Get(Vector3.zero);
+        Assert.IsTrue(motion.Grow(item, 42, 1, next, Vector3.zero, Vector3.one * 2f));
+        motion.CancelView(43);
+        Assert.AreEqual(1, motion.ActiveCount);
+        pool.Release(item);
+        Assert.AreEqual(0, motion.ActiveCount);
+        var reused = pool.Get(Vector3.right);
+        Assert.AreSame(item, reused);
+        motion.CancelView(42);
+        Assert.IsTrue(reused.IsActive);
+        Assert.AreEqual(Vector3.right, reused.Transform.position);
+        Assert.AreEqual(reused.BaseScale, reused.Transform.localScale);
+    }
+
+    [Test]
     public void ReusedObjectComesBackAtItsBaseScale()
     {
         PoolManager.Pool pool = manager.Register(1, prefab);

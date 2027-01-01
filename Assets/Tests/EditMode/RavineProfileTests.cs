@@ -11,6 +11,14 @@ public class RavineProfileTests
     private static RavineProfile Profile() => new(HalfWidth, Run, Height);
 
     [Test]
+    public void EqualRelativeCrestsHaveTheSameClearanceOnBothFloors()
+    {
+        var profile = new RavineProfile(HalfWidth, Run, Height);
+        Assert.AreEqual(1f, MapGenerator.AboveWater(profile, 5f, 0f, 4f));
+        Assert.AreEqual(1f, MapGenerator.AboveWater(profile, Height + 5f, HalfWidth + Run * 2f, 4f));
+    }
+
+    [Test]
     public void ProfileIsSymmetricInZ()
     {
         RavineProfile p = Profile();

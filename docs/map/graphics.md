@@ -145,6 +145,6 @@ The fog clip uses one plane per camera from the height provider; the water plane
 
 Ripples: the state texture is bound by a property block on the central water renderer only; the window vector is global and snapped. Pooled blocks read the black default.
 The window (default 96 m) follows the viewer MapGenerator chose, in any registration order, respawn or teleport, and holds its place without a viewer; 256 m caps it inside the central block.
-A splash waits in `RippleStampQueue` with its world position until the next 30 Hz step. The step shifts the window first, then drops queued stamps outside the new one.
-A whole-window shift gives the same wrapped coordinate, so a stamp survives only when its world position lies in the new window. Disable and re-enable empty the queue.
+`RippleEffect` follows during sleep. Dry windows and teleports clear active waves once. Wet impulses reset a damping-based settling budget.
+`RippleStampQueue` holds world positions until the next 30 Hz step shifts the window and rejects outside stamps. The strip kernel packs both axes into thread rows.
 `RippleWindowState` takes stamps only while the stamp buffer exists; each ripple step restores it at the held centre, so a restarted or replaced system works with a still viewer. Splashes still fire.

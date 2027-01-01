@@ -12,6 +12,26 @@ namespace TheRavine.Generator
 
         public float WaterSurfaceY(float z) => waterOffset.y + Ravine.WaterBase(z);
 
+        public bool RippleAreaDry(float x, float z, float size) =>
+            endless != null && endless.Length > 1 && endless[1] is EndlessGenerators.EndlessLiquids water
+            && water.WindowDry(x, z, size);
+
+        // A whole chunk on either side also covers displaced vertices and coarse border interpolation.
+        public bool TerrainAbove(float x, float z, float size, float crest)
+        {
+            int x0 = (int)math.floor((x - TerrainScale) * InvChunkSize);
+            int z0 = (int)math.floor((z - TerrainScale) * InvChunkSize);
+            int x1 = (int)math.floor((x + size + TerrainScale) * InvChunkSize);
+            int z1 = (int)math.floor((z + size + TerrainScale) * InvChunkSize);
+            for (int cz = z0; cz <= z1; cz++)
+            for (int cx = x0; cx <= x1; cx++)
+            {
+                if (!mapData.TryGetValue(Position2Int.Pack(cx, cz), out ChunkData data) ||
+                    !(data.TerrainRange().x > crest)) return false;
+            }
+            return true;
+        }
+
         public bool TryGetWaterSurface(float x, float z, out float surface)
         {
             surface = WaterSurfaceY(z);

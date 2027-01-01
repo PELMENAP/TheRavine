@@ -9,12 +9,12 @@ Files and lines of `.cs` directly in the folder.
 
 | Folder | Files | Lines |
 |---|---|---|
-| `Assets/Scripts/Core` | 33 | 3450 |
+| `Assets/Scripts/Core` | 33 | 3452 |
 | `Assets/Scripts/Core/Interface` | 1 | 174 |
 | `Assets/Scripts/Core/Lighting` | 4 | 447 |
 | `Assets/Scripts/Core/Menu` | 8 | 1160 |
 | `Assets/Scripts/Core/NewInputSystem` | 2 | 2128 |
-| `Assets/Scripts/Core/Rendering` | 6 | 1832 |
+| `Assets/Scripts/Core/Rendering` | 6 | 1843 |
 | `Assets/Scripts/Core/ServiceLocator` | 3 | 400 |
 | `Assets/Scripts/Core/Settings` | 10 | 1748 |
 | `Assets/Scripts/Core/Settings/GameSettings` | 2 | 142 |
@@ -27,7 +27,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Editor/Menu` | 7 | 2762 |
 | `Assets/Scripts/EntitySystem` | 10 | 1449 |
 | `Assets/Scripts/EntitySystem/AI` | 19 | 4606 |
-| `Assets/Scripts/EntitySystem/AI/Biosphere` | 19 | 3785 |
+| `Assets/Scripts/EntitySystem/AI/Biosphere` | 19 | 3825 |
 | `Assets/Scripts/EntitySystem/AI/Buildings` | 9 | 899 |
 | `Assets/Scripts/EntitySystem/AI/Caste` | 1 | 39 |
 | `Assets/Scripts/EntitySystem/AI/Codex` | 12 | 1281 |
@@ -45,7 +45,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/LSTM` | 2 | 257 |
 | `Assets/Scripts/EntitySystem/AI/Lineage` | 3 | 239 |
 | `Assets/Scripts/EntitySystem/AI/Nest` | 4 | 542 |
-| `Assets/Scripts/EntitySystem/AI/Perception` | 26 | 5829 |
+| `Assets/Scripts/EntitySystem/AI/Perception` | 26 | 5834 |
 | `Assets/Scripts/EntitySystem/AI/Plans` | 3 | 814 |
 | `Assets/Scripts/EntitySystem/AI/Population` | 23 | 3975 |
 | `Assets/Scripts/EntitySystem/AI/Rules` | 31 | 6923 |
@@ -66,7 +66,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/Entities/Player/Mind` | 6 | 198 |
 | `Assets/Scripts/EntitySystem/Info` | 1 | 24 |
 | `Assets/Scripts/EntitySystem/Info/InteractionComponent` | 1 | 8 |
-| `Assets/Scripts/EntitySystem/Job` | 9 | 3423 |
+| `Assets/Scripts/EntitySystem/Job` | 9 | 3425 |
 | `Assets/Scripts/EntitySystem/Virology` | 17 | 2572 |
 | `Assets/Scripts/GameSceneManagerSystem` | 10 | 1855 |
 | `Assets/Scripts/GameSceneManagerSystem/MainSceneManagerSystem` | 2 | 435 |
@@ -86,24 +86,24 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Model/InventoryModel/IInventory` | 3 | 29 |
 | `Assets/Scripts/ObjectSystem` | 2 | 219 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents` | 3 | 207 |
-| `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire` | 4 | 1360 |
+| `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire` | 4 | 1373 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather` | 16 | 4069 |
-| `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Wind` | 5 | 839 |
+| `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Wind` | 5 | 859 |
 | `Assets/Scripts/ObjectSystem/Map/Tools` | 3 | 3139 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration` | 35 | 7791 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration` | 35 | 7841 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkJobs` | 10 | 1286 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Collision` | 7 | 397 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator` | 7 | 1338 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless` | 13 | 3092 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator` | 7 | 1339 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless` | 13 | 3183 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ObjectGenerator` | 4 | 424 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering` | 7 | 3278 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/RippleSystem` | 3 | 575 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering` | 7 | 3282 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/RippleSystem` | 3 | 616 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/StructGenerator` | 8 | 946 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Ticks` | 5 | 505 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Ticks` | 5 | 513 |
 | `Assets/Scripts/ObjectSystem/ObjectInfo` | 8 | 922 |
 | `Assets/Scripts/ObjectSystem/ObjectInfo/NAL` | 2 | 20 |
-| `Assets/Scripts/ObjectSystem/Particles` | 4 | 1383 |
-| `Assets/Scripts/ObjectSystem/TreeGenerator` | 3 | 196 |
+| `Assets/Scripts/ObjectSystem/Particles` | 4 | 1401 |
+| `Assets/Scripts/ObjectSystem/TreeGenerator` | 3 | 210 |
 | `Assets/Scripts/ObjectSystem/Wind` | 1 | 239 |
 | `Assets/Scripts/SFX/AmbientSounds` | 12 | 1338 |
 | `Assets/Scripts/SFX/Audio` | 19 | 2393 |
@@ -137,7 +137,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Slot` | 5 | 857 |
 | `Assets/Scripts/UI/View` | 5 | 425 |
 | `Assets/Scripts/UI/Windows` | 2 | 375 |
-| `Assets/Tests/EditMode` | 284 | 64003 |
+| `Assets/Tests/EditMode` | 284 | 64233 |
 | `Assets/Tests/EditMode/Menu` | 1 | 207 |
 | `Assets/Tests/Performance` | 1 | 56 |
 
@@ -406,7 +406,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | Extension | class | `Assets/Scripts/Core/Utilities/Extentions.cs` | 7 |
 | Facet | class | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreData.cs` | 29 |
 | FamiliarityMath | class | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Social.cs` | 342 |
-| FarBatchMath | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/FarObjectRenderer.cs` | 1743 |
+| FarBatchMath | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/FarObjectRenderer.cs` | 1747 |
 | FarMode | enum | `Assets/Scripts/ObjectSystem/ObjectInfo/ObjectInfo.cs` | 279 |
 | FeedingLatchTests | class | `Assets/Tests/EditMode/StartleTests.cs` | 82 |
 | FightAct | enum | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerFight.cs` | 7 |
@@ -417,7 +417,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | FireLoop | class | `Assets/Scripts/SFX/AmbientSounds/AmbientLibrary.cs` | 70 |
 | FireRules | class | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/MapEventRules.cs` | 29 |
 | FireSnapshotCell | struct | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 21 |
-| FireViewSettings | class | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireView.cs` | 13 |
+| FireViewSettings | class | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireView.cs` | 14 |
 | FixedObservers | class | `Assets/Tests/EditMode/CritterTestEnvironment.cs` | 8 |
 | FlatProbe | struct | `Assets/Scripts/EntitySystem/AI/Buildings/BuildingDevelopment.cs` | 11 |
 | FolkloreSlot | enum | `Assets/Scripts/ScriptableData/Item/Description/Lore/FolkloreMemory.cs` | 6 |
@@ -450,7 +450,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | GetInputNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 47 |
 | GiveCommand | class | `Assets/Scripts/Terminal/DebugWorldCommands.cs` | 37 |
 | GraphicsPreset | enum | `Assets/Scripts/Core/Settings/GraphicsOptions.cs` | 33 |
-| GrassCullMath | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 573 |
+| GrassCullMath | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 572 |
 | GrassTrampleSettings | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassTrampleField.cs` | 8 |
 | GrazeRequest | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/Graze.cs` | 6 |
 | GrazeResult | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/Graze.cs` | 12 |
@@ -612,7 +612,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | MotionJob | struct | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 156 |
 | MotionState | struct | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 16 |
 | MoveIntent | enum | `Assets/Scripts/EntitySystem/Job/MovePlanner.cs` | 8 |
-| MoveMobsJob | struct | `Assets/Scripts/EntitySystem/Job/MoveJob.cs` | 259 |
+| MoveMobsJob | struct | `Assets/Scripts/EntitySystem/Job/MoveJob.cs` | 261 |
 | MusicTrack | class | `Assets/Scripts/SFX/MusicSoudns/MusicLibrary.cs` | 44 |
 | MusicTrackType | enum | `Assets/Scripts/SFX/MusicSoudns/MusicLibrary.cs` | 56 |
 | NAlInfo | class | `Assets/Scripts/ObjectSystem/ObjectInfo/NAL/NALInfo.cs` | 2 |
@@ -620,7 +620,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | NalStats | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/NAL_PC.cs` | 10 |
 | NalTickHandler | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/NAL_PC.cs` | 27 |
 | NearChunksJob | struct | `Assets/Scripts/EntitySystem/AI/Critters/NearChunks.cs` | 56 |
-| NearObjectVisibility | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/EndlessObjects.cs` | 478 |
+| NearObjectVisibility | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/EndlessObjects.cs` | 487 |
 | NegativePoint | struct | `Assets/Scripts/EntitySystem/AI/Entity/Components/PointsOfInterestComponent.cs` | 11 |
 | NestZoneCueSettings | struct | `Assets/Scripts/UI/Body/NestZoneCueRule.cs` | 4 |
 | NestZoneCueState | struct | `Assets/Scripts/UI/Body/NestZoneCueRule.cs` | 19 |
@@ -645,8 +645,8 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | ParticleBillboardMode | enum | `Assets/Scripts/ObjectSystem/Particles/ParticlePreset.cs` | 8 |
 | ParticleGpuData | struct | `Assets/Scripts/ObjectSystem/Particles/ParticlePreset.cs` | 14 |
 | ParticleSimParams | struct | `Assets/Scripts/ObjectSystem/Particles/ParticlePreset.cs` | 79 |
-| ParticleStepJob | struct | `Assets/Scripts/ObjectSystem/Particles/ParticlePool.cs` | 579 |
-| ParticleStepMath | class | `Assets/Scripts/ObjectSystem/Particles/ParticlePool.cs` | 342 |
+| ParticleStepJob | struct | `Assets/Scripts/ObjectSystem/Particles/ParticlePool.cs` | 593 |
+| ParticleStepMath | class | `Assets/Scripts/ObjectSystem/Particles/ParticlePool.cs` | 348 |
 | Peddler | class | `Assets/Scripts/EntitySystem/Economy/PeddlerTrade.cs` | 14 |
 | PendingTeaching | struct | `Assets/Scripts/EntitySystem/Economy/NewsMarket.cs` | 38 |
 | PerceptronApplyJob | struct | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralJobs.cs` | 195 |
@@ -890,7 +890,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | WhileNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 94 |
 | WholeStock | struct | `Assets/Scripts/EntitySystem/Entities/Player/Components/BlueprintUnits.cs` | 93 |
 | WildWindStepJob | struct | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Wind/WildWindEvent.cs` | 190 |
-| WildWindViewSettings | class | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Wind/WildWindView.cs` | 8 |
+| WildWindViewSettings | class | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Wind/WildWindView.cs` | 9 |
 | WillContestTests | class | `Assets/Tests/EditMode/WillTests.cs` | 253 |
 | WillJobBench | class | `Assets/Tests/EditMode/WillTests.cs` | 201 |
 | WillLearningTests | class | `Assets/Tests/EditMode/WillTests.cs` | 492 |

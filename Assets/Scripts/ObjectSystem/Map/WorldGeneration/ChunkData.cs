@@ -8,6 +8,7 @@ using UnityEngine;
 
 namespace TheRavine.Generator
 {
+    [Unity.Burst.BurstCompile]
     public sealed class ChunkData : IDisposable
     {
         private const int Size       = MapGenerator.TerrainSide;
@@ -76,8 +77,36 @@ namespace TheRavine.Generator
         public bool IsDirty { get; private set; }
         /// <summary>Monotonic mutation counter bumped by object, height and reuse edits; compared against <see cref="GeneratedVersion"/> and <see cref="SavedVersion"/>.</summary>
         public int Version { get; private set; }
+        internal int AmountRevision { get; private set; }
+        public int SceneryVersion => unchecked(Version - AmountRevision);
         /// <summary>Bumped whenever <see cref="HeightRaw"/> changes (height edit, restore, erosion commit or pool reuse).</summary>
         public int HeightVersion { get; private set; }
+        private int rangeVersion = -1;
+        private float2 range;
+
+        public unsafe float2 TerrainRange()
+        {
+            if (!HeightRaw.IsCreated || HeightRaw.Length != TerrainCells) return new float2(float.NaN);
+            if (rangeVersion == HeightVersion) return range;
+            ReduceRange((float*)HeightRaw.GetUnsafeReadOnlyPtr(), out range);
+            rangeVersion = HeightVersion;
+            return range;
+        }
+
+        [Unity.Burst.BurstCompile]
+        private static unsafe void ReduceRange(float* heights, out float2 result)
+        {
+            float lo = float.PositiveInfinity, hi = float.NegativeInfinity;
+            for (int i = 0; i < TerrainCells; i++)
+            {
+                float h = heights[i];
+                if (!math.isfinite(h)) { result = new float2(float.NaN); return; }
+                lo = math.min(lo, h);
+                hi = math.max(hi, h);
+            }
+            result = new float2(lo, hi);
+        }
+
         /// <summary>Bumped when an object marked in the food table is added, removed or cleared.</summary>
         public int FoodRevision { get; private set; }
         /// <summary>Pool-reuse generation; incremented in <see cref="ResetForReuse"/> so stale references can detect recycling.</summary>
@@ -122,7 +151,6 @@ namespace TheRavine.Generator
 #if UNITY_EDITOR
         private static long nextIdentity;
         internal readonly long CaptureIdentity = System.Threading.Interlocked.Increment(ref nextIdentity);
-        internal int AmountRevision { get; private set; }
 
         // Private to the editor snapshot path. No ecology, persistence, view or pool ownership.
         // CaptureMissing validates level 0 with height 1, so it never queries any upper handle.
@@ -475,10 +503,7 @@ namespace TheRavine.Generator
             if (room <= 0) return false;
             added = Math.Min(amount, room);
             obj.Amount += added;
-#if UNITY_EDITOR
-            // The sole write that changes Version without touching any scenery or spawn input.
             AmountRevision++;
-#endif
             Objects[objIdx] = obj;
             IsDirty = true;
             Version++;
@@ -648,6 +673,11 @@ namespace TheRavine.Generator
         internal void CommitErosion(int epoch)
         {
             ErosionEpoch = epoch;
+            HeightsReplaced();
+        }
+
+        internal void HeightsReplaced()
+        {
             HeightVersion++;
             InvalidateWater();
         }

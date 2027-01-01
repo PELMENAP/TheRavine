@@ -18,6 +18,21 @@ public class RippleStampQueueTests
         => queue.Drain(new Vector2(centerX, centerZ), Half, output);
 
     [Test]
+    public void WetStampsWakeAndDecayButDryWindowsDiscardActivity()
+    {
+        const float damping = 0.985f;
+        int steps = RippleEffect.RemainingSteps(0, false, 1, damping);
+        Assert.Greater(steps, 1);
+        Assert.Greater(RippleEffect.SettlingSteps(0.998f), steps);
+        Assert.AreEqual(0, RippleEffect.RemainingSteps(steps, true, 1, damping));
+        Assert.AreEqual(steps, RippleEffect.RemainingSteps(1, false, 1, damping));
+        for (int i = steps; i > 0; i--)
+            Assert.AreEqual(i - 1, RippleEffect.RemainingSteps(i, false, 0, damping));
+        Assert.AreEqual(0, RippleEffect.RemainingSteps(0, false, 0, damping));
+        AllocationAssert.Zero(() => RippleEffect.RemainingSteps(1, false, 1, damping), 64, "ripple wake");
+    }
+
+    [Test]
     public void AWholeWindowShiftWrapsToTheSameCoordinateButIsRejected()
     {
         Vector2 atOrigin = RippleStampQueue.WrapUv(0f, 0f, Inv);

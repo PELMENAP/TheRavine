@@ -39,7 +39,25 @@ public class RippleEffect : MonoBehaviour
     private int _kernelStepAndStamp;
     private int _groups;
 
+    private static readonly Unity.Profiling.ProfilerMarker RippleStepMarker = new("Spatial.RippleStep");
+    private readonly int[] _center = new int[2];
+    private int _remaining;
+    private float _texelSize;
     private float _accumulator;
+
+    // The damped recurrence has complex roots of magnitude sqrt(damping).
+    // Allow >11 decay constants after the last clamped impulse, including the slowest mode.
+    public static int SettlingSteps(float factor) => factor >= 1f ? int.MaxValue :
+        Mathf.Max(1, Mathf.CeilToInt(-24f / Mathf.Log(Mathf.Max(factor, 0.0001f))));
+
+    public static int RemainingSteps(int remaining, bool dry, int stamps, float factor)
+        => dry ? 0 : stamps > 0 ? SettlingSteps(factor) : Mathf.Max(0, remaining - 1);
+
+    private void Sleep()
+    {
+        if (_remaining > 0) ClearTexture(_stateA);
+        _remaining = 0;
+    }
     private int _centerTx;
     private int _centerTz;
     private bool _centerInitialized;
@@ -80,6 +98,7 @@ public class RippleEffect : MonoBehaviour
         ClearTexture(_stateA);
         ClearTexture(_stateB);
 
+        _remaining = 0;
         _centerInitialized = false;
         _hasFollow = false;
         _accumulator = 0f;
@@ -123,9 +142,16 @@ public class RippleEffect : MonoBehaviour
         int newCenterTx = Mathf.RoundToInt(targetPos.x / texelSize);
         int newCenterTz = Mathf.RoundToInt(targetPos.z / texelSize);
 
+        bool resized = _centerInitialized && texelSize != _texelSize;
+        _texelSize = texelSize;
+        bool dry = (_remaining > 0 || stampSystem.HasPending) && _map != null &&
+            _map.RippleAreaDry(newCenterTx * texelSize, newCenterTz * texelSize, stampSystem.WindowSize);
+        if (dry || resized) Sleep();
+        if (resized) _centerInitialized = false;
         UpdateWindowAndClearStrip(stampSystem, newCenterTx, newCenterTz, texelSize);
         stampSystem.EnsureWindow(_centerTx * texelSize, _centerTz * texelSize);
 
+        if (dry || resized) stampSystem.DiscardPending();
         int pendingStamps = stampSystem.UploadStamps(out ComputeBuffer stampBuf);
         if (stampBuf == null)
         {
@@ -141,20 +167,32 @@ public class RippleEffect : MonoBehaviour
 
             int stampCount = steps == 1 ? pendingStamps : 0;
 
+            int remaining = RemainingSteps(_remaining, dry, stampCount, damping);
+            if (remaining == 0)
+            {
+                Sleep();
+                _accumulator %= FixedStep;
+                break;
+            }
+            _remaining = remaining;
+
             simCompute.SetBuffer(_kernelStepAndStamp, StampsId, stampBuf);
             simCompute.SetInt(StampCountId, stampCount);
             simCompute.SetTexture(_kernelStepAndStamp, StateInId, _stateA);
             simCompute.SetTexture(_kernelStepAndStamp, StateOutId, _stateB);
-            simCompute.SetInts(CenterTexelId, _centerTx & TextureMask, _centerTz & TextureMask);
+            _center[0] = _centerTx & TextureMask;
+            _center[1] = _centerTz & TextureMask;
+            simCompute.SetInts(CenterTexelId, _center);
             simCompute.SetFloat(WaveC2Id, waveC2);
             simCompute.SetFloat(DampingId, damping);
 
+            using var profileRippleStep = RippleStepMarker.Auto();
             simCompute.Dispatch(_kernelStepAndStamp, _groups, _groups, 1);
 
             (_stateA, _stateB) = (_stateB, _stateA);
         }
 
-        ApplyRippleTexture(_stateA);
+        if (_remaining > 0 || steps > 1) ApplyRippleTexture(_stateA);
     }
     // The window follows the point MapGenerator uses for its window and central water block.
     // While that player is missing it keeps its last position: it never jumps to another player.
@@ -187,9 +225,9 @@ public class RippleEffect : MonoBehaviour
         int dz = newTz - _centerTz;
         if (dx == 0 && dz == 0) return;
 
-        if (Mathf.Abs(dx) >= TextureSize || Mathf.Abs(dz) >= TextureSize)
+        if (_remaining == 0 || dx <= -TextureSize || dx >= TextureSize || dz <= -TextureSize || dz >= TextureSize)
         {
-            ClearTexture(_stateA);
+            Sleep();
         }
         else
         {
@@ -224,7 +262,7 @@ public class RippleEffect : MonoBehaviour
             simCompute.SetInt(ClearZStartId, zStart);
             simCompute.SetInt(ClearZCountId, zCount);
             simCompute.SetTexture(_kernelClearStrip, ClearTargetId, _stateA);
-            simCompute.Dispatch(_kernelClearStrip, _groups, _groups, 1);
+            simCompute.Dispatch(_kernelClearStrip, _groups, (xCount + zCount + 7) / 8, 1);
         }
 
         _centerTx = newTx;

@@ -41,7 +41,7 @@ Weather, wind, tornadoes, fog and their rendering: [weather.md](weather.md).
    and `EntityModel.ReportHazard` turns it into a threat source before any damage.
 10. `FireEvent` keeps the burning keys in a dense list in step with the hash (`FireCell.Slot`, swap-back);
     `TryFindNearestBurning` scans it when it holds fewer than (2R+1)² cells, else the square (`FindNearestBurningDense` and `FindNearestBurning` agree, ties included).
-11. `FireView` rebuilds one `GraphicsBuffer` when `FireEvent.Version` changes and draws two mesh-less `Graphics.RenderPrimitives` calls.
+11. `FireView` tracks changes to `FireEvent.Version` and residue, uploading the latest buffer on visible frames. Lights update independently. Wind flocks test padded bounds before dispatch.
 12. `SnapshotSubscriptions` subscribes loaded chunks with load tokens and `FireSnapshotStream` sends revisioned snapshots; empty snapshots clear a chunk and stale data is ignored.
 
 ## Wild winds

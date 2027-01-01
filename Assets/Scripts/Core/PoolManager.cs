@@ -49,6 +49,7 @@ namespace TheRavine.ObjectControl
             private readonly List<PooledObject> active;
             private bool retired;
 
+            public event Action<PooledObject> Released;
             public int ActiveCount { get; private set; }
             public int InactiveCount => inactive.Count;
 
@@ -104,6 +105,7 @@ namespace TheRavine.ObjectControl
                 active.RemoveAt(last);
                 obj.ActiveIndex = -1;
                 obj.IsActive = false;
+                Released?.Invoke(obj);
                 obj.GameObject.SetActive(false);
                 inactive.Push(obj);
                 ActiveCount--;

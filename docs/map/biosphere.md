@@ -84,7 +84,7 @@ The view uses the local camera pivot, then the main camera or an active game cam
 
 ## Appearance
 
-`CellInstances.Rebuild` queries `ChunksByKey` over the view square and filters exact distances in Burst.
+`CellInstances.Rebuild` filters `ChunksByKey` by radius and padded frustum before Burst checks exact distances. View-only refresh reuses the buffer for an unchanged chunk sequence.
 
 Species give colour and `CellShape`, the cell type gives scale and tint, energy shrinks the cell. All of it is data in
 `SimulationRules` and only draws: no simulation code reads it. Cells farther than `biosphereViewRadius` from the view point

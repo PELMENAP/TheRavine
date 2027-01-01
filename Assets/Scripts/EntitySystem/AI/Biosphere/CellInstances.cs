@@ -1,4 +1,5 @@
 using System;
+using TheRavine.Base;
 using Unity.Burst;
 using Unity.Collections;
 using Unity.Collections.LowLevel.Unsafe;
@@ -130,6 +131,7 @@ namespace TheRavine.EntitySystem.Biosphere
         private NativeArray<float3> _groupMax;
         private NativeArray<float4> _instances;
         private NativeReference<int> _total;
+        private static readonly Unity.Profiling.ProfilerMarker CellBuildMarker = new("Spatial.CellBuild");
         private bool _disposed;
 
         // Compact float4 instances: xyz = world position, w = uniform scale; grouped contiguously by (species, type).
@@ -162,9 +164,21 @@ namespace TheRavine.EntitySystem.Biosphere
             return math.all(max >= min) && math.all(math.isfinite(min)) && math.all(math.isfinite(max));
         }
 
-        public unsafe void Rebuild(LongDictionary<ChunkBiosphere> chunks, float cx, float cz, CellLook look)
+        public static bool Intersects(in Frustum6 view, float2 corner, float2 heights, float padding)
         {
-            if (_disposed) return;
+            if (!math.all(math.isfinite(heights))) return true;
+            float3 low = new(corner.x, heights.x, corner.y);
+            float3 high = new(corner.x + ChunkWorld, heights.y, corner.y + ChunkWorld);
+            return view.TestAabb(low, high, padding) != FrustumTestResult.Outside;
+        }
+
+        public void Rebuild(LongDictionary<ChunkBiosphere> chunks, float cx, float cz, CellLook look)
+            => Refresh(chunks, cx, cz, look, null, false);
+
+        internal unsafe bool Refresh(LongDictionary<ChunkBiosphere> chunks, float cx, float cz, CellLook look,
+            Frustum6? view, bool viewOnly)
+        {
+            if (_disposed) return false;
 
             int groups = look.Groups;
             int maxInstances = math.max(look.MaxInstances, 0);
@@ -175,6 +189,12 @@ namespace TheRavine.EntitySystem.Biosphere
             int maxZ = (int)math.floor((cz + radius) / ChunkWorld);
             EnsureBuffers(groups, look.TypeCount, maxInstances, (maxX - minX + 1) * (maxZ - minZ + 1));
 
+            float padding = 0f;
+            if (view.HasValue)
+                for (int t = 0; t < look.TypeCount; t++)
+                    padding = math.max(padding, math.abs(look.TypeScale[t] * look.CellSize));
+            padding *= 2f * math.max(1f, math.abs(look.EnergyScaleMin));
+
             int candidateChunks = 0;
             int visible = 0;
             if (groups > 0 && maxInstances > 0 && chunks.Count != 0)
@@ -184,7 +204,13 @@ namespace TheRavine.EntitySystem.Biosphere
                 {
                     if (!chunks.TryGetValue(Position2Int.Pack(x, z), out var chunk) || chunk.CellCount == 0) continue;
                     candidateChunks++;
+                    float2 corner = new float2(x, z) * ChunkWorld;
+                    float2 delta = math.max(math.abs(new float2(cx, cz) - (corner + ChunkWorld * 0.5f)) - ChunkWorld * 0.5f, 0f);
+                    if (math.lengthsq(delta) > radius * radius) continue;
+                    if (view.HasValue && !Intersects(view.Value, corner, chunk.HeightRange, padding)) continue;
 
+                    if (viewOnly && (visible >= VisibleChunks || _chunks[visible].BaseX != corner.x ||
+                        _chunks[visible].BaseZ != corner.y)) viewOnly = false;
                     _chunks[visible++] = new ChunkView
                     {
                         Pos      = (int*)chunk.Pos.GetUnsafeReadOnlyPtr(),
@@ -200,6 +226,8 @@ namespace TheRavine.EntitySystem.Biosphere
             }
 
             CandidateChunks = candidateChunks;
+            if (viewOnly && VisibleChunks == visible) return false;
+            using var profileCellBuild = CellBuildMarker.Auto();
             VisibleChunks = visible;
 
             if (visible == 0)
@@ -208,7 +236,7 @@ namespace TheRavine.EntitySystem.Biosphere
                 Array.Clear(Offsets, 0, Offsets.Length);
                 Total = 0;
                 Built = true;
-                return;
+                return true;
             }
 
             for (int t = 0; t < look.TypeCount; t++) _typeScale[t] = look.TypeScale[t];
@@ -245,7 +273,7 @@ namespace TheRavine.EntitySystem.Biosphere
             }
             Total = _total.Value;
             Built = true;
-        }
+            return true;
 
         private void EnsureBuffers(int groups, int typeCount, int maxInstances, int chunkCount)
         {

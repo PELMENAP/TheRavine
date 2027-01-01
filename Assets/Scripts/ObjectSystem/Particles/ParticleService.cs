@@ -42,7 +42,6 @@ namespace TheRavine.Generator
             public int BufferCapacity;
             public readonly MaterialPropertyBlock Props = new();
             public RenderParams RenderParams;
-            public float ViewDistance;
             public float2 SmoothedWind;
             public bool HasWind;
             public readonly List<LeafParticleEmitter> DynamicEmitters = new(4);
@@ -172,13 +171,11 @@ namespace TheRavine.Generator
         {
             ParticleSimParams sim = preset != null ? preset.ToSimParams() : ParticleSimParams.DefaultLeaves();
             int capacity = preset != null ? math.max(16, preset.poolCapacity) : 4096;
-            float viewDist = preset != null ? math.max(1f, preset.viewDistance) : 180f;
 
             var channel = new Channel
             {
                 Preset = preset,
-                Pool = new ParticlePool(capacity, in sim),
-                ViewDistance = viewDist
+                Pool = new ParticlePool(capacity, in sim)
             };
 
             if (_canRender)
@@ -237,6 +234,8 @@ namespace TheRavine.Generator
             return mat;
         }
 
+        private CameraFrustumState _view;
+
         private void LateUpdate()
         {
             int count = _channels.Count;
@@ -246,6 +245,8 @@ namespace TheRavine.Generator
             {
                 Camera camera = Camera.main;
                 if (camera == null) camera = FindFallbackCamera();
+                bool cull = camera != null && VisibilityRuntime.Effective.HierarchicalFrustum;
+                if (cull) _view.Update(camera);
                 float3 eye = camera != null ? (float3)camera.transform.position : float3.zero;
 
                 // Menu and standalone scenes may not run EntityManager, the only caller of SimulationClock.Advance.
@@ -268,6 +269,7 @@ namespace TheRavine.Generator
                 for (int i = 0; i < count; i++)
                 {
                     Channel ch = _channels[i];
+                    if (ch.Pool.EmitterCount == 0 && ch.Pool.AliveCount == 0) continue;
                     SyncDynamicEmitters(ch);
 
 #if UNITY_EDITOR
@@ -278,7 +280,6 @@ namespace TheRavine.Generator
                         {
                             ch.PresetDirtyCount = dirty;
                             ch.Pool.Params = ch.Preset.ToSimParams();
-                            ch.ViewDistance = math.max(1f, ch.Preset.viewDistance);
                             if (ch.OwnsMaterial && ch.Material != null)
                             {
                                 if (ch.Preset.texture != null) ch.Material.SetTexture(BaseMapId, ch.Preset.texture);
@@ -306,6 +307,9 @@ namespace TheRavine.Generator
                     if (!_canRender || ch.Material == null || ch.Buffer == null) continue;
                     int alive = ch.Pool.AliveCount;
                     if (alive == 0) continue;
+                    float3 low = ch.Pool.BoundsMin, high = ch.Pool.BoundsMax;
+                    if (cull && _view.Valid && _view.Frustum.TestAabb(low, high,
+                        VisibilityRuntime.Config.AnimationMargin) == FrustumTestResult.Outside) continue;
 
                     using (UploadMarker.Auto())
                     {
@@ -322,8 +326,7 @@ namespace TheRavine.Generator
 
                     using (DrawMarker.Auto())
                     {
-                        float ext = ch.ViewDistance * 2f + 64f;
-                        ch.RenderParams.worldBounds = new Bounds(eye, new Vector3(ext, 500f, ext));
+                        ch.RenderParams.worldBounds = new Bounds((low + high) * 0.5f, math.max(high - low, 0.01f));
                         Graphics.RenderPrimitives(in ch.RenderParams, MeshTopology.Triangles, 6, alive);
                     }
                 }

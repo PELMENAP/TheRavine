@@ -223,6 +223,9 @@ public class RippleStampSystem : MonoBehaviour
         _pending.Add(world, in data);
     }
 
+    public bool HasPending => _pending.Count != 0;
+    public void DiscardPending() => _pending.Clear();
+
     public int UploadStamps(out ComputeBuffer buffer)
     {
         buffer = _stampBuffer;

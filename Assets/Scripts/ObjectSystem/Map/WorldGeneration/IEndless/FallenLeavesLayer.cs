@@ -49,7 +49,14 @@ namespace TheRavine.Generator.EndlessGenerators
         private Bounds _bounds;
         private long _center;
         private bool _hasCenter;
+        private const int Side = MapGenerator.WindowSide;
+        private readonly int[] _versions = new int[Side * Side];
+        private readonly ChunkData[] _owners = new ChunkData[Side * Side];
         private bool _dirty;
+
+        private int SlotIndex(long key) =>
+            (Position2Int.GetY(key) - Position2Int.GetY(_center) + MapGenerator.chunkScale) * Side +
+            Position2Int.GetX(key) - Position2Int.GetX(_center) + MapGenerator.chunkScale;
         private int _count;
         private int _missingChunks;
         private int _recheckFrame;
@@ -118,9 +125,10 @@ namespace TheRavine.Generator.EndlessGenerators
 
         public void OnChunkDirty(long chunkKey)
         {
-            if (!_hasCenter) return;
-            if (MapGenerator.IsInWindow(_center, chunkKey, MapGenerator.chunkScale))
-                _dirty = true;
+            if (_dirty || !_hasCenter || !MapGenerator.IsInWindow(_center, chunkKey, MapGenerator.chunkScale)) return;
+            int slot = SlotIndex(chunkKey);
+            _dirty = !_map.TryGetChunk(chunkKey, out ChunkData data) || _owners[slot] != data ||
+                _versions[slot] != data.SceneryVersion;
         }
 
         public void OnTerrainChanged(long chunkKey)
@@ -149,6 +157,7 @@ namespace TheRavine.Generator.EndlessGenerators
 
         private void Rebuild()
         {
+            System.Array.Clear(_owners, 0, _owners.Length);
             int written = 0;
             int missing = 0;
             int cx0 = Position2Int.GetX(_center);
@@ -191,6 +200,9 @@ namespace TheRavine.Generator.EndlessGenerators
                 return;
             }
 
+            int slot = SlotIndex(key);
+            _owners[slot] = chunk;
+            _versions[slot] = chunk.SceneryVersion;
             int objCount = chunk.Objects.Length;
             for (int i = 0; i < objCount && written < _maxCount; i++)
             {

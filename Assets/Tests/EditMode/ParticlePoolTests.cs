@@ -38,6 +38,12 @@ public class ParticlePoolTests
         pool.Step(0.5f, 0.5f, float3.zero, float2.zero, in wind);
         Assert.AreEqual(5, pool.AliveCount);
         Assert.AreEqual(5f, pool.GetEmitterAlive(h));
+        for (int i = 0; i < pool.AliveCount; i++)
+        {
+            float4 particle = pool.GpuData[i].PosSize;
+            Assert.IsTrue(math.all(pool.BoundsMin <= particle.xyz - math.abs(particle.w)));
+            Assert.IsTrue(math.all(pool.BoundsMax >= particle.xyz + math.abs(particle.w)));
+        }
 
         pool.SetEmitterEmission(h, 0f, 5);
         pool.Step(0.6f, 1.1f, float3.zero, float2.zero, in wind);

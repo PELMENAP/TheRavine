@@ -315,6 +315,11 @@ namespace TheRavine.Base
 
     public struct CameraFrustumState
     {
+        // Main-thread views often sample the same matrix in succession.
+        private static Matrix4x4 lastMatrix;
+        private static Frustum6 lastPlanes;
+        private static bool hasMatrix;
+
         public Frustum6 Frustum;
         public float3 Position;
         public float3 Forward;
@@ -370,7 +375,7 @@ namespace TheRavine.Base
             float dynScale = ScalableBufferManager.heightScaleFactor;
             float effScale = math.clamp(renderScale * (dynScale > 0.01f ? dynScale : 1f), 0.1f, 2f);
             Matrix4x4 vp = cam.projectionMatrix * cam.worldToCameraMatrix;
-            bool changed = !Valid || !ReferenceEquals(SourceCamera, cam) ||
+            bool changed = !Valid || !ViewProjection.Equals(vp) || !ReferenceEquals(SourceCamera, cam) ||
                 math.lengthsq(pos - Position) > 1e-4f ||
                 math.dot(fwd, Forward) < 0.999999f ||
                 math.dot(up, Up) < 0.999999f ||
@@ -400,7 +405,13 @@ namespace TheRavine.Base
             PixelHeight = ph;
             RenderScale = effScale;
             ViewProjection = vp;
-            Frustum = Frustum6.FromViewProjection(vp);
+            if (!hasMatrix || !lastMatrix.Equals(vp))
+            {
+                lastMatrix = vp;
+                lastPlanes = Frustum6.FromViewProjection(vp);
+                hasMatrix = true;
+            }
+            Frustum = lastPlanes;
             SourceCamera = cam;
             Valid = true;
             Revision++;

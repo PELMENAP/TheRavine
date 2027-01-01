@@ -77,7 +77,7 @@ namespace TheRavine.Generator
 
         public void OnChunkEnter(long chunkKey, ChunkData chunk, long deltaTicks, int ring)
         {
-            if (disposed || deltaTicks <= 0L || !chunk.Objects.IsCreated) return;
+            if (disposed || deltaTicks <= 0L || !chunk.Objects.IsCreated || chunk.Objects.Length == 0) return;
 
             float perTick = RandomTickMath.CellsPerTick(tickRules.cellsPerChunkPerTick, ring, tickRules.farCellDivisor);
             if (perTick <= 0f) return;

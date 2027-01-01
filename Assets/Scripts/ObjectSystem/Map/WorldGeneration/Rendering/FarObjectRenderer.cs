@@ -196,6 +196,7 @@ namespace TheRavine.Generator.EndlessGenerators
         private bool dirty;
         private bool contentChanged;
         private bool cpuVisibilityDirty;
+        private static readonly Unity.Profiling.ProfilerMarker FarBuildMarker = new("Spatial.FarBuild");
         private int framesSinceBuild;
         private int lastBlockCount;
         private bool waitingForChunks;
@@ -726,7 +727,11 @@ namespace TheRavine.Generator.EndlessGenerators
         public void OnChunkDirty(long chunkKey)
         {
             if (chunkCache.TryGetValue(chunkKey, out CachedChunk cached))
+            {
+                if (generator.TryGetChunk(chunkKey, out ChunkData data) && cached.Owner == data &&
+                    cached.Version == data.SceneryVersion && cached.DetailLevel == data.DetailLevel) return;
                 cached.Version = -1;
+            }
 
             if (generator.ViewRingOfChunk(chunkKey) > 0 || generator.CastsIntoView(chunkKey))
                 contentChanged = true;
@@ -799,6 +804,7 @@ namespace TheRavine.Generator.EndlessGenerators
                 // A camera-only CPU rebuild also refreshes the source snapshot.
                 if (dirty || (!useGpu && (eff.SpatialGrouping || overBudget) && cpuVisibilityDirty))
                 {
+                    using var profileFarBuild = FarBuildMarker.Auto();
                     waitingForChunks = CollectSources(out int sourceCount, out int blockCount) > 0;
                     framesSinceBuild = 0;
                     dirty = contentChanged = false;
@@ -966,22 +972,20 @@ namespace TheRavine.Generator.EndlessGenerators
                     chunkCache[key] = cached;
                 }
 
-                if (cached.Owner != cd || cached.Version != cd.Version || cached.DetailLevel != cd.DetailLevel ||
+                if (cached.Owner != cd || cached.Version != cd.SceneryVersion || cached.DetailLevel != cd.DetailLevel ||
                     cached.Ring != ring || cached.Margin != margin)
                     RebuildChunkCache(cached, cd, ring, margin);
 
                 cached.Active = true;
+                if (!cached.HasObjects) continue;
                 cached.BlockIndex = blockIndex;
                 cached.ShadowOnly = shadowOnly;
                 int clusterIdx = activeClusters.Count;
                 activeClusters.Add(cached);
 
-                if (cached.HasObjects)
-                {
-                    bMin = math.min(bMin, cached.Min);
-                    bMax = math.max(bMax, cached.Max);
-                    anyInBlock = true;
-                }
+                bMin = math.min(bMin, cached.Min);
+                bMax = math.max(bMax, cached.Max);
+                anyInBlock = true;
 
                 sources[n++] = new ChunkSource
                 {
@@ -999,7 +1003,7 @@ namespace TheRavine.Generator.EndlessGenerators
             cached.Owner = cd;
             cached.Margin = margin;
             cached.WasProjCulled = false;
-            cached.Version = cd.Version;
+            cached.Version = cd.SceneryVersion;
             cached.DetailLevel = cd.DetailLevel;
             cached.Ring = ring;
 

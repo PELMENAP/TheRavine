@@ -39,6 +39,7 @@ namespace TheRavine.EntitySystem.Biosphere
         private CameraFrustumState _frustum;
         private GlobalSettingsController _settingsCtrl;
         private int _seen = -1;
+        private int _builtView = -1;
         private Vector3 _builtAt;
         public static CellRenderer Create(BiosphereSystem system, CellLook look)
         {
@@ -60,6 +61,7 @@ namespace TheRavine.EntitySystem.Biosphere
 
             // Chains still running own the cell arrays: draw the last built frame and rebuild after they are collected.
             if (!_system.IsPending) Refresh(at);
+            else UpdateCamera();
             Draw();
         }
 
@@ -71,14 +73,37 @@ namespace TheRavine.EntitySystem.Biosphere
             if (CameraComponent.TryGetViewPoint(out Vector3 at)) Refresh(at);
         }
 
+        private void UpdateCamera()
+        {
+            Camera camera = Camera.main;
+            Camera previousCamera = _frustum.SourceCamera;
+            if (camera != null)
+            {
+                float scale = 1f;
+                if (_settingsCtrl == null) ServiceLocator.Services.TryGet(out _settingsCtrl);
+                if (_settingsCtrl != null && _settingsCtrl.Graphics != null)
+                    scale = _settingsCtrl.Graphics.Current;
+                _frustum.Update(camera, scale);
+            }
+            else _frustum.Update(null);
+            if (!ReferenceEquals(_frustum.SourceCamera, previousCamera) && _groupWasProjCulled != null)
+                System.Array.Clear(_groupWasProjCulled, 0, _groupWasProjCulled.Length);
+        }
+
         private void Refresh(Vector3 at)
         {
+            UpdateCamera();
+            bool cull = VisibilityRuntime.Effective.HierarchicalFrustum && _frustum.Valid;
+            int revision = cull ? _frustum.Revision : -1;
             float moved = (at - _builtAt).sqrMagnitude;
-            if (_seen == _system.Revision && moved <= _look.RefreshDistance * _look.RefreshDistance) return;
+            bool viewOnly = _seen == _system.Revision && moved <= _look.RefreshDistance * _look.RefreshDistance;
+            if (viewOnly && _builtView == revision) return;
 
+            _builtView = revision;
             _seen = _system.Revision;
-            _builtAt = at;
-            _instances.Rebuild(_system.ChunksByKey, at.x, at.z, _look);
+            if (!viewOnly) _builtAt = at;
+            if (!_instances.Refresh(_system.ChunksByKey, _builtAt.x, _builtAt.z, _look,
+                cull ? _frustum.Frustum : null, viewOnly)) return;
             if (_instances.Total > 0)
             {
                 EnsureMode();
@@ -170,20 +195,6 @@ namespace TheRavine.EntitySystem.Biosphere
 
             bool diag = VisibilityDiagnostics.Enabled;
             if (diag) VisibilityDiagnostics.EnsureFrame(Time.frameCount);
-            Camera camera = Camera.main;
-            Camera previousCamera = _frustum.SourceCamera;
-            if (camera != null)
-            {
-                float scale = 1f;
-                if (_settingsCtrl == null) ServiceLocator.Services.TryGet(out _settingsCtrl);
-                if (_settingsCtrl != null && _settingsCtrl.Graphics != null)
-                    scale = _settingsCtrl.Graphics.Current;
-                _frustum.Update(camera, scale);
-            }
-            else _frustum.Update(null);
-            if (!ReferenceEquals(_frustum.SourceCamera, previousCamera) && _groupWasProjCulled != null)
-                System.Array.Clear(_groupWasProjCulled, 0, _groupWasProjCulled.Length);
-
             EnsureMode();
             int drawCalls;
             int submitted;

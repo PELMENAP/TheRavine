@@ -36,6 +36,7 @@ namespace TheRavine.EntitySystem.Biosphere
         public NativeArray<short> Occupancy;
         public NativeArray<byte>  Land;
         public NativeArray<float> Height;
+        internal float2 HeightRange = new(float.NaN);
         public AltitudeSoil Soil;
         public NativeArray<SeedRequest> Seeds;
         public NativeArray<FruitRequest> Fruit;

@@ -54,15 +54,14 @@ Fields and lifecycle of `MapGenerator` stay in `MapGenerator.cs`. Camera rings a
 ## Endless layers (`Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/`)
 
 - `EndlessTerrain`: central window mesh with collider and a pool of block meshes for the blocks of the current view sector.
-- `EndlessLiquids`: LOD water blocks on the same blocks, index-based edge stitching against a coarser neighbour on any world side.
-  - Water surface uses scene depth, environment reflections and alpha blending; a DepthNormals pass serves transparent SSR ([graphics](graphics.md)).
-  - Water normals use two decorrelated samples. The underside blends with the scene at every angle.
-- `EndlessObjects` reuses object instances through `ObjectSystem` and animates only an existing view whose `ChunkData.Version` changed; streaming a new view never animates.
+- `EndlessLiquids` stitches LOD edges against coarser neighbours. Cached chunk minima including the border reject dry blocks. Missing data keeps water visible.
+  - Water uses scene depth, environment reflections, alpha blending, two normal samples and DepthNormals for transparent SSR ([graphics](graphics.md)).
+- `EndlessObjects` pools views. Only existing views animate when `ChunkData.SceneryVersion` changes. Stack increments still update persistence and replication.
 - `ObjectViewMotion` (`Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/ObjectViewMotion.cs`): `RavineTween` slots, fixed budget; over budget a change is instant.
 - A new object pops in, a removed one shrinks and is then released; `ReleaseView` cancels motions and releases at once. `PooledObject.BaseScale` is restored in `Pool.Get`.
 - NAL growth: a `BehaviourType.GROW` object whose cell turns into its `EvolutionStep` keeps its pooled instance and scales to `growthFraction` of the next size over `growthDuration`,
   then the next stage is taken.
-- Growth ratio: `ObjectGrowthMath.Resolve`: renderer bounds per axis (cached per pool pair), else `CollisionTable` heights, else 1. The data already holds the next stage.
+- Growth uses placed and seeded target mesh bounds for trees, cached renderer sizes for other pairs, then collision heights or unit scale. Pool release cancels motion.
 - Soil and trample on grass: `GrassInstancedShader.shader` reads `SoilShaderFeed` and `GrassTrampleField` at render time; placement is untouched; compaction and humus: `docs/map/soil.md`.
 - `GrassSoilBuffer` owns `_SoilBuffer` and keeps a neutral one bound while `GrassSystem` runs, because D3D12 skips draws with an unbound SRV; `SoilShaderFeed` only fills it.
 - `GrassTrampleField`: window-aligned R16 texture, compute decay and stamps from a fixed-capacity buffer; hosted by `GrassPlayersManger`, found by `ServiceLocator`, recentred by `GrassSystem`.
@@ -105,7 +104,7 @@ Fields and lifecycle of `MapGenerator` stay in `MapGenerator.cs`. Camera rings a
 
 ## Random ticks and NAL (`Assets/Scripts/ObjectSystem/Map/WorldGeneration/Ticks/`)
 
-- Every `WorldTickRules.tickSeconds` of `SimulationClock` time, `RandomTickJob` samples `cellsPerChunkPerTick` cells per chunk of the square.
+- Every `WorldTickRules.tickSeconds` of `SimulationClock`, `RandomTickJob` samples `cellsPerChunkPerTick`. Empty sources keep their index. Debt follows regular ticks with one completion.
 - The square is the window out to `WorldTickRules.nalRings` rings; it does not depend on the camera view. Far rings get fewer cells (`farCellDivisor`).
 - Hits on primary object cells go to `IRandomTickHandler` subscribers: `NalTickHandler`, `FireEvent` (map events: `docs/map/map-events.md`).
 - A chunk that re-enters the square catches up: up to `catchUpBurstRounds` extra rounds per tick, bounded by `catchUpMaxSeconds`.

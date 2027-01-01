@@ -11,6 +11,49 @@ public class ObjectGrowthMathTests
     }
 
     [Test]
+    public void TreeTargetUsesPlacementSeedWithoutReplacingTheCurrentMesh()
+    {
+        var go = new GameObject("growth");
+        var collection = ScriptableObject.CreateInstance<TreeMeshCollection>();
+        var a = new Mesh { bounds = new Bounds(Vector3.zero, new Vector3(1, 2, 1)) };
+        var b = new Mesh { bounds = new Bounds(Vector3.zero, new Vector3(3, 5, 2)) };
+        try
+        {
+            collection.SetBakeResult(new[] { new TreeMeshCollection.TreeVariant { mesh = a },
+                new TreeMeshCollection.TreeVariant { mesh = b } }, 1, null, null, 0f, 1);
+            var filter = go.AddComponent<MeshFilter>();
+            var tree = go.AddComponent<RuntimeTreePlacer>();
+            const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.NonPublic |
+                System.Reflection.BindingFlags.Instance;
+            typeof(RuntimeTreePlacer).GetField("_collection", flags).SetValue(tree, collection);
+            typeof(RuntimeTreePlacer).GetField("_filter", flags).SetValue(tree, filter);
+            tree.Place(0);
+            go.transform.localScale = Vector3.one * 0.1f;
+            go.transform.rotation = Quaternion.Euler(0, 31, 0);
+            AssertVector(a.bounds.size, tree.SizeAtBase(Vector3.one, 0, true));
+            AssertVector(b.bounds.size, tree.SizeAtBase(Vector3.one, 1, false));
+            Assert.AreSame(a, filter.sharedMesh);
+            tree.Place(1);
+            Assert.AreSame(b, filter.sharedMesh);
+        }
+        finally
+        {
+            Object.DestroyImmediate(go);
+            Object.DestroyImmediate(a);
+            Object.DestroyImmediate(b);
+            Object.DestroyImmediate(collection);
+        }
+    }
+
+    [Test]
+    public void LocalMeasurementsFollowVariantAndChildAxes()
+    {
+        Matrix4x4 local = Matrix4x4.Scale(new Vector3(2f, 1f, 1f)) * Matrix4x4.Rotate(Quaternion.Euler(0, 90, 0));
+        AssertVector(new Vector3(6, 4, 1), ObjectGrowthMath.LocalSize(new Vector3(1, 4, 3), local));
+        AssertVector(new Vector3(2, 8, 3), ObjectGrowthMath.LocalSize(new Vector3(3, 8, 1), local));
+    }
+
+    [Test]
     public void MeasuredSizesGiveAPerAxisRatio()
     {
         Vector3 ratio = ObjectGrowthMath.Resolve(new Vector3(1f, 2f, 1f), new Vector3(2f, 6f, 4f), 1f, 1f);

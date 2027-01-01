@@ -52,7 +52,7 @@ public sealed class ObjectViewMotion
 
         internal void Apply(float t)
         {
-            if (Object == null || Object.Transform == null) return;
+            if (Object == null || !Object.IsActive || Object.Transform == null) return;
             Object.Transform.localScale = Vector3.LerpUnclamped(From, To, t);
         }
     }
@@ -196,6 +196,7 @@ public sealed class ObjectViewMotion
         Vector3 nextPosition = slot.NextPosition;
         Release(slot);
 
+        if (!obj.IsActive) return;
         if (obj.Transform != null) obj.Transform.localScale = obj.BaseScale;
 
         if (kind == Kind.Shrink)
@@ -215,7 +216,7 @@ public sealed class ObjectViewMotion
 
         if (obj == null) return;
         if (obj.Transform != null) obj.Transform.localScale = obj.BaseScale;
-        if (kind == Kind.Shrink) FinishShrink(obj);
+        if (kind == Kind.Shrink && obj.IsActive) FinishShrink(obj);
     }
 
     private void FinishShrink(PooledObject obj)

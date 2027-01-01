@@ -1,4 +1,5 @@
 using System;
+using TheRavine.Base;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -47,7 +48,11 @@ namespace TheRavine.Generator
         private readonly GraphicsBuffer _args;
         private readonly Mesh _mesh;
         private double _lastTime = double.NaN;
+        private static readonly Unity.Profiling.ProfilerMarker GustMarker = new("Spatial.Gust");
         private int _frame;
+        private CameraFrustumState _view;
+        private static readonly int ScaleId = Shader.PropertyToID("_Scale");
+        private static readonly int FlapId = Shader.PropertyToID("_FlapAmp");
         private bool _disposed;
 
         public static WildWindView TryCreate(WildWindEvent wind, WildWindViewSettings settings)
@@ -137,22 +142,37 @@ namespace TheRavine.Generator
             BoidFlockWeights weights = _settings.weights;
             weights.cohesion *= _settings.flockConcentration;
             weights.target *= _settings.flockConcentration;
-            BoidFlockGpu.ApplyWeights(compute, in weights);
-            BoidFlockGpu.ClearInteraction(compute);
+            bool prepared = false;
+            bool cull = VisibilityRuntime.Effective.HierarchicalFrustum;
+            if (cull) _view.Update(camera);
 
             float3 eye = camera.transform.position;
             float range2 = _settings.viewDistance * _settings.viewDistance;
-            Vector3 boundsSize = _settings.extents * 2.5f;
+            Material material = _settings.material;
+            float radius = material.HasProperty(ScaleId) && material.HasProperty(FlapId)
+                ? math.abs(material.GetFloat(ScaleId)) * (1f + math.abs(material.GetFloat(FlapId))) : 0f;
+            float3 extent = (float3)_settings.extents * 1.25f + radius +
+                math.abs(weights.speedRange.y) * (_settings.maxDeltaTime + math.abs(_settings.trail));
 
             for (int g = 0; g < _flocks.Length; g++)
             {
                 float3 center = _wind.GustPosition(g);
                 if (math.distancesq(center, eye) > range2) continue;
 
+                if (cull && _view.Valid && _view.Frustum.TestAabb(center - extent, center + extent,
+                    VisibilityRuntime.Config.AnimationMargin) == FrustumTestResult.Outside) continue;
+                if (!prepared)
+                {
+                    BoidFlockGpu.ApplyWeights(compute, in weights);
+                    BoidFlockGpu.ClearInteraction(compute);
+                    prepared = true;
+                }
+
                 float3 gustVelocity = _wind.GustVelocity(g);
                 float trailSpeed = math.min(math.length(gustVelocity), math.max(0f, weights.speedRange.x));
                 float3 trail = -math.normalizesafe(gustVelocity) * (trailSpeed * _settings.trail);
                 BoidFlockGpu.ApplyFrame(compute, dt, time, _frame, Vector3.zero, (Vector3)trail);
+                using var profileGust = GustMarker.Auto();
                 _flocks[g].Dispatch();
 
                 MaterialPropertyBlock block = _props[g];
@@ -161,7 +181,7 @@ namespace TheRavine.Generator
 
                 var rp = new RenderParams(_settings.material)
                 {
-                    worldBounds = new Bounds(center, boundsSize),
+                    worldBounds = new Bounds(center, extent * 2f),
                     matProps = block,
                     shadowCastingMode = ShadowCastingMode.Off,
                     receiveShadows = false

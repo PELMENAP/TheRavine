@@ -3,6 +3,15 @@ using Unity.Mathematics;
 
 public class GrassCullMathTests
 {
+    [TestCase(true, false, false, false)]
+    [TestCase(false, true, true, false)]
+    [TestCase(true, true, false, true)]
+    [TestCase(true, false, true, true)]
+    public void CameraOnlyAffectsPlacementWhenCullingUsesIt(bool camera, bool frustum, bool gpu, bool expected)
+    {
+        Assert.AreEqual(expected, GrassCullMath.UsesView(camera, frustum, gpu));
+    }
+
     [Test]
     public void RectCoversTheWholeWindowWhenReachIsLarge()
     {

@@ -37,6 +37,7 @@ namespace TheRavine.EntityControl
         {
             float dt = DeltaTime;
             float3 p = Pos[i];
+            float3 previousPosition = p;
             float3 v = Vel[i];
             byte s = State[i];
 
@@ -75,7 +76,8 @@ namespace TheRavine.EntityControl
                 transform.rotation = f != 0 ? FlipRotation : BaseRotation;
             }
 
-            transform.position = p;
+            if (s != BirdState.Perched || math.any(p != previousPosition) || RewriteRotations)
+                transform.position = p;
         }
 
         private void Fly(int i, float dt, ref float3 p, ref float3 v, ref byte s)

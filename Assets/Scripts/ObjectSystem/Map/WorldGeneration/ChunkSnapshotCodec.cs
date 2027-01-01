@@ -124,7 +124,7 @@ namespace TheRavine.Generator
                 {
                     chunk.HeightEdits.Clear();
                     chunk.HeightRaw.CopyFrom(staged.HeightRaw);
-                    chunk.WaterRingStamp = 0;
+                    chunk.HeightsReplaced();
                     terrainChanged = true;
                 }
                 foreach (var edit in staged.HeightEdits)
