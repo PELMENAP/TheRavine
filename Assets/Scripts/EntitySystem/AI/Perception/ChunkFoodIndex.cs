@@ -980,7 +980,7 @@ public sealed partial class ChunkFoodIndex : ISeedSite
         int lx  = cellX & ChunkMask;
         int lz  = cellZ & ChunkMask;
         int idx = lz * Size + lx;
-        if (food == null || !TryStand(cd, cellX, cellZ, food, kind == FoodKind.Meat ? (int)kind : food.DefaultAmount)) return false;
+        if (food == null || !TryStand(cd, cellX, cellZ, food, kind == FoodKind.Meat ? 1 : food.DefaultAmount)) return false;
 
         fc.Rows[lz] |= 1UL << lx;
         fc.Maturity[idx] = 0;

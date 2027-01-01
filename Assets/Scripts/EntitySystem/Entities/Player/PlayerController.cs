@@ -487,7 +487,14 @@ namespace TheRavine.EntityControl
             StopBreathing();
             if (playerEntity is PlayerEntity player) player.SetControlMode(PlayerControlMode.Suspended);
             UnsubscribeHeld();
-            if (IsServer) CloseMarket();
+            if (IsServer)
+            {
+                Vector3 despawnAt = transform.position;
+                ServiceLocator.Services.TryGet(out ChunkFoodIndex foodIndex);
+                ServiceLocator.Services.TryGet(out EnergyLedger energyLedger);
+                carriedFood.DiscardAll(new float2(despawnAt.x, despawnAt.z), foodIndex, energyLedger, false);
+                CloseMarket();
+            }
             if (IsServer && profileSessions != null)
             {
                 try

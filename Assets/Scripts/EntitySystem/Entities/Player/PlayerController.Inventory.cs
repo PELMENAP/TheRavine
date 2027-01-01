@@ -139,9 +139,11 @@ namespace TheRavine.EntityControl
             Vector3 self = transform.position;
             var at = new float2(self.x, self.z);
             CraftPlace place = ReadPlace(at, (CraftAmbient)ambient);
+            ServiceLocator.Services.TryGet(out ChunkFoodIndex foodIndex);
+            ServiceLocator.Services.TryGet(out EnergyLedger energyLedger);
             CraftOutcome outcome = PlayerCraft.Try(player.Body, stock, UsesLedger ? ledger : null, objects.infoRegistry, CraftCatalog.For(objects.infoRegistry),
                 in mix, in place, Time.unscaledTimeAsDouble, craftTimeTolerance, ref craftReadyTime, Roll, in SimulationRules.Frame,
-                out returned, out float lostFood);
+                out returned, out float lostFood, carriedFood, at, foodIndex, energyLedger);
             player.NoteCraft(in outcome);
             ReturnLostFood(at, lostFood);
             return outcome;

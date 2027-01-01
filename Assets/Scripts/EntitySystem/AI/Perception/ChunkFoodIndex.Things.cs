@@ -34,9 +34,17 @@ public sealed partial class ChunkFoodIndex
     public bool TryLiftThing(long cell, out FoodThing thing)
     {
         thing = FoodThing.Empty;
-        if (!TryLocate(cell, out var fc, out _, out int idx, out ObjectInfo food) || food.FoodKind == FoodKind.Meat || food.FoodKind == FoodKind.Large) return false;
+        if (!TryLocate(cell, out var fc, out _, out int idx, out ObjectInfo food) || food.FoodKind == FoodKind.Large) return false;
 
-        thing.Energy   = NutritionOf(fc, idx, food);
+        if (food.FoodKind == FoodKind.Meat)
+        {
+            thing.Energy = _meat.TryGetValue(cell, out float left) ? left : SimulationRules.Frame.CorpseFallbackEnergy;
+            RemoveMeat(cell);
+        }
+        else
+        {
+            thing.Energy = NutritionOf(fc, idx, food);
+        }
         thing.Maturity = fc.Maturity[idx];
         thing.Infected = (fc.Infected[idx / Size] & (1UL << (idx & ChunkMask))) != 0UL;
         if (_payloads.TryRemove(cell, out ViralPayload payload))
@@ -57,9 +65,17 @@ public sealed partial class ChunkFoodIndex
     {
         if (!TryLocate(cell, out var fc, out _, out int idx, out ObjectInfo food)) return false;
 
-        double before = NutritionOf(fc, idx, food);
-        fc.Maturity[idx] = thing.Maturity;
-        AddFood(fc, NutritionOf(fc, idx, food) - before);
+        if (food.FoodKind == FoodKind.Meat)
+        {
+            fc.Maturity[idx] = thing.Maturity;
+            SetMeat(cell, thing.Energy);
+        }
+        else
+        {
+            double before = NutritionOf(fc, idx, food);
+            fc.Maturity[idx] = thing.Maturity;
+            AddFood(fc, NutritionOf(fc, idx, food) - before);
+        }
 
         ulong bit = 1UL << (idx & ChunkMask);
         DropPayload(cell);

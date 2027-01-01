@@ -699,7 +699,7 @@ namespace TheRavine.Inventory
             if (!generator.TryGetObject(e.Position, e.Level, out ObjectInstInfo objectInstInfo)) return;
 
             ObjectInfo data = objectSystem.GetInfo(objectInstInfo.PrefabID);
-            if (data == null) return;
+            if (data == null || (data.IsFood && data.FoodKind == FoodKind.Large)) return;
             if (data.NeedsTool && !data.CanGather)
             {
                 if (e.Aimed) feedback?.Refused(e.Position, WorldEditFeedback.ToolRefusal);

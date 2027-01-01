@@ -79,6 +79,7 @@ namespace TheRavine.EntityControl
             if (!ServiceLocator.Services.TryGet(out ObjectSystem objects) || !ServiceLocator.Services.TryGet(out WarmthField warmth))
                 return FuelDepositResult.NotReady;
             ServiceLocator.Services.TryGet(out EnergyLedger energy);
+            ServiceLocator.Services.TryGet(out ChunkFoodIndex foodIndex);
 
             Vector3 self = transform.position;
             float2 at = new float2(self.x, self.z);
@@ -97,7 +98,7 @@ namespace TheRavine.EntityControl
             FuelDepositResult result = stone
                 ? PlayerFuelDeposit.TryStone(player.Body, at, info, stock, SimulationRules.Active, in SimulationRules.Frame, out _)
                 : food
-                ? PlayerFuelDeposit.TryFood(player.Body, at, info, stock, in SimulationRules.Frame, out _, pays, MoneyAccount)
+                ? PlayerFuelDeposit.TryCarriedFood(player.Body, at, info, stock, carriedFood, foodIndex, energy, in SimulationRules.Frame, out _, pays, MoneyAccount)
                 : PlayerFuelDeposit.Try(player.Body, at, info, stock, warmth, energy, in SimulationRules.Frame, out _, pays, MoneyAccount, quality);
             if (result == FuelDepositResult.Ok)
             {

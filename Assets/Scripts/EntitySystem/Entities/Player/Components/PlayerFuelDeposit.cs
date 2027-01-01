@@ -65,6 +65,50 @@ namespace TheRavine.EntityControl
             return FuelDepositResult.Ok;
         }
 
+        // Stores a carried food item using its server-tracked FoodThing energy (after spoilage); viral payloads are dropped on storage, matching PackHeldFood.
+        public static FuelDepositResult TryCarriedFood(PlayerBody body, float2 position, ObjectInfo info, PlayerItemLedger ledger,
+            PlayerCarriedFood carriedFood, ChunkFoodIndex foodIndex, EnergyLedger energy, in SimulationRules.RulesFrame r,
+            out float stored, WorldEconomy economy = null, int performer = 0)
+        {
+            stored = 0f;
+            if (body == null || !body.IsAvailable) return FuelDepositResult.Dead;
+            var colony = body.Colony;
+            if (colony == null || colony.IsWild) return FuelDepositResult.NoColony;
+            if (!CreatureCore.AtNest(colony.Nest, position, body.AtNest, in r)) return FuelDepositResult.NotAtNest;
+            if (!IsStorable(info, in r)) return FuelDepositResult.NotFuel;
+            if (ledger != null && ledger.Count(info.InventoryItemInfo, ItemQuality.Sound) < 1) return FuelDepositResult.NoStock;
+
+            string itemId = info.InventoryItemInfo.id;
+            if (carriedFood == null || !carriedFood.TryPop(itemId, SimulationClock.TimeD, position, foodIndex, energy, in r, out PlayerCarriedFood.Entry entry))
+                return TryFood(body, position, info, ledger, in r, out stored, economy, performer);
+
+            if (!(entry.Thing.Energy > 0f))
+            {
+                ledger?.TryDebit(info.InventoryItemInfo, 1, ItemQuality.Sound);
+                ChunkFoodIndex.DiscardThing(foodIndex, ref entry.Thing);
+                return FuelDepositResult.NotReady;
+            }
+            if (ledger != null && !ledger.TryDebit(info.InventoryItemInfo, 1, ItemQuality.Sound))
+            {
+                carriedFood.Unpop(itemId, ref entry);
+                return FuelDepositResult.NoStock;
+            }
+
+            stored = entry.Thing.Energy;
+            if (energy != null) energy.Flows.GutRelease += stored;
+            ChunkFoodIndex.DiscardThing(foodIndex, ref entry.Thing);
+
+            float need = Need(economy, colony, null, position, TaskKind.BringFood, in r);
+            colony.Nest.Storage += stored;
+            body.RecordStored(stored);
+            colony.Stats?.RecordStorageStored(stored);
+            colony.Stats?.RecordInteraction(ColonyStats.Interaction.Delivered);
+            colony.Stats?.RecordInteraction(ColonyStats.Interaction.DeliveredEnergy, stored);
+            colony.Tasks.Complete(TaskKind.BringFood, position, SimulationClock.TimeD, in r);
+            if (need > 0f) economy.Bounties.Pay(colony.ColonyId, TaskKind.BringFood, performer, stored, need, SimulationClock.TimeD);
+            return FuelDepositResult.Ok;
+        }
+
         // Rock goes into the nest's stone stock, as EntityModel.DepositStone puts it there; the blocks come out of it later (StoneWorks).
         public static FuelDepositResult TryStone(PlayerBody body, float2 position, ObjectInfo info, PlayerItemLedger ledger,
             SimulationRules rules, in SimulationRules.RulesFrame r, out float blocks)

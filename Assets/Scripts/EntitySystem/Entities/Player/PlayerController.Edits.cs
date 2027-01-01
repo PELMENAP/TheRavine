@@ -27,7 +27,25 @@ namespace TheRavine.EntityControl
 
         private static readonly Func<float> Roll = RavineRandom.RangeFloat;
         private readonly PlayerHandling handling = new();
+        private readonly PlayerCarriedFood carriedFood = new();
+        private readonly System.Collections.Generic.List<string> spoiledFoodBuffer = new();
         private ushort constructionAppearance;
+
+        internal void TickCarriedFood(float2 at, ChunkFoodIndex foodIndex, EnergyLedger energy)
+        {
+            if (carriedFood.Count == 0) return;
+            spoiledFoodBuffer.Clear();
+            if (carriedFood.TickSpoilage(SimulationClock.TimeD, at, foodIndex, energy, in SimulationRules.Frame, spoiledFoodBuffer) <= 0) return;
+            if (!ServiceLocator.Services.TryGet(out ObjectSystem objects) || !ServiceLocator.Services.TryGet(out IInventoryLayoutRules rules)) return;
+            for (int i = 0; i < spoiledFoodBuffer.Count; i++)
+            {
+                IInventoryItemInfo item = rules.FindItem(spoiledFoodBuffer[i]);
+                if (item == null || item.prefab == null || !objects.TryGetIdByPrefab(item.prefab, out int objectId)) continue;
+                ItemQuality quality = ItemQuality.Sound;
+                ServerStock?.TryWorst(item.id, out quality);
+                LoseUnit(objects.GetInfo(objectId), quality);
+            }
+        }
 
         private void OnActionStarted(InputAction.CallbackContext ctx) => isHolding = CanControl;
         private void OnActionCanceled(InputAction.CallbackContext ctx) => isHolding = false;
@@ -333,6 +351,22 @@ namespace TheRavine.EntityControl
                     PlaceResultClientRpc(position, level, objectId, (byte)result, (byte)placement, quality.Flaw, quality.Defect, OwnerTarget());
                     return;
                 }
+                bool hasCarried = false;
+                PlayerCarriedFood.Entry carried = default;
+                ServiceLocator.Services.TryGet(out ChunkFoodIndex foodIndex);
+                ServiceLocator.Services.TryGet(out EnergyLedger energyLedger);
+                if (target.IsFood && stock > 0)
+                {
+                    hasCarried = carriedFood.TryPop(item.id, SimulationClock.TimeD, at, foodIndex, energyLedger, in SimulationRules.Frame, out carried);
+                    if (hasCarried && carried.Kind == FoodKind.Meat && !(carried.Thing.Energy > 0f))
+                    {
+                        result = WorldEditResult.FellApart;
+                        if (UsesLedger) ledger.TryDebit(item, 1, quality);
+                        Refuse(position, EditRefusal.Place, result, placement);
+                        PlaceResultClientRpc(position, level, objectId, (byte)result, (byte)placement, quality.Flaw, quality.Defect, OwnerTarget());
+                        return;
+                    }
+                }
                 result = quality.IsSound
                     ? WorldEditResult.Ok
                     : WorldEdits.CanPlace(generator, objects.infoRegistry, at, reach, position, level, objectId, 1, stock, out placement);
@@ -340,6 +374,33 @@ namespace TheRavine.EntityControl
                     result = CraftLaw.Settle(quality, Roll())
                         ? WorldEdits.TryPlace(generator, objects.infoRegistry, at, reach, position, level, objectId, 1, stock, true, out placement, appearance)
                         : WorldEditResult.FellApart;
+
+                if (hasCarried)
+                {
+                    if (result == WorldEditResult.Ok)
+                    {
+                        float settledEnergy = carried.Thing.Energy;
+                        long foodCell = ChunkFoodIndex.CellOf(Position2Int.GetX(position), Position2Int.GetY(position));
+                        if (foodIndex != null && foodIndex.SettleThing(foodCell, ref carried.Thing))
+                        {
+                            if (energyLedger != null && settledEnergy > 0f) energyLedger.Flows.GutRelease += settledEnergy;
+                        }
+                        else
+                        {
+                            PlayerCarriedFood.ReturnToSoil(foodIndex, energyLedger, at, settledEnergy, false);
+                            ChunkFoodIndex.DiscardThing(foodIndex, ref carried.Thing);
+                        }
+                    }
+                    else if (result == WorldEditResult.FellApart)
+                    {
+                        PlayerCarriedFood.ReturnToSoil(foodIndex, energyLedger, at, carried.Thing.Energy, false);
+                        ChunkFoodIndex.DiscardThing(foodIndex, ref carried.Thing);
+                    }
+                    else
+                    {
+                        carriedFood.Unpop(item.id, ref carried);
+                    }
+                }
 
                 if (UsesLedger && (result == WorldEditResult.Ok || result == WorldEditResult.FellApart)) ledger.TryDebit(item, 1, quality);
                 if (result == WorldEditResult.Ok) AwardPut(objectId, new float2(Position2Int.GetX(position), Position2Int.GetY(position)));
@@ -379,9 +440,30 @@ namespace TheRavine.EntityControl
             int prefabId = ObjectInstInfo.PlaceholderId, amount = 0;
             if (aimComponent != null && TryResolveEditor(position, PickReach, out MapGenerator generator, out ObjectSystem objects, out float reach))
             {
-                bool harvested = generator.TryGetObject(position, level, out ObjectInstInfo source)
-                    && objects.GetInfo(source.PrefabID)?.CanGather == true;
+                bool hasSource = generator.TryGetObject(position, level, out ObjectInstInfo source);
+                ObjectInfo sourceInfo = hasSource ? objects.GetInfo(source.PrefabID) : null;
+                bool harvested = sourceInfo?.CanGather == true;
+                bool isFood = !harvested && sourceInfo != null && sourceInfo.IsFood;
                 bool canReceive = CanReceive(generator, objects, position, level);
+
+                ServiceLocator.Services.TryGet(out ChunkFoodIndex foodIndex);
+                ServiceLocator.Services.TryGet(out EnergyLedger energyLedger);
+                FoodThing lifted = FoodThing.Empty;
+                long foodCell = ChunkFoodIndex.CellOf(Position2Int.GetX(position), Position2Int.GetY(position));
+                bool liftedFood = false;
+                if (isFood && canReceive)
+                {
+                    if (sourceInfo.FoodKind == FoodKind.Large) canReceive = false;
+                    else if (foodIndex != null)
+                    {
+                        liftedFood = foodIndex.TryLiftThing(foodCell, out lifted);
+                        if (!liftedFood && sourceInfo.FoodKind == FoodKind.Meat) canReceive = false;
+                    }
+                    else if (sourceInfo.FoodKind == FoodKind.Meat)
+                    {
+                        canReceive = false;
+                    }
+                }
 
                 Vector3 self = transform.position;
                 WorldEditResult result = WorldEdits.TryPickUp(generator, objects.infoRegistry, new float2(self.x, self.z), reach,
@@ -389,6 +471,12 @@ namespace TheRavine.EntityControl
                 ok = result == WorldEditResult.Ok;
                 if (ok)
                 {
+                    if (isFood && sourceInfo.FoodKind == FoodKind.Meat) amount = 1;
+                    if (liftedFood)
+                    {
+                        foodIndex.RefreshCell(foodCell);
+                        carriedFood.Push(sourceInfo.InventoryItemInfo.id, ref lifted, sourceInfo.FoodKind, SimulationClock.TimeD, energyLedger);
+                    }
                     if (harvested && skillGraph != null)
                     {
                         amount = SkillPractice.Gather(amount, skillGraph.Modifiers.GatherYield, Roll());
@@ -396,7 +484,11 @@ namespace TheRavine.EntityControl
                     }
                     Receive(objects, position, level, prefabId, amount, harvested);
                 }
-                else Refuse(position, EditRefusal.PickUp, result);
+                else
+                {
+                    if (liftedFood) foodIndex.SettleThing(foodCell, ref lifted);
+                    Refuse(position, EditRefusal.PickUp, result);
+                }
             }
             PickUpResultClientRpc(position, level, prefabId, amount, ok, OwnerTarget());
         }
@@ -406,6 +498,7 @@ namespace TheRavine.EntityControl
             if (!generator.TryGetObject(position, level, out ObjectInstInfo target)) return true;
             ObjectInfo info = objects.GetInfo(target.PrefabID);
             if (info == null) return true;
+            if (!mined && info.IsFood && info.FoodKind == FoodKind.Large) return false;
             if (SimulationRules.Frame.HandleEnabled && !info.CanGather && !info.NeedsTool)
             {
                 var traits = ObjectTraitsTable.Of(objects.infoRegistry, info.Id);

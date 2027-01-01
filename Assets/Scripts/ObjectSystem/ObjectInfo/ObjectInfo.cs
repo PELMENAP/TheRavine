@@ -145,6 +145,11 @@ public class ObjectInfo : ScriptableObject
             maximum = Mathf.CeilToInt(gatherAmount * yieldMultiplier);
             return gatherYield.InventoryItemInfo;
         }
+        if (!mined && isFood && foodKind == FoodKind.Meat)
+        {
+            maximum = 1;
+            return inventoryItemInfo;
+        }
         maximum = units;
         return inventoryItemInfo;
     }

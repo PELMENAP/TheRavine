@@ -18,6 +18,7 @@ Assemblies: `Inventory`, `UIInventory`, `Info`. Tests: `Assets/Tests/EditMode/Pl
 | `SolidBlockTool` | `Assets/Scripts/Editor/SolidBlockTool.cs` | Menu Tools/TheRavine/Development/Create Test Block: placeable `SolidBlock`, `SolidBlock2x1x1`, `SolidBlock2x2x2` |
 | `EmberTool` | `Assets/Scripts/Editor/EmberTool.cs` | Menu Tools/TheRavine/Development/Create Ember: unplaceable item `Ember` whose `ObjectInfo` has `emitsWhenHeld` (held in the active hotbar cell) |
 | `BranchMenu` | `Assets/Scripts/Editor/BranchMenu.cs` | Menu Tools/TheRavine/Setup/World Objects/Create Branches: fuel item `Branch`, birch and spruce spawn profiles and death drops |
+| `MeatItemMenu` | `Assets/Scripts/Editor/MeatItemMenu.cs` | Tools/TheRavine/Setup/World Objects/Create Meat Item: `Meat` wired to `Corpse.asset`, mesh, icon |
 | `WorldEditFeedback` | `Assets/Scripts/UI/Inventory/WorldEditFeedback.cs` | Local human only: refusal marker with a short reason and `UISoundSystem.PlayDeny`; pick-up icon flight to the slot |
 | `CraftService` | `Assets/Scripts/UI/CraftService.cs` | The craft cells as one attempt: mix, surroundings, progress bar, request, delivery of the product, readout |
 | `CraftPresenter` | `Assets/Scripts/UI/CraftPresenter.cs` | Button and progress bar of the craft cells; tells when they come into view |

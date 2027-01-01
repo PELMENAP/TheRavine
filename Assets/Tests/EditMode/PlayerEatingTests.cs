@@ -69,11 +69,11 @@ public class PlayerEatingTests
     }
 
     [Test]
-    public void OnlyPlantAndToxicFoodWithAnItemIsEdible()
+    public void PlantToxicAndMeatFoodWithAnItemAreEdible()
     {
         Assert.IsTrue(PlayerEating.IsEdible(_mushroom));
         Assert.IsTrue(PlayerEating.IsEdible(_toadstool));
-        Assert.IsFalse(PlayerEating.IsEdible(_carcass));
+        Assert.IsTrue(PlayerEating.IsEdible(_carcass));
         Assert.IsFalse(PlayerEating.IsEdible(null));
 
         var noItem = MakeInfo(9, "x", true, FoodKind.Plant, false);
@@ -156,7 +156,6 @@ public class PlayerEatingTests
     public void SomethingThatIsNotFoodIsRefused()
     {
         ref readonly var r = ref SimulationRules.Frame;
-        Assert.AreEqual(EatResult.NotFood, PlayerEating.Try(_body, _digestion, _carcass, Stock(_carcass, 1), in r, out _, out _));
         Assert.AreEqual(EatResult.NotFood, PlayerEating.Try(_body, _digestion, null, null, in r, out _, out _));
         Assert.AreEqual(EatResult.NotFood, PlayerEating.Try(_body, _digestion, _stone, Stock(_stone, 1), in r, out _, out _));
         Assert.AreEqual(0f, _digestion.Stomach);

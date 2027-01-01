@@ -90,7 +90,12 @@ namespace TheRavine.EntityControl
             if (!PlayerEating.IsEdible(info)) return EatResult.NotFood;
             if (ServerStock == null || ServerStock.CountOf(info.InventoryItemInfo.id, quality) < 1)
                 return EatResult.NoStock;
-            EatResult result = player.TryEat(info, UsesLedger ? ledger : null, quality, Roll());
+            Vector3 self = transform.position;
+            ServiceLocator.Services.TryGet(out ChunkFoodIndex foodIndex);
+            ServiceLocator.Services.TryGet(out EnergyLedger energyLedger);
+            ServiceLocator.Services.TryGet(out Virology.InfectionService infection);
+            EatResult result = player.TryEatCarried(info, UsesLedger ? ledger : null, carriedFood, new Unity.Mathematics.float2(self.x, self.z),
+                foodIndex, energyLedger, infection, quality, Roll());
             if (result == EatResult.Ok) skillGraph?.Award(EntityAction.Eat, SimulationClock.Time);
             else refusedEdits++;
             return result;

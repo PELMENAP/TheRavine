@@ -19,7 +19,8 @@ namespace TheRavine.EntityControl
         // by the answer. roll gives numbers in 0..1. returned holds what came back of each part, lostFood the nutrition that did not.
         public static CraftOutcome Try(PlayerBody body, IItemStock stock, PlayerItemLedger ledger, ObjectInfoRegistry registry, CraftCatalog catalog,
             in CraftMix request, in CraftPlace place, double now, float timeTolerance, ref double readyTime, Func<float> roll,
-            in SimulationRules.RulesFrame r, out CraftMix returned, out float lostFood)
+            in SimulationRules.RulesFrame r, out CraftMix returned, out float lostFood,
+            PlayerCarriedFood carriedFood = null, float2 at = default, ChunkFoodIndex foodIndex = null, EnergyLedger energy = null)
         {
             returned = default;
             lostFood = 0f;
@@ -55,8 +56,25 @@ namespace TheRavine.EntityControl
             {
                 int id = mix.IdAt(i), units = mix.UnitsAt(i), back = CraftLaw.Returned(units, outcome.Made, roll, in r, body.Practice.SalvageChance);
                 returned.SetUnits(i, back);
-                if (!outcome.Made) lostFood += (units - back) * catalog.NutritionOf(id);
-                if (back < units) ledger?.TryDebit(ItemOf(registry, id), units - back, ItemQuality.Sound);
+                int spent = units - back;
+                if (spent > 0)
+                {
+                    IInventoryItemInfo item = ItemOf(registry, id);
+                    int untracked = spent;
+                    if (carriedFood != null && registry.Get(id) is { IsFood: true })
+                    {
+                        for (int u = 0; u < spent; u++)
+                        {
+                            if (!carriedFood.TryPop(item.id, SimulationClock.TimeD, at, foodIndex, energy, in r, out PlayerCarriedFood.Entry entry))
+                                break;
+                            untracked--;
+                            PlayerCarriedFood.ReturnToSoil(foodIndex, energy, at, entry.Thing.Energy, false);
+                            ChunkFoodIndex.DiscardThing(foodIndex, ref entry.Thing);
+                        }
+                    }
+                    if (!outcome.Made && untracked > 0) lostFood += untracked * catalog.NutritionOf(id);
+                    ledger?.TryDebit(item, spent, ItemQuality.Sound);
+                }
             }
             if (outcome.Made) ledger?.Credit(ItemOf(registry, outcome.ResultId), outcome.Units, outcome.Quality);
             return outcome;

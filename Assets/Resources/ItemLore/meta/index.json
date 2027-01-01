@@ -15,6 +15,13 @@
       "genus": "mushroom"
     },
     {
+      "itemId": "Meat",
+      "name": "meat",
+      "number": "mass",
+      "species": "",
+      "genus": ""
+    },
+    {
       "itemId": "Porchini",
       "name": "porchini",
       "number": "sg",

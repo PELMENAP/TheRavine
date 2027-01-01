@@ -199,6 +199,8 @@ namespace TheRavine.EntityControl
 
             if (map == null) ServiceLocator.Services.TryGet(out map);
             if (foodIndex == null) ServiceLocator.Services.TryGet(out foodIndex);
+            if (energyLedger == null) ServiceLocator.Services.TryGet(out energyLedger);
+            playerController?.TickCarriedFood(here, foodIndex, energyLedger);
             bool sheltered = CreatureCore.Sheltered(map, here, in rules);
             float ambientWarmth = CreatureCore.AmbientWarmth(map, foodIndex, here, in rules, body.Practice.ColdResist);
             float environmentMul = CreatureCore.EnvironmentDrainMul(digestion.WellFed, CreatureCore.ExposedAtNight(night, atNest, sheltered), mods.Fever, winter, in rules, false, ambientWarmth, body.Practice.ColdResist);
@@ -776,6 +778,21 @@ namespace TheRavine.EntityControl
             if (IsDisposed || !IsActive.Value || stats == null || stats.IsDisposed || mortality.IsDead) return EatResult.Dead;
 
             EatResult result = PlayerEating.Try(body, digestion, info, ledger, in SimulationRules.Frame, out _, out float damage, quality, roll);
+            if (result == EatResult.Ok && damage > 0f)
+            {
+                mortality.NoteHarm(DeathCause.Toxic, stats.Hp - damage);
+                stats.Hp -= damage;
+            }
+            return result;
+        }
+
+        public EatResult TryEatCarried(ObjectInfo info, PlayerItemLedger ledger, PlayerCarriedFood carriedFood, float2 at,
+            ChunkFoodIndex foodIndex, EnergyLedger energy, InfectionService infection, ItemQuality quality = default, float roll = 1f)
+        {
+            if (IsDisposed || !IsActive.Value || stats == null || stats.IsDisposed || mortality.IsDead) return EatResult.Dead;
+
+            EatResult result = PlayerEating.TryCarried(body, digestion, info, ledger, carriedFood, at, foodIndex, energy, infection,
+                in SimulationRules.Frame, out _, out float damage, quality, roll);
             if (result == EatResult.Ok && damage > 0f)
             {
                 mortality.NoteHarm(DeathCause.Toxic, stats.Hp - damage);

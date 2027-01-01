@@ -65,7 +65,7 @@ public sealed class CraftReach
     {
         if (!_catalog.IsMaterial(inst.PrefabID) || (_count == Capacity && distanceSq >= _sources[Capacity - 1].DistanceSq)) return;
         if (!WorldEdits.InReach(_self, cell, _reach)) return;
-        if (info.IsFood && (!_food || inst.Amount != 1 || info.FoodKind == FoodKind.Meat)) return;
+        if (info.IsFood && (!_food || inst.Amount != 1)) return;
         for (int s = 0; s < _siteCount; s++)
             if (_sites[s].TryFindCell(cell, 0, out _)) return;
 

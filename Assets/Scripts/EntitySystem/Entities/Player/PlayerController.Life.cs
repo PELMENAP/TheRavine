@@ -166,6 +166,10 @@ namespace TheRavine.EntityControl
             if (map == null || !ServiceLocator.Services.TryGet(out ObjectSystem objects) ||
                 !ServiceLocator.Services.TryGet(out IInventoryLayoutRules rules)) return;
 
+            ServiceLocator.Services.TryGet(out ChunkFoodIndex foodIndex);
+            ServiceLocator.Services.TryGet(out EnergyLedger energyLedger);
+            float2 dropAt = new float2(at.x, at.z);
+
             int cx = Mathf.RoundToInt(at.x), cz = Mathf.RoundToInt(at.z);
             int next = 0;
             for (int i = 0; i < items.Length; i++)
@@ -181,6 +185,51 @@ namespace TheRavine.EntityControl
                 int whole = 0;
                 for (int unit = 0; unit < slot.amount; unit++)
                     if (CraftLaw.Settle(quality, Roll())) whole++;
+                if (info.IsFood)
+                {
+                    for (int unit = 0; unit < slot.amount; unit++)
+                    {
+                        bool hasCarried = carriedFood.TryPop(item.id, SimulationClock.TimeD, dropAt, foodIndex, energyLedger, in SimulationRules.Frame, out PlayerCarriedFood.Entry carried);
+                        if (unit >= whole || (hasCarried && carried.Kind == FoodKind.Meat && !(carried.Thing.Energy > 0f)))
+                        {
+                            if (hasCarried)
+                            {
+                                PlayerCarriedFood.ReturnToSoil(foodIndex, energyLedger, dropAt, carried.Thing.Energy, false);
+                                ChunkFoodIndex.DiscardThing(foodIndex, ref carried.Thing);
+                            }
+                            continue;
+                        }
+                        bool placed = false;
+                        while (next < DropRing)
+                        {
+                            long cell = Position2Int.Pack(cx + next % 5 - 2, cz + next / 5 - 2);
+                            next++;
+                            if (map.TryPlaceSnapped(cell, info, 1, 0) != PlacementResult.Ok) continue;
+                            placed = true;
+                            if (hasCarried)
+                            {
+                                float settledEnergy = carried.Thing.Energy;
+                                long foodCell = ChunkFoodIndex.CellOf(Position2Int.GetX(cell), Position2Int.GetY(cell));
+                                if (foodIndex != null && foodIndex.SettleThing(foodCell, ref carried.Thing))
+                                {
+                                    if (energyLedger != null && settledEnergy > 0f) energyLedger.Flows.GutRelease += settledEnergy;
+                                }
+                                else
+                                {
+                                    PlayerCarriedFood.ReturnToSoil(foodIndex, energyLedger, dropAt, settledEnergy, false);
+                                    ChunkFoodIndex.DiscardThing(foodIndex, ref carried.Thing);
+                                }
+                            }
+                            break;
+                        }
+                        if (!placed && hasCarried)
+                        {
+                            PlayerCarriedFood.ReturnToSoil(foodIndex, energyLedger, dropAt, carried.Thing.Energy, false);
+                            ChunkFoodIndex.DiscardThing(foodIndex, ref carried.Thing);
+                        }
+                    }
+                    continue;
+                }
                 if (whole == 0) continue;
                 while (next < DropRing)
                 {
@@ -189,6 +238,7 @@ namespace TheRavine.EntityControl
                     if (map.TryPlaceSnapped(cell, info, whole, 0) == PlacementResult.Ok) break;
                 }
             }
+            carriedFood.DiscardAll(dropAt, foodIndex, energyLedger, false);
         }
     }
 }

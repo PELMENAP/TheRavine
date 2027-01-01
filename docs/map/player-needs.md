@@ -1,11 +1,12 @@
 # Player: eating at hand, rock for the nest, chronicle of the line
 
 Root: `Assets/Scripts/EntitySystem/Entities/Player/`. Network rules: `docs/map/player-net.md`; RPC checks: `docs/SECURITY.md`, section 14.
-Tests: `PlayerForagingTests`, `LineChronicleTests`, `FuelDepositTests` in `Assets/Tests/EditMode/`.
+Tests: `PlayerForagingTests`, `PlayerCarriedFoodTests`, `LineChronicleTests`, `FuelDepositTests` in `Assets/Tests/EditMode/`.
 
 | Type | File | Role |
 |---|---|---|
 | `PlayerForaging` | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerForaging.cs` | Eating what is at hand, `ForageResult` |
+| `PlayerCarriedFood` | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerCarriedFood.cs` | Server-authoritative `FoodThing` queue for carried food/meat |
 | `LineChronicle` | `Assets/Scripts/EntitySystem/Entities/Player/Components/LineChronicle.cs` | `Deed` bits and generation of the player's line, `ChronicleEvent`, `DeedEvent` |
 | `ChronicleView`, `ChroniclePanel` | `Assets/Scripts/UI/Chronicle/ChronicleView.cs`, `ChroniclePanel.cs` | Texts of the deeds and of the stake; the window (key `K`, `ChronicleLauncher`) |
 

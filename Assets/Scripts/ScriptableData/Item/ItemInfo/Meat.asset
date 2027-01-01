@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 21925bc93a2cbd7c58c87cf89d661a28, type: 3}
+  m_Name: Meat
+  m_EditorClassIdentifier: Inventory::InventoryItemInfo
+  _isPlaceable: 1
+  _id: Meat
+  _title: Meat
+  _maxItemsInInventorySlot: 4
+  _spriteIcon: {fileID: 21300000, guid: 76d023f739a0f3844a244263ef10d215, type: 3}
+  _infoSprite: {fileID: 21300000, guid: 76d023f739a0f3844a244263ef10d215, type: 3}
+  _prefab: {fileID: 2421764254811946264, guid: 1e03107ce8724b43a1ad373dd10894a6, type: 3}
+  _slotMask: 131
+  _description: Raw flesh cut from a fallen creature. Feeds well while fresh and spoils back into the soil.

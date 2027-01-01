@@ -1,0 +1,169 @@
+{
+  "itemId": "Meat",
+  "names": {
+    "name": "meat",
+    "number": "mass"
+  },
+  "facets": [
+    {
+      "id": "use",
+      "kind": "use",
+      "salience": 5,
+      "known": [
+        "heavy nourishment taken from a fallen body while still fresh",
+        "dense food that keeps warmth in the limbs longer than grass",
+        "rich sustenance that feeds a hungry nest before rot takes hold"
+      ],
+      "partial": [
+        "strong food for the belly",
+        "filling stuff from a dead beast",
+        "worth carrying back to the den",
+        "nourishment that does not keep long"
+      ],
+      "rumor": [
+        "said to sharpen the teeth of any beast fed on red cuts",
+        "kept back for the coldest nights around the hearth",
+        "traded quietly between nests when moss turns thin",
+        "pressed into bark for long trails through the Hollow"
+      ],
+      "wrong": [
+        {
+          "text": "cured provisions already pressed and dried for a journey",
+          "confusedWith": "Ration"
+        },
+        {
+          "text": "soft stone left warm by a sleeping beast",
+          "confusedWith": ""
+        },
+        {
+          "text": "offering meant only to be buried at a ruin wall",
+          "confusedWith": ""
+        },
+        {
+          "text": "bait that draws the Reaper out of the Fog",
+          "confusedWith": ""
+        }
+      ],
+      "wonder": [
+        "Why does this stuff feel heavier than grass of the same size?",
+        "Would this stuff feed a tired body after a long walk?",
+        "How long does this stuff stay firm away from the cold?",
+        "Could this stuff bind together with bark by the hearth?"
+      ]
+    },
+    {
+      "id": "look",
+      "kind": "look",
+      "salience": 4,
+      "known": [
+        "dark red flesh streaked with pale fat and a hard rim of bone",
+        "deep crimson cut ringed with soft cream fat around marrow bone",
+        "wet red slab marbled with pale fat along a bone edge"
+      ],
+      "partial": [
+        "red and slick to the paw",
+        "streaked with pale fat",
+        "rimmed with smooth bone",
+        "darkening toward the outer edge"
+      ],
+      "rumor": [
+        "said to darken faster under the watch of the Fog",
+        "pale fat along the rim foretells a hard frost",
+        "warm to the touch long after the Pulse moves on",
+        "marked with pale rings showing how old the beast lived"
+      ],
+      "wrong": [
+        {
+          "text": "wet clay stained crimson by iron dust",
+          "confusedWith": ""
+        },
+        {
+          "text": "bruised bark peeled from a fallen trunk",
+          "confusedWith": ""
+        },
+        {
+          "text": "frozen red moss gathered in the deep shade",
+          "confusedWith": ""
+        },
+        {
+          "text": "wax dripped from an ancient hearth lamp",
+          "confusedWith": ""
+        }
+      ],
+      "wonder": [
+        "Why is the red inside this stuff paler than the rim?",
+        "Does the pale strip on this stuff turn soft near warmth?",
+        "Is the hard ring through this stuff bone or stone?",
+        "Would this stuff stain fur red when carried close?"
+      ]
+    },
+    {
+      "id": "danger",
+      "kind": "danger",
+      "salience": 3,
+      "known": [
+        "turns sour with rot and carries sickness from the fallen body",
+        "spoils quickly into the soil and can pass fever to the eater",
+        "safe only while fresh, holding whatever illness the dead carried"
+      ],
+      "partial": [
+        "goes bad before long",
+        "may sicken a careless belly",
+        "best eaten before the smell turns",
+        "unsafe when left in the warmth"
+      ],
+      "rumor": [
+        "said to carry the final fear of a hunted beast",
+        "spoiled cuts feed the mycelium faster than living roots",
+        "eating tainted red cuts wakes the Burnout inside the blood",
+        "leaves a lingering scent that pulls hungry beasts off the trail"
+      ],
+      "wrong": [
+        {
+          "text": "harmless forever when chilled beneath night frost",
+          "confusedWith": ""
+        },
+        {
+          "text": "deadly poison unless soaked in muddy rainwater",
+          "confusedWith": ""
+        },
+        {
+          "text": "cleanest when dark and soft with age",
+          "confusedWith": ""
+        },
+        {
+          "text": "cursed weight that adds Debt to whoever eats",
+          "confusedWith": ""
+        }
+      ],
+      "wonder": [
+        "Why does the smell of this stuff sharpen so quickly?",
+        "Does a cold stone keep this stuff fresh longer?",
+        "Would hiding this stuff in humus stop the sour smell?",
+        "What draws flies around this stuff before sunset?"
+      ]
+    }
+  ],
+  "impressions": [
+    {
+      "lens": "hungry",
+      "text": "rich scent that pulls the belly tighter right away"
+    },
+    {
+      "lens": "wary",
+      "text": "wet red reminder that sickness outlives the fallen"
+    },
+    {
+      "lens": "curious",
+      "text": "slick weight marbled with pale lines like frost in stone"
+    },
+    {
+      "lens": "handy",
+      "text": "soft enough to press into bark while still firm"
+    },
+    {
+      "lens": "elder",
+      "text": "the quiet debt left behind whenever a life returns to soil"
+    }
+  ]
+}

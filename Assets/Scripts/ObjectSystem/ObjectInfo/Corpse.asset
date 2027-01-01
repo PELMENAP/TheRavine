@@ -14,12 +14,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   id: 36
   objectPrefab: {fileID: 2421764254811946264, guid: 1e03107ce8724b43a1ad373dd10894a6, type: 3}
-  defaultAmount: 0
+  defaultAmount: 1
   initialPoolSize: 10
-  instanceType: 0
+  instanceType: 1
   behaviourType: 0
   nalInfo: {fileID: 0}
-  inventoryItemInfo: {fileID: 0}
+  inventoryItemInfo: {fileID: 11400000, guid: d126157558ca4444a56848e4f3b84781, type: 2}
   decaySeconds: 0
   isFood: 1
   foodKind: 3
@@ -33,3 +33,13 @@ MonoBehaviour:
   farMode: 0
   castShadowsFar: 0
   lodSet: {fileID: 0}
+  weight: 1
+  isMaterial: 1
+  material:
+    hardness: 0.08
+    binding: 0.28
+    energy: 0.38
+    conductivity: 0.02
+    bioactivity: 0.72
+    mass: 0.26
+  yieldMul: 1

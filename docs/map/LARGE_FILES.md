@@ -18,7 +18,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Tests/EditMode/CellTests.cs` | 936 |
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs` | 931 |
 | `Assets/Scripts/EntitySystem/AI/Population/ColonyPopulation.cs` | 898 |
-| `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 869 |
+| `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 886 |
 | `Assets/Scripts/EntitySystem/Virology/VirologyComponent.cs` | 859 |
 | `Assets/Tests/EditMode/PlayerLineageTests.cs` | 856 |
 | `Assets/Scripts/UI/Inventory/UIInventory.cs` | 835 |
@@ -58,9 +58,10 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Tests/EditMode/CritterLifecycleTests.cs` | 589 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 587 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 587 |
+| `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.Edits.cs` | 577 |
+| `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | 570 |
 | `Assets/Scripts/SFX/Audio/AudioService.cs` | 565 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 564 |
-| `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | 563 |
 | `Assets/Scripts/Core/Settings/WorldData/PopulationRepository.cs` | 561 |
 | `Assets/Scripts/Terminal/Rive/Core/RiveExecutor.cs` | 561 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/EndlessTerrain.cs` | 556 |
@@ -895,7 +896,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs`
 
-- 10–868 class PlayerEntity
+- 10–885 class PlayerEntity
   - 51 AddComponentsToEntity
   - 64 AddCreatureComponents
   - 104 AddWorldComponents
@@ -904,73 +905,74 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 123 SetUp
   - 128 UpdateEntityCycle
   - 142 TickMetabolism
-  - 270 LearnRecipe
-  - 277 NoteCraft
-  - 283 RestoreLineRecipes
-  - 285 StepChronicle
-  - 303 PreviewHeir
-  - 313 TryGuestRest
-  - 324 ToggleRest
-  - 330 NoteMoveRequest
-  - 332 EndRest
-  - 339 ResolveSimulation
-  - 345 StepColony
-  - 360 StepStress
-  - 372 RefreshSkillEffects
-  - 380 RescaleBudget
-  - 390 AwardSkillXp
-  - 392 CaptureSkills
-  - 402 CaptureProfileSkills
-  - 410 RestoreProfileSkills
-  - 425 CaptureProfileBody
-  - 427 RestoreProfileBody
-  - 443 TryCourt
-  - 466 TrySenseFood
-  - 480 TrySenseFuel
-  - 491 AtMarketTerminal
-  - 499 TryFindSlotMachine
-  - 515 TryReadNeeds
-  - 523 RequestBoardWatch
-  - 525 RequestChronicleWatch
-  - 527 TryRead
-  - 585 ReportBirth
-  - 591 AdoptGenes
-  - 609 ApplySuccession
-  - 662 BurnDamage
-  - 680 WindDamage
-  - 696 LightningDamage
-  - 712 TornadoDamage
-  - 725 OnDied
-  - 739 Teleport
-  - 747 RequestEat
-  - 749 RequestMarketOrder
-  - 751 RequestMarketCancel
-  - 752 RequestMarketQuote
-  - 753 RequestMarketWatch
-  - 754 RequestCasino
-  - 756 RequestDeal
-  - 757 RequestDealView
-  - 758 BeginCodexRead
-  - 759 EndCodexRead
-  - 760 ReadCodex
-  - 763 RequestLawPayment
-  - 765 TakeLawResult
-  - 771 RequestLobby
-  - 774 TryEat
-  - 787 TryForage
-  - 806 SoundHarm
-  - 814 TakeHarmSounded
-  - 824 RaidCaravan
-  - 831 RequestPlace
-  - 832 RequestPickUp
-  - 833 RequestCraft
-  - 834 RequestTakeApart
-  - 835 RequestInventoryLayout
-  - 836 IsInventoryLayoutAcknowledged
-  - 838 RestoreProfileVitals
-  - 846 ApplyServerVitals
-  - 854 SetControlMode
-  - 864 DeepClean
+  - 272 LearnRecipe
+  - 279 NoteCraft
+  - 285 RestoreLineRecipes
+  - 287 StepChronicle
+  - 305 PreviewHeir
+  - 315 TryGuestRest
+  - 326 ToggleRest
+  - 332 NoteMoveRequest
+  - 334 EndRest
+  - 341 ResolveSimulation
+  - 347 StepColony
+  - 362 StepStress
+  - 374 RefreshSkillEffects
+  - 382 RescaleBudget
+  - 392 AwardSkillXp
+  - 394 CaptureSkills
+  - 404 CaptureProfileSkills
+  - 412 RestoreProfileSkills
+  - 427 CaptureProfileBody
+  - 429 RestoreProfileBody
+  - 445 TryCourt
+  - 468 TrySenseFood
+  - 482 TrySenseFuel
+  - 493 AtMarketTerminal
+  - 501 TryFindSlotMachine
+  - 517 TryReadNeeds
+  - 525 RequestBoardWatch
+  - 527 RequestChronicleWatch
+  - 529 TryRead
+  - 587 ReportBirth
+  - 593 AdoptGenes
+  - 611 ApplySuccession
+  - 664 BurnDamage
+  - 682 WindDamage
+  - 698 LightningDamage
+  - 714 TornadoDamage
+  - 727 OnDied
+  - 741 Teleport
+  - 749 RequestEat
+  - 751 RequestMarketOrder
+  - 753 RequestMarketCancel
+  - 754 RequestMarketQuote
+  - 755 RequestMarketWatch
+  - 756 RequestCasino
+  - 758 RequestDeal
+  - 759 RequestDealView
+  - 760 BeginCodexRead
+  - 761 EndCodexRead
+  - 762 ReadCodex
+  - 765 RequestLawPayment
+  - 767 TakeLawResult
+  - 773 RequestLobby
+  - 776 TryEat
+  - 789 TryEatCarried
+  - 804 TryForage
+  - 823 SoundHarm
+  - 831 TakeHarmSounded
+  - 841 RaidCaravan
+  - 848 RequestPlace
+  - 849 RequestPickUp
+  - 850 RequestCraft
+  - 851 RequestTakeApart
+  - 852 RequestInventoryLayout
+  - 853 IsInventoryLayoutAcknowledged
+  - 855 RestoreProfileVitals
+  - 863 ApplyServerVitals
+  - 871 SetControlMode
+  - 881 DeepClean
 
 ## `Assets/Scripts/EntitySystem/Virology/VirologyComponent.cs`
 
@@ -2559,6 +2561,64 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 574 UsesView
   - 576 CellRect
 
+## `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.Edits.cs`
+
+- 21–576 class PlayerController
+  - 25 CanReachBuildHeight
+  - 34 TickCarriedFood
+  - 50 OnActionStarted
+  - 51 OnActionCanceled
+  - 53 Aim
+  - 102 UpdatePlacementPreview
+  - 118 StandAt
+  - 123 SnapAim
+  - 126 AimLevelAt
+  - 129 TryLookAt
+  - 150 UpdateAimLevel
+  - 187 SetAimAddition
+  - 199 ChangeAimMode
+  - 204 AimRaiseMobile
+  - 205 AimPlaceMobile
+  - 207 AimRaise
+  - 240 OnViewClick
+  - 252 AimPlace
+  - 259 Placing
+  - 274 RequestPlace
+  - 283 RequestPlace
+  - 290 RequestRepaint
+  - 297 ConstructionPaintInput
+  - 317 RequestPickUp
+  - 324 PlaceRequestServerRpc
+  - 412 RepaintRequestServerRpc
+  - 430 RepaintResultClientRpc
+  - 436 PickUpRequestServerRpc
+  - 496 CanReceive
+  - 518 Receive
+  - 530 PlaceResultClientRpc
+  - 541 PickUpResultClientRpc
+  - 547 TryResolveEditor
+
+## `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs`
+
+- 22–569 class PlayerController
+  - 187 OnNetworkSpawn
+  - 196 SetInitialValues
+  - 221 SetUp
+  - 306 BindCamera
+  - 314 SettingsChanged
+  - 319 ApplyControlType
+  - 354 SavePlayerPosition
+  - 362 DelayedInit
+  - 397 GetPlayerComponents
+  - 414 AttachViewOrientation
+  - 428 ProcessInput
+  - 437 ApplyControlMode
+  - 451 CancelInput
+  - 467 ResetAim
+  - 484 OnNetworkDespawn
+  - 539 OnDisable
+  - 541 ReleaseBindings
+
 ## `Assets/Scripts/SFX/Audio/AudioService.cs`
 
 - 9–9 enum AudioChannel
@@ -2658,27 +2718,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 526 MirrorCommand
   - 532 ApplyAdd
   - 547 Spread
-
-## `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs`
-
-- 22–562 class PlayerController
-  - 187 OnNetworkSpawn
-  - 196 SetInitialValues
-  - 221 SetUp
-  - 306 BindCamera
-  - 314 SettingsChanged
-  - 319 ApplyControlType
-  - 354 SavePlayerPosition
-  - 362 DelayedInit
-  - 397 GetPlayerComponents
-  - 414 AttachViewOrientation
-  - 428 ProcessInput
-  - 437 ApplyControlMode
-  - 451 CancelInput
-  - 467 ResetAim
-  - 484 OnNetworkDespawn
-  - 532 OnDisable
-  - 534 ReleaseBindings
 
 ## `Assets/Scripts/Core/Settings/WorldData/PopulationRepository.cs`
 
