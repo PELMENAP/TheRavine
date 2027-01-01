@@ -56,13 +56,23 @@ public class GlobalSettingsHandoverTests
     private SettingsLedger _ledger;
     private GatedStorage _storage;
     private RavineLogger _logger;
+    private LogType _previousFilter;
 
     [SetUp]
     public void SetUp()
     {
+        _previousFilter = Debug.unityLogger.filterLogType;
+        Debug.unityLogger.filterLogType = LogType.Warning;
         _ledger = new SettingsLedger();
         _storage = new GatedStorage();
         _logger = new RavineLogger(null, "settings-handover-test.log");
+    }
+
+    [TearDown]
+    public void TearDown()
+    {
+        Debug.unityLogger.filterLogType = _previousFilter;
+        _logger?.Dispose();
     }
 
     private GlobalSettingsController NewController() => new(_storage, _logger, null, _ledger, applyDisplay: false);

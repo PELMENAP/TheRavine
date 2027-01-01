@@ -400,14 +400,14 @@ public class WorldSnapshotSchedulerTests
         Subscribe(Client);
         byte[] first = Receive(Client);
         CollectionAssert.AreEqual(ChunkSnapshotCodec.Capture(_chunk), first);
-        Assert.AreEqual(1, first[4]);
+        Assert.AreEqual(3, first[4]);
         Assert.GreaterOrEqual(first.Length, HeightBytes);
 
         Assert.IsTrue(_chunk.TryAddObject(MapGenerator.WorldToLocalIdxBuild(CellOf(6, 6)), new ObjectInstInfo(Vector3.zero, Meat, 1)));
         Assert.AreEqual(1, Scan(Client));
         byte[] followUp = Receive(Client);
         CollectionAssert.AreEqual(ChunkSnapshotCodec.Capture(_chunk, false), followUp);
-        Assert.AreEqual(0, followUp[4]);
+        Assert.AreEqual(2, followUp[4]);
         Assert.Less(followUp.Length, HeightBytes);
     }
 
@@ -419,14 +419,14 @@ public class WorldSnapshotSchedulerTests
         Assert.IsTrue(_chunk.SetHeight(5, 3f));
         Assert.AreEqual(1, Scan(Client));
         byte[] edited = Receive(Client);
-        Assert.AreEqual(1, edited[4]);
+        Assert.AreEqual(3, edited[4]);
         using var replica = new ChunkData();
         Assert.IsTrue(ChunkSnapshotCodec.TryApply(replica, edited, out bool terrain));
         Assert.IsTrue(terrain);
         Assert.AreEqual(3f, replica.HeightRaw[5]);
 
         Subscribe(Client, 2UL);
-        Assert.AreEqual(1, Receive(Client)[4]);
+        Assert.AreEqual(3, Receive(Client)[4]);
     }
 
     [Test]
@@ -442,7 +442,7 @@ public class WorldSnapshotSchedulerTests
         Assert.IsTrue(_chunk.TryAddObject(MapGenerator.WorldToLocalIdxBuild(CellOf(6, 6)), new ObjectInstInfo(Vector3.zero, Meat, 1)));
         Assert.AreEqual(1, Scan(Client));
         byte[] objectsOnly = Receive(Client);
-        Assert.AreEqual(0, objectsOnly[4]);
+        Assert.AreEqual(2, objectsOnly[4]);
 
         Assert.IsTrue(ChunkSnapshotCodec.TryApply(replica, objectsOnly, out bool terrain));
         Assert.IsFalse(terrain);
@@ -464,7 +464,7 @@ public class WorldSnapshotSchedulerTests
         byte[] light = ChunkSnapshotCodec.Capture(_chunk, false);
         using var target = new ChunkData();
         byte[] flags = (byte[])light.Clone();
-        flags[4] = 2;
+        flags[4] = 4;
         Assert.IsFalse(ChunkSnapshotCodec.TryApply(target, flags));
         Assert.IsFalse(ChunkSnapshotCodec.TryApply(target, new[] { light[0], light[1], light[2], light[3], (byte)0 }));
         var truncated = new byte[light.Length - 1];

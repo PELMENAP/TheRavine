@@ -75,7 +75,7 @@ public class CodexReadingTests : RussianUiTests
         Assert.AreEqual(2, view.Laws.Length);
         Assert.IsTrue(LawsView.Matches(view.Laws[0], "#" + first));
         Assert.IsTrue(LawsView.Matches(view.Laws[0], "обмен"));
-        Assert.IsTrue(LawsView.Matches(view.Laws[0], "Существо 1"));
+        Assert.IsTrue(LawsView.Matches(view.Laws[0], "Существо #1"));
         Assert.AreEqual(service.Theta[Burn], view.Theta[Burn]);
         Assert.AreEqual(service.EffectiveMultiplier(Burn), view.Effective[Burn]);
         Assert.Less(view.Effective[Burn], 1f);

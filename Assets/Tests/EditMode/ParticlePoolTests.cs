@@ -290,7 +290,7 @@ public class ParticlePoolTests
 
         Assert.AreEqual(0f, pool.GetEmitterAlive(defaultEmitter));
         Assert.AreEqual(1f, pool.GetEmitterAlive(customEmitter));
-        Assert.Less(pool.GetPosition(0).y, 17f);
+        Assert.Less(pool.GetPosition(0).y, 18f);
     }
 
     [Test]

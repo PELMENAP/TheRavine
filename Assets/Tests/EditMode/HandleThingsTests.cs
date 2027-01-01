@@ -28,10 +28,13 @@ public class HandleThingsTests : BuildingWorldFixture
     private readonly List<ObjectInfo> _things = new();
     private ChunkFoodIndex _food;
     private SkillGraphStore _skills;
+    private LogType _previousFilter;
 
     [SetUp]
     public void SetUp()
     {
+        _previousFilter = Debug.unityLogger.filterLogType;
+        Debug.unityLogger.filterLogType = LogType.Error;
         Build();
         Add(Branch, ("objectCanBurn", true));
         Add(Rock, ("stoneSize", 1f));
@@ -46,6 +49,7 @@ public class HandleThingsTests : BuildingWorldFixture
     [TearDown]
     public void TearDown()
     {
+        Debug.unityLogger.filterLogType = _previousFilter;
         WorldAuthority.SetReplicaSession(false);
         _skills?.Dispose();
         _skills = null;

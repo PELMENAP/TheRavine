@@ -63,9 +63,19 @@ public class PopulationCheckpointTests
         Assert.Throws<InvalidDataException>(() => s.Validate(s.Seed, s.WorldCreated));
     }
 
+    private LogType _previousFilter;
+
+    [SetUp]
+    public void MuteInfoLogs()
+    {
+        _previousFilter = Debug.unityLogger.filterLogType;
+        Debug.unityLogger.filterLogType = LogType.Warning;
+    }
+
     [TearDown]
     public void Clean()
     {
+        Debug.unityLogger.filterLogType = _previousFilter;
         string directory = WorldRegistry.GetWorldDirectory(world);
         if (Directory.Exists(directory)) Directory.Delete(directory, true);
     }
@@ -226,10 +236,10 @@ public class PopulationCheckpointTests
             if (k == mark.Length) at = i + mark.Length;
         }
         Assert.Greater(at, 0);
-        DropNewGenes(bytes);
         bytes.RemoveRange(at, HeldFoodBytes);
         DropCraft(bytes);
         DropRecipes(bytes);
+        DropNewGenes(bytes);
         byte[] old = bytes.ToArray();
         BitConverter.GetBytes(7).CopyTo(old, 4);
 

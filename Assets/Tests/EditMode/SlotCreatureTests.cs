@@ -34,10 +34,13 @@ public class SlotCreatureTests : BuildingWorldFixture
     private ObjectInfo _machine, _rock;
     private ChunkFoodIndex _food;
     private WorldEconomy _economy;
+    private LogType _previousFilter;
 
     [SetUp]
     public void SetUp()
     {
+        _previousFilter = Debug.unityLogger.filterLogType;
+        Debug.unityLogger.filterLogType = LogType.Error;
         SimulationClock.Reset();
         Build();
         SetRule("economyEnabled", true);
@@ -54,6 +57,7 @@ public class SlotCreatureTests : BuildingWorldFixture
     [TearDown]
     public void TearDown()
     {
+        Debug.unityLogger.filterLogType = _previousFilter;
         ChunkData.SetFoodTable(null);
         Release();
         BlueprintFixtures.Destroy(_machine);

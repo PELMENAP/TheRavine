@@ -30,7 +30,7 @@ public class LocTests
 
     [TestCase("en", "Settings", "Language")]
     [TestCase("ru", "Настройки", "Язык")]
-    [TestCase("ru++", "Предписания божьи", "Язык")]
+    [TestCase("ru++", "Предписания божьи", "Слово")]
     [TestCase("es", "Ajustes", "Idioma")]
     [TestCase("zh-Hans", "设置", "语言")]
     public void MenuTableLoadsAsTextAsset(string code, string settings, string language)
@@ -78,7 +78,7 @@ public class LocTests
         Assert.AreEqual("d", Loc.Resolve("d", overlay, ru, en));
         Loc.Init("ru++");
         Assert.AreEqual("Изыти с игры", Loc.Get("menu.quit"));
-        Assert.AreEqual("Язык", Loc.Get("settings.language"));
+        Assert.AreEqual("Слово", Loc.Get("settings.language"));
         AllocationAssert.Zero(() =>
         {
             Loc.Get("menu.quit");

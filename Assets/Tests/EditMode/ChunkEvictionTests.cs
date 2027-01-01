@@ -44,6 +44,7 @@ public class ChunkEvictionTests
         map.SetTestSettings(new ChunkGenerationSettings { chunkPoolCapacity = 0, evictionSavesPerFrame = savesPerFrame });
         typeof(MapGenerator).GetField("hasWindow", flags).SetValue(map, true);
         typeof(MapGenerator).GetField("frame", flags).SetValue(map, 1000);
+        typeof(MapGenerator).GetField("chunkRequests", flags).SetValue(map, new long[16]);
         chunks = map.TestChunks;
         return go;
     }

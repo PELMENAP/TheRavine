@@ -150,9 +150,9 @@ public class RulesDefaultsTests
         Assert.AreEqual(0.25f, r.SkillTalentMin);
         Assert.AreEqual(2.5f, r.SkillTalentDecay);
         Assert.AreEqual(0.65f, r.SkillTalentEuclidShare);
-        Assert.AreEqual(6f, r.SkillPhiRefLevel);
-        Assert.AreEqual(3.5f, r.SkillEdgeCostScale);
-        Assert.AreEqual(1.35f, r.SkillEdgeCostExp);
+        Assert.AreEqual(3f, r.SkillPhiRefLevel);
+        Assert.AreEqual(0.6f, r.SkillEdgeCostScale);
+        Assert.AreEqual(1.1f, r.SkillEdgeCostExp);
         Assert.AreEqual(1.10f, r.SkillClique3Boost);
         Assert.AreEqual(1.40f, r.SkillClique4Boost);
         Assert.AreEqual(0.25f, r.SkillCycleMinFactor);
@@ -160,7 +160,7 @@ public class RulesDefaultsTests
         Assert.AreEqual(0.60f, r.SkillLogicScale);
         Assert.AreEqual(10f, r.SkillLogicOffset);
         Assert.AreEqual(0.45f, r.SkillPruneFocusScale);
-        Assert.AreEqual(0.25f, r.SkillSavingsFloor);
+        Assert.AreEqual(0.55f, r.SkillSavingsFloor);
         Assert.AreEqual(4f, r.SkillXpLevelOffset);
         Assert.AreEqual(100f, r.SkillSolverNormLevel);
         Assert.AreEqual(0.5f, r.SkillSolverIslandBonus);

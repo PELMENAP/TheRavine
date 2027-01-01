@@ -143,7 +143,7 @@ public static class BodyStackRule
         bool wasLow = low;
         if (low)
         {
-            if (value >= below + settings.Hysteresis) low = false;
+            if (value >= math.min(1f, below + settings.Hysteresis)) low = false;
         }
         else if (value < below)
         {

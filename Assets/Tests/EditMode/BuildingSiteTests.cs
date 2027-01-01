@@ -34,6 +34,7 @@ public class BuildingSiteTests : BuildingWorldFixture
         Colony.Count((int)Caste.Worker, 1);
         Colony.Nest.Storage = 1000;
         Colony.Nest.Stone = 2;
+        Colony.Fuel = 1000f;
         ColonyApproximator.UpdateRange(Colony, true, 10d, Rules, null);
         ColonyApproximator.UpdateRange(Colony, true, 15d, Rules, null);
         Assert.AreEqual(0, site.Standing);

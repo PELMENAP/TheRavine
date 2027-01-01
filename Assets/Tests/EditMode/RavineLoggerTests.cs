@@ -33,15 +33,24 @@ public class RavineLoggerTests
     [Test]
     public void LoggedErrorsAreBoundedByTheRingBuffer()
     {
-        for (int i = 0; i < RavineLogger.MaxLoggedErrors + 1; i++)
-            LogExpectedError("distinct error " + i);
+        bool wasEnabled = Debug.unityLogger.logEnabled;
+        Debug.unityLogger.logEnabled = false;
+        try
+        {
+            for (int i = 0; i < RavineLogger.MaxLoggedErrors + 1; i++)
+                _logger.LogError("distinct error " + i);
 
-        Assert.AreEqual(RavineLogger.MaxLoggedErrors, _logger.LoggedErrorCount);
+            Assert.AreEqual(RavineLogger.MaxLoggedErrors, _logger.LoggedErrorCount);
 
-        for (int i = 0; i < RavineLogger.MaxLoggedErrors * 4; i++)
-            LogExpectedError("another distinct error " + i);
+            for (int i = 0; i < RavineLogger.MaxLoggedErrors * 4; i++)
+                _logger.LogError("another distinct error " + i);
 
-        Assert.AreEqual(RavineLogger.MaxLoggedErrors, _logger.LoggedErrorCount);
+            Assert.AreEqual(RavineLogger.MaxLoggedErrors, _logger.LoggedErrorCount);
+        }
+        finally
+        {
+            Debug.unityLogger.logEnabled = wasEnabled;
+        }
     }
 
     [Test]
@@ -59,9 +68,18 @@ public class RavineLoggerTests
     [Test]
     public void RepeatedMessageIsStoredOnce()
     {
-        LogExpectedError("same");
-        LogExpectedError("same");
-        LogExpectedError("same");
+        bool wasEnabled = Debug.unityLogger.logEnabled;
+        Debug.unityLogger.logEnabled = false;
+        try
+        {
+            _logger.LogError("same");
+            _logger.LogError("same");
+            _logger.LogError("same");
+        }
+        finally
+        {
+            Debug.unityLogger.logEnabled = wasEnabled;
+        }
 
         Assert.AreEqual(1, _logger.LoggedErrorCount);
     }

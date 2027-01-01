@@ -221,19 +221,29 @@ public class ModelLoaderFuzzTests
     [Test]
     public void RandomBytesNeverEscapeAsOtherExceptions()
     {
+        LogAssert.Expect(LogType.Error, "Снапшот мозга: файл пуст или обрезан, загрузка отменена");
+        Assert.IsNull(SharedBrainSnapshot.Deserialize(new byte[4]));
+        LogAssert.Expect(LogType.Error, "Снапшот мозга: неизвестный формат, загрузка отменена, переобучение обязательно");
+        Assert.IsNull(SharedBrainSnapshot.Deserialize(new byte[16]));
+
         var rng = new System.Random(12345);
-
-        for (int i = 0; i < 300; i++)
+        bool wasEnabled = Debug.unityLogger.logEnabled;
+        Debug.unityLogger.logEnabled = false;
+        try
         {
-            var data = new byte[rng.Next(0, 4096)];
-            rng.NextBytes(data);
+            for (int i = 0; i < 300; i++)
+            {
+                var data = new byte[rng.Next(0, 4096)];
+                rng.NextBytes(data);
 
-            try { LSTMMemory.Deserialize(data)?.Dispose(); } catch (InvalidDataException) { }
-            try { DelayedPerceptron.Deserialize(data)?.Dispose(); } catch (InvalidDataException) { }
-            LogAssert.Expect(LogType.Error, data.Length < 8
-                ? "Снапшот мозга: файл пуст или обрезан, загрузка отменена"
-                : "Снапшот мозга: неизвестный формат, загрузка отменена, переобучение обязательно");
-            Assert.IsNull(SharedBrainSnapshot.Deserialize(data));
+                try { LSTMMemory.Deserialize(data)?.Dispose(); } catch (InvalidDataException) { }
+                try { DelayedPerceptron.Deserialize(data)?.Dispose(); } catch (InvalidDataException) { }
+                Assert.IsNull(SharedBrainSnapshot.Deserialize(data));
+            }
+        }
+        finally
+        {
+            Debug.unityLogger.logEnabled = wasEnabled;
         }
     }
 

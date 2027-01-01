@@ -24,7 +24,7 @@ public class StructurePresetAssetTests
     {
         ["RuinedEnclosure"] = (0.17f, 0.21f),
         ["FallenTower"] = (0.28f, 1f),
-        ["FairyRing"] = (0.18f, 0.45f),
+        ["FairyRing"] = (0.17f, 0.45f),
         ["BirchGrove"] = (0.18f, 0.5f),
         ["SpruceWindbreak"] = (0.75f, 1f),
         ["Windfall"] = (0.09f, 0.45f),

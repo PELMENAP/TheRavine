@@ -114,6 +114,7 @@ public class ColonyBuddingTests
     [Test]
     public void AVoteOutsideMigrationNeedsTheFlagButMigrationVotesAreUnchanged()
     {
+        Set("buddingEnabled", false);
         var colony = _registry.Add(float2.zero, null, 8);
         var t = Flat();
         var r = SimulationRules.Frame;

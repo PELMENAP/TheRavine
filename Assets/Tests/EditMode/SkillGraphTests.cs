@@ -390,9 +390,11 @@ public class SkillGraphTests
         var peaks = new NativeArray<float>(64, Allocator.Temp);
         try
         {
+            for (int i = 0; i < 64; i++) peaks[i] = 0.25f;
+            Assert.AreEqual(0, SkillGraphMath.Earned(SkillGraphMath.Phi(in peaks, 0, 64, in f), in f));
             for (int i = 0; i < 64; i++) peaks[i] = 1f;
             float phi = SkillGraphMath.Phi(in peaks, 0, 64, in f);
-            Assert.AreEqual(0, SkillGraphMath.Earned(phi, in f));
+            Assert.AreEqual(8, SkillGraphMath.Earned(phi, in f));
             for (int i = 0; i < 64; i++) peaks[i] = 100f;
             Assert.Greater(SkillGraphMath.Earned(SkillGraphMath.Phi(in peaks, 0, 64, in f), in f), 0);
         }

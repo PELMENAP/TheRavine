@@ -27,6 +27,8 @@ namespace TheRavine.Base
         public static Vector3 EvaluateBroken(Vector3 anchor, Vector3 groundEnd, float curveOut, float t)
         {
             float clamped = Mathf.Clamp01(t);
+            if (clamped <= 0f) return anchor;
+            if (clamped >= 1f) return groundEnd;
             float xzCurve = Mathf.Pow(clamped, 1.45f);
             float yCurve = Mathf.Pow(clamped, 2.0f);
             Vector3 dirXZ = new(groundEnd.x - anchor.x, 0f, groundEnd.z - anchor.z);
