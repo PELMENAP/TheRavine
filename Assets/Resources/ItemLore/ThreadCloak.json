@@ -1,0 +1,102 @@
+{
+  "itemId": "ThreadCloak",
+  "names": {
+    "name": "thread cloak",
+    "number": "sg"
+  },
+  "facets": [
+    {
+      "id": "use",
+      "kind": "use",
+      "salience": 5,
+      "known": [
+        "heavy woven chest wrap holding warmth against biting hollow wind",
+        "dense braided mantle weighted with fibers to block cold drafts",
+        "thick layered covering draped over shoulders for harsh travel"
+      ],
+      "partial": [
+        "warm covering for the chest",
+        "heavy drape that blocks gusts",
+        "built for long cold walks",
+        "keeps chill off tired ribs"
+      ],
+      "rumor": [
+        "said to shed light drizzle without soaking through",
+        "weighted hems keep the mantle still in gales",
+        "patched again and again by patient elders",
+        "passed from kin to kin across hard winters"
+      ],
+      "wrong": [
+        {
+          "text": "stiff stone chest plate hammered from quarry slabs",
+          "confusedWith": "FiberHood"
+        },
+        {
+          "text": "thin smoke net woven for catching pale birds",
+          "confusedWith": ""
+        },
+        {
+          "text": "damp healing poultice wrapped tight around wounds",
+          "confusedWith": ""
+        },
+        {
+          "text": "loud signal banner meant for high masts",
+          "confusedWith": ""
+        }
+      ],
+      "wonder": [
+        "Why does this thing hang so heavily on the shoulders?",
+        "Does cold wind slip easily through this thing?",
+        "How tightly are the threads inside this thing woven?",
+        "Would rain make this thing stiff and cold?"
+      ]
+    },
+    {
+      "id": "material",
+      "kind": "material",
+      "salience": 3,
+      "known": [
+        "tightly braided fiber weighted with dense mineral ballast",
+        "coarse flexible weave crafted cool away from direct hearth fire",
+        "layered pliable strands knotted dense for lasting warmth"
+      ],
+      "partial": [
+        "made of thick braided strands",
+        "feels surprisingly heavy at the hem",
+        "stiffened slightly against sharp gusts",
+        "crafted far from open flames"
+      ],
+      "rumor": [
+        "said to shrink tight if left too close to coals",
+        "smells faintly of wet bank bark and stone dust",
+        "softens gently after long days of honest wear",
+        "darkens subtly with trail soot and rain"
+      ],
+      "wrong": [
+        {
+          "text": "carved directly out of pale hollow bone",
+          "confusedWith": ""
+        },
+        {
+          "text": "poured solid from glowing molten resin",
+          "confusedWith": ""
+        },
+        {
+          "text": "woven exclusively from stinging fresh weeds",
+          "confusedWith": ""
+        },
+        {
+          "text": "glued together with sweet red meat juices",
+          "confusedWith": ""
+        }
+      ],
+      "wonder": [
+        "What makes the lower edge of this thing so dense?",
+        "Why is the weave of this thing so tight?",
+        "Could loose fibers pull free from this thing?",
+        "Does this thing smell faintly of damp bark?"
+      ]
+    }
+  ],
+  "impressions": []
+}

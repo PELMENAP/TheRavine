@@ -1,0 +1,102 @@
+{
+  "itemId": "JuniperNeedle",
+  "names": {
+    "name": "juniper needles",
+    "number": "pl"
+  },
+  "facets": [
+    {
+      "id": "use",
+      "kind": "use",
+      "salience": 4,
+      "known": [
+        "sharp aromatic sprigs crushed into warm washes and soft hoods",
+        "potent evergreen tips rich with scent that freshens stale air",
+        "spicy upland clippings packed with bitter oil for herbal mixes"
+      ],
+      "partial": [
+        "strong scent for nest bedding",
+        "crushed warm when bodies grow weary",
+        "keeps small spaces smelling sharp",
+        "bitter oil inside every tip"
+      ],
+      "rumor": [
+        "said to clear heavy air around sick beds",
+        "tucked inside winter cloaks to keep chill at bay",
+        "burned green to drive damp from cold dens",
+        "gathered after frost for the sharpest aroma"
+      ],
+      "wrong": [
+        {
+          "text": "mild sweet berries meant for quick trail meals",
+          "confusedWith": "Wormwood"
+        },
+        {
+          "text": "soft ash flakes blown from dead hearths",
+          "confusedWith": ""
+        },
+        {
+          "text": "dull fibrous stalks twisted into fishing rope",
+          "confusedWith": ""
+        },
+        {
+          "text": "chalky lichen dried for heavy mortar",
+          "confusedWith": ""
+        }
+      ],
+      "wonder": [
+        "Why do crushed pieces of this stuff smell so brisk?",
+        "Do these green tips stay firm under deep snow?",
+        "What oil coats the outer skin of these sprigs?",
+        "Would warm breath soften the sting of this stuff?"
+      ]
+    },
+    {
+      "id": "look",
+      "kind": "look",
+      "salience": 3,
+      "known": [
+        "short prickly blue-green sprigs clustered along brown twigs",
+        "stiff pointed tufts with a dusty pale sheen",
+        "narrow waxy scales sharp against bare skin"
+      ],
+      "partial": [
+        "dark green and prickly",
+        "clustered in tight little tufts",
+        "dusty pale underside",
+        "sharp tips along small twigs"
+      ],
+      "rumor": [
+        "said to turn frosty blue just before heavy hail",
+        "drops pale dust that stains dark stone lightly",
+        "keeps its crisp colour long after drying",
+        "glows faintly grey beneath a clear night sky"
+      ],
+      "wrong": [
+        {
+          "text": "wide soft leaves slick with muddy dew",
+          "confusedWith": ""
+        },
+        {
+          "text": "pale mushroom gills dusted with dark spores",
+          "confusedWith": ""
+        },
+        {
+          "text": "smooth grey pebbles worn round by rain",
+          "confusedWith": ""
+        },
+        {
+          "text": "amber resin drops hardened on spruce bark",
+          "confusedWith": ""
+        }
+      ],
+      "wonder": [
+        "Why are the tips of this stuff so stiff and fine?",
+        "Does frost cling longer to these narrow points?",
+        "What gives this stuff a dusty pale tint?",
+        "Do dry sprigs snap sharply when pinched?"
+      ]
+    }
+  ],
+  "impressions": []
+}

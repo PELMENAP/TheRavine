@@ -23,7 +23,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Core/Storage` | 7 | 1058 |
 | `Assets/Scripts/Core/Utilities` | 10 | 973 |
 | `Assets/Scripts/DialogueSystem` | 2 | 38 |
-| `Assets/Scripts/Editor` | 52 | 10358 |
+| `Assets/Scripts/Editor` | 53 | 11066 |
 | `Assets/Scripts/Editor/Menu` | 7 | 2762 |
 | `Assets/Scripts/EntitySystem` | 10 | 1449 |
 | `Assets/Scripts/EntitySystem/AI` | 19 | 4626 |
@@ -86,8 +86,8 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Model/InventoryModel/IInventory` | 3 | 29 |
 | `Assets/Scripts/ObjectSystem` | 2 | 219 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents` | 3 | 207 |
-| `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire` | 4 | 1373 |
-| `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather` | 16 | 4069 |
+| `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire` | 4 | 1379 |
+| `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather` | 16 | 4078 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Wind` | 5 | 859 |
 | `Assets/Scripts/ObjectSystem/Map/Tools` | 3 | 3139 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration` | 35 | 7841 |
@@ -137,7 +137,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Slot` | 5 | 857 |
 | `Assets/Scripts/UI/View` | 5 | 425 |
 | `Assets/Scripts/UI/Windows` | 2 | 375 |
-| `Assets/Tests/EditMode` | 285 | 65519 |
+| `Assets/Tests/EditMode` | 285 | 65569 |
 | `Assets/Tests/EditMode/Menu` | 1 | 208 |
 | `Assets/Tests/Performance` | 1 | 56 |
 

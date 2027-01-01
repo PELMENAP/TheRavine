@@ -35,6 +35,7 @@ namespace TheRavine.Generator
         private readonly MapGenerator _map;
         private readonly FireRules _rules;
         private readonly float[] _sizeById;
+        private readonly float[] _conductivityById;
         private readonly int _heatReach;
 
         private NativeHashMap<long, FireCell> _burning;
@@ -71,11 +72,14 @@ namespace TheRavine.Generator
 
             int capacity = registry != null ? registry.IdCapacity : 0;
             _sizeById = new float[math.max(capacity, 1)];
+            _conductivityById = new float[math.max(capacity, 1)];
             NativeArray<CollisionShape> shapes = map.Collision != null ? map.Collision.Set.Shapes : default;
             for (int id = 0; id < capacity; id++)
             {
                 ObjectInfo info = registry.Get(id);
-                if (info == null || !info.ObjectCanBurn) continue;
+                if (info == null) continue;
+                if (info.Material.conductivity > 0f) _conductivityById[id] = info.Material.conductivity;
+                if (!info.ObjectCanBurn) continue;
                 CollisionShape shape = shapes.IsCreated && id < shapes.Length ? shapes[id] : default;
                 _sizeById[id] = FireMath.Size(in shape, rules);
             }
@@ -96,6 +100,8 @@ namespace TheRavine.Generator
         public void AttachView(FireView view) => _view = view;
 
         public float SizeOf(int prefabId) => (uint)prefabId < (uint)_sizeById.Length ? _sizeById[prefabId] : 0f;
+
+        public float ConductivityOf(int prefabId) => (uint)prefabId < (uint)_conductivityById.Length ? _conductivityById[prefabId] : 0f;
 
         public bool Accepts(int prefabId) => SizeOf(prefabId) > 0f;
 

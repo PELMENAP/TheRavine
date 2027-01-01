@@ -1,0 +1,102 @@
+{
+  "itemId": "WovenBoots",
+  "names": {
+    "name": "woven boots",
+    "number": "pl"
+  },
+  "facets": [
+    {
+      "id": "use",
+      "kind": "use",
+      "salience": 5,
+      "known": [
+        "tough foot wraps coupling hard wooden soles with lashed fiber",
+        "sturdy protective pair shielding paws from sharp stones and frost",
+        "firm treadgear built for rocky slopes and rough hollow trails"
+      ],
+      "partial": [
+        "worn over paws on rough stone",
+        "keeps sharp grit off bare soles",
+        "lashed snug around tired ankles",
+        "built for rocky high trails"
+      ],
+      "rumor": [
+        "said to tread quietest across mossy scree slopes",
+        "hard wood bases never splinter on damp rock",
+        "keeps cold ground from numbing paws quickly",
+        "worn thin only after seasons of steady walking"
+      ],
+      "wrong": [
+        {
+          "text": "light gloves stitched for careful herb picking",
+          "confusedWith": ""
+        },
+        {
+          "text": "ornamental anklets shaken during colony feasts",
+          "confusedWith": ""
+        },
+        {
+          "text": "soft sleep socks stuffed with warm moss",
+          "confusedWith": ""
+        },
+        {
+          "text": "thick chest pads worn against blunt blows",
+          "confusedWith": ""
+        }
+      ],
+      "wonder": [
+        "Why are the undersides of these things so rigid?",
+        "Do stiff cords keep these things laced tightly?",
+        "Would shallow puddles seep into these things?",
+        "What sound do these things make on bare rock?"
+      ]
+    },
+    {
+      "id": "material",
+      "kind": "material",
+      "salience": 3,
+      "known": [
+        "dense upland wood shaped flat and lashed tight with wet-bank fiber",
+        "hardened timber treads bound snugly with flexible bark straps",
+        "balanced pairing of rigid heavy base and supple ankle ties"
+      ],
+      "partial": [
+        "rigid soles tied with soft cord",
+        "crafted from tough dark wood",
+        "strapped firmly without stiff glue",
+        "built for steady heavy footing"
+      ],
+      "rumor": [
+        "said to grip wet stone better when scuffed rough",
+        "ties stay flexible even after soaking in rain",
+        "dry wood base hums quietly against frozen dirt",
+        "elders oil the straps with faint herb scent"
+      ],
+      "wrong": [
+        {
+          "text": "moulded wholly from pale conductive sedge",
+          "confusedWith": ""
+        },
+        {
+          "text": "sewn strictly out of spongy mushroom caps",
+          "confusedWith": ""
+        },
+        {
+          "text": "carved from brittle hollow bone shards",
+          "confusedWith": ""
+        },
+        {
+          "text": "pressed flat out of soft cattail fuzz",
+          "confusedWith": ""
+        }
+      ],
+      "wonder": [
+        "How do the wooden bases stay lashed so firm?",
+        "Why does the ankle wrap feel so much softer?",
+        "Could damp mud loosen the cords on these things?",
+        "What wood gives these things their heavy tread?"
+      ]
+    }
+  ],
+  "impressions": []
+}

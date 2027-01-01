@@ -1,0 +1,102 @@
+{
+  "itemId": "SmokeBeacon",
+  "names": {
+    "name": "smoke beacon",
+    "number": "sg"
+  },
+  "facets": [
+    {
+      "id": "use",
+      "kind": "use",
+      "salience": 5,
+      "known": [
+        "slow-burning brazier marking camp sites with steady light and plume",
+        "hearth-forged marker guiding wandering kin through thick hollow Fog",
+        "warm standing lamp giving long-burning sightline and soft crackle"
+      ],
+      "partial": [
+        "marks a nest against thick mist",
+        "glows steadily to guide lost kin",
+        "slow-burning warmth beside camp",
+        "audible and visible gathering sign"
+      ],
+      "rumor": [
+        "said to shine faintly far through clinging night Fog",
+        "keeps prowling critters cautious near dark trails",
+        "scented plumes drift low across wet valleys",
+        "re-lit from hearth embers before long cold marches"
+      ],
+      "wrong": [
+        {
+          "text": "silent lightning spire meant solely for high roofs",
+          "confusedWith": "LightningRod"
+        },
+        {
+          "text": "bitter boiling pot steeped for strong poultices",
+          "confusedWith": ""
+        },
+        {
+          "text": "heavy stove built to melt solid quarry stone",
+          "confusedWith": ""
+        },
+        {
+          "text": "tiny pocket lantern carried deep underwater",
+          "confusedWith": ""
+        }
+      ],
+      "wonder": [
+        "Why does the glow of this thing linger so steadily?",
+        "How far through mist does the plume of this thing carry?",
+        "Does this thing hum softly while warm?",
+        "What keeps the base cool beside the coals?"
+      ]
+    },
+    {
+      "id": "material",
+      "kind": "material",
+      "salience": 3,
+      "known": [
+        "hearth-cured reed and conductive sedge packed inside a small bowl",
+        "slow energy bundle laced with static-rich stalks for bright glow",
+        "warm-tempered marker combining dry cattail fuel with charged herb"
+      ],
+      "partial": [
+        "blends dry reed with pale sedge",
+        "forged beside warm glowing coals",
+        "carries steady burnable fuel",
+        "sits steady on a small stone cup"
+      ],
+      "rumor": [
+        "said to spark brightly with a faint snap in damp air",
+        "burns cleaner than wet sticks stacked in piles",
+        "holds faint ember glow long after wind rises",
+        "stays easy to lift despite its dense cup"
+      ],
+      "wrong": [
+        {
+          "text": "chiseled wholly from cold conductive blue stone",
+          "confusedWith": ""
+        },
+        {
+          "text": "braided solely out of wet stinging nettles",
+          "confusedWith": ""
+        },
+        {
+          "text": "filled thick with spoiled dark beast tallow",
+          "confusedWith": ""
+        },
+        {
+          "text": "carved from solid pale marrow bone",
+          "confusedWith": ""
+        }
+      ],
+      "wonder": [
+        "Why does this thing crackle louder than plain wood?",
+        "How long does the dry fuel inside this thing last?",
+        "Does wet mist choke the steady light of this thing?",
+        "What makes this thing smell earthy and sharp?"
+      ]
+    }
+  ],
+  "impressions": []
+}

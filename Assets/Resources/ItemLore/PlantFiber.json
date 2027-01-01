@@ -1,0 +1,102 @@
+{
+  "itemId": "PlantFiber",
+  "names": {
+    "name": "plant fiber",
+    "number": "mass"
+  },
+  "facets": [
+    {
+      "id": "use",
+      "kind": "use",
+      "salience": 5,
+      "known": [
+        "tough retted stalks teased into strong cordage without beetles",
+        "resilient green-gold strands spun into hoods, wraps and ties",
+        "dependable plant cordage matching beetle silk for daily binding"
+      ],
+      "partial": [
+        "useful for tying bundles tight",
+        "strong enough for woven hoods",
+        "pulled cleanly from soaked stems",
+        "dependable alternative around the nest"
+      ],
+      "rumor": [
+        "said to grip tighter when damp than when bone dry",
+        "dried over hearth smoke to keep rot away",
+        "woven across cracks to slow cold wind",
+        "stored in tight hanks for winter repairs"
+      ],
+      "wrong": [
+        {
+          "text": "soft bedding fluff stripped from dry reeds",
+          "confusedWith": "WillowFiber"
+        },
+        {
+          "text": "bitter green pulp crushed solely for poultices",
+          "confusedWith": ""
+        },
+        {
+          "text": "heavy stone dust used to weight roofs",
+          "confusedWith": ""
+        },
+        {
+          "text": "charred black dust kept for quick sparks",
+          "confusedWith": ""
+        }
+      ],
+      "wonder": [
+        "Why does this stuff stay tough after soaking in mud?",
+        "How long before dry wisps of this stuff turn brittle?",
+        "Can coarse knots of this stuff untangle cleanly?",
+        "Does warmth make this stuff stretch or tighten?"
+      ]
+    },
+    {
+      "id": "origin",
+      "kind": "origin",
+      "salience": 3,
+      "known": [
+        "stripped from stinging stems growing along damp shaded edges",
+        "retted in cool shallow water from tall leafy stalks",
+        "harvested where rich moist humus collects near banks"
+      ],
+      "partial": [
+        "comes from wet shaded ground",
+        "pulled off tall stinging weeds",
+        "thrives near rich dark soil",
+        "readily found in damp thickets"
+      ],
+      "rumor": [
+        "said to grow tallest where old bones feed the earth",
+        "leaves its sting behind after beating with stone",
+        "returns quickly after fire sweeps a wet hollow",
+        "hides soft nests from wandering eyes"
+      ],
+      "wrong": [
+        {
+          "text": "peeled from high upland trunks in biting frost",
+          "confusedWith": ""
+        },
+        {
+          "text": "spun by dark critters living inside rotten wood",
+          "confusedWith": ""
+        },
+        {
+          "text": "scraped from mossy walls of forgotten ruins",
+          "confusedWith": ""
+        },
+        {
+          "text": "gathered only beside warm bubbling pools",
+          "confusedWith": ""
+        }
+      ],
+      "wonder": [
+        "Why do fresh stalks lose their sting when dried?",
+        "Where in the Hollow does this stuff grow thickest?",
+        "Does heavy rain flatten the stems of this stuff?",
+        "How do damp edges keep this stuff so resilient?"
+      ]
+    }
+  ],
+  "impressions": []
+}

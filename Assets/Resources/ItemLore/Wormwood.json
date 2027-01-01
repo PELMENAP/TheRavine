@@ -1,0 +1,102 @@
+{
+  "itemId": "Wormwood",
+  "names": {
+    "name": "wormwood",
+    "number": "mass"
+  },
+  "facets": [
+    {
+      "id": "use",
+      "kind": "use",
+      "salience": 5,
+      "known": [
+        "strongly bitter herb prized in warm mixes that ease sickness",
+        "potent silvery weed packed with active oils for healing wraps",
+        "sharp upland foliage mixed with resin against lingering fever"
+      ],
+      "partial": [
+        "bitter stuff used by sick creatures",
+        "strong smell that lingers on paws",
+        "blends well into warm soothing wraps",
+        "valued when fever spreads through dens"
+      ],
+      "rumor": [
+        "said to sour spoiled air inside crowded dens",
+        "hung dry above beds against bad dreams",
+        "eaten sparingly after bitter winter frost",
+        "keeps pests away from stored nest rations"
+      ],
+      "wrong": [
+        {
+          "text": "sweet edible root dug for hungry young",
+          "confusedWith": "JuniperNeedle"
+        },
+        {
+          "text": "supple bark strand spun into heavy rope",
+          "confusedWith": ""
+        },
+        {
+          "text": "conductive weed that pulls storm lightning down",
+          "confusedWith": ""
+        },
+        {
+          "text": "soft tinder dust that ignites from wet sparks",
+          "confusedWith": ""
+        }
+      ],
+      "wonder": [
+        "Why does this stuff smell so bitterly sharp?",
+        "Does drying weaken the bite inside this stuff?",
+        "What makes the leaves of this stuff so pale?",
+        "Would warm ash draw oil from this stuff?"
+      ]
+    },
+    {
+      "id": "origin",
+      "kind": "origin",
+      "salience": 3,
+      "known": [
+        "grows in dusty silvery tufts across dry stony slopes",
+        "hardy bitter shrub thriving in thin gravel and harsh sun",
+        "sparse upland plant clinging to pale cracks in rock"
+      ],
+      "partial": [
+        "prefers dry stony slopes",
+        "survives thin dusty earth",
+        "found far above muddy banks",
+        "rare inside dark wet woods"
+      ],
+      "rumor": [
+        "said to spring up where old hearths turned cold",
+        "roots deep beneath ash left by the Burnout",
+        "marks dry ground safe from rising damp",
+        "hardens its bitter tang through dry winds"
+      ],
+      "wrong": [
+        {
+          "text": "flourishes submerged along mossy water edges",
+          "confusedWith": ""
+        },
+        {
+          "text": "climbs tall trees like pale clinging lichen",
+          "confusedWith": ""
+        },
+        {
+          "text": "grows exclusively inside cool ruin cellars",
+          "confusedWith": ""
+        },
+        {
+          "text": "sprouts overnight inside rich wet dung",
+          "confusedWith": ""
+        }
+      ],
+      "wonder": [
+        "Why does this stuff stay pale in dry wind?",
+        "Can dust-dry soil really feed this stuff?",
+        "How deep do the roots of this stuff dig?",
+        "Do wandering critters avoid chewing this stuff?"
+      ]
+    }
+  ],
+  "impressions": []
+}

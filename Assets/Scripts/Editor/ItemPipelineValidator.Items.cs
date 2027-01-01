@@ -236,7 +236,6 @@ public static partial class ItemPipelineValidator
             for (int i = 0; i < MaterialVector.Axes; i++)
                 if (attractor.AxisWeights[i] < 0f) report.Error($"{name}: weight of {(MaterialAxis)i} is negative", attractor);
             if (!(attractor.WeightSum > 0f)) report.Error($"{name}: all axis weights are zero", attractor);
-            if (attractor.AxisWeights.conductivity != 0f) report.Error($"{name}: Conductivity has a weight, but no law reads it", attractor);
             if (!(attractor.Radius > 0f)) report.Error($"{name}: radius = {attractor.Radius}", attractor);
             if (!(attractor.UnitWeight > 0f)) report.Error($"{name}: unit weight = {attractor.UnitWeight}", attractor);
 

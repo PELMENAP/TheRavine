@@ -150,6 +150,7 @@ namespace TheRavine.Generator
         [Range(0.1f, 1f)] public float strikeSpread = 0.8f;
         [Min(1f)] public float strikeRadius = 24f;
         [Range(0f, 1f)] public float ignitionPerStrike = 0.25f;
+        [Min(0f)] public float conductivityStrikeBonus = 12f;
         [Min(0f)] public float strikeDamage = 60f;
         [Min(0.1f)] public float creatureStrikeRadius = 3f;
         [Min(1)] public int strikeHistory = 64;

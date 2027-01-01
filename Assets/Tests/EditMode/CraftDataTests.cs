@@ -146,6 +146,56 @@ public class CraftDataTests
         Assert.LessOrEqual(ObjectTraits.Derive(machine, in r).Weight, r.HandleMaxWeight);
     }
 
+    [Test]
+    public void FloraRecipesHaveSoundMixesDistinctTargetsAndConductivitySupport()
+    {
+        var registry = AssetDatabase.FindAssets("t:ObjectInfoRegistry").Select(AssetDatabase.GUIDToAssetPath)
+            .Select(AssetDatabase.LoadAssetAtPath<ObjectInfoRegistry>).First(r => r.objectInfos.Count > 0);
+        if (Named(registry, "WillowFiber") == null)
+            Assert.Ignore("No flora expansion in the project: run Tools/TheRavine/Setup/World Objects/Create Flora Expansion and commit its assets");
+
+        ref readonly SimulationRules.RulesFrame r = ref SimulationRules.Frame;
+        MaterialVector none = CraftLaw.ShiftOf(CraftAmbient.None, 1f, in r);
+        MaterialVector hearth = CraftLaw.ShiftOf(CraftAmbient.Hearth, 1f, in r);
+
+        (int Number, string Id, MaterialVector Shift, (string Part, int Units)[] Mix)[] cases =
+        {
+            (8,  "ThreadCloak",     none,   new[] { ("WillowFiber", 4), ("RockChunk", 1) }),
+            (9,  "HerbalPoultice",  hearth, new[] { ("Wormwood", 3), ("Resin", 1) }),
+            (10, "FiberHood",       none,   new[] { ("PlantFiber", 3), ("JuniperNeedle", 2) }),
+            (11, "WovenBoots",      none,   new[] { ("WillowFiber", 2), ("JuniperWood", 2) }),
+            (12, "LightningRod",    none,   new[] { ("FrostSedge", 3), ("RockChunk", 1) }),
+            (13, "SmokeBeacon",     hearth, new[] { ("FrostSedge", 4), ("Cattail", 1) }),
+            (14, "FieldBinoculars", none,   new[] { ("FrostSedge", 3), ("JuniperWood", 1), ("RockChunk", 1) }),
+            (15, "BoneBarometer",   none,   new[] { ("FrostSedge", 3), ("Wormwood", 2) }),
+        };
+
+        foreach (var test in cases)
+        {
+            CraftMix mix = default;
+            foreach (var (part, units) in test.Mix)
+            {
+                ObjectInfo info = Named(registry, part);
+                Assert.IsNotNull(info, part);
+                mix.Add(info.Id, units);
+            }
+            CraftOutcome outcome = CraftLaw.Evaluate(in mix, in test.Shift, _catalog, in r);
+            Assert.IsTrue(outcome.Made, test.Id);
+            Assert.AreEqual(test.Number, outcome.Number, test.Id);
+            Assert.AreEqual(0, outcome.Flaw, test.Id);
+        }
+
+        Assert.IsTrue(_catalog.Weighs((int)MaterialAxis.Conductivity));
+        Assert.IsTrue(Named(registry, "ThreadCloak").InventoryItemInfo.Accepts(SlotKind.Chest));
+        Assert.IsTrue(Named(registry, "FiberHood").InventoryItemInfo.Accepts(SlotKind.Head));
+        Assert.IsTrue(Named(registry, "WovenBoots").InventoryItemInfo.Accepts(SlotKind.Boots));
+        Assert.IsTrue(Named(registry, "FieldBinoculars").InventoryItemInfo.Accepts(SlotKind.Artifact));
+        Assert.IsTrue(Named(registry, "BoneBarometer").InventoryItemInfo.Accepts(SlotKind.Artifact));
+        Assert.IsFalse(Named(registry, "LightningRod").ObjectCanBurn);
+        Assert.Greater(Named(registry, "LightningRod").Material.conductivity, 0.5f);
+        Assert.IsTrue(Named(registry, "SmokeBeacon").EmitsWhenHeld);
+    }
+
     private static ObjectInfo Named(ObjectInfoRegistry registry, string itemId) =>
         registry.objectInfos.FirstOrDefault(info => info != null && info.InventoryItemInfo != null && info.InventoryItemInfo.id == itemId);
 

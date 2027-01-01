@@ -1,0 +1,102 @@
+{
+  "itemId": "WillowFiber",
+  "names": {
+    "name": "willow fiber",
+    "number": "mass"
+  },
+  "facets": [
+    {
+      "id": "use",
+      "kind": "use",
+      "salience": 5,
+      "known": [
+        "supple stripped bark strands twisted to bind heavy loads",
+        "pliant cordage peeled from wet-bank trunks for strong knots",
+        "flexible inner strands woven into sturdy cloth and lashings"
+      ],
+      "partial": [
+        "good for tying heavy bundles",
+        "useful when weaving thick shelter mats",
+        "soft enough to knot without snapping",
+        "valued around every den for mending"
+      ],
+      "rumor": [
+        "said to stay supple through the hardest frost",
+        "kept soaked in muddy pools until ready to braid",
+        "woven into nest roofs to turn cold rain",
+        "passed between kin before a long trail"
+      ],
+      "wrong": [
+        {
+          "text": "tinder harvested purely to choke out smoke",
+          "confusedWith": "PlantFiber"
+        },
+        {
+          "text": "dried moss braided only for soft bedding",
+          "confusedWith": ""
+        },
+        {
+          "text": "hard bone shavings hammered flat into pegs",
+          "confusedWith": ""
+        },
+        {
+          "text": "sour herb chewed to dull cold fever",
+          "confusedWith": ""
+        }
+      ],
+      "wonder": [
+        "Why does this stuff bend so sharply without breaking?",
+        "Would this stuff hold firm when soaked in cold rain?",
+        "How do damp strands of this stuff dry so tightly?",
+        "What scent clings to fresh peels of this stuff?"
+      ]
+    },
+    {
+      "id": "look",
+      "kind": "look",
+      "salience": 3,
+      "known": [
+        "pale olive ribbons smelling faintly of damp bark",
+        "long fibrous strips shaded from grey to warm tan",
+        "soft matte strands that curl tightly when dried"
+      ],
+      "partial": [
+        "pale and faintly damp",
+        "shredded into long ribbons",
+        "dull greenish tan colour",
+        "curled along frayed edges"
+      ],
+      "rumor": [
+        "said to darken whenever storm clouds gather overhead",
+        "keeps a pale sheen near glowing hearth ash",
+        "turns bright yellow if buried under warm humus",
+        "looks silver beneath a heavy night Fog"
+      ],
+      "wrong": [
+        {
+          "text": "brittle charcoal dust flaking off dark stone",
+          "confusedWith": ""
+        },
+        {
+          "text": "waxed cord smeared thick with resin",
+          "confusedWith": ""
+        },
+        {
+          "text": "stiff red meat stretched thin over twigs",
+          "confusedWith": ""
+        },
+        {
+          "text": "chalky grit swept from ancient ruin floors",
+          "confusedWith": ""
+        }
+      ],
+      "wonder": [
+        "Why do loose edges of this stuff curl inward?",
+        "Does the shade of this stuff shift in bright sun?",
+        "Could wet paws twist this stuff into smooth rope?",
+        "Is the core of this stuff softer than the rind?"
+      ]
+    }
+  ],
+  "impressions": []
+}

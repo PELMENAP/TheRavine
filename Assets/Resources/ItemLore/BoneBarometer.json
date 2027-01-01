@@ -1,0 +1,102 @@
+{
+  "itemId": "BoneBarometer",
+  "names": {
+    "name": "bone barometer",
+    "number": "sg"
+  },
+  "facets": [
+    {
+      "id": "use",
+      "kind": "use",
+      "salience": 4,
+      "known": [
+        "delicate gauge reacting to dampness, chill and rising storm charge",
+        "sensitive artifact warning creatures before heavy mist and thunder",
+        "small reactive charm carried to sense shifts in hollow air"
+      ],
+      "partial": [
+        "senses storms before dark rain",
+        "small gauge kept beside camp beds",
+        "reacts softly to heavy dampness",
+        "warns of shifting cold and pressure"
+      ],
+      "rumor": [
+        "said to tingle faint and sharp hours ahead of hail",
+        "pale fibers tremble gently before wild wind blows",
+        "favoured by travelers watching high ridge clouds",
+        "hums quietest beneath crisp clear skies"
+      ],
+      "wrong": [
+        {
+          "text": "sturdy mining gauge measuring deep rock hardness",
+          "confusedWith": ""
+        },
+        {
+          "text": "bitter amulet brewed to cure rotting wounds",
+          "confusedWith": ""
+        },
+        {
+          "text": "heavy anchor stone weighing down thin roofs",
+          "confusedWith": ""
+        },
+        {
+          "text": "bright signal horn summoning lost packmates",
+          "confusedWith": ""
+        }
+      ],
+      "wonder": [
+        "Why does this thing seem restless before rain?",
+        "Does cold air make this thing hum or shiver?",
+        "How softly does this thing react to thick mist?",
+        "What keeps this thing shaped so light and small?"
+      ]
+    },
+    {
+      "id": "material",
+      "kind": "material",
+      "salience": 3,
+      "known": [
+        "bioactive wormwood joined to conductive frost sedge on pale frame",
+        "light reactive pairing of living bitter oil and static-rich herb",
+        "sensitive craft marrying organic vigor with sharp storm charge"
+      ],
+      "partial": [
+        "combines pale reeds with sharp herbs",
+        "light delicate frame in the palm",
+        "tingles faintly near damp air",
+        "sensitive to both cold and scent"
+      ],
+      "rumor": [
+        "said to smell stronger right before heavy thunder",
+        "pale frost threads darken slightly in wet Fog",
+        "holds quiet energy far longer than loose stems",
+        "fades sluggishly if left wet in dark mud"
+      ],
+      "wrong": [
+        {
+          "text": "poured dense from heavy black quarry iron",
+          "confusedWith": ""
+        },
+        {
+          "text": "carved purely out of wet stinging bark",
+          "confusedWith": ""
+        },
+        {
+          "text": "shaped from greasy charred campfire ash",
+          "confusedWith": ""
+        },
+        {
+          "text": "pressed tight out of sweet dry mushrooms",
+          "confusedWith": ""
+        }
+      ],
+      "wonder": [
+        "Why do pale strands stir inside this thing?",
+        "Does the sharp herb smell change with the weather?",
+        "Could damp soil spoil the balance of this thing?",
+        "How does this thing stay so much lighter than stone?"
+      ]
+    }
+  ],
+  "impressions": []
+}

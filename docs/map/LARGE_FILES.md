@@ -36,6 +36,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/Economy/TransitNetwork.cs` | 718 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 715 |
 | `Assets/Tests/EditMode/PlayerSkillGraphTests.cs` | 715 |
+| `Assets/Scripts/Editor/FloraExpansionMenu.cs` | 708 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs` | 707 |
 | `Assets/Scripts/EntitySystem/AI/Population/TransitViews.cs` | 703 |
 | `Assets/Scripts/Editor/HeadlessSimulation.cs` | 698 |
@@ -54,9 +55,9 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Tests/EditMode/AgentRowsLifecycleTests.cs` | 617 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/EndlessObjects.cs` | 607 |
 | `Assets/Tests/EditMode/ChunkStoreTests.cs` | 595 |
+| `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 593 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherView.cs` | 592 |
 | `Assets/Tests/EditMode/CritterLifecycleTests.cs` | 589 |
-| `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 587 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 587 |
 | `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.Edits.cs` | 577 |
 | `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | 570 |
@@ -1748,6 +1749,36 @@ Line numbers are those of the last generation; after local edits treat them as a
     - 704 Holder
     - 709 Dispose
 
+## `Assets/Scripts/Editor/FloraExpansionMenu.cs`
+
+- 14–708 class FloraExpansionMenu
+  - 80 Create
+  - 256 BuildTreeSpecies
+  - 299 SetEvolution
+  - 306 AddSpawnProfile
+  - 327 WriteWorldOnly
+  - 355 WriteEntry
+  - 413 EnsurePrefab
+  - 446 LoadFloraMaterial
+  - 459 SaveMesh
+  - 475 TryImportFlora
+  - 512 BuildTreeMesh
+  - 534 BuildDeadTreeMesh
+  - 543 BuildStumpMesh
+  - 552 BuildHerbMesh
+  - 566 BuildCattailMesh
+  - 581 BuildBundleMesh
+  - 590 BuildGarmentMesh
+  - 599 BuildRodMesh
+  - 609 MakeMesh
+  - 620 AddCard
+  - 631 AddCylinder
+  - 653 AddCone
+  - 672 AddBox
+  - 693 ToSpace
+  - 700 EnsureFolders
+  - 65–78 struct ItemSpec
+
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs`
 
 - 23–23 enum WeatherKind
@@ -2438,6 +2469,46 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 546 RandomTailsAfterAValidHeaderNeverThrow
   - 571 PreBuildGridFilesAreRefusedEverywhere
 
+## `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs`
+
+- 12–19 struct FireCell
+- 21–27 struct FireSnapshotCell
+- 29–592 class FireEvent
+  - 67 FireEvent
+  - 100 AttachView
+  - 102 SizeOf
+  - 104 ConductivityOf
+  - 106 Accepts
+  - 108 OnRandomTick
+  - 132 TryIgnite
+  - 139 Ignite
+  - 150 TryResolve
+  - 165 Step
+  - 249 Extinguish
+  - 262 ChunkOf
+  - 265 MarkChanged
+  - 271 CopyChangedChunks
+  - 282 ClearChangedChunks
+  - 284 CopyAllSnapshots
+  - 296 CopyChunkSnapshot
+  - 310 HasSnapshotRevision
+  - 313 ApplyChunkSnapshot
+  - 345 ResetSnapshots
+  - 354 UnloadSnapshot
+  - 369 RemoveReplica
+  - 380 Spread
+  - 414 HeatDamageAt
+  - 443 HeatDamageFromCells
+  - 462 TryFindNearestBurning
+  - 477 BlazeAround
+  - 484 Blaze
+  - 502 FindNearestBurningDense
+  - 538 FindNearestBurning
+  - 569 CellOf
+  - 572 CellCenter
+  - 576 Render
+  - 578 Dispose
+
 ## `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherView.cs`
 
 - 13–38 class WeatherViewSettings
@@ -2498,45 +2569,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 538 AgentAndPlayerBodiesWithEqualPowerStrikeAlike
   - 564 StrikeRefusesAboveTheChance
   - 578 AddCritter
-
-## `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs`
-
-- 12–19 struct FireCell
-- 21–27 struct FireSnapshotCell
-- 29–586 class FireEvent
-  - 66 FireEvent
-  - 96 AttachView
-  - 98 SizeOf
-  - 100 Accepts
-  - 102 OnRandomTick
-  - 126 TryIgnite
-  - 133 Ignite
-  - 144 TryResolve
-  - 159 Step
-  - 243 Extinguish
-  - 256 ChunkOf
-  - 259 MarkChanged
-  - 265 CopyChangedChunks
-  - 276 ClearChangedChunks
-  - 278 CopyAllSnapshots
-  - 290 CopyChunkSnapshot
-  - 304 HasSnapshotRevision
-  - 307 ApplyChunkSnapshot
-  - 339 ResetSnapshots
-  - 348 UnloadSnapshot
-  - 363 RemoveReplica
-  - 374 Spread
-  - 408 HeatDamageAt
-  - 437 HeatDamageFromCells
-  - 456 TryFindNearestBurning
-  - 471 BlazeAround
-  - 478 Blaze
-  - 496 FindNearestBurningDense
-  - 532 FindNearestBurning
-  - 563 CellOf
-  - 566 CellCenter
-  - 570 Render
-  - 572 Dispose
 
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs`
 

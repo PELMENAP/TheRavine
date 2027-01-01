@@ -116,6 +116,7 @@ namespace TheRavine.Generator
             if (!hasGround) return;
 
             FireEvent fire = _events.Fire;
+            float bestScore = 0f;
             float bestSize = 0f;
             float3 bestPoint = default;
             long bestCell = 0L;
@@ -129,13 +130,17 @@ namespace TheRavine.Generator
                 if (fire == null || _map.Commands.HasPendingRemove(packed) || !_map.TryGetObject(packed, out ObjectInstInfo inst)) continue;
 
                 float size = fire.SizeOf(inst.PrefabID);
-                if (size <= bestSize || inst.Position.y + size >= _rules.cloudPlaneY) continue;
+                float conductivity = fire.ConductivityOf(inst.PrefabID);
+                float height = size > 0f ? size : conductivity > 0f ? _rules.strikeRadius * 0.05f : 0f;
+                float score = size + conductivity * _rules.conductivityStrikeBonus;
+                if (score <= bestScore || height <= 0f || inst.Position.y + height >= _rules.cloudPlaneY) continue;
+                bestScore = score;
                 bestSize = size;
-                bestPoint = new float3(inst.Position.x, inst.Position.y + size, inst.Position.z);
+                bestPoint = new float3(inst.Position.x, inst.Position.y + height, inst.Position.z);
                 bestCell = Position2Int.Pack(cx, cz);
             }
 
-            if (bestSize <= 0f)
+            if (bestScore <= 0f)
             {
                 Record(new float3(around.x, groundY, around.y), charge, true);
                 return;
@@ -159,8 +164,11 @@ namespace TheRavine.Generator
                     ObjectDestroyed?.Invoke(packed, victim.BaseLevel);
                 }
             }
-            float ignite = _rules.ignitionPerStrike * (1f - WetnessAt(bestPoint.xz));
-            if (RavineRandom.RangeFloat() < ignite) fire.TryIgnite(bestCell);
+            if (bestSize > 0f)
+            {
+                float ignite = _rules.ignitionPerStrike * (1f - WetnessAt(bestPoint.xz));
+                if (RavineRandom.RangeFloat() < ignite) fire.TryIgnite(bestCell);
+            }
         }
 
         private void Record(float3 position, float strength, bool ground)

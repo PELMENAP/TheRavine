@@ -1,0 +1,102 @@
+{
+  "itemId": "Nettle",
+  "names": {
+    "name": "nettle",
+    "number": "sg"
+  },
+  "facets": [
+    {
+      "id": "danger",
+      "kind": "danger",
+      "salience": 4,
+      "known": [
+        "covered in brittle hairs that burn bare skin on touch",
+        "stinging stalk leaving red welts across careless paws",
+        "sharp hollow fuzz that irritates any flesh brushing past"
+      ],
+      "partial": [
+        "stings harshly if gripped bare",
+        "best pulled from the root base",
+        "leaves skin itching for a while",
+        "loses its bite when thoroughly dried"
+      ],
+      "rumor": [
+        "said to wake numb limbs after long cold rain",
+        "grows thickest guarding forgotten nest sites",
+        "kept near doorways to slow nosy critters",
+        "calms down immediately after a hard frost"
+      ],
+      "wrong": [
+        {
+          "text": "deadly poison that kills on a faint sniff",
+          "confusedWith": ""
+        },
+        {
+          "text": "harmless soft grass sweet for hungry young",
+          "confusedWith": ""
+        },
+        {
+          "text": "sticky resin trap holding paws fast",
+          "confusedWith": ""
+        },
+        {
+          "text": "cold spore puff that blinds tired eyes",
+          "confusedWith": ""
+        }
+      ],
+      "wonder": [
+        "Why do tiny hairs on this thing burn bare skin?",
+        "Does the sting fade after this thing sits in sun?",
+        "Could heavy boots crush this thing safely?",
+        "How do damp stalks bite harder than dry ones?"
+      ]
+    },
+    {
+      "id": "use",
+      "kind": "use",
+      "salience": 4,
+      "known": [
+        "tall fibrous weed whose stems yield tough cordage when soaked",
+        "common moist-edge herb stripped for reliable plant string",
+        "green hollow stalks valued after retting and beating soft"
+      ],
+      "partial": [
+        "yields sturdy strands for weaving",
+        "stripped carefully for cordage",
+        "useful weed along camp paths",
+        "good source of simple fiber"
+      ],
+      "rumor": [
+        "said to grow back stronger wherever cut cleanly",
+        "steeps into dark green wash for old hides",
+        "ties roof bundles better than dry grass",
+        "signals fertile dark humus underfoot"
+      ],
+      "wrong": [
+        {
+          "text": "smashed straight into bitter healing paste",
+          "confusedWith": ""
+        },
+        {
+          "text": "burned green to summon loud storm strikes",
+          "confusedWith": ""
+        },
+        {
+          "text": "ground down into heavy grey stone mortar",
+          "confusedWith": ""
+        },
+        {
+          "text": "carved thick into rigid club handles",
+          "confusedWith": ""
+        }
+      ],
+      "wonder": [
+        "Why is the stem of this thing so stringy inside?",
+        "What happens when this thing dries near warmth?",
+        "Can wet knots come free from this thing easily?",
+        "Do roots of this thing spread fast underground?"
+      ]
+    }
+  ],
+  "impressions": []
+}

@@ -1,0 +1,102 @@
+{
+  "itemId": "Cattail",
+  "names": {
+    "name": "cattail",
+    "number": "sg"
+  },
+  "facets": [
+    {
+      "id": "use",
+      "kind": "use",
+      "salience": 5,
+      "known": [
+        "shore reed offering dry fuel heads and starchy emergency roots",
+        "versatile water-edge stalk blending sturdy fiber with burnable fuzz",
+        "tall brown-topped rush giving quick tinder and lean-season food"
+      ],
+      "partial": [
+        "burns well when fully dried",
+        "bottom roots feed in lean winters",
+        "gives fluffy stuffing for warm nests",
+        "long stalks tie into light bundles"
+      ],
+      "rumor": [
+        "said to catch a cold spark before damp twigs",
+        "packed inside hoods to keep frost out",
+        "roots taste earthy and plain after long soaking",
+        "marks quiet shallow pools hidden in tall Fog"
+      ],
+      "wrong": [
+        {
+          "text": "deadly bitter poison shunned by every beast",
+          "confusedWith": ""
+        },
+        {
+          "text": "heavy timber tough enough for stone mauls",
+          "confusedWith": ""
+        },
+        {
+          "text": "high-altitude reed humming with storm charge",
+          "confusedWith": ""
+        },
+        {
+          "text": "sticky amber gum oozing from cracked bark",
+          "confusedWith": ""
+        }
+      ],
+      "wonder": [
+        "Why does the brown head of this thing puff apart?",
+        "Can the pale base of this thing feed a hungry belly?",
+        "Does the dry stalk of this thing burn bright?",
+        "Where does this thing crowd along standing water?"
+      ]
+    },
+    {
+      "id": "look",
+      "kind": "look",
+      "salience": 3,
+      "known": [
+        "slender upright reed topped with a dense dark-brown cylinder",
+        "smooth green stem rising above muddy edges with a velvety spike",
+        "tall straight stalk bearing a tight brown seed club"
+      ],
+      "partial": [
+        "tall upright shore stalk",
+        "dark velvety brown tip",
+        "smooth pale green stem",
+        "grows packed in dense clusters"
+      ],
+      "rumor": [
+        "said to shed fluffy clouds across windless hollows",
+        "turns rust brown long before winter arrives",
+        "stays standing straight through biting gusts",
+        "whispers softly as mist rolls off cold water"
+      ],
+      "wrong": [
+        {
+          "text": "prickly blue-green tuft clinging to bare cliffs",
+          "confusedWith": ""
+        },
+        {
+          "text": "twisted grey trunk split open by lightning",
+          "confusedWith": ""
+        },
+        {
+          "text": "pale speckled cap sprouting out of deep moss",
+          "confusedWith": ""
+        },
+        {
+          "text": "bright orange resin bead stuck to dark bark",
+          "confusedWith": ""
+        }
+      ],
+      "wonder": [
+        "Why is the brown tip of this thing so velvety?",
+        "What hides inside the tight core of this thing?",
+        "Does wind easily snap the tall neck of this thing?",
+        "How do the stalks of this thing stay so smooth?"
+      ]
+    }
+  ],
+  "impressions": []
+}

@@ -1,0 +1,102 @@
+{
+  "itemId": "JuniperWood",
+  "names": {
+    "name": "juniper wood",
+    "number": "mass"
+  },
+  "facets": [
+    {
+      "id": "material",
+      "kind": "material",
+      "salience": 5,
+      "known": [
+        "dense upland timber that resists splintering under heavy weight",
+        "heavy close-grained heartwood grown slow on rocky high ground",
+        "tough scented grain prized for sturdy soles and strong frames"
+      ],
+      "partial": [
+        "heavy and difficult to crack",
+        "slow to rot in wet soil",
+        "carries real weight in the paw",
+        "smells sharp when freshly split"
+      ],
+      "rumor": [
+        "said to stay dry deep inside during winter storms",
+        "burns with a calm warmth longer than lowland sticks",
+        "favoured by elders bracing stone roofs against gusts",
+        "keeps a faint resinous perfume for seasons"
+      ],
+      "wrong": [
+        {
+          "text": "hollow reed pith meant only for quick tinder",
+          "confusedWith": "Branch"
+        },
+        {
+          "text": "soft wet bark stripped for light weaving",
+          "confusedWith": ""
+        },
+        {
+          "text": "crumbled chalk mined from deep cliff faces",
+          "confusedWith": ""
+        },
+        {
+          "text": "pale mushroom stalk swollen with cold damp",
+          "confusedWith": ""
+        }
+      ],
+      "wonder": [
+        "Why does this stuff feel heavier than expected?",
+        "Does the grain of this stuff ring sharply against stone?",
+        "What makes fresh chips of this stuff smell so bright?",
+        "Would cold water soak quickly into this stuff?"
+      ]
+    },
+    {
+      "id": "origin",
+      "kind": "origin",
+      "salience": 3,
+      "known": [
+        "cut from gnarled dark shrubs clinging to high stony ridges",
+        "gathered where cold wind twists roots into rocky ledges",
+        "grown far above damp lowlands on bare upland slopes"
+      ],
+      "partial": [
+        "found on dry high ground",
+        "shaped by harsh upland wind",
+        "rooted shallowly among sharp stone",
+        "scarce near wet hollows"
+      ],
+      "rumor": [
+        "said to drink only from the low morning Fog",
+        "grows crooked to dodge the Reaper on windy crests",
+        "marks forgotten trails laid before the Great Erasures",
+        "only drops its hardest limbs after a lightning flash"
+      ],
+      "wrong": [
+        {
+          "text": "pulled from thick mud along quiet water banks",
+          "confusedWith": ""
+        },
+        {
+          "text": "dug out from beneath mossy fallen logs",
+          "confusedWith": ""
+        },
+        {
+          "text": "grown from warm ash beds near colony hearths",
+          "confusedWith": ""
+        },
+        {
+          "text": "dropped by pale birds flying above the Fog",
+          "confusedWith": ""
+        }
+      ],
+      "wonder": [
+        "Why do limbs of this stuff twist so tightly?",
+        "How high in the Hollow does this stuff thrive?",
+        "Could a young shoot of this stuff take root in mud?",
+        "What shelter does this stuff give small beasts?"
+      ]
+    }
+  ],
+  "impressions": []
+}

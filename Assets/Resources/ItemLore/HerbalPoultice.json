@@ -1,0 +1,102 @@
+{
+  "itemId": "HerbalPoultice",
+  "names": {
+    "name": "herbal poultice",
+    "number": "sg"
+  },
+  "facets": [
+    {
+      "id": "use",
+      "kind": "use",
+      "salience": 5,
+      "known": [
+        "warm bitter mash easing fever and drawing poison when well made",
+        "hearth-steeped green paste soothing sick bodies and aching wounds",
+        "potent herbal pack blending bitter oil and resin into medicine"
+      ],
+      "partial": [
+        "warm paste meant for sick bodies",
+        "bitter blend mixed near hearth heat",
+        "helps dull lingering fever and ache",
+        "strongest while freshly warmed"
+      ],
+      "rumor": [
+        "said to calm racing breath after dark sickness",
+        "wrapped tightly with clean fiber over bruised ribs",
+        "loses its strength quickly when left out cold",
+        "saved by elders for the weakest members"
+      ],
+      "wrong": [
+        {
+          "text": "hearty trail meal baked sweet for long marches",
+          "confusedWith": ""
+        },
+        {
+          "text": "sticky pitch mortar poured into wall cracks",
+          "confusedWith": ""
+        },
+        {
+          "text": "conductive paste smeared onto lightning masts",
+          "confusedWith": ""
+        },
+        {
+          "text": "dry tinder ball meant for fast kindling",
+          "confusedWith": ""
+        }
+      ],
+      "wonder": [
+        "Why does this thing smell so sharply warm and bitter?",
+        "Does cooling ruin the smooth texture of this thing?",
+        "What binds the soft herbs inside this thing together?",
+        "How does a fresh lump of this thing stay sticky?"
+      ]
+    },
+    {
+      "id": "danger",
+      "kind": "danger",
+      "salience": 4,
+      "known": [
+        "flawed batches turn fiercely bitter and sicken whoever takes them",
+        "poorly balanced mixes risk poisoning weak bodies instead of helping",
+        "excess potency in a rushed mash can burn rather than soothe"
+      ],
+      "partial": [
+        "risky if mixed carelessly",
+        "wrong ratios make bellies twist",
+        "flawed lumps should never be eaten",
+        "needs steady hearth warmth to balance"
+      ],
+      "rumor": [
+        "said to punish impatient paws with sour fever",
+        "tastes sharper than usual when brewed too hot",
+        "spoils swiftly if touched with soiled paws",
+        "turns dark green when strength turns sour"
+      ],
+      "wrong": [
+        {
+          "text": "harmless sweet food safe for every youngling",
+          "confusedWith": ""
+        },
+        {
+          "text": "cured ration keeping cleanly through long seasons",
+          "confusedWith": ""
+        },
+        {
+          "text": "cool soothing paste safe in any amount",
+          "confusedWith": ""
+        },
+        {
+          "text": "inert mud harmless even if swallowed raw",
+          "confusedWith": ""
+        }
+      ],
+      "wonder": [
+        "Why can a badly made lump of this thing hurt?",
+        "Does the colour warn when this thing turns sour?",
+        "What makes this thing smell sharper near fire?",
+        "Is sticky sheen on this thing good or bad?"
+      ]
+    }
+  ],
+  "impressions": []
+}

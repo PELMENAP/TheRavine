@@ -1,0 +1,102 @@
+{
+  "itemId": "FrostSedge",
+  "names": {
+    "name": "frost sedge",
+    "number": "mass"
+  },
+  "facets": [
+    {
+      "id": "material",
+      "kind": "material",
+      "salience": 5,
+      "known": [
+        "pale conductive grass carrying storm charge better than plain stone",
+        "cold-season herb rich in static energy for rods and beacons",
+        "crisp blue-grey stalks crackling faintly ahead of dark storms"
+      ],
+      "partial": [
+        "feels faintly prickly ahead of storms",
+        "prized for conductive instruments and masts",
+        "wilts fast when hard winter deepens",
+        "draws sharp crackles from dry wool"
+      ],
+      "rumor": [
+        "said to lean slightly toward approaching thunderheads",
+        "hummed softly in forgotten Gear Tongue devices",
+        "loses its sharp charge if roasted dry",
+        "turns glassy pale before deep winter freeze"
+      ],
+      "wrong": [
+        {
+          "text": "thick sweet herb meant to fatten hungry flocks",
+          "confusedWith": ""
+        },
+        {
+          "text": "dense oily resin used for long hearth lamps",
+          "confusedWith": ""
+        },
+        {
+          "text": "heavy bark cord woven into thick winter cloaks",
+          "confusedWith": ""
+        },
+        {
+          "text": "bitter medicine steeped against bone fever",
+          "confusedWith": ""
+        }
+      ],
+      "wonder": [
+        "Why do tips of this stuff tingle before rain?",
+        "Does cold weather drain the life from this stuff?",
+        "What gives this stuff a frosty blue tint?",
+        "How rapidly does this stuff wither in winter?"
+      ]
+    },
+    {
+      "id": "origin",
+      "kind": "origin",
+      "salience": 3,
+      "known": [
+        "grows sparsely on chill windswept shelves high above damp hollows",
+        "seasonal clump thriving in cool thin air before deep winter hits",
+        "pale ridge grass rooted in chilly gravel along storm-swept slopes"
+      ],
+      "partial": [
+        "found on cool high ridges",
+        "appears briefly in cold air",
+        "fades sharply when deep freeze holds",
+        "prefers thin damp highland soil"
+      ],
+      "rumor": [
+        "said to sprout fastest after lightning strikes bare rock",
+        "drinks chill mist straight from the lower Fog",
+        "dies back swiftly to feed hungry humus below",
+        "warns clever nests when heavy storms approach"
+      ],
+      "wrong": [
+        {
+          "text": "crowds deep muddy pools under warm dark trees",
+          "confusedWith": ""
+        },
+        {
+          "text": "grows exclusively around busy colony hearths",
+          "confusedWith": ""
+        },
+        {
+          "text": "hangs downward from damp rotten cave ceilings",
+          "confusedWith": ""
+        },
+        {
+          "text": "blooms only inside quiet sheltered moss beds",
+          "confusedWith": ""
+        }
+      ],
+      "wonder": [
+        "Why does this stuff prefer cold high ground?",
+        "How fast does this stuff vanish in deep frost?",
+        "Do wet roots keep this stuff alive under snow?",
+        "Where is this stuff rarer near warm hollows?"
+      ]
+    }
+  ],
+  "impressions": []
+}

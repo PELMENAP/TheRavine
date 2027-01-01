@@ -1,0 +1,102 @@
+{
+  "itemId": "LightningRod",
+  "names": {
+    "name": "lightning rod",
+    "number": "sg"
+  },
+  "facets": [
+    {
+      "id": "use",
+      "kind": "use",
+      "salience": 5,
+      "known": [
+        "tall conductive mast planted to draw storm strikes off wooden roofs",
+        "grounded spire pulling lightning safely away from flammable dens",
+        "standing storm spike steering sky fire harmlessly into bare soil"
+      ],
+      "partial": [
+        "set upright near vulnerable shelters",
+        "pulls storm bolts away from roofs",
+        "keeps dry wood safe in thunder",
+        "non-burning mast built for storms"
+      ],
+      "rumor": [
+        "said to crackle faintly when dark clouds roll overhead",
+        "hums with sharp charge moments before bright flashes",
+        "protects nearby huts better when raised on high ground",
+        "scars bare stone around its base after heavy rain"
+      ],
+      "wrong": [
+        {
+          "text": "tall signal post burned bright for wandering kin",
+          "confusedWith": "SmokeBeacon"
+        },
+        {
+          "text": "wooden ridge pole propping weak nest roofs",
+          "confusedWith": ""
+        },
+        {
+          "text": "dry fodder rack holding winter food bundles",
+          "confusedWith": ""
+        },
+        {
+          "text": "sacred totem carved purely to beg calm skies",
+          "confusedWith": ""
+        }
+      ],
+      "wonder": [
+        "Why does this thing stand tall without catching fire?",
+        "Does the tip of this thing hum before thunder?",
+        "How far does the pull of this thing reach?",
+        "What weighs down the base of this thing with rock?"
+      ]
+    },
+    {
+      "id": "material",
+      "kind": "material",
+      "salience": 4,
+      "known": [
+        "hard stone base supporting a slender mast bound with frost sedge",
+        "dense conductive spike fashioned away from hearth flame or frost",
+        "non-flammable pillar combining rock mass with static-rich reed"
+      ],
+      "partial": [
+        "heavy stone base and pale mast",
+        "will not burn under sharp sparks",
+        "rich in crackling static fibers",
+        "solidly anchored against fierce wind"
+      ],
+      "rumor": [
+        "said to stay cool even right after catching a flash",
+        "holds faint static hair-raising charge for hours",
+        "copied clumsily from tall spikes seen in old ruins",
+        "repels curious birds during gloomy overcast days"
+      ],
+      "wrong": [
+        {
+          "text": "soft wet wood drenched thick with greasy resin",
+          "confusedWith": ""
+        },
+        {
+          "text": "hollow reed pipe crammed with glowing embers",
+          "confusedWith": ""
+        },
+        {
+          "text": "pale fungus tower grown slowly in damp caves",
+          "confusedWith": ""
+        },
+        {
+          "text": "dense cloth banner soaked in bitter herb juice",
+          "confusedWith": ""
+        }
+      ],
+      "wonder": [
+        "Why is the spire of this thing so narrow?",
+        "What makes stone and pale reeds pull sky fire?",
+        "Would touching this thing in rain sting paws?",
+        "How does soot rarely darken this thing?"
+      ]
+    }
+  ],
+  "impressions": []
+}

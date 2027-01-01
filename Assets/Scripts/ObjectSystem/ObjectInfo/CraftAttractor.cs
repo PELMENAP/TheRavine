@@ -12,7 +12,7 @@ public sealed class CraftAttractor : ScriptableObject
     [SerializeField] private int number = -1;
     [SerializeField] private ObjectInfo result;
     [SerializeField] private MaterialVector target;
-    [Tooltip("How much each axis counts; only the proportion matters. Conductivity stays 0 until a law reads it.")]
+    [Tooltip("How much each axis counts; only the proportion matters.")]
     [SerializeField] private MaterialVector axisWeights;
     [Tooltip("Distance from the target at which a mix is on the border of scrap.")]
     [Min(0f)]

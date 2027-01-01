@@ -1,0 +1,102 @@
+{
+  "itemId": "FiberHood",
+  "names": {
+    "name": "fiber hood",
+    "number": "sg"
+  },
+  "facets": [
+    {
+      "id": "use",
+      "kind": "use",
+      "salience": 4,
+      "known": [
+        "soft woven head cover scented with evergreen needles for chill days",
+        "snug braided cap shielding ears and brow from damp wind",
+        "light pliable headdress keeping warmth around the neck and face"
+      ],
+      "partial": [
+        "worn snugly over the head",
+        "keeps cold wind off the ears",
+        "light cover for damp walks",
+        "carries a crisp herbal scent"
+      ],
+      "rumor": [
+        "said to calm restless headaches with sharp aroma",
+        "tucked under heavy cloaks during harsh storms",
+        "stays breathable even when damp mist settles",
+        "keeps stray drizzle out of tired eyes"
+      ],
+      "wrong": [
+        {
+          "text": "heavy iron helm shaped by ancient machines",
+          "confusedWith": "ThreadCloak"
+        },
+        {
+          "text": "stiff bark basket woven to haul wet roots",
+          "confusedWith": ""
+        },
+        {
+          "text": "thick foot wrap laced for rocky slopes",
+          "confusedWith": ""
+        },
+        {
+          "text": "small bell cap hung outside colony dens",
+          "confusedWith": ""
+        }
+      ],
+      "wonder": [
+        "Why does this thing smell faintly crisp and green?",
+        "Does the soft rim of this thing keep a firm shape?",
+        "Could cold rain flatten the weave of this thing?",
+        "Is this thing meant for head or paws?"
+      ]
+    },
+    {
+      "id": "material",
+      "kind": "material",
+      "salience": 3,
+      "known": [
+        "plant fiber knotted loosely around crushed aromatic sprigs",
+        "soft breathable cordage lined inside with brisk upland tips",
+        "light matte weave dyed pale green from fresh clippings"
+      ],
+      "partial": [
+        "knotted from tough plant strands",
+        "lined lightly with fragrant bits",
+        "soft and pliable to fold",
+        "pale green earthy finish"
+      ],
+      "rumor": [
+        "said to hold its sharp perfume through long winters",
+        "softens comfortably against fur after short wear",
+        "mends quickly with a spare tuft of plant string",
+        "never loses its crisp mossy smell in smoke"
+      ],
+      "wrong": [
+        {
+          "text": "hammered flat from dense upland timber",
+          "confusedWith": ""
+        },
+        {
+          "text": "moulded solid out of brittle frost reeds",
+          "confusedWith": ""
+        },
+        {
+          "text": "stitched together with heavy stone flakes",
+          "confusedWith": ""
+        },
+        {
+          "text": "sealed airtight in thick black pitch",
+          "confusedWith": ""
+        }
+      ],
+      "wonder": [
+        "What fragrant bits hide inside this thing?",
+        "Why is the weave looser around the neck?",
+        "Would heavy snow weigh down this thing?",
+        "Does the pale dye fade in harsh light?"
+      ]
+    }
+  ],
+  "impressions": []
+}

@@ -1,0 +1,102 @@
+{
+  "itemId": "FieldBinoculars",
+  "names": {
+    "name": "field binoculars",
+    "number": "pl"
+  },
+  "facets": [
+    {
+      "id": "use",
+      "kind": "use",
+      "salience": 4,
+      "known": [
+        "heavy paired tubes helping creatures study distant trails and weather",
+        "weighted sighting artifact carried to spot far shapes across Fog",
+        "sturdy paired lenses framed in dark timber for far observation"
+      ],
+      "partial": [
+        "held up to peer far ahead",
+        "used to watch distant ridges",
+        "heavy sighting tubes kept close",
+        "helps scan open hollow ground"
+      ],
+      "rumor": [
+        "said to reveal lone silhouettes creeping past mist lines",
+        "carried by elders keeping watch over winter paths",
+        "echoes faint forgotten craft from before the Erasures",
+        "cool rims settle calmly around tired eyes"
+      ],
+      "wrong": [
+        {
+          "text": "small stone ear horns tuned for deep cave echoes",
+          "confusedWith": ""
+        },
+        {
+          "text": "hollow whistles blown to call wandering flocks",
+          "confusedWith": ""
+        },
+        {
+          "text": "paired spice vials corked tight with pale resin",
+          "confusedWith": ""
+        },
+        {
+          "text": "weighted knuckle guards strapped for fierce bouts",
+          "confusedWith": ""
+        }
+      ],
+      "wonder": [
+        "Why are these things built in matched pairs?",
+        "What makes heavy dark tubes help distant eyes?",
+        "Do cold rims of these things fog in warm breath?",
+        "How do these things carry so much careful weight?"
+      ]
+    },
+    {
+      "id": "material",
+      "kind": "material",
+      "salience": 3,
+      "known": [
+        "dense juniper tubes fitted with mineral rings and conductive reed",
+        "heavy hard casing wrapped cleanly around crackling sedge linings",
+        "solid upland timber paired with stone mass and charged fiber"
+      ],
+      "partial": [
+        "dark heavy wood and stone rings",
+        "wrapped lightly with pale sedge",
+        "hard solid body built to last",
+        "feels balanced yet dense in paws"
+      ],
+      "rumor": [
+        "said to stay steady in gusts thanks to heavy mass",
+        "pale inner fibers tingle mildly during storms",
+        "never warps or cracks across dry upland seasons",
+        "polished smooth where countless paws rested"
+      ],
+      "wrong": [
+        {
+          "text": "soft braided cattail shells stuffed with dry moss",
+          "confusedWith": ""
+        },
+        {
+          "text": "melted amber glass poured inside thin bark hoops",
+          "confusedWith": ""
+        },
+        {
+          "text": "carved exclusively from fragile hollow bird ribs",
+          "confusedWith": ""
+        },
+        {
+          "text": "wet bitter poultice pressed rigid inside clay",
+          "confusedWith": ""
+        }
+      ],
+      "wonder": [
+        "Why is stone mass paired with pale reeds inside?",
+        "Do the smooth tubes feel colder than bare wood?",
+        "Would a hard drop rattle the insides of these things?",
+        "What scent lingers on the dark wooden casings?"
+      ]
+    }
+  ],
+  "impressions": []
+}

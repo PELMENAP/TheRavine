@@ -15,8 +15,85 @@
       "genus": "mushroom"
     },
     {
+      "itemId": "BoneBarometer",
+      "name": "bone barometer",
+      "number": "sg",
+      "species": "",
+      "genus": ""
+    },
+    {
+      "itemId": "Cattail",
+      "name": "cattail",
+      "number": "sg",
+      "species": "",
+      "genus": ""
+    },
+    {
+      "itemId": "FiberHood",
+      "name": "fiber hood",
+      "number": "sg",
+      "species": "",
+      "genus": ""
+    },
+    {
+      "itemId": "FieldBinoculars",
+      "name": "field binoculars",
+      "number": "pl",
+      "species": "",
+      "genus": ""
+    },
+    {
+      "itemId": "FrostSedge",
+      "name": "frost sedge",
+      "number": "mass",
+      "species": "",
+      "genus": ""
+    },
+    {
+      "itemId": "HerbalPoultice",
+      "name": "herbal poultice",
+      "number": "sg",
+      "species": "",
+      "genus": ""
+    },
+    {
+      "itemId": "JuniperNeedle",
+      "name": "juniper needles",
+      "number": "pl",
+      "species": "",
+      "genus": ""
+    },
+    {
+      "itemId": "JuniperWood",
+      "name": "juniper wood",
+      "number": "mass",
+      "species": "",
+      "genus": ""
+    },
+    {
+      "itemId": "LightningRod",
+      "name": "lightning rod",
+      "number": "sg",
+      "species": "",
+      "genus": ""
+    },
+    {
       "itemId": "Meat",
       "name": "meat",
+      "number": "mass",
+      "species": "",
+      "genus": ""
+    },
+    {
+      "itemId": "Nettle",
+      "name": "nettle",
+      "number": "sg",
+      "species": "",
+      "genus": ""
+    },
+    {
+      "itemId": "PlantFiber",
+      "name": "plant fiber",
       "number": "mass",
       "species": "",
       "genus": ""
@@ -36,6 +113,20 @@
       "genus": "mushroom"
     },
     {
+      "itemId": "SmokeBeacon",
+      "name": "smoke beacon",
+      "number": "sg",
+      "species": "",
+      "genus": ""
+    },
+    {
+      "itemId": "ThreadCloak",
+      "name": "thread cloak",
+      "number": "sg",
+      "species": "",
+      "genus": ""
+    },
+    {
       "itemId": "Ticket",
       "name": "ticket",
       "number": "sg",
@@ -48,6 +139,27 @@
       "number": "sg",
       "species": "",
       "genus": "mushroom"
+    },
+    {
+      "itemId": "WillowFiber",
+      "name": "willow fiber",
+      "number": "mass",
+      "species": "",
+      "genus": ""
+    },
+    {
+      "itemId": "Wormwood",
+      "name": "wormwood",
+      "number": "mass",
+      "species": "",
+      "genus": ""
+    },
+    {
+      "itemId": "WovenBoots",
+      "name": "woven boots",
+      "number": "pl",
+      "species": "",
+      "genus": ""
     }
   ]
 }
