@@ -139,6 +139,22 @@ PrefabInstance:
       propertyPath: skillAtlas
       value: 
       objectReference: {fileID: 11400000, guid: 406bcb9751071fa4b9100d5cb911b44f, type: 2}
+    - target: {fileID: 1310266290786588079, guid: ccc9b0a9726acd10ebb260ff3d6e9a44, type: 3}
+      propertyPath: transitPolePrefab
+      value: 
+      objectReference: {fileID: 7282465978931349866, guid: 23b079801f0cc7443a8f1342404cca85, type: 3}
+    - target: {fileID: 1310266290786588079, guid: ccc9b0a9726acd10ebb260ff3d6e9a44, type: 3}
+      propertyPath: transitPoleMaterial
+      value: 
+      objectReference: {fileID: 2100000, guid: 296339b1a3b6c65488e1192cccea68bd, type: 2}
+    - target: {fileID: 1310266290786588079, guid: ccc9b0a9726acd10ebb260ff3d6e9a44, type: 3}
+      propertyPath: transitWireMaterial
+      value: 
+      objectReference: {fileID: 2100000, guid: 832b70433cd93ca49bb994c74ffd5a7a, type: 2}
+    - target: {fileID: 1310266290786588079, guid: ccc9b0a9726acd10ebb260ff3d6e9a44, type: 3}
+      propertyPath: transitCarriagePrefab
+      value: 
+      objectReference: {fileID: 6637728964579509446, guid: e5d0681c00763d9408837b53f3b1ea13, type: 3}
     - target: {fileID: 4326377108197735784, guid: ccc9b0a9726acd10ebb260ff3d6e9a44, type: 3}
       propertyPath: m_Name
       value: experiment (1)
@@ -187,7 +203,8 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
-    m_RemovedComponents: []
+    m_RemovedComponents:
+    - {fileID: 4621192879906923552, guid: ccc9b0a9726acd10ebb260ff3d6e9a44, type: 3}
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents: []

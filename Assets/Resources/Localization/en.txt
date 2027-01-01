@@ -4,14 +4,14 @@ body.already_courting	already courting
 body.birth	, birth — 
 body.birth_2	birth
 body.birth_failed	birth failed
-body.body_dead	body dead
+body.body_dead	body has died
 body.body_readings	Body readings
 body.body_unavailable	body unavailable
 body.body_unavailable_death	Body unavailable · death
 body.body_unavailable_loading	Body unavailable · loading
 body.body_unavailable_other_player	Body unavailable · other player
 body.cannot_court_yet	Cannot court yet
-body.cell_warmth	Cell warmth
+body.cell_warmth	Tile warmth
 body.cold	Cold
 body.colony	Colony
 body.colony_full	Colony full
@@ -117,7 +117,7 @@ chronicle.unbroken_line	Unbroken line
 chronicle.you_inherit_the_offspring_s_skills	You inherit the offspring’s skills and colony. Money and chronicle stay with you. Items remain where you died.
 colony.approach_your_colony_board	Approach your colony board
 colony.board_unavailable	Board unavailable
-colony.body_dead	Body dead
+colony.body_dead	This body has died
 colony.bring_food	Bring food
 colony.bring_fuel	Bring fuel
 colony.build	Build
@@ -211,7 +211,7 @@ guide.ahead	ahead
 guide.ahead_left	ahead left
 guide.ahead_right	ahead right
 guide.approach_and_stay_there	. Approach and stay there
-guide.at_the_board_in_the_nest	At the board in the nest centre press 
+guide.at_the_board_in_the_nest	At the board in the nest center press 
 guide.at_the_marker	 at the marker
 guide.bag_right_click	 — bag, right-click “
 guide.behind	behind
@@ -247,7 +247,7 @@ guide.open_exchange	 — open exchange
 guide.pick_up	 — pick up
 guide.pick_up_a_nearby_item	 — pick up a nearby item
 guide.place_block	 — place block
-guide.play_against_the_colony_or_treasury	 — play against the colony or treasury. Average bets exceed winnings.
+guide.play_against_the_colony_or_treasury	 — play against the colony or treasury. On average, you lose more than you win.
 guide.put	Put “
 guide.rest_and_heal_ideally_in_your	 — rest and heal, ideally in your nest
 guide.right	right
@@ -319,7 +319,7 @@ hints.windows	WINDOWS
 hints.world	WORLD
 hints.wound	Wound
 inventory.area_not_loaded	Area not loaded
-inventory.armour	ARMOUR
+inventory.armour	ARMOR
 inventory.artifacts	ARTIFACTS
 inventory.at_least_two_units_required	At least two units required
 inventory.ate_a_plant	Ate a plant
@@ -346,7 +346,7 @@ inventory.cannot_mark_food_here	Cannot mark food here
 inventory.cannot_mark_fuel_here	Cannot mark fuel here
 inventory.cannot_pick_up	Cannot pick up
 inventory.cannot_place	Cannot place
-inventory.chunk_boundary	Chunk boundary
+inventory.chunk_boundary	Region boundary
 inventory.close	Close
 inventory.construction_unavailable	Construction unavailable
 inventory.craft	CRAFT
@@ -356,7 +356,7 @@ inventory.crumbles	crumbles
 inventory.dismantle	Dismantle
 inventory.dismantled	{0} · dismantled · {1}
 inventory.excess_conductivity	excess conductivity
-inventory.expected_ntarget	{0} · {1} % expected\nTarget ·
+inventory.expected_ntarget	{0} · {1}% expected\nTarget ·
 inventory.feet	Feet
 inventory.fire	fire
 inventory.flawed_parts_fell_apart	Flawed parts fell apart
@@ -385,7 +385,7 @@ inventory.legs	Legs
 inventory.lightning	lightning
 inventory.lmb_inspect_rmb_actions	LMB · inspect    RMB · actions
 inventory.low_conductivity	low conductivity
-inventory.match	Match {0} % · {1}
+inventory.match	Match {0}% · {1}
 inventory.maturity	Maturity
 inventory.near_the_age_limit	Near the age limit
 inventory.nest_accepts_fuel_safe_food_and	Nest accepts fuel, safe food and stone
@@ -454,7 +454,7 @@ market.at	{0} at ({1}, {2})
 market.balance	Balance 
 market.balance_returns_to_the_client_in	Balance returns to the client in {0} s
 market.balance_returns_to_the_student_in	Balance returns to the student in {0} s
-market.body_dead	body dead
+market.body_dead	body has died
 market.borrowing_second_instalment_after_growth_or	, borrowing {0}–{1}. Second instalment after growth or refunded. Debt is lost if the colony dies.
 market.bought_at	bought #{0}: {1} at ({2}, {3}), 
 market.bounties	Bounties
@@ -790,13 +790,13 @@ skills.learn_via	Learn via
 skills.learned	Learned
 skills.level	Level 
 skills.link_required	Link required
-skills.link_to_learn_a_neighbouring_skill	Link to learn a neighbouring skill
+skills.link_to_learn_a_neighbouring_skill	Link to learn a neighboring skill
 skills.link_to_learned_skill_required	Link to learned skill required
 skills.linked_grows_with_practice	Linked, grows with practice
 skills.menace	Menace
 skills.movement	movement
 skills.moving_nest	moving nest
-skills.neighbours	  neighbours ×
+skills.neighbours	  neighbors ×
 skills.new_link	New link · 
 skills.nnext_level	\nNext level 
 skills.no_direct_effect_yet	No direct effect yet
@@ -845,7 +845,7 @@ slot.bet_2	, bet
 slot.bet_limit	Bet limit
 slot.bet_limit_2	Bet limit 
 slot.bet_rejected	Bet rejected
-slot.bonus	x2 - {0} bonus games\nx3 - {1} bonus games\nx4 - {2} bonus games\nx5 - {3} bonus games
+slot.bonus	x2 - bonus games: {0}\nx3 - bonus games: {1}\nx4 - bonus games: {2}\nx5 - bonus games: {3}
 slot.coins_per_line	Coins per line
 slot.free_spin	Free spin 
 slot.free_spins	free spins · 
@@ -929,7 +929,7 @@ worlds.hard	Hard
 worlds.limit	{0}
 worlds.load_error	Load error
 worlds.loading	Loading…
-worlds.mating_loci	Mating loci
+worlds.mating_loci	Compatibility genes
 worlds.menu	Menu
 worlds.min	5 min
 worlds.min_2	2 min
@@ -939,7 +939,7 @@ worlds.name_taken_or_world_unavailable	Name taken or world unavailable
 worlds.new_world	New world
 worlds.no_saved_worlds_yet	No saved worlds yet
 worlds.normal	Normal
-worlds.periodic_genotype_overwrite	Periodic genotype overwrite
+worlds.periodic_genotype_overwrite	Periodic gene selection
 worlds.player_stress	Player stress
 worlds.remove_invalid_characters_from_the_world	Remove invalid characters from the world name
 worlds.rename	Rename
@@ -956,7 +956,7 @@ worlds.stress_contagion	Stress contagion
 worlds.stress_sources	Stress sources
 worlds.structures	Structures
 worlds.time_scale	Time scale
-worlds.train_transplant_guests	Train transplant guests
+worlds.train_transplant_guests	Train newcomers
 worlds.wait_for_loading_to_finish	Wait for loading to finish
 worlds.world_name	World name
 worlds.world_name_already_taken	World name already taken
@@ -1007,7 +1007,7 @@ hint.meta.3	Don't forget to save. Otherwise the C# garbage collector will remove
 hint.meta.4	If you are seeing this text, our much-praised asset preloading algorithm failed again
 hint.meta.5	No animals were harmed in the making of this game, only a couple of keyboards
 hint.meta.6	We wanted to put a Shakespeare quote here, but figured a joke about bugs would be more relatable
-hint.meta.7	We use cutting-edge AI architectures. So if the boss wins, it's not scripted — you just suck
+hint.meta.7	We use cutting-edge AI architectures. So if the boss wins, it's not scripted — you just suck a little. Science confirms.
 hint.irony.5	A night without a nest is just a free stargazing course all the way to frostbite.
 hint.irony.6	You aren't poor — you're just keeping the economy from overheating.
 hint.irony.7	A hungry colony isn't a crisis, it's a motivational program.
@@ -1037,7 +1037,7 @@ ui.discard	Discard changes
 ui.help	Help
 ui.errors	Errors
 ui.output	Output
-ui.ring	Ring colour — talent · arc — level progress
+ui.ring	Ring color — talent · arc — level progress
 ui.reference	Reference
 ui.last	Last trade
 ui.limit	Limit per unit
@@ -1062,129 +1062,131 @@ editor.status_hide	Hide output
 editor.console_show	Show console
 editor.console_hide	Hide console
 skills.manage_links	Manage links
-
-laws.title	Laws
-laws.world	World
-laws.key	Shortcut · {0}  ›
-laws.propose	+ Propose a law
-laws.resume	Continue draft
-laws.search	Find an axis, author or ID
-laws.find	Find a parameter
-laws.showAll	Show all parameters
-laws.changed	Changed only
-laws.back	‹ Back
-laws.loading	Waiting for the current codex…
-laws.unavailable	Account unavailable. Check your connection.
-laws.empty	No active laws. Each parameter starts at ×1 for this world. Temporary effects can still apply. Propose the first law above.
-laws.noInfluence	No active laws affect this parameter.
-laws.noMatches	Nothing matches this filter.
-laws.identity	Law #{0} · {1}
-laws.player	Player {0}
-laws.colony	Colony {0}
-laws.creature	Creature {0}
-laws.more	 · {0} more
-laws.expired	Law #{0} has expired. Its payment form was cleared.
-laws.nearest	Open law #{0}
-laws.strength	Support {0} · fades over time
-laws.supportValue	Support {0}
-laws.standalone	Gold shows the law’s own direction. Teal shows the applied change from this world’s baseline. The percentages do not add up.
-laws.now	In the world {0}
-laws.external	Temporary {0}
-laws.base	Baseline ×1
-laws.opposition	Opposition {0}
-laws.contributors	Laws affecting this parameter
-laws.together	Support strengthens all directions of this law together.
-laws.pulls	Opposition pulls the combined effect of all laws on this parameter toward ×1, including laws with opposite signs. It cannot cancel a law or a temporary event.
-laws.how	How it works
-laws.math	For each parameter, sum support × log shift, then divide by the support of the laws affecting it plus inertia {0} and opposition. Limit the result to the axis bounds and exponentiate. Support and opposition decay exponentially at rate {1} per simulation second. Below {2} they disappear. New payments count at a simulation boundary.
-laws.prior	preset
-laws.measured	estimated from energy flows
-laws.source	Price {0} · samples {1}. Price weights the admissibility check.
-laws.values	{0} · price {1} · log bounds [{2}, {3}] · opposition {4} · applied log shift {5} · laws ×{6} · including events ×{7}
-laws.request	 · requested log shift {0} (×{1})
-laws.energy	Energy {0}
-laws.money	Money {0}
-laws.balance	{0} → {1} after payment
-laws.support	Support
-laws.oppose	Weaken the influence of laws
-laws.via	Through a colony
-laws.personal	Pay personally
-laws.switch	Change who acts and pays energy
-laws.offer	Your money
-laws.theirEnergy	Colony energy
-laws.reviewLaw	Support law #{0}
-laws.reviewAxis	Weaken laws · {0}
-laws.review	{0} · You spend {1} energy.
-laws.reviewVia	{0} · You pay {1} coins. {2} acts and spends {3} energy.
-laws.confirm	Confirm payment
-laws.minimum	Minimum energy {0}.
-laws.pending	Awaiting the colony’s reply…
-laws.accepted	Payment accepted. World values update at a simulation boundary.
-laws.acceptedId	Law #{0} accepted. The effect updates at a simulation boundary.
-laws.changedCost	Terms changed. Review the amount again.
-laws.solo	Personal actions require solo play. Colony trading is disabled here.
-laws.asked	Price requested · {0} coins.
-laws.NotReady	The colony cannot respond yet.
-laws.Dead	A living body is required.
-laws.Busy	Too many requests. Try again later.
-laws.NoColony	Stand in a settled colony’s nest to make an offer.
-laws.BadRequest	Check the values. Offer a whole number of coins above zero.
-laws.OfferTooLow	Your offer is too low.
-laws.NoMoney	You do not have enough money.
-laws.StorageTooLow	The colony cannot spend that much energy from its stores.
-laws.draft	New law
-laws.delete	Discard
-laws.discard	Discard the unsent draft?
-laws.pick	Choose parameter
-laws.remove	Remove
-laws.zero	Zero
-laws.reset	Reset draft
-laws.add	+ Add parameter
-laws.range	Allowed {0} to {1}
-laws.fee	Proposal · {0} energy
-laws.budget	Admissibility {0} · limit {1}
-laws.trade	Each price times its log shift contributes to the limit. A negative contribution can offset a positive one. These are directions only. Support, opposition and other laws determine the result.
-laws.error.NotAuthority	Personal actions require solo play.
-laws.error.NoPurse	No energy account available.
-laws.error.BadValue	Enter a finite number in the allowed range.
-laws.error.EmptyLaw	Enter a nonzero change.
-laws.error.TooManyAxes	Too many parameters for one law.
-laws.error.DeltaTooLarge	Reduce the change.
-laws.error.OutOfBounds	The change is outside the bounds.
-laws.error.Inadmissible	The combined cost exceeds the admissibility limit.
-laws.error.CodexFull	No room for another law or stake.
-laws.error.NoSuchLaw	This law is no longer active.
-laws.error.BadAxis	Choose a parameter.
-laws.error.InsufficientEnergy	Insufficient energy.
-laws.error.EnergyTooSmall	Below the minimum investment.
-laws.axis.Metabolism	Metabolism
-laws.help.Metabolism	Energy spent on basic needs over time.
-laws.axis.FoodGrowth	Food growth
-laws.help.FoodGrowth	How quickly food grows and how much a chunk can hold.
-laws.axis.FoodValue	Food value
-laws.help.FoodValue	Energy from ordinary and large food.
-laws.axis.SeasonAmplitude	Seasonal amplitude
-laws.help.SeasonAmplitude	The codex tracks this multiplier. No seasonal rules currently use it.
-laws.axis.SeasonPeriod	Season length
-laws.help.SeasonPeriod	Duration of the seasonal cycle, with a minimum of 60 seconds.
-laws.axis.Starvation	Starvation
-laws.help.Starvation	The energy threshold for starvation and damage from hunger.
-laws.axis.Toxicity	Toxicity
-laws.help.Toxicity	Biome toxicity and damage from toxins.
-laws.axis.Mutation	Mutation
-laws.help.Mutation	Base mutation rate within genetic limits.
-laws.axis.VirusSpread	Virus spread
-laws.help.VirusSpread	Contact radius and chances of inheritance and recombination.
+laws.Accepted	Accepted.
+laws.BadRequest	Invalid request.
+laws.Busy	Busy; try again shortly.
+laws.Dead	Unavailable while dead.
+laws.NoColony	You are not in a colony.
+laws.NoMoney	Not enough coins.
+laws.NotReady	Not ready yet.
+laws.OfferTooLow	Offer is too low.
+laws.Refused	Refused.
+laws.StorageTooLow	Colony has too little energy.
+laws.accepted	Accepted.
+laws.acceptedId	Law #{0} accepted.
+laws.add	Add axis
+laws.asked	Asked: {0}
 laws.axis.Aggression	Aggression
-laws.help.Aggression	Range and energy cost of threats, and soldier attack strength.
-laws.axis.LearningRate	Learning rate
-laws.help.LearningRate	Learning rates for the critic and the optimizer.
 laws.axis.Exploration	Exploration
-laws.help.Exploration	How often creatures explore and how varied their choices are.
+laws.axis.FoodGrowth	Food growth
+laws.axis.FoodValue	Food value
+laws.axis.Juvenile	Juvenile growth
+laws.axis.LearningRate	Learning rate
+laws.axis.Metabolism	Metabolism
+laws.axis.Mutation	Mutation
 laws.axis.Pheromone	Pheromones
-laws.help.Pheromone	Strength of deposited trails and the migration time constant.
-laws.axis.Juvenile	Juvenile period
-laws.help.Juvenile	Time spent as a juvenile, at least 10 seconds.
-laws.heading	LAWS
-laws.up	Increase {0}
-laws.down	Decrease {0}
+laws.axis.SeasonAmplitude	Season swing
+laws.axis.SeasonPeriod	Season length
+laws.axis.Starvation	Starvation
+laws.axis.Toxicity	Toxicity
+laws.axis.VirusSpread	Virus spread
+laws.back	Back
+laws.balance	{0} → {1}
+laws.base	Base ×1
+laws.budget	Budget: {0} / {1}
+laws.changed	Changed only
+laws.changedCost	Cost changed; review again.
+laws.colony	Colony {0}
+laws.confirm	Confirm
+laws.contributors	Contributors
+laws.creature	Creature #{0}
+laws.delete	Discard
+laws.discard	Discard unsaved draft?
+laws.down	Lowers {0}
+laws.draft	New law
+laws.empty	No active laws yet.
+laws.energy	Energy: {0}
+laws.error.BadAxis	Unknown axis.
+laws.error.BadValue	Invalid number.
+laws.error.CodexFull	Codex is full.
+laws.error.DeltaTooLarge	Change is too large.
+laws.error.EmptyLaw	Law changes nothing.
+laws.error.EnergyTooSmall	Energy amount is too small.
+laws.error.Inadmissible	Law is not admissible.
+laws.error.InsufficientEnergy	Not enough energy.
+laws.error.NoPurse	No energy source found.
+laws.error.NoSuchLaw	Law not found.
+laws.error.None	No error.
+laws.error.NotAuthority	Only the server can change laws.
+laws.error.OutOfBounds	Outside allowed bounds.
+laws.error.TooManyAxes	Too many axes in one law.
+laws.expired	Law #{0} is no longer active.
+laws.external	external {0}
+laws.fee	Proposal fee: {0} energy
+laws.find	Find axis
+laws.heading	Living Codex
+laws.help.Aggression	Strength of hostile impulses and combat pressure.
+laws.help.Exploration	Drive to try new actions and places.
+laws.help.FoodGrowth	Rate at which plants and food replenish.
+laws.help.FoodValue	Energy gained from eating food.
+laws.help.Juvenile	Time and upkeep ratio of young bodies.
+laws.help.LearningRate	How fast agents adapt their neural weights.
+laws.help.Metabolism	Base energy drain of living bodies.
+laws.help.Mutation	Rate of genetic variation in offspring.
+laws.help.Pheromone	Persistence and reach of nest and trail marks.
+laws.help.SeasonAmplitude	Contrast between winter cold and summer warmth.
+laws.help.SeasonPeriod	Duration of a full seasonal cycle.
+laws.help.Starvation	Damage rate when energy runs empty.
+laws.help.Toxicity	Harm caused by poisonous food.
+laws.help.VirusSpread	Chance of pathogens passing between bodies.
+laws.how	How it is calculated
+laws.identity	Law #{0} · {1}
+laws.key	Laws key: {0}
+laws.loading	Loading codex…
+laws.math	Inertia {0} · Decay {1} · Prune {2}
+laws.measured	measured
+laws.minimum	Minimum investment: {0}
+laws.money	Coins: {0}
+laws.more	 +{0} more
+laws.nearest	Open law #{0}
+laws.noInfluence	No laws affect this axis.
+laws.noMatches	No matches.
+laws.now	Now: {0}
+laws.offer	Coin offer
+laws.oppose	Oppose
+laws.opposition	Opposition: {0}
+laws.pending	Waiting for server reply…
+laws.personal	Personal
+laws.pick	Pick axis
+laws.player	Player {0}
+laws.prior	prior
+laws.propose	Propose
+laws.pulls	Current world pull from active laws and opposition.
+laws.range	Allowed: {0} .. {1}
+laws.remove	Remove
+laws.request	 · request Δ={0} (×{1})
+laws.reset	Reset
+laws.resume	Resume draft
+laws.review	Spend {1} energy on {0}?
+laws.reviewAxis	axis {0}
+laws.reviewLaw	law #{0}
+laws.reviewVia	Offer {1} coins to {2} to spend {3} energy on {0}?
+laws.search	Search law, axis, author
+laws.showAll	Show all
+laws.solo	Colony lobbying needs the economy enabled.
+laws.source	Prices: {0} ({1} samples)
+laws.standalone	Standalone effect of this law:
+laws.strength	Support: {0}
+laws.support	Support
+laws.supportValue	support {0}
+laws.switch	Switch between paying directly or lobbying your colony
+laws.theirEnergy	Colony energy
+laws.title	Laws
+laws.together	Combined effect with other active laws:
+laws.trade	Adjust the axes below within the budget. Stronger laws cost more.
+laws.unavailable	Unavailable
+laws.up	Raises {0}
+laws.values	{0}: price {1}, bounds [{2}; {3}], opp {4}, θ={5} (×{6}), eff ×{7}
+laws.via	Via colony
+laws.world	World
+laws.zero	0

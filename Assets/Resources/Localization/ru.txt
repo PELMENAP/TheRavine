@@ -78,7 +78,7 @@ body.warmth	ТЕПЛО
 body.winter_costs_more_energy	Зимой уходит больше энергии
 body.yes	да
 chronicle.bring_food_to_the_nest_when	Принесите еду в гнездо, когда запасы почти иссякли
-chronicle.bring_fuel_food_or_stone_a	Принесите топливо, пищу или камень. Сытая колония в тепле переживёт зиму, а труд поможет найти пару.
+chronicle.bring_fuel_food_or_stone_a	Принесите топливо, еду или камень. Сытая колония в тепле переживёт зиму, а труд поможет найти пару.
 chronicle.chronicle	Летопись · 
 chronicle.court_near_a_nest_with_room	Ухаживайте у гнезда со свободным местом. Живой потомок продолжит род.
 chronicle.court_near_the_nest_while_healthy	Ухаживайте у гнезда, пока хватает здоровья и сил. Лишь потомок продолжит род.
@@ -194,7 +194,7 @@ gestures.draw	Нарисуйте жест
 gestures.draw_first	Нарисуйте жест перед распознаванием
 gestures.empty	Библиотека жестов пуста
 gestures.failed	Жест не добавлен: он слишком маленький, название длиннее {0} символов или библиотека полна
-gestures.full	У жеста уже {0} образцов, сначала удалите лишний
+gestures.full	Образцов у жеста уже {0}, сначала удалите лишний
 gestures.name	Нарисуйте жест и введите его название перед добавлением
 gestures.nearest	Жест не распознан, ближайший: {0} ({1:F2})
 gestures.recognize	Распознать
@@ -346,7 +346,7 @@ inventory.cannot_mark_food_here	Здесь нельзя отметить еду
 inventory.cannot_mark_fuel_here	Здесь нельзя отметить топливо
 inventory.cannot_pick_up	Не удаётся подобрать
 inventory.cannot_place	Не удаётся поставить
-inventory.chunk_boundary	На границе чанка
+inventory.chunk_boundary	На границе участка
 inventory.close	Закрыть
 inventory.construction_unavailable	Строительство пока недоступно
 inventory.craft	РЕМЕСЛО
@@ -366,7 +366,7 @@ inventory.food_reserved_for_young	Эта еда оставлена детёны�
 inventory.food_task_marked	Задача на еду отмечена
 inventory.free_a_slot	Освободите ячейку
 inventory.fuel_task_marked	Задача на топливо отмечена
-inventory.give_the_nest_fuel_food_or	 — отдать гнезду топливо, пищу или камень
+inventory.give_the_nest_fuel_food_or	 — отдать гнезду топливо, еду или камень
 inventory.given_to_nest	Передано гнезду
 inventory.head	Голова
 inventory.heavy	тяжесть
@@ -410,7 +410,7 @@ inventory.object_too_large	Слишком большой объект
 inventory.offspring_born	Родился детёныш
 inventory.old_age	Старость
 inventory.old_age_2	старость
-inventory.only_poisonous_food_here	Здесь только ядовитая пища
+inventory.only_poisonous_food_here	Здесь только ядовитая еда
 inventory.outside_world	За границей мира
 inventory.overheats	перегрев
 inventory.permission_denied	Нет разрешения
@@ -458,24 +458,24 @@ market.body_dead	тело мертво
 market.borrowing_second_instalment_after_growth_or	; берёт {0}–{1}: вторая часть после роста, иначе вернётся; с гибелью колонии долг пропадает
 market.bought_at	куплено #{0}: {1} в ({2}; {3}), 
 market.bounties	Награды
-market.bounty	Баунти
+market.bounty	Награда
 market.buy	Купить
 market.buy_2	Купить 
 market.buy_lesson	Купить урок
 market.buy_order	Заявка на покупку
 market.buy_report	Купить весть
-market.buy_report_2	Покупка новости
+market.buy_report_2	Покупка вести
 market.buyer	Покупатель
-market.cancel_bounty	Отмена баунти
+market.cancel_bounty	Отмена награды
 market.cannot_trade_with_yourself	С собой торговать нельзя
 market.cannot_trade_with_yourself_2	нельзя заключить сделку с собой
 market.caravan	караван #{0} {1} → {2}: {3} {4}, 
 market.caravan_2	Караван
 market.caravan_raid	Налёт на караван
 market.caravans	Караваны
-market.check_the_report_on_site_within	Проверьте сведения на месте за {0} с
+market.check_the_report_on_site_within	Проверьте весть на месте за {0} с
 market.coins	Монеты
-market.coins_2	, {0} монет
+market.coins_2	, монет: {0}
 market.colony	колония 
 market.colony_2	Колония {0} → {1} · {2} {3}
 market.colony_3	колония {0}
@@ -486,7 +486,7 @@ market.colony_per_energy_unit_2	#{0} колония {1}: {2}, {3} за един�
 market.colony_risk	Колония {0} · риск {1}
 market.colony_risk_rate	колония {0}: риск {1}, ставка {2}, 
 market.colony_sells	Колония {0} продаёт {1} {2}
-market.colony_sells_up_to_for_coins	колония {0} продаёт: {1} до {2} за {3} монет; 
+market.colony_sells_up_to_for_coins	колония {0} продаёт: {1} до {2}, монет: {3}; 
 market.creature	существо 
 market.creature_2	существо {0}
 market.dangerous_place	Опасное место
@@ -509,7 +509,7 @@ market.food_source_2	место с едой
 market.fuel	топливо
 market.goods	ТОВАРЫ
 market.guard_contribution	Взнос на охрану
-market.guards_guard_fund_coins_held	охраны {0}, на охрану {1} монет, в залоге {2}, ({3}; {4})
+market.guards_guard_fund_coins_held	охраны {0}, на охрану монет: {1}, в залоге {2}, ({3}; {4})
 market.guards_guard_fund_held_n	Охрана {0}, фонд охраны {1}, удержано {2}.\n
 market.hire_guards	Нанять охрану
 market.insufficient_funds	Не хватает денег
@@ -524,13 +524,13 @@ market.item_not_traded	Товаром не торгуют
 market.lend	Дать взаймы
 market.lesson	Урок
 market.lesson_in_skill	Урок по навыку {0} · {1}
-market.lesson_with_skill_to_level_coins	урок #{0} с {1}: умение {2} до уровня {3}, {4} монет, 
+market.lesson_with_skill_to_level_coins	урок #{0} с {1}: умение {2} до уровня {3}, монет: {4}, 
 market.lessons_and_news	Уроки и вести
 market.lessons_given	, проведено уроков {0}
-market.loan	Кредит
-market.loan_colony_debt_rate	кредит #{0}: {1} → колония {2}, долг {3}, ставка {4}, 
+market.loan	Заём
+market.loan_colony_debt_rate	заём #{0}: {1} → колония {2}, долг {3}, ставка {4}, 
 market.loans	Займы
-market.loans_repaid_overdue	возвращено кредитов {0}, просрочено {1}
+market.loans_repaid_overdue	возвращено займов {0}, просрочено {1}
 market.lost_cargo_is_refunded	Деньги за пропавший груз вернутся вам
 market.lot_not_found	Лот не найден
 market.mine	 (моя)
@@ -538,10 +538,10 @@ market.more_common_than_usual_worldwide	В мире чаще обычного
 market.ncaravan_returning	\nКараван возвращается
 market.nif_the_colony_dies_only_its	\nПри гибели колонии вернётся только то, что у неё осталось
 market.no_caravans_or_surplus	Караванов и излишков нет
-market.no_lessons_or_news	Уроков и новостей нет
+market.no_lessons_or_news	Уроков и вестей нет
 market.no_loans_needed_now	Сейчас займы не нужны
-market.no_loans_or_borrowers	Кредитов и заёмщиков нет
-market.no_open_bounties	Открытых баунти нет
+market.no_loans_or_borrowers	Займов и заёмщиков нет
+market.no_open_bounties	Открытых наград нет
 market.no_open_deals	Нет открытых сделок
 market.no_such_colony	нет такой колонии
 market.no_such_deal	нет такой сделки
@@ -564,13 +564,13 @@ market.player	игрок
 market.practice_is_required_to_advance_if	Без практики уровень не растёт. При уходе любой стороны остаток вернётся ученику.
 market.price	Цена
 market.price_for_nlosses_and_raids_are	Цена {0} за {1}.\nВ пути возможны потери и набеги.\n
-market.price_seller_trust_nreports_may_be	Цена {0}. Доверие к продавцу {1}.\nСведения могут быть ложными или устаревшими.\n
+market.price_seller_trust_nreports_may_be	Цена {0}. Доверие к продавцу {1}.\nВести могут быть ложными или устаревшими.\n
 market.price_up_to_level_held_n	Цена {0}, до уровня {1}, удержано {2}.\n
 market.price_up_to_level_nlessons_given	Цена {0}, до уровня {1}.\nУроков дано {2}.\n
 market.raid	Набег
 market.rarer_than_usual_worldwide	В мире реже обычного
 market.rate_risk_n	Ставка {0}, риск {1}.\n
-market.refund_of_if_nobody_on_your	Вернутся {0}, если никто из ваших не подтвердит сведения на месте
+market.refund_of_if_nobody_on_your	Вернутся {0}, если никто из ваших не подтвердит весть на месте
 market.refund_s	вернётся {0}, {1} с
 market.refunded_if_unconfirmed	{0} вернётся, если не подтвердится{1}
 market.remaining_s_balance_returns_to_client	осталось {0}, {1} с; остаток вернётся заказчику{2}
@@ -582,8 +582,8 @@ market.select_a_deal_to_see_its	Выберите сделку, чтобы уви
 market.sell	Продать
 market.sell_2	Продать 
 market.sell_order	Заявка на продажу
-market.sell_report	Продажа новости
-market.seller_trust_coins	#{0} продавец {1} (доверие {2}): {3}, {4} монет; 
+market.sell_report	Продажа вести
+market.seller_trust_coins	#{0} продавец {1} (доверие {2}): {3}, монет: {4}; 
 market.seller_trust_held_n	Доверие к продавцу {0}, удержано {1}.\n
 market.skill	Навык {0} · {1}, {2}
 market.someone_else_s_deal	Чужая сделка
@@ -592,7 +592,7 @@ market.stomach_full	Желудок полон
 market.stomach_full_2	желудок полон
 market.stone	камень
 market.supply	ПРЕДЛОЖЕНИЕ
-market.teacher_skill_to_level_coins	учитель {0}: умение {1} до уровня {2}, {3} монет
+market.teacher_skill_to_level_coins	учитель {0}: умение {1} до уровня {2}, монет: {3}
 market.terms_unmet	Условия не выполнены
 market.terms_unmet_2	условия не выполнены
 market.the_entire_treasury_covers_arrears	При просрочке платит вся казна
@@ -845,7 +845,7 @@ slot.bet_2	, ставка
 slot.bet_limit	Предел ставки
 slot.bet_limit_2	Предел ставки 
 slot.bet_rejected	Автомат не принимает ставку
-slot.bonus	x2 - {0} бонусных игр\nx3 - {1} бонусных игр\nx4 - {2} бонусных игр\nx5 - {3} бонусных игр
+slot.bonus	x2 — бонусных игр: {0}\nx3 — бонусных игр: {1}\nx4 — бонусных игр: {2}\nx5 — бонусных игр: {3}
 slot.coins_per_line	Монет на линию
 slot.free_spin	Бесплатная игра 
 slot.free_spins	бесплатных игр · 
@@ -929,7 +929,7 @@ worlds.hard	Тяжёлая
 worlds.limit	{0}
 worlds.load_error	Ошибка загрузки
 worlds.loading	Загрузка…
-worlds.mating_loci	Локусы спаривания
+worlds.mating_loci	Гены совместимости
 worlds.menu	Меню
 worlds.min	5 мин
 worlds.min_2	2 мин
@@ -939,7 +939,7 @@ worlds.name_taken_or_world_unavailable	Имя занято или мир нед�
 worlds.new_world	Новый мир
 worlds.no_saved_worlds_yet	Сохранённых миров пока нет
 worlds.normal	Обычная
-worlds.periodic_genotype_overwrite	Периодическая перезапись генотипа
+worlds.periodic_genotype_overwrite	Периодический отбор генов
 worlds.player_stress	Стресс игрока
 worlds.remove_invalid_characters_from_the_world	Проверьте имя мира и уберите недопустимые символы
 worlds.rename	Переименовать
@@ -956,7 +956,7 @@ worlds.stress_contagion	Заразность стресса
 worlds.stress_sources	Источники стресса
 worlds.structures	Структуры
 worlds.time_scale	Скорость времени
-worlds.train_transplant_guests	Обучение гостей трансплантата
+worlds.train_transplant_guests	Обучать переселенцев
 worlds.wait_for_loading_to_finish	Дождитесь окончания загрузки
 worlds.world_name	Имя мира
 worlds.world_name_already_taken	Мир с таким именем уже есть
@@ -988,7 +988,7 @@ market.status.debt	Долговая нагрузка выше порога {0:F2
 market.status.spread	{0} — спред {1}
 market.status.lack	#{0} нехватка за дальний шаг — еда {1:F1}, топливо {2:F1}
 hint.irony.0	Любая проблема решается… если бегать достаточно быстро
-hint.irony.1	Красиво проиграть - тоже стратегия
+hint.irony.1	Красиво проиграть — тоже стратегия
 hint.irony.2	Если всё идёт по плану — значит ты что-то не заметил
 hint.irony.3	Если вы долго смотрите в бездну текстур, бездна начинает подгружать LOD-ы.
 hint.irony.4	Героизм — это искусство прятаться за укрытием, пока не восстановится полоска здоровья.
@@ -1007,7 +1007,7 @@ hint.meta.3	Не забывайте сохраняться. Иначе сбор�
 hint.meta.4	Если вы видите этот текст, значит, наш хваленый алгоритм предзагрузки ассетов опять не сработал
 hint.meta.5	При разработке игры не пострадало ни одно животное, только пара клавиатур
 hint.meta.6	Мы хотели добавить сюда цитату Шекспира, но решили, что шутка про баги будет жизненнее
-hint.meta.7	Мы используем передовые ИИ-архитектуры. Поэтому, если босс побеждает, это не скрипт — вы просто лох
+hint.meta.7	Мы используем передовые ИИ-архитектуры. Поэтому, если босс побеждает, это не скрипт — вы просто лошок. Наука подтверждает.
 hint.irony.5	Ночь без гнезда — это просто бесплатный курс по изучению звёзд вплоть до обморожения.
 hint.irony.6	Вы не бедны — вы просто бережёте экономику от перегрева.
 hint.irony.7	Голодная община — это не кризис, а мотивационная программа.
@@ -1062,129 +1062,131 @@ editor.status_hide	Скрыть вывод
 editor.console_show	Показать консоль
 editor.console_hide	Скрыть консоль
 skills.manage_links	Связи навыка
-
-laws.title	Законы
-laws.world	Мир
-laws.key	Клавиша · {0}  ›
-laws.propose	+ Предложить закон
-laws.resume	Продолжить черновик
-laws.search	Параметр, автор или номер
-laws.find	Найти параметр
-laws.showAll	Все параметры
-laws.changed	Только изменённые
-laws.back	‹ Назад
-laws.loading	Ждём актуальные данные свода…
-laws.unavailable	Счёт недоступен. Проверьте соединение.
-laws.empty	Законов пока нет. За основу ×1 взяты параметры этого мира. Возможны временные влияния. Предложите первый закон кнопкой вверху.
-laws.noInfluence	Действующие законы не затрагивают этот параметр.
-laws.noMatches	По этому фильтру ничего нет.
-laws.identity	Закон №{0} · {1}
-laws.player	Игрок {0}
-laws.colony	Община {0}
-laws.creature	Существо {0}
-laws.more	 · ещё {0}
-laws.expired	Закон №{0} утратил силу. Поля оплаты очищены.
-laws.nearest	Открыть закон №{0}
-laws.strength	Сила поддержки {0} · постепенно слабеет
-laws.supportValue	Поддержка {0}
-laws.standalone	Золотом показано направление самого закона, бирюзовым — действующее отклонение от основы мира. Проценты не складываются.
-laws.now	Сейчас в мире {0}
-laws.external	Временно {0}
-laws.base	Основа ×1
-laws.opposition	Противодействие {0}
-laws.contributors	Какие законы влияют
-laws.together	Поддержка усиливает сразу все направления этого закона.
-laws.pulls	Противодействие приближает к ×1 общий эффект всех законов на этот параметр, в том числе с разными знаками. Оно не отменяет отдельный закон или временное событие.
-laws.how	Как это считается
-laws.math	Для каждого параметра сумма произведений поддержки на логарифмический сдвиг делится на сумму поддержки затронувших его законов, инерции {0} и противодействия. Результат ограничивается границами параметра и переводится в множитель через экспоненту. Поддержка и противодействие убывают экспоненциально с коэффициентом {1} за секунду симуляции. Ниже {2} они исчезают. Новые платежи учитываются на границе такта.
-laws.prior	задана правилами
-laws.measured	измерена по потокам энергии
-laws.source	Цена {0} · выборок {1}. Цена задаёт вес параметра при проверке допустимости.
-laws.values	{0} · цена {1} · границы сдвига [{2}, {3}] · противодействие {4} · применённый сдвиг {5} · законы ×{6} · с событиями ×{7}
-laws.request	 · сдвиг закона {0} (×{1})
-laws.energy	Энергия {0}
-laws.money	Деньги {0}
-laws.balance	{0} → {1} после оплаты
-laws.support	Поддержать
-laws.oppose	Ослабить влияние законов
-laws.via	Через общину
-laws.personal	Заплатить лично
-laws.switch	Сменить исполнителя и плательщика энергии
-laws.offer	Ваши деньги
-laws.theirEnergy	Энергия общины
-laws.reviewLaw	Поддержать закон №{0}
-laws.reviewAxis	Ослабить влияние · {0}
-laws.review	{0} · Вы тратите {1} энергии.
-laws.reviewVia	{0} · Вы платите {1} монет. Действует {2} и тратит {3} энергии.
-laws.confirm	Подтвердить оплату
-laws.minimum	Минимум энергии {0}.
-laws.pending	Ждём ответа общины…
-laws.accepted	Оплата принята. Мир пересчитает влияние на границе такта.
-laws.acceptedId	Закон №{0} принят. Влияние обновится на границе такта.
-laws.changedCost	Условия изменились. Проверьте сумму ещё раз.
-laws.solo	Личные действия доступны в одиночной игре. Торговля с общиной здесь выключена.
-laws.asked	Община просит {0} монет.
-laws.NotReady	Община пока не может ответить.
-laws.Dead	Нужно живое тело.
-laws.Busy	Слишком много запросов. Повторите позже.
-laws.NoColony	Для предложения встаньте в гнезде цивилизованной общины.
-laws.BadRequest	Проверьте значения. Предложите целое число монет больше нуля.
-laws.OfferTooLow	Предложено слишком мало.
-laws.NoMoney	У вас недостаточно денег.
-laws.StorageTooLow	В запасах общины недостаточно свободной энергии.
-laws.draft	Новый закон
-laws.delete	Удалить
-laws.discard	Удалить неотправленный черновик?
-laws.pick	Выбрать параметр
-laws.remove	Убрать
-laws.zero	Обнулить
-laws.reset	Сбросить черновик
-laws.add	+ Добавить параметр
-laws.range	Допустимо от {0} до {1}
-laws.fee	Предложение · {0} энергии
-laws.budget	Допустимость {0} · предел {1}
-laws.trade	Для проверки складываются произведения цен на сдвиги. Отрицательный вклад может уравновесить положительный. Итог зависит от поддержки, противодействия и других законов.
-laws.error.NotAuthority	Личные действия доступны в одиночной игре.
-laws.error.NoPurse	Нет доступа к запасу энергии.
-laws.error.BadValue	Введите конечное число в допустимых пределах.
-laws.error.EmptyLaw	Введите ненулевой сдвиг.
-laws.error.TooManyAxes	В одном законе слишком много параметров.
-laws.error.DeltaTooLarge	Уменьшите сдвиг.
-laws.error.OutOfBounds	Сдвиг выходит за границы.
-laws.error.Inadmissible	Суммарный вклад превышает предел допустимости.
-laws.error.CodexFull	Нет места для нового закона или вклада.
-laws.error.NoSuchLaw	Этот закон уже не действует.
-laws.error.BadAxis	Выберите параметр.
-laws.error.InsufficientEnergy	Не хватает энергии.
-laws.error.EnergyTooSmall	Вклад меньше минимума.
-laws.axis.Metabolism	Обмен веществ
-laws.help.Metabolism	Постоянный расход энергии на основные нужды.
-laws.axis.FoodGrowth	Рост пищи
-laws.help.FoodGrowth	Скорость роста пищи и её предельный запас на участке.
-laws.axis.FoodValue	Питательность
-laws.help.FoodValue	Энергия от обычной и крупной пищи.
-laws.axis.SeasonAmplitude	Размах сезонов
-laws.help.SeasonAmplitude	Свод учитывает множитель, но правила сезонов пока его не используют.
-laws.axis.SeasonPeriod	Длина сезона
-laws.help.SeasonPeriod	Длительность сезонного цикла, минимум 60 секунд.
-laws.axis.Starvation	Голодание
-laws.help.Starvation	Порог энергии для голодания и урон от голода.
-laws.axis.Toxicity	Токсичность
-laws.help.Toxicity	Токсичность биомов и урон от ядов.
-laws.axis.Mutation	Мутации
-laws.help.Mutation	Базовая частота мутаций в пределах генетических ограничений.
-laws.axis.VirusSpread	Передача вирусов
-laws.help.VirusSpread	Радиус контакта, вероятность наследования и рекомбинации.
+laws.Accepted	Принято.
+laws.BadRequest	Неверный запрос.
+laws.Busy	Занято, попробуйте позже.
+laws.Dead	Недоступно после смерти.
+laws.NoColony	Вы не состоите в колонии.
+laws.NoMoney	Недостаточно монет.
+laws.NotReady	Ещё не готово.
+laws.OfferTooLow	Предложение слишком мало.
+laws.Refused	Отклонено.
+laws.StorageTooLow	У колонии не хватает энергии.
+laws.accepted	Принято.
+laws.acceptedId	Закон №{0} принят.
+laws.add	Добавить ось
+laws.asked	Запрошено: {0}
 laws.axis.Aggression	Агрессия
-laws.help.Aggression	Дальность и затраты энергии на угрозы, сила атаки солдат.
-laws.axis.LearningRate	Скорость обучения
-laws.help.LearningRate	Скорость обучения критика и базовый шаг оптимизатора.
 laws.axis.Exploration	Исследование
-laws.help.Exploration	Частота проб и разнообразие выбора действий.
+laws.axis.FoodGrowth	Рост пищи
+laws.axis.FoodValue	Питательность
+laws.axis.Juvenile	Рост молодняка
+laws.axis.LearningRate	Скорость обучения
+laws.axis.Metabolism	Обмен веществ
+laws.axis.Mutation	Мутации
 laws.axis.Pheromone	Феромоны
-laws.help.Pheromone	Сила оставленного следа и постоянная времени миграции.
-laws.axis.Juvenile	Взросление
-laws.help.Juvenile	Длительность детства, минимум 10 секунд.
-laws.heading	ЗАКОНЫ
-laws.up	Рост {0}
-laws.down	Снижение {0}
+laws.axis.SeasonAmplitude	Сила сезонов
+laws.axis.SeasonPeriod	Длина сезона
+laws.axis.Starvation	Голод
+laws.axis.Toxicity	Токсичность
+laws.axis.VirusSpread	Распространение вирусов
+laws.back	Назад
+laws.balance	{0} → {1}
+laws.base	База ×1
+laws.budget	Бюджет: {0} / {1}
+laws.changed	Только изменённые
+laws.changedCost	Цена изменилась, подтвердите снова.
+laws.colony	Колония {0}
+laws.confirm	Подтвердить
+laws.contributors	Влияющие законы
+laws.creature	Существо #{0}
+laws.delete	Сбросить
+laws.discard	Сбросить черновик?
+laws.down	Снижает {0}
+laws.draft	Новый закон
+laws.empty	Действующих законов пока нет.
+laws.energy	Энергия: {0}
+laws.error.BadAxis	Неизвестная ось.
+laws.error.BadValue	Некорректное число.
+laws.error.CodexFull	Кодекс заполнен.
+laws.error.DeltaTooLarge	Изменение слишком велико.
+laws.error.EmptyLaw	Закон ничего не меняет.
+laws.error.EnergyTooSmall	Слишком мало энергии.
+laws.error.Inadmissible	Закон недопустим.
+laws.error.InsufficientEnergy	Недостаточно энергии.
+laws.error.NoPurse	Не найден источник энергии.
+laws.error.NoSuchLaw	Закон не найден.
+laws.error.None	Без ошибки.
+laws.error.NotAuthority	Менять законы может только сервер.
+laws.error.OutOfBounds	Выход за допустимые пределы.
+laws.error.TooManyAxes	Слишком много осей в одном законе.
+laws.expired	Закон №{0} больше не действует.
+laws.external	внешнее {0}
+laws.fee	Цена внесения: {0} энергии
+laws.find	Найти ось
+laws.heading	Живой кодекс
+laws.help.Aggression	Склонность существ к нападению.
+laws.help.Exploration	Стремление пробовать новое и разведывать.
+laws.help.FoodGrowth	Скорость появления и роста пищи.
+laws.help.FoodValue	Количество энергии, получаемой из еды.
+laws.help.Juvenile	Особенности взросления и содержания молодняка.
+laws.help.LearningRate	Скорость адаптации мозгов существ.
+laws.help.Metabolism	Базовый расход энергии живых тел.
+laws.help.Mutation	Частота генетических мутаций у потомства.
+laws.help.Pheromone	Сила и стойкость феромонных меток.
+laws.help.SeasonAmplitude	Разница между зимним холодом и летним теплом.
+laws.help.SeasonPeriod	Длительность полного круга сезонов.
+laws.help.Starvation	Урон от голода при нулевой энергии.
+laws.help.Toxicity	Вред от ядовитой пищи.
+laws.help.VirusSpread	Вероятность передачи вирусов между существами.
+laws.how	Как считается
+laws.identity	Закон №{0} · {1}
+laws.key	Клавиша законов: {0}
+laws.loading	Загрузка кодекса…
+laws.math	Инерция {0} · Затухание {1} · Отсечение {2}
+laws.measured	замеренные
+laws.minimum	Минимум вклада: {0}
+laws.money	Монеты: {0}
+laws.more	 +{0} ещё
+laws.nearest	Открыть закон №{0}
+laws.noInfluence	Ни один закон не влияет на эту ось.
+laws.noMatches	Совпадений нет.
+laws.now	Сейчас: {0}
+laws.offer	Предложение монет
+laws.oppose	Против
+laws.opposition	Противодействие: {0}
+laws.pending	Ожидание ответа сервера…
+laws.personal	Лично
+laws.pick	Выбрать ось
+laws.player	Игрок {0}
+laws.prior	базовые
+laws.propose	Предложить
+laws.pulls	Текущее смещение оси от всех законов и противодействия.
+laws.range	Допустимо: {0} .. {1}
+laws.remove	Убрать
+laws.request	 · запрос Δ={0} (×{1})
+laws.reset	Сбросить
+laws.resume	К черновику
+laws.review	Потратить {1} энергии на {0}?
+laws.reviewAxis	ось {0}
+laws.reviewLaw	закон №{0}
+laws.reviewVia	Предложить {1} монет {2}, чтобы вложить {3} энергии в {0}?
+laws.search	Поиск закона, оси, автора
+laws.showAll	Показать все
+laws.solo	Лоббирование через колонию требует экономики.
+laws.source	Цены: {0} ({1} замеров)
+laws.standalone	Вклад этого закона отдельно:
+laws.strength	Поддержка: {0}
+laws.support	Поддержать
+laws.supportValue	поддержка {0}
+laws.switch	Переключить между личной оплатой и лоббированием через колонию
+laws.theirEnergy	Энергия колонии
+laws.title	Законы
+laws.together	Итоговое влияние вместе с остальными:
+laws.trade	Меняйте оси в пределах бюджета. Сильные изменения стоят дороже.
+laws.unavailable	Недоступно
+laws.up	Повышает {0}
+laws.values	{0}: цена {1}, пределы [{2}; {3}], против {4}, θ={5} (×{6}), итог ×{7}
+laws.via	Через колонию
+laws.world	Мир
+laws.zero	0

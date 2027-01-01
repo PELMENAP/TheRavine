@@ -8,20 +8,22 @@ using UnityEngine.UIElements;
 
 public static class Loc
 {
-    public static readonly string[] Available = { "ru", "en", "ru++" };
-    public static readonly string[] Names = { "Русский", "English", "Русский++" };
+    public static readonly string[] Available = { "ru", "en", "ru++", "es", "zh-Hans" };
+    public static readonly string[] Names = { "Русский", "English", "Русский++", "Español", "简体中文" };
     public static string Current { get; private set; }
     public static event Action Changed;
 
     private static int revision;
-    private static Dictionary<string, string> english, russian, dialect;
+    private static Dictionary<string, string> english, russian, dialect, active;
+    private static Dictionary<string, string>[] loaded;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void Reset()
     {
         revision++;
         Current = null;
-        english = russian = dialect = null;
+        english = russian = dialect = active = null;
+        loaded = null;
         Changed = null;
     }
 
@@ -50,23 +52,48 @@ public static class Loc
 
     public static void Init(string savedCode) =>
         Set(Array.IndexOf(Available, savedCode) >= 0 ? savedCode :
-            Application.systemLanguage == SystemLanguage.Russian ? "ru" : "en");
+            Application.systemLanguage switch
+            {
+                SystemLanguage.Russian => "ru",
+                SystemLanguage.Spanish => "es",
+                SystemLanguage.Chinese or SystemLanguage.ChineseSimplified => "zh-Hans",
+                _ => "en"
+            });
 
     public static void Set(string code)
     {
-        if (Array.IndexOf(Available, code) < 0) return;
-        if (code == Current && english != null && (code == "en" || russian != null) &&
-            (code != "ru++" || dialect != null)) return;
+        int index = Array.IndexOf(Available, code);
+        if (index < 0) return;
+        loaded ??= new Dictionary<string, string>[Available.Length];
+        if (code == Current && english != null &&
+            (code == "en" || (code == "ru++" ? russian != null && dialect != null : active != null))) return;
         english ??= Load("en");
-        if (code != "en" && russian == null)
+        if (code == "en")
         {
-            russian = Load("ru");
-            RestoreTrailingSpaces(russian, english);
+            active = null;
         }
-        if (code == "ru++" && dialect == null)
+        else if (code == "ru" || code == "ru++")
         {
-            dialect = Load("ru++");
-            RestoreTrailingSpaces(dialect, english);
+            if (russian == null)
+            {
+                russian = Load("ru");
+                RestoreTrailingSpaces(russian, english);
+            }
+            if (code == "ru++" && dialect == null)
+            {
+                dialect = Load("ru++");
+                RestoreTrailingSpaces(dialect, english);
+            }
+            active = russian;
+        }
+        else
+        {
+            if (loaded[index] == null)
+            {
+                loaded[index] = Load(code);
+                RestoreTrailingSpaces(loaded[index], english);
+            }
+            active = loaded[index];
         }
         Current = code;
         revision++;
@@ -141,10 +168,10 @@ public static class Loc
     }
 
     public static string Get(string key) =>
-        Resolve(key, Current == "ru++" ? dialect : null, Current == "en" ? null : russian, english);
+        Resolve(key, Current == "ru++" ? dialect : null, active, english);
 
     public static bool Contains(string key) =>
-        Contains(key, Current == "ru++" ? dialect : null, Current == "en" ? null : russian, english);
+        Contains(key, Current == "ru++" ? dialect : null, active, english);
 
     public static bool Contains(string key, Dictionary<string, string> overlay,
         Dictionary<string, string> primary, Dictionary<string, string> fallback)
@@ -176,9 +203,14 @@ public static class Loc
     public static string Plural(string keyBase, int count)
     {
         long n = Math.Abs((long)count);
-        string form = Current == "en" ? (n == 1 ? ".one" : ".other") :
-            n % 10 == 1 && n % 100 != 11 ? ".one" :
-            n % 10 is >= 2 and <= 4 && (n % 100 < 12 || n % 100 > 14) ? ".few" : ".many";
+        string form = Current switch
+        {
+            "ru" or "ru++" =>
+                n % 10 == 1 && n % 100 != 11 ? ".one" :
+                n % 10 is >= 2 and <= 4 && (n % 100 < 12 || n % 100 > 14) ? ".few" : ".many",
+            "zh-Hans" => ".other",
+            _ => n == 1 ? ".one" : ".other",
+        };
         return Get(keyBase + form);
     }
 

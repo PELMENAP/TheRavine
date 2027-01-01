@@ -31,6 +31,8 @@ public class LocTests
     [TestCase("en", "Settings", "Language")]
     [TestCase("ru", "Настройки", "Язык")]
     [TestCase("ru++", "Предписания божьи", "Язык")]
+    [TestCase("es", "Ajustes", "Idioma")]
+    [TestCase("zh-Hans", "设置", "语言")]
     public void MenuTableLoadsAsTextAsset(string code, string settings, string language)
     {
         var asset = UnityEngine.Resources.Load<UnityEngine.TextAsset>("Localization/" + code);
@@ -96,7 +98,14 @@ public class LocTests
         foreach (var code in Loc.Available)
         {
             Loc.Set(code);
-            Assert.AreEqual(code == "en" ? english : russian, Loc.Plural("worlds.count", count));
+            string expected = code switch
+            {
+                "en" => english,
+                "es" => count == 1 ? "mundo" : "mundos",
+                "zh-Hans" => "个世界",
+                _ => russian
+            };
+            Assert.AreEqual(expected, Loc.Plural("worlds.count", count));
         }
     }
 

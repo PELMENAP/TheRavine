@@ -2971,6 +2971,7 @@ MonoBehaviour:
   skillDecayRate: 0.00027777778
   skillSavingsFloor: 0.55
   skillXpLevelOffset: 4
+  skillPersonalShare: 0.65
   skillSolverNormLevel: 100
   skillSolverIslandBonus: 0.5
   skillPruneUnusedLevel: 8
@@ -3084,6 +3085,29 @@ MonoBehaviour:
   anomalyPairCapacity: 256
   stressContagionRate: 0.08
   stressContagionRadius: 8
+  transitEnabled: 1
+  transitSpawnHalfExtent: 10000
+  transitStopDistance: 100
+  transitStopCandidates: 16
+  transitMinColonySpacing: 250
+  transitPoleSpacing: 100
+  transitPoleHeight: 14
+  transitPoleBaseClearance: 2
+  transitWireSag: 3.5
+  transitWireCount: 2
+  transitWireSeparation: 0.5
+  transitWireThickness: 0.12
+  transitCarriageHangOffset: 2.6
+  transitSpeed: 25
+  transitDwellSeconds: 12
+  transitStopRadius: 6
+  transitMinHeadway: 40
+  transitCarriageCapacity: 8
+  transitFare: 0
+  transitUpkeepPerMinute: 0
+  transitSnapshotInterval: 0.1
+  transitSnapshotRadius: 800
+  transitWireDrawDistance: 1600
   perturbationSchedule: []
   varianceSpread:
   - 0.25
