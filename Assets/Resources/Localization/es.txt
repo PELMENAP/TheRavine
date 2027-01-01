@@ -892,6 +892,7 @@ view.sound	SONIDO
 view.sprint_stamina	Aguante al correr
 view.strike_lines	Líneas de golpe
 view.strike_readiness	Golpe listo
+view.weather_indicator	Indicador del tiempo
 window.close	Cerrar
 window.view	Vista
 worlds.apply_speed_and_population	Aplicar velocidad y población

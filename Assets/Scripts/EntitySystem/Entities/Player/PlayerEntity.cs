@@ -202,8 +202,10 @@ namespace TheRavine.EntityControl
             if (energyLedger == null) ServiceLocator.Services.TryGet(out energyLedger);
             playerController?.TickCarriedFood(here, foodIndex, energyLedger);
             bool sheltered = CreatureCore.Sheltered(map, here, in rules);
+            bool exposedAtNight = CreatureCore.ExposedAtNight(night, atNest, sheltered);
             float ambientWarmth = CreatureCore.AmbientWarmth(map, foodIndex, here, in rules, body.Practice.ColdResist);
-            float environmentMul = CreatureCore.EnvironmentDrainMul(digestion.WellFed, CreatureCore.ExposedAtNight(night, atNest, sheltered), mods.Fever, winter, in rules, false, ambientWarmth, body.Practice.ColdResist);
+            float environmentMul = CreatureCore.EnvironmentDrainMul(digestion.WellFed, exposedAtNight, mods.Fever, winter, in rules, false, ambientWarmth, body.Practice.ColdResist, body.Equipment.ColdDrainMul);
+            body.StepEquipmentCold(dt, winter || exposedAtNight);
             stats.FamiliarityRate = body.Practice.FamiliarityRate;
             body.PracticeTime.Live(body, dt, rest.Resting, winter, body.Hand.IsFlame, stress.Stress > 0f, stats.LastEncounter > SimulationClock.TimeD - dt);
             StepStress(dt, environmentMul, night || winter, in rules);

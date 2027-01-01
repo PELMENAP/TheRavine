@@ -184,6 +184,7 @@ namespace TheRavine.Inventory
             }
             wellbeing?.Reset();
             mineBar?.Hide();
+            ResetArtifactEffects(player);
             inventoryInputHandler.UnregisterInput();
             uIDragger.BreakUp();
             craftService.BreakUp();
@@ -274,6 +275,7 @@ namespace TheRavine.Inventory
             playerEventBus.Subscribe<CourtOutcomeEvent>(OnCourtOutcome);
             craftService.OnInventoryCraftCheck(this);
             RefreshInspection();
+            SyncEquipmentEffects();
         }
 
         private bool TryGetActiveCell(out UIInventorySlot cell)
@@ -675,8 +677,50 @@ namespace TheRavine.Inventory
             if (player == null) return;
             craftService.OnInventoryCraftCheck(sender);
             RefreshInspection();
+            SyncEquipmentEffects();
             if (player.IsRemoteOwner) { layoutDirty = true; layoutSequence = 0; nextLayoutSend = 0; }
             SaveInventory();
+        }
+
+        private readonly HeldThing[] wornBuffer = new HeldThing[PlayerBody.MaxEquipmentSlots];
+
+        private void SyncEquipmentEffects()
+        {
+            if (player == null || eventDrivenInventoryProxy == null || objectSystem == null) return;
+            var slots = eventDrivenInventoryProxy.Slots;
+            int count = 0;
+            for (int i = 0; i < slots.Count && count < wornBuffer.Length; i++)
+            {
+                InventorySlot slot = slots[i];
+                if (slot == null || slot.isEmpty || !slot.kind.IsEquipment()) continue;
+                GameObject prefab = slot.item.info.prefab;
+                if (prefab == null || !objectSystem.TryGetIdByPrefab(prefab, out int objectId)) continue;
+                ObjectInfo info = objectSystem.GetInfo(objectId);
+                if (info != null) wornBuffer[count++] = new HeldThing(info, slot.quality);
+            }
+
+            var span = new ReadOnlySpan<HeldThing>(wornBuffer, 0, count);
+            EquipmentLoadout loadout = EquipmentLoadout.Combine(span);
+            if (!player.IsRemoteOwner && player.Body != null)
+            {
+                player.Body.SetEquipment(span);
+                player.Body.BindEquipmentBreak(OnEquipmentBroke);
+            }
+            ArtifactGating.Sync(in loadout, UiElements.State, SimulationRules.CameraSettings, out _, out _);
+            player.GetEntityComponent<CameraComponent>()?.SetOptics(loadout.CameraFovDelta, loadout.CameraDistanceDelta);
+        }
+
+        private void OnEquipmentBroke(ObjectInfo info, ItemQuality quality)
+        {
+            if (info?.InventoryItemInfo == null || eventDrivenInventoryProxy == null) return;
+            InventoryMirror.Consume(eventDrivenInventoryProxy, this, info.InventoryItemInfo.id, 1, quality);
+            hudMessage?.Show(HudText.WornOut(info.InventoryItemInfo.title, false), messageSeconds);
+        }
+
+        private static void ResetArtifactEffects(PlayerEntity target)
+        {
+            ArtifactGating.Reset(UiElements.State, SimulationRules.CameraSettings, out _, out _);
+            target?.GetEntityComponent<CameraComponent>()?.SetOptics(0f, 0f);
         }
 
         private void LateUpdate()

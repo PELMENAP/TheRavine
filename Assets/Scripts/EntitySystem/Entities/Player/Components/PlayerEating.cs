@@ -45,7 +45,8 @@ namespace TheRavine.EntityControl
 
             taken = CreatureCore.Ingest(digestion, raw, yield, out _, out _);
             body.NoteEaten();
-            if (r.TraitsOf(info.FoodKind).Toxicity > 0f || CraftLaw.Poisons(quality, CraftLaw.FoodChannels, roll)) damage = r.ToxicDamage;
+            if (r.TraitsOf(info.FoodKind).Toxicity > 0f || CraftLaw.Poisons(quality, CraftLaw.FoodChannels, roll))
+                damage = r.ToxicDamage * math.clamp(body.Equipment.ToxinMul, 0f, 1f);
             return EatResult.Ok;
         }
 
@@ -110,7 +111,8 @@ namespace TheRavine.EntityControl
                 infection?.InfectFromPayload(body.Virology, in entry.Thing.Payload);
             ChunkFoodIndex.DiscardThing(foodIndex, ref entry.Thing);
 
-            if (r.TraitsOf(info.FoodKind).Toxicity > 0f || CraftLaw.Poisons(quality, CraftLaw.FoodChannels, roll)) damage = r.ToxicDamage;
+            if (r.TraitsOf(info.FoodKind).Toxicity > 0f || CraftLaw.Poisons(quality, CraftLaw.FoodChannels, roll))
+                damage = r.ToxicDamage * math.clamp(body.Equipment.ToxinMul, 0f, 1f);
             return EatResult.Ok;
         }
     }

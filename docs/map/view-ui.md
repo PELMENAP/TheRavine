@@ -13,6 +13,7 @@ Root: `Assets/Scripts/Core/Interface/`, `Assets/Scripts/UI/View/`, `Assets/Scrip
 | `RecoveryPanel`, `RecoveryLauncher` | `Assets/Scripts/UI/Fight/RecoveryPanel.cs`, `RecoveryLauncher.cs` | Lines above the hotbar while an act of the fight is not ready |
 | `ChargePanel`, `ChargeGraph` | `Assets/Scripts/UI/Fight/ChargePanel.cs`, `ChargeGraph.cs` | The curve of a held blow and the moment on it; made by `RecoveryLauncher` |
 | `RecoveryClock` | `Assets/Scripts/UI/Fight/RecoveryClock.cs` | Pure: the wait the server told and the share still ahead |
+| `WeatherReading`, `ArtifactGating` | `Assets/Scripts/UI/View/WeatherReading.cs` | Local `AirField` sample and artifact UI/optics gating |
 
 ## Rules
 

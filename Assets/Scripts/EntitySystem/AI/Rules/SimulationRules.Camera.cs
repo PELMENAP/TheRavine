@@ -36,6 +36,12 @@ public sealed partial class SimulationRules
     [Tooltip("Запас камеры над рельефом под ней, мировых единиц.")]
     [SerializeField, Min(0f)] private float cameraTerrainClearance = 2f;
 
+    [Header("Camera: optics")]
+    [SerializeField, Range(20f, 120f)] private float cameraFovMin = 35f;
+    [SerializeField, Range(20f, 120f)] private float cameraFovMax = 85f;
+    [SerializeField, Range(20f, 120f)] private float cameraFovInitial = 60f;
+    [SerializeField, Min(0f)] private float cameraOpticsMaxDelta = 10f;
+
     public float CameraScaleStep => cameraScaleStep;
     public float CameraScaleMin => cameraScaleMin;
     public float CameraScaleMax => cameraScaleMax;
@@ -53,6 +59,10 @@ public sealed partial class SimulationRules
     public float CameraDistanceMax => Mathf.Max(cameraDistanceMin, cameraDistanceMax);
     public float CameraDistanceMin => Mathf.Min(cameraDistanceMin, cameraDistanceMax);
     public float CameraTerrainClearance => cameraTerrainClearance;
+    public float CameraFovMin => Mathf.Min(cameraFovMin, cameraFovMax);
+    public float CameraFovMax => Mathf.Max(cameraFovMin, cameraFovMax);
+    public float CameraFovInitial => Mathf.Clamp(cameraFovInitial, CameraFovMin, CameraFovMax);
+    public float CameraOpticsMaxDelta => cameraOpticsMaxDelta;
 
     public static CameraInputs CameraSettings => new(Active);
 
@@ -77,8 +87,17 @@ public sealed partial class SimulationRules
         public float CameraDistanceMax => rules.CameraDistanceMax;
         public float CameraDistanceMin => rules.CameraDistanceMin;
         public float CameraTerrainClearance => rules.CameraTerrainClearance;
+        public float CameraFovMin => rules.CameraFovMin;
+        public float CameraFovMax => rules.CameraFovMax;
+        public float CameraFovInitial => rules.CameraFovInitial;
+        public float CameraOpticsMaxDelta => rules.CameraOpticsMaxDelta;
+        public float EffectiveFov(float delta) =>
+            Mathf.Clamp(CameraFovInitial + Mathf.Clamp(delta, -CameraOpticsMaxDelta, CameraOpticsMaxDelta), CameraFovMin, CameraFovMax);
+        public float EffectiveDistanceMax(float delta) =>
+            Mathf.Clamp(CameraDistanceMax + Mathf.Clamp(delta, -CameraOpticsMaxDelta, CameraOpticsMaxDelta), CameraDistanceMin, CameraDistanceMax);
         public float Scroll(float scale, float direction) =>
             Mathf.Clamp(scale + direction * CameraScaleStep, CameraScaleMin, CameraScaleMax);
         public float Distance(float scale) => Mathf.Lerp(CameraDistanceMax, CameraDistanceMin, scale);
+        public float Distance(float scale, float maxDelta) => Mathf.Lerp(EffectiveDistanceMax(maxDelta), CameraDistanceMin, scale);
     }
 }

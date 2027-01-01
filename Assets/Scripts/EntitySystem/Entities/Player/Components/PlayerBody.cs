@@ -353,12 +353,66 @@ namespace TheRavine.EntityControl
             ColonyMarks.Harm(Colony.Nest, p, amount, stats.MaxHealth, Colony.Nest.Contains(p), in r);
         }
 
-        // A blow by the law of EntityModel.TakeDamage: rest at the nest and the skills soften it, a foreign attacker raises the pressure of the colony.
+        private HeldThing[] _worn = System.Array.Empty<HeldThing>();
+        private int _wornCount;
+        private EquipmentLoadout _equipment = EquipmentLoadout.Neutral;
+        private System.Action<ObjectInfo, ItemQuality> _equipmentBroke;
+
+        public const int MaxEquipmentSlots = 16;
+        public ref readonly EquipmentLoadout Equipment => ref _equipment;
+
+        public void BindEquipmentBreak(System.Action<ObjectInfo, ItemQuality> handler) => _equipmentBroke = handler;
+
+        public void SetEquipment(System.ReadOnlySpan<HeldThing> worn)
+        {
+            if (worn.Length > MaxEquipmentSlots) worn = worn[..MaxEquipmentSlots];
+            if (_worn.Length < worn.Length) _worn = new HeldThing[MaxEquipmentSlots];
+            _wornCount = worn.Length;
+            for (int i = 0; i < worn.Length; i++) _worn[i] = worn[i];
+            _equipment = EquipmentLoadout.Combine(worn);
+        }
+
+        public void StepEquipmentCold(float dt, bool coldExposed, System.Func<float> roll = null)
+        {
+            if (!coldExposed || !(dt > 0f) || _wornCount == 0) return;
+            for (int i = _wornCount - 1; i >= 0; i--)
+            {
+                HeldThing piece = _worn[i];
+                float sample = roll != null ? roll() : RavineRandom.RangeFloat();
+                if (!EquipmentLoadout.ColdBreaks(in piece, dt, sample)) continue;
+                RemoveWornAt(i);
+                _equipmentBroke?.Invoke(piece.Info, piece.Quality);
+            }
+        }
+
+        public void WearEquipmentOnHit(System.Func<float> roll = null)
+        {
+            if (_wornCount == 0) return;
+            for (int i = _wornCount - 1; i >= 0; i--)
+            {
+                HeldThing piece = _worn[i];
+                float sample = roll != null ? roll() : RavineRandom.RangeFloat();
+                if (!EquipmentLoadout.HitBreaks(in piece, sample)) continue;
+                RemoveWornAt(i);
+                _equipmentBroke?.Invoke(piece.Info, piece.Quality);
+            }
+        }
+
+        private void RemoveWornAt(int index)
+        {
+            int last = --_wornCount;
+            _worn[index] = _worn[last];
+            _worn[last] = default;
+            _equipment = EquipmentLoadout.Combine(new System.ReadOnlySpan<HeldThing>(_worn, 0, _wornCount));
+        }
+
+        // A blow by the law of EntityModel.TakeDamage: rest at the nest, skills, and worn equipment soften it, a foreign attacker raises the pressure of the colony.
         public float TakeHit(float amount, ColonyState attacker, bool resting, in SimulationRules.RulesFrame r)
         {
             if (!(amount > 0f) || !IsAvailable) return 0f;
             if (resting && AtNest) amount *= r.NestRestDamageMul;
-            amount *= Modifiers.DamageTaken;
+            amount = CreatureCore.MitigateDamage(amount * Modifiers.DamageTaken, _equipment.DamageMul);
+            WearEquipmentOnHit();
 
             mortality.NoteHarm(DeathCause.Killed, stats.Hp - amount);
             if (Colony != null && !ReferenceEquals(attacker, Colony))

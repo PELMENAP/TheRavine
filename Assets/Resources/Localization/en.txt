@@ -892,6 +892,7 @@ view.sound	SOUND
 view.sprint_stamina	Sprint stamina
 view.strike_lines	Strike lines
 view.strike_readiness	Strike readiness
+view.weather_indicator	Weather indicator
 window.close	Close
 window.view	View
 worlds.apply_speed_and_population	Apply speed and population

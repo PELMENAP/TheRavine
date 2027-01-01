@@ -112,6 +112,10 @@ public partial class EntityModel
         _thresholds.Reinforce(ManagerIndex, Caste, achieved, Brain.Context.CoordMLP.Params.CasteLearnMul);
     }
 
+    private EquipmentLoadout _equipment = EquipmentLoadout.Neutral;
+    public ref readonly EquipmentLoadout Equipment => ref _equipment;
+    public void SetEquipment(in EquipmentLoadout loadout) => _equipment = loadout;
+
     public void TakeDamage(float amount, EntityModel source, DeathCause cause = DeathCause.Killed) => Harm(amount, cause, source, null);
 
     private float Harm(float amount, DeathCause cause, EntityModel source, PlayerBody striker)
@@ -125,7 +129,7 @@ public partial class EntityModel
             _practiceTime.Hazard(this);
         }
         if (IsAtNest && LastAction == EntityAction.Rest) amount *= r.NestRestDamageMul;
-        amount *= _casteMods.DamageTaken;
+        amount = CreatureCore.MitigateDamage(amount * _casteMods.DamageTaken, _equipment.DamageMul);
         if (_dormant)
         {
             _dormant = false;

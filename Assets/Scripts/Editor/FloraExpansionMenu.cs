@@ -75,6 +75,9 @@ public static class FloraExpansionMenu
         public float CollisionRadius, CollisionHeight;
         public MaterialVector Material;
         public bool IsMaterial;
+        public float ColdDrainMul, DamageMitigation, ToxinMul, CompactionSpeedMul, WearPerHit, WearPerColdTick;
+        public int UiUnlockElement;
+        public float CameraDistanceDelta, CameraFovDelta;
     }
 
     [MenuItem(MenuPath)]
@@ -172,25 +175,29 @@ public static class FloraExpansionMenu
         ObjectInfo cloak = WriteEntry(db, new ItemSpec
         {
             Id = "ThreadCloak", Title = "Thread cloak", Description = "Heavy woven fiber cloak weighted to hold against cold wind.",
-            Stack = GearStack, Weight = 2.0f, YieldMul = 1f, CanBurn = true, IsCrafted = true, Placeable = true, Mask = DefaultMask | SlotMask.Chest
+            Stack = GearStack, Weight = 2.0f, YieldMul = 1f, CanBurn = true, IsCrafted = true, Placeable = true, Mask = DefaultMask | SlotMask.Chest,
+            ColdDrainMul = 0.72f, DamageMitigation = 0.85f, WearPerHit = 0.03f, WearPerColdTick = 0.002f, UiUnlockElement = -1
         }, BuildGarmentMesh("ThreadCloak", CloakCol, 0.70f, 0.95f, 0.22f), itemMat);
 
         ObjectInfo poultice = WriteEntry(db, new ItemSpec
         {
             Id = "HerbalPoultice", Title = "Herbal poultice", Description = "Warm bitter mash that eases sickness when prepared well; flawed mixes may poison.",
-            Stack = 8, Weight = 1.0f, YieldMul = 0.8f, IsFood = true, FoodKind = FoodKind.Plant, IsCrafted = true, Placeable = true, Mask = DefaultMask
+            Stack = 8, Weight = 1.0f, YieldMul = 0.8f, IsFood = true, FoodKind = FoodKind.Plant, IsCrafted = true, Placeable = true, Mask = DefaultMask,
+            UiUnlockElement = -1
         }, BuildBundleMesh("HerbalPoultice", PoulticeCol, 0.36f, 0.18f), itemMat);
 
         ObjectInfo hood = WriteEntry(db, new ItemSpec
         {
             Id = "FiberHood", Title = "Fiber hood", Description = "Soft woven hood lined with aromatic needles.",
-            Stack = GearStack, Weight = 1.2f, YieldMul = 1f, CanBurn = true, IsCrafted = true, Placeable = true, Mask = DefaultMask | SlotMask.Head
+            Stack = GearStack, Weight = 1.2f, YieldMul = 1f, CanBurn = true, IsCrafted = true, Placeable = true, Mask = DefaultMask | SlotMask.Head,
+            ColdDrainMul = 0.85f, ToxinMul = 0.80f, WearPerColdTick = 0.002f, UiUnlockElement = -1
         }, BuildGarmentMesh("FiberHood", HoodCol, 0.46f, 0.44f, 0.40f), itemMat);
 
         ObjectInfo boots = WriteEntry(db, new ItemSpec
         {
             Id = "WovenBoots", Title = "Woven boots", Description = "Hardened wooden soles lashed with flexible fiber.",
-            Stack = GearStack, Weight = 1.8f, YieldMul = 1f, CanBurn = true, IsCrafted = true, Placeable = true, Mask = DefaultMask | SlotMask.Boots
+            Stack = GearStack, Weight = 1.8f, YieldMul = 1f, CanBurn = true, IsCrafted = true, Placeable = true, Mask = DefaultMask | SlotMask.Boots,
+            ColdDrainMul = 0.90f, DamageMitigation = 0.92f, CompactionSpeedMul = 0.70f, WearPerHit = 0.02f, UiUnlockElement = -1
         }, BuildGarmentMesh("WovenBoots", BootsCol, 0.56f, 0.36f, 0.34f), itemMat);
 
         ObjectInfo lightningRod = WriteEntry(db, new ItemSpec
@@ -198,28 +205,30 @@ public static class FloraExpansionMenu
             Id = "LightningRod", Title = "Lightning rod", Description = "Tall conductive mast that draws storm strikes away from flammable roofs.",
             Stack = 4, Weight = 2.0f, YieldMul = 1f, CanBurn = false, IsCrafted = true, Placeable = true, Mask = DefaultMask,
             Collision = CollisionKind.Cylinder, CollisionRadius = 0.18f, CollisionHeight = 2.4f,
-            Material = new MaterialVector(0.46f, 0.10f, 0.07f, 0.60f, 0.11f, 0.44f)
+            Material = new MaterialVector(0.46f, 0.10f, 0.07f, 0.60f, 0.11f, 0.44f), UiUnlockElement = -1
         }, BuildRodMesh("LightningRod", RodCol, StoneCol, 2.2f), itemMat);
 
         ObjectInfo smokeBeacon = WriteEntry(db, new ItemSpec
         {
             Id = "SmokeBeacon", Title = "Smoke beacon", Description = "Slow-burning conductive brazier that marks a camp for creatures nearby.",
             Stack = 4, Weight = 2.0f, YieldMul = 1f, CanBurn = true, EmitsWhenHeld = true, FlameSeconds = 240f, IsCrafted = true, Placeable = true, Mask = DefaultMask,
-            Collision = CollisionKind.Cylinder, CollisionRadius = 0.32f, CollisionHeight = 0.9f
+            Collision = CollisionKind.Cylinder, CollisionRadius = 0.32f, CollisionHeight = 0.9f, UiUnlockElement = -1
         }, BuildRodMesh("SmokeBeacon", BeaconCol, StoneCol, 0.9f), itemMat);
         ThingTool.WriteHeld(smokeBeacon, 1f, 0f, 240f);
 
         ObjectInfo binoculars = WriteEntry(db, new ItemSpec
         {
             Id = "FieldBinoculars", Title = "Field binoculars", Description = "Heavy paired tubes of dark wood, stone, and conductive sedge fibers.",
-            Stack = GearStack, Weight = 2.5f, YieldMul = 1f, CanBurn = false, IsCrafted = true, Placeable = true, Mask = DefaultMask | SlotMask.Artifact
-        }, BuildGarmentMesh("FieldBinoculars", BinocularCol, 0.48f, 0.22f, 0.34f), itemMat);
+            Stack = GearStack, Weight = 2.5f, YieldMul = 1f, CanBurn = false, IsCrafted = true, Placeable = true, Mask = DefaultMask | SlotMask.Artifact,
+            CameraDistanceDelta = 10f, CameraFovDelta = -10f, UiUnlockElement = -1
+        }, TryImportArtifact("FieldBinoculars") ?? BuildGarmentMesh("FieldBinoculars", BinocularCol, 0.48f, 0.22f, 0.34f), itemMat);
 
         ObjectInfo barometer = WriteEntry(db, new ItemSpec
         {
             Id = "BoneBarometer", Title = "Bone barometer", Description = "Delicate instrument reacting to dampness, chill, and storm charge.",
-            Stack = GearStack, Weight = 1.5f, YieldMul = 1f, CanBurn = false, IsCrafted = true, Placeable = true, Mask = DefaultMask | SlotMask.Artifact
-        }, BuildGarmentMesh("BoneBarometer", BarometerCol, 0.34f, 0.42f, 0.22f), itemMat);
+            Stack = GearStack, Weight = 1.5f, YieldMul = 1f, CanBurn = false, IsCrafted = true, Placeable = true, Mask = DefaultMask | SlotMask.Artifact,
+            UiUnlockElement = (int)TheRavine.Base.UiElement.WeatherIndicator
+        }, TryImportArtifact("BoneBarometer") ?? BuildGarmentMesh("BoneBarometer", BarometerCol, 0.34f, 0.42f, 0.22f), itemMat);
 
         // CraftAttractor recipes 8-15 (verified zero overlap against recipes 0-7 and each other)
         ThingTool.WriteAttractor(8, cloak, new MaterialVector(0.38f, 0.63f, 0.12f, 0.06f, 0.09f, 0.55f), new MaterialVector(1f, 3f, 1f, 0f, 1f, 3f), 0.11f, 2.0f, 1);
@@ -290,10 +299,10 @@ public static class FloraExpansionMenu
         deadSo.FindProperty("onDeathPattern").objectReferenceValue = pattern;
         SolidBlockTool.Commit(deadSo, dead);
 
-        AddSpawnProfile(generator, species, adult, SpawnLayer.Trees, density, minDistance, mask);
+        AddSpawnProfile(generator, species, adult, SpawnLayer.Vegetation, density, minDistance, mask);
         var saplingMask = mask;
         saplingMask.noiseThreshold = Mathf.Min(0.9f, mask.noiseThreshold + 0.08f);
-        AddSpawnProfile(generator, species + "Sapling", sapling, SpawnLayer.Trees, density * 0.45f, Mathf.Max(3, minDistance - 2), saplingMask);
+        AddSpawnProfile(generator, species + "Sapling", sapling, SpawnLayer.Vegetation, density * 0.45f, Mathf.Max(3, minDistance - 2), saplingMask);
     }
 
     private static void SetEvolution(ObjectInfo from, ObjectInfo to)
@@ -399,6 +408,15 @@ public static class FloraExpansionMenu
             infoSo.FindProperty("collisionRadius").floatValue = spec.CollisionRadius;
             infoSo.FindProperty("collisionHeight").floatValue = spec.CollisionHeight;
         }
+        infoSo.FindProperty("coldDrainMul").floatValue = spec.ColdDrainMul > 0f ? spec.ColdDrainMul : 1f;
+        infoSo.FindProperty("damageMitigation").floatValue = spec.DamageMitigation > 0f ? spec.DamageMitigation : 1f;
+        infoSo.FindProperty("toxinMul").floatValue = spec.ToxinMul > 0f ? spec.ToxinMul : 1f;
+        infoSo.FindProperty("compactionSpeedMul").floatValue = spec.CompactionSpeedMul > 0f ? spec.CompactionSpeedMul : 1f;
+        infoSo.FindProperty("wearPerHit").floatValue = spec.WearPerHit;
+        infoSo.FindProperty("wearPerColdTick").floatValue = spec.WearPerColdTick;
+        infoSo.FindProperty("uiUnlockElement").intValue = spec.UiUnlockElement >= 0 ? spec.UiUnlockElement : -1;
+        infoSo.FindProperty("cameraDistanceDelta").floatValue = spec.CameraDistanceDelta;
+        infoSo.FindProperty("cameraFovDelta").floatValue = spec.CameraFovDelta;
         SolidBlockTool.Commit(infoSo, info);
         if (spec.IsMaterial || spec.Material.conductivity > 0f) ThingTool.WriteMaterial(info, in spec.Material);
 
@@ -472,9 +490,14 @@ public static class FloraExpansionMenu
         return existing;
     }
 
+    private static Mesh TryImportArtifact(string name)
+        => TryImportFromFolder($"{ItemModelAssets.MeshFolder}/Artifacts/{name}", name);
+
     private static Mesh TryImportFlora(string species)
+        => TryImportFromFolder($"{MeshFolder}/{species}", species);
+
+    private static Mesh TryImportFromFolder(string folder, string outputName)
     {
-        string folder = $"{MeshFolder}/{species}";
         if (!AssetDatabase.IsValidFolder(folder)) return null;
         string[] files = Directory.GetFiles(folder);
         Array.Sort(files, StringComparer.OrdinalIgnoreCase);
@@ -503,7 +526,7 @@ public static class FloraExpansionMenu
                 }
                 copy.RecalculateNormals();
                 copy.RecalculateBounds();
-                return SaveMesh(species, copy);
+                return SaveMesh(outputName, copy);
             }
         }
         return null;

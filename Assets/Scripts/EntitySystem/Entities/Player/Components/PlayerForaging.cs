@@ -74,7 +74,7 @@ namespace TheRavine.EntityControl
             }
             if (claim.Origin >= 0)
             {
-                damage = CreatureCore.ToxinCost(index.ToxinOf(claim.Origin), in r);
+                damage = CreatureCore.ToxinCost(index.ToxinOf(claim.Origin), in r, body.Equipment.ToxinMul);
                 index.FreeOrigin(claim.Origin);
             }
             Eat(body, digestion, energy, claim.Energy, yield);

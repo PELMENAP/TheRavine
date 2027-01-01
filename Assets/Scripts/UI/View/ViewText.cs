@@ -21,7 +21,7 @@ public static class ViewText
     {
         <= UiElement.EventsWindow or UiElement.SlotWindow or UiElement.LawsWindow => ViewGroup.Windows,
         <= UiElement.FightLines or UiElement.StrikeCharge => ViewGroup.Fight,
-        <= UiElement.BodyCue or UiElement.MiningBar or UiElement.CraftReadout or UiElement.JumpCharge or UiElement.SprintStamina => ViewGroup.Body,
+        <= UiElement.BodyCue or UiElement.MiningBar or UiElement.CraftReadout or UiElement.JumpCharge or UiElement.SprintStamina or UiElement.WeatherIndicator => ViewGroup.Body,
         UiElement.MusicSound or UiElement.RadioSound or UiElement.BraamSound => ViewGroup.Sound,
         _ => ViewGroup.Colony,
     };
@@ -64,6 +64,7 @@ public static class ViewText
         UiElement.SlotWindow => Loc.Get("view.slot_machine"),
         UiElement.JumpCharge => Loc.Get("view.jump_charge"),
         UiElement.SprintStamina => Loc.Get("view.sprint_stamina"),
+        UiElement.WeatherIndicator => Loc.Get("view.weather_indicator"),
         _ => string.Empty,
     };
 

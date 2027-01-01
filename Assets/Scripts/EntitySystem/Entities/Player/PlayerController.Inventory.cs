@@ -81,10 +81,30 @@ namespace TheRavine.EntityControl
                 for (int i = 0; i < pendingLayout.Length; i++)
                     if (rules.SlotKinds[i] == SlotKind.CraftResult && !pendingLayout[i].isEmpty) resultPresent = true;
                 if (!resultPresent) { allowedCraftResult = null; allowedCraftAmount = 0; }
+                SyncServerEquipment(pendingLayout, rules);
                 InventoryLayoutAcceptedClientRpc(sequence, OwnerTarget());
             }
             pendingLayout = null;
             pendingLayoutReceived = null;
+        }
+
+        private void SyncServerEquipment(SerializableInventorySlot[] slots, IInventoryLayoutRules rules)
+        {
+            if (playerEntity is not PlayerEntity player || player.Body == null || !ServiceLocator.Services.TryGet(out ObjectSystem objects)) return;
+            Span<HeldThing> worn = stackalloc HeldThing[PlayerBody.MaxEquipmentSlots];
+            int count = 0;
+            SlotKind[] kinds = rules.SlotKinds;
+            for (int i = 0; i < slots.Length && i < kinds.Length && count < worn.Length; i++)
+            {
+                SerializableInventorySlot slot = slots[i];
+                if (slot == null || slot.isEmpty || !kinds[i].IsEquipment()) continue;
+                IInventoryItemInfo item = rules.FindItem(slot.title);
+                if (item?.prefab == null || !objects.TryGetIdByPrefab(item.prefab, out int objectId)) continue;
+                ObjectInfo info = objects.GetInfo(objectId);
+                if (info != null) worn[count++] = new HeldThing(info, new ItemQuality(slot.flaw, slot.defect));
+            }
+            player.Body.SetEquipment(worn[..count]);
+            player.Body.BindEquipmentBreak(LoseUnit);
         }
 
         [ClientRpc]

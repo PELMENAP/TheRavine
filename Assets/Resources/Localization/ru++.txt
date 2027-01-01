@@ -892,6 +892,7 @@ view.sound	ЧТО СЛЫШНО
 view.sprint_stamina	Одышка
 view.strike_lines	Следы доводов
 view.strike_readiness	Когда дать сдачи
+view.weather_indicator	Барометр и ветер
 window.close	Затворить
 window.view	Облик
 worlds.apply_speed_and_population	Утвердить ход времён и число душ

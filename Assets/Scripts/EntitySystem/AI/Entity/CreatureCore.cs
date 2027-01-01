@@ -57,12 +57,13 @@ public static class CreatureCore
     }
 
     public static float EnvironmentDrainMul(float wellFed, bool exposedAtNight, float fever, bool winter,
-        in SimulationRules.RulesFrame r, bool dormant = false, float ambientWarmth = 0f, float coldResist = 1f)
+        in SimulationRules.RulesFrame r, bool dormant = false, float ambientWarmth = 0f, float coldResist = 1f, float equipmentColdMul = 1f)
         => WellFedFactor(wellFed, in r)
          * NightFactor(exposedAtNight, in r)
          * FeverFactor(fever, in r)
          * math.lerp(1f, SeasonFactor(winter, dormant, in r), dormant ? 1f : coldResist)
-         * AmbientDrainFactor(ambientWarmth, in r);
+         * AmbientDrainFactor(ambientWarmth, in r)
+         * math.max(equipmentColdMul, 0f);
 
     public static bool Sheltered(MapGenerator map, float2 position, in SimulationRules.RulesFrame r)
         => r.SheltersEnabled && map != null
@@ -214,7 +215,14 @@ public static class CreatureCore
     public static float StressAbandonChance(float effect, in SimulationRules.RulesFrame r)
         => r.StressAbandonChance * effect;
 
-    public static float ToxinCost(float dose, in SimulationRules.RulesFrame r) => math.max(dose, 0f) * r.CritterToxinCost;
+    public static float ToxinCost(float dose, in SimulationRules.RulesFrame r, float equipmentToxinMul = 1f)
+        => math.max(dose, 0f) * r.CritterToxinCost * math.clamp(equipmentToxinMul, 0f, 1f);
+
+    public static float MitigateDamage(float amount, float equipmentDamageMul = 1f)
+        => math.max(amount, 0f) * math.clamp(equipmentDamageMul, 0f, 1f);
+
+    public static float CompactionSpeedPenalty(float penalty, float equipmentCompactionMul = 1f)
+        => math.max(penalty, 0f) * math.clamp(equipmentCompactionMul, 0f, 1f);
 
     public static float ImmuneUpkeepMul(in GeneticParameters genes, SimulationRules r)
         => 1f + genes.ImmuneInvestment * r.ImmuneUpkeep;

@@ -116,6 +116,32 @@ public class ObjectInfo : ScriptableObject
     [Tooltip("Whoever stands beside it may trade on the exchange, without a colony near.")]
     [SerializeField] private bool isMarketTerminal;
 
+    [Header("Equipment")]
+    [Tooltip("Multiplier on cold/environment energy drain while equipped (1 = neutral, <1 = insulation).")]
+    [Min(0f)]
+    [SerializeField] private float coldDrainMul = 1f;
+    [Tooltip("Multiplier on incoming bite/strike damage while equipped (1 = neutral, <1 = armor).")]
+    [Range(0f, 1f)]
+    [SerializeField] private float damageMitigation = 1f;
+    [Tooltip("Multiplier on toxin damage/cost while equipped (1 = neutral, <1 = attenuation).")]
+    [Range(0f, 1f)]
+    [SerializeField] private float toxinMul = 1f;
+    [Tooltip("Multiplier on compaction movement speed penalty while equipped (1 = neutral, <1 = mitigation).")]
+    [Range(0f, 1f)]
+    [SerializeField] private float compactionSpeedMul = 1f;
+    [Tooltip("Probabilistic wear chance per landed hit while equipped.")]
+    [Range(0f, 1f)]
+    [SerializeField] private float wearPerHit;
+    [Tooltip("Probabilistic wear chance per second of cold exposure while equipped.")]
+    [Range(0f, 1f)]
+    [SerializeField] private float wearPerColdTick;
+    [Tooltip("Optional UiElement enum index unlocked while equipped in an artifact slot (-1 = none).")]
+    [SerializeField] private int uiUnlockElement = -1;
+    [Tooltip("Viewer-only max camera distance delta while equipped in an artifact slot.")]
+    [SerializeField] private float cameraDistanceDelta;
+    [Tooltip("Viewer-only camera FOV delta while equipped in an artifact slot.")]
+    [SerializeField] private float cameraFovDelta;
+
     [Header("Harvest")]
     [Tooltip("Item object a creature can gather from this object without removing it (e.g. branches from a fallen tree).")]
     [SerializeField] private ObjectInfo gatherYield;
@@ -135,6 +161,19 @@ public class ObjectInfo : ScriptableObject
     public bool IsRadio => isRadio;
     public bool IsSlotMachine => isSlotMachine;
     public bool IsMarketTerminal => isMarketTerminal;
+    public float ColdDrainMul => coldDrainMul > 0f ? coldDrainMul : 1f;
+    public float DamageMitigation => damageMitigation > 0f ? damageMitigation : 1f;
+    public float ToxinMul => toxinMul > 0f ? toxinMul : 1f;
+    public float CompactionSpeedMul => compactionSpeedMul > 0f ? compactionSpeedMul : 1f;
+    public float WearPerHit => wearPerHit;
+    public float WearPerColdTick => wearPerColdTick;
+    public int UiUnlockElement => uiUnlockElement;
+    public float CameraDistanceDelta => cameraDistanceDelta;
+    public float CameraFovDelta => cameraFovDelta;
+    public bool HasEquipmentTraits =>
+        coldDrainMul != 1f || damageMitigation != 1f || toxinMul != 1f || compactionSpeedMul != 1f
+        || wearPerHit > 0f || wearPerColdTick > 0f || uiUnlockElement >= 0
+        || cameraDistanceDelta != 0f || cameraFovDelta != 0f;
     public ObjectInfo GatherYield => gatherYield;
     public int GatherAmount => gatherAmount;
 
@@ -258,6 +297,20 @@ public class ObjectInfo : ScriptableObject
     {
         gatherYield = yield;
         gatherAmount = Mathf.Max(1, amount);
+    }
+
+    public void EditorAssignEquipment(float cold = 1f, float damage = 1f, float toxin = 1f, float compaction = 1f,
+        float hitWear = 0f, float coldWear = 0f, int uiUnlock = -1, float camDist = 0f, float camFov = 0f)
+    {
+        coldDrainMul = cold;
+        damageMitigation = damage;
+        toxinMul = toxin;
+        compactionSpeedMul = compaction;
+        wearPerHit = hitWear;
+        wearPerColdTick = coldWear;
+        uiUnlockElement = uiUnlock;
+        cameraDistanceDelta = camDist;
+        cameraFovDelta = camFov;
     }
 #endif
 }

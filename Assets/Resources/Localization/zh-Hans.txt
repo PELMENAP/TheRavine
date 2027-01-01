@@ -892,6 +892,7 @@ view.sound	声音
 view.sprint_stamina	疾跑耐力
 view.strike_lines	攻击轨迹
 view.strike_readiness	攻击就绪
+view.weather_indicator	天气指示器
 window.close	关闭
 window.view	视图
 worlds.apply_speed_and_population	应用速度和数量

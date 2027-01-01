@@ -17,6 +17,7 @@ public enum HudGlyph : byte
     Tool,
     Jump,
     Sound,
+    Weather,
 }
 
 // Compact monochrome 16 px vector icons on an 8-unit grid, following SkillNodeGlyphs conventions.
@@ -35,6 +36,7 @@ public static class HudElementGlyphs
         UiElement.ColonyNeeds => HudGlyph.Colony,
         UiElement.MiningBar or UiElement.CraftReadout => HudGlyph.Tool,
         UiElement.JumpCharge => HudGlyph.Jump,
+        UiElement.WeatherIndicator => HudGlyph.Weather,
         UiElement.MusicSound or UiElement.RadioSound or UiElement.BraamSound => HudGlyph.Sound,
         _ => HudGlyph.Window,
     };
@@ -53,6 +55,7 @@ public static class HudElementGlyphs
         HudGlyph.Tool => "1753 4264 5173",
         HudGlyph.Jump => "4741 234163",
         HudGlyph.Sound => "133351573515 7276",
+        HudGlyph.Weather => "1474 527456 2666",
         _ => "1171771711 1373",
     };
 

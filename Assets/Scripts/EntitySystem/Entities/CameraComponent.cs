@@ -15,6 +15,7 @@ public sealed class CameraComponent : IComponent
 
     private readonly float FollowFactor = 4f;
     private float yaw, pitch, distance;
+    private float opticsFovDelta, opticsDistanceDelta;
     private TransformComponent playerTransformComponent;
     private Vector3 pivot, targetPos, factMousePositionOffset;
     private MapGenerator map;
@@ -51,7 +52,18 @@ public sealed class CameraComponent : IComponent
         ApplyView();
     }
 
-    private static float DistanceFor(float scale) => SimulationRules.CameraSettings.Distance(scale);
+    private float DistanceFor(float scale) => SimulationRules.CameraSettings.Distance(scale, opticsDistanceDelta);
+
+    // Viewer-only optics adjustment clamped strictly to SimulationRules.Camera bounds.
+    public void SetOptics(float fovDelta, float maxDistanceDelta)
+    {
+        opticsFovDelta = fovDelta;
+        opticsDistanceDelta = maxDistanceDelta;
+        var rules = SimulationRules.CameraSettings;
+        if (camera != null) camera.fieldOfView = rules.EffectiveFov(opticsFovDelta);
+        distance = Mathf.Clamp(distance, rules.CameraDistanceMin, rules.EffectiveDistanceMax(opticsDistanceDelta));
+        if (cameraTransform != null) ApplyView();
+    }
 
 #if UNITY_EDITOR
     public bool HoldCapturePose { get; set; }
@@ -110,6 +122,7 @@ public sealed class CameraComponent : IComponent
 
     public void Dispose()
     {
+        SetOptics(0f, 0f);
         ViewOrientation.ClearPivot();
     }
 

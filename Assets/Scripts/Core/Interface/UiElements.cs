@@ -32,6 +32,7 @@ namespace TheRavine.Base
         JumpCharge,
         SprintStamina,
         LawsWindow,
+        WeatherIndicator,
         Count,
     }
 

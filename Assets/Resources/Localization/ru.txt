@@ -892,6 +892,7 @@ view.sound	ЗВУК
 view.sprint_stamina	Выносливость бега
 view.strike_lines	Линии ударов
 view.strike_readiness	Готовность удара
+view.weather_indicator	Погода и давление
 window.close	Закрыть
 window.view	Вид
 worlds.apply_speed_and_population	Применить скорость и численность
