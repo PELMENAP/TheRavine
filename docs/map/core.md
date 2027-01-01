@@ -32,7 +32,7 @@ Tests: `Assets/Tests/EditMode/ServiceContainerTests.cs`, `Assets/Tests/EditMode/
 1. `GameInitializer.Awake` registers storage and `RavineLogger`, `ActionMapController`, `GlobalSettingsController`, `WorldRegistry`, `AutosaveCoordinator`, `WorldSettingsController`.
 2. Main menu: `Assets/Scripts/GameSceneManagerSystem/MainSceneManagerSystem/MenuMainScript.cs`; world list UI in `Assets/Scripts/UI/Settings/`.
 3. `SceneLaunchService` delegates local game requests to `NetworkConnectionManager`. All launches and returns share one `SceneLoader` in `Assets/Scripts/Core/SceneTransition.cs`.
-4. `Bootstrap` starts the selected transport and waits for the local player or first dedicated server player. Tests start their lists immediately.
+4. `Bootstrap` bounds local registration and setup separately. Dedicated servers wait for the first player without a deadline. Test scenes start setup immediately.
 5. The three arrays on `GameStateMachine` run in serialized order. Main: `ObjectSystem`, `MapGenerator`, `EntitySystem` → `DayCycle`, `UIInventory` → `PauseUI`.
 6. `AmbientSystem` starts with its GameObject. `EntityManager` owns the simulation warmup and the ambient probe. Mob services run where included in a scene list.
 7. `Bootstrap.SwitchToMainMenu` and `GameInitializer` (Unity wantsToQuit, including a running dedicated server) join the same exit checkpoint. The authority drains autosave

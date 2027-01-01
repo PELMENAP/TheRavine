@@ -96,11 +96,12 @@ namespace TheRavine.Inventory
             uiSlots = Array.ConvertAll(SlotKinds, kind => new UIInventorySlot(kind));
             activeCells = Array.FindAll(uiSlots, cell => cell.Kind == SlotKind.Hotbar);
             eventDrivenInventoryProxy = new EventDrivenInventoryProxy(SlotKinds);
-            ServiceLocator.Register(eventDrivenInventoryProxy);
-            ServiceLocator.Register<IPlacementSource>(this);
-            ServiceLocator.Register<IInventoryLayoutRules>(this);
-            ServiceLocator.Register<IInventoryDrain>(this);
-            ServiceLocator.Register<IInventoryGrant>(this);
+            if (!ServiceLocator.Register(eventDrivenInventoryProxy) ||
+                !ServiceLocator.Register<IPlacementSource>(this) ||
+                !ServiceLocator.Register<IInventoryLayoutRules>(this) ||
+                !ServiceLocator.Register<IInventoryDrain>(this) ||
+                !ServiceLocator.Register<IInventoryGrant>(this))
+                throw new InvalidOperationException("Duplicate inventory services");
 
             infoManager = new InfoManager(dataItems);
             tester = new InventoryTester(uiSlots, infoManager, eventDrivenInventoryProxy);
@@ -350,7 +351,7 @@ namespace TheRavine.Inventory
         public bool HasRoomFor(int objectId, int amount)
         {
             IInventoryItemInfo info = objectSystem?.GetInfo(objectId)?.InventoryItemInfo;
-            return info != null && pickUpReservation.Reserved(info) + amount <= eventDrivenInventoryProxy.FreeRoomFor(info);
+            return info != null && amount <= pickUpReservation.Available(info, eventDrivenInventoryProxy);
         }
 
         private void OnMine(AEntity entity, MineEvent e)
@@ -698,16 +699,19 @@ namespace TheRavine.Inventory
             if (!generator.TryGetObject(e.Position, e.Level, out ObjectInstInfo objectInstInfo)) return;
 
             ObjectInfo data = objectSystem.GetInfo(objectInstInfo.PrefabID);
-            if (data == null || data.InventoryItemInfo == null) return;
-            if (data.NeedsTool)
+            if (data == null) return;
+            if (data.NeedsTool && !data.CanGather)
             {
                 if (e.Aimed) feedback?.Refused(e.Position, WorldEditFeedback.ToolRefusal);
                 return;
             }
 
-            IInventoryItemInfo info = data.InventoryItemInfo;
-            int amount = objectInstInfo.Amount;
-            if (!pickUpReservation.TryReserve(info, amount, eventDrivenInventoryProxy.FreeRoomFor(info))) return;
+            var skills = player.SkillGraph;
+            var info = data.PickupStack(objectInstInfo.Amount, skills != null ? skills.Modifiers.GatherYield : 1f,
+                false, out int amount);
+            if (info == null) return;
+            if (amount > pickUpReservation.Available(info, eventDrivenInventoryProxy) ||
+                !pickUpReservation.TryReserve(info, amount, eventDrivenInventoryProxy.FreeRoomFor(info))) return;
 
             pendingPickUps.Add((e.Position, e.Level), new PendingPickUp { Info = info, Amount = amount });
             if (!player.RequestPickUp(e.Position, e.Level))

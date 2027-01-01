@@ -1018,6 +1018,51 @@ public class PopulationCheckpointTests
     });
 
     [UnityTest]
+    public IEnumerator TenSessionsAlternateWorldsWithoutSharingCapturesOrPopulation() => UniTask.ToCoroutine(async () =>
+    {
+        string other = Guid.NewGuid().ToString("N");
+        using var logger = new RavineLogger(null, "alternating-worlds-test.log");
+        using var registry = new WorldRegistry(new MemoryStorage(), logger);
+        using var autosave = new AutosaveCoordinator(registry, logger);
+        int captures = 0;
+        try
+        {
+            Assert.IsTrue(await registry.CreateWorldAsync(world));
+            Assert.IsTrue(await registry.CreateWorldAsync(other));
+            for (int i = 0; i < 10; i++)
+            {
+                Assert.IsTrue(await registry.LoadWorldAsync(i % 2 == 0 ? world : other));
+                registry.BeginScene();
+                Assert.IsFalse(registry.CanWriteSession);
+                Assert.IsFalse(registry.HasPopulationProvider);
+                if (i >= 2)
+                {
+                    Assert.AreEqual(i - 1, registry.GetCurrentState().currency);
+                    Assert.AreEqual(i - 1, registry.LoadedPopulation.Agents[0].Health);
+                }
+                var snapshot = Example();
+                snapshot.Agents[0].Health = i + 1;
+                registry.RegisterPopulation(() => snapshot);
+                registry.MarkSceneReady();
+                registry.UpdateState(state => state.currency = i + 1);
+                autosave.SubscribeBeforeSave(() => { captures++; });
+                Assert.IsTrue(await autosave.SaveForExitAsync());
+                Assert.AreEqual(i + 1, captures);
+                registry.SealScene();
+                await autosave.EndSessionAsync();
+                await registry.ReleaseSessionAsync();
+                Assert.IsFalse(registry.HasLoadedWorld);
+                Assert.IsFalse(registry.InScene);
+            }
+        }
+        finally
+        {
+            string path = WorldRegistry.GetWorldDirectory(other);
+            if (Directory.Exists(path)) Directory.Delete(path, true);
+        }
+    });
+
+    [UnityTest]
     public IEnumerator ExitCancelsRunningAutosaveAndCapturesLatestState() => UniTask.ToCoroutine(async () =>
     {
         var storage = new MemoryStorage();

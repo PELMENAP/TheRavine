@@ -122,7 +122,7 @@ Protocol 17 world snapshots carry build-cell object indices and appearance IDs. 
 
 ## Camera
 
-- One camera per owner, requested through `PlayerModelView.RequestCameraServerRpc`; a repeated request is ignored.
+- `PlayerModelView.RequestCameraServerRpc` spawns one camera visible to its owner. The host disables remote cameras and listeners.
 - `CameraComponent` exists only for the local player and is the only writer of `ViewOrientation`:
   yaw, pitch and distance, a rigid orbit around a smoothed pivot (player plus `AimAddition`), never below the terrain.
 - The mouse wheel changes only the camera distance (`CameraInputController`); `WheelCaptured` and `ConsumeWheelStep` serve the aim level (`docs/map/aim.md`).

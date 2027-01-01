@@ -17,6 +17,8 @@ namespace TheRavine.Inventory
         private UIInventory owner;
         private UIInventorySlot target;
         private int splitAmount;
+        private IInventoryItem selected;
+        private InventorySlot SelectedSlot => selected != null && ReferenceEquals(target?.slot?.item, selected) ? target.slot : null;
         public bool IsOpen => target != null;
 
         public void Build(VisualElement parent)
@@ -77,6 +79,7 @@ namespace TheRavine.Inventory
             if (!canUse && !canTakeApart && !canSplit && !canUnequip) { Close(); return; }
 
             target = slotUI;
+            selected = slot.item;
             splitAmount = Mathf.Clamp(slot.amount / 2, 1, Mathf.Max(1, slot.amount - 1));
 
             UiKit.Show(useButton, canUse);
@@ -101,6 +104,7 @@ namespace TheRavine.Inventory
         public void Close()
         {
             target = null;
+            selected = null;
             UiKit.Show(panel, false);
         }
 
@@ -119,7 +123,7 @@ namespace TheRavine.Inventory
 
         private void OnUse()
         {
-            var slot = target != null ? target.slot : null;
+            var slot = SelectedSlot;
             Close();
             if (slot == null || slot.isEmpty || inventory == null) return;
             if (slot.item is ItemClass itemClass && itemClass.IsUsable)
@@ -133,7 +137,7 @@ namespace TheRavine.Inventory
 
         private void OnTakeApart()
         {
-            var slot = target != null ? target.slot : null;
+            var slot = SelectedSlot;
             Close();
             if (slot == null || slot.isEmpty) return;
             if (owner != null) owner.TryTakeApart(slot.item.info, slot.quality);
@@ -141,7 +145,7 @@ namespace TheRavine.Inventory
 
         private void OnSplit()
         {
-            var slot = target != null ? target.slot : null;
+            var slot = SelectedSlot;
             int amount = splitAmount;
             Close();
             if (slot == null || inventory == null) return;
@@ -150,7 +154,7 @@ namespace TheRavine.Inventory
 
         private void OnUnequip()
         {
-            var slot = target != null ? target.slot : null;
+            var slot = SelectedSlot;
             Close();
             if (slot == null || inventory == null) return;
             inventory.TryUnequip(this, slot);

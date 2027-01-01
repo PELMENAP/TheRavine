@@ -23,7 +23,7 @@ namespace TheRavine.Inventory
         private Label text, title, stack;
         private ScrollView inspection;
         private UIInventorySlot selected;
-        private IInventoryItem inspected;
+        private IInventoryItem inspected, pressedItem;
         private ItemQuality inspectedQuality;
         private int shownAmount;
         private UIInventorySlot source, destination;
@@ -113,6 +113,7 @@ namespace TheRavine.Inventory
                 return;
             }
             source = cell;
+            pressedItem = cell.slot.item;
             pointer = e.pointerId;
             root.CapturePointer(pointer);
             pressPoint = e.position;
@@ -132,7 +133,7 @@ namespace TheRavine.Inventory
             if (!dragging)
             {
                 if (((Vector2)e.position - pressPoint).sqrMagnitude < dragThreshold * dragThreshold) return;
-                if (source.slot.isEmpty) { Cancel(); return; }
+                if (!ReferenceEquals(source.slot?.item, pressedItem)) { Cancel(); return; }
                 dragging = true;
                 ghost.sprite = source.slot.item.info.spriteIcon;
                 UiKit.Show(ghost, true);
@@ -153,6 +154,7 @@ namespace TheRavine.Inventory
         private void Up(PointerUpEvent e)
         {
             if (pointer != e.pointerId || source == null) return;
+            if (!ReferenceEquals(source.slot?.item, pressedItem)) { Cancel(); return; }
             bool moved = dragging;
             var from = source;
             var to = root.panel.Pick(e.position)?.userData as UIInventorySlot;
@@ -187,6 +189,7 @@ namespace TheRavine.Inventory
             int id = pointer;
             pointer = -1;
             source = null;
+            pressedItem = null;
             dragging = false;
             if (id >= 0 && root.HasPointerCapture(id)) root.ReleasePointer(id);
             UiKit.Show(ghost, false);

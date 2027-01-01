@@ -27,24 +27,24 @@ namespace TheRavine.EntityControl
         }
         public void EnableComponents()
         {
-            view.SetActive(true);
-            pointTarget.gameObject.SetActive(true);
-            pointRandom.gameObject.SetActive(true);
+            if (view != null) view.SetActive(true);
+            if (pointTarget != null) pointTarget.gameObject.SetActive(true);
+            if (pointRandom != null) pointRandom.gameObject.SetActive(true);
         }
         public void DisableComponents()
         {
-            view.SetActive(false);
-            pointTarget.gameObject.SetActive(false);
-            pointRandom.gameObject.SetActive(false);
+            if (view != null) view.SetActive(false);
+            if (pointTarget != null) pointTarget.gameObject.SetActive(false);
+            if (pointRandom != null) pointRandom.gameObject.SetActive(false);
         }
 
-        public Transform GetModelTransform() => entityTransform;
+        public Transform GetModelTransform() => view != null ? view.transform : transform;
 
         public void Delete() { }
 
         public void Dispose()
         {
-            throw new System.NotImplementedException();
+            DisableComponents();
         }
     }
 }

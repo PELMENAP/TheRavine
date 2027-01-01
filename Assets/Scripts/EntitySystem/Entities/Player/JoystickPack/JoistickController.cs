@@ -28,7 +28,7 @@ public class JoistickController : IController
     }
     public void MeetEnds()
     {
-        joystick.OnDisabling();
+        if (joystick != null) joystick.OnDisabling();
         EnhancedTouchSupport.Disable();
     }
 }

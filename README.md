@@ -68,7 +68,7 @@ Full text: [PHILOSOPHY.md](PHILOSOPHY.md).
 - Security principles and techniques: [docs/SECURITY.md](docs/SECURITY.md)
 
 ## Stack
-- **Unity 6.7 (`6000.7.0f1`)** (3D, URP), **C#**, **Netcode for GameObjects** (host/server/client)
+- **Unity 6.7 (`6000.7.1f1`)** (3D, URP), **C#**, **Netcode for GameObjects** (host/server/client)
 - **RavineTween** — tweens and animations
 - **UniTask** — async/await everywhere instead of coroutines
 - **Unity.Jobs + Burst** — heavy computations

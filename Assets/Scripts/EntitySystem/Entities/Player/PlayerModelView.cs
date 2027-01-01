@@ -52,7 +52,10 @@ namespace TheRavine.EntityControl
             if (spawnedCamera != null && spawnedCamera.IsSpawned) return;
 
             spawnedCamera = Instantiate(cameraPrefab);
-            spawnedCamera.SpawnWithOwnership(OwnerClientId);
+            ulong owner = OwnerClientId;
+            spawnedCamera.CheckObjectVisibility = client => client == owner;
+            spawnedCamera.SpawnWithOwnership(owner);
+            if (!IsOwner) SetCameraEnabled(spawnedCamera, false);
             NotifyCameraCreatedClientRpc(spawnedCamera.NetworkObjectId, OwnerClientId);
         }
 
@@ -60,18 +63,24 @@ namespace TheRavine.EntityControl
         private void NotifyCameraCreatedClientRpc(ulong cameraObjectId, ulong clientId)
         {
             if (!NetworkManager.Singleton.SpawnManager.SpawnedObjects.TryGetValue(cameraObjectId, out NetworkObject cameraObject)) return;
+            if (cameraObject.OwnerClientId != clientId || clientId != OwnerClientId) return;
+            bool local = NetworkManager.Singleton.LocalClientId == clientId;
+            SetCameraEnabled(cameraObject, local);
             Camera camera = cameraObject.GetComponent<Camera>();
+            if (!local || camera == null || PlayerEntity == null || PlayerEntity.IsDisposed) return;
 
-            if (NetworkManager.Singleton.LocalClientId == clientId)
-            {
-                // Only the camera of this machine: Camera.main must not find the camera of another player.
-                cameraObject.tag = "MainCamera";
-                cameraComponent = new CameraComponent();
-                cameraComponent.SetUp(PlayerEntity, camera, cameraObject.transform);
-                PlayerEntity.AddComponentToEntity(cameraComponent);
-                GetComponent<PlayerController>().BindCamera(camera);
-            }
+            cameraObject.tag = "MainCamera";
+            cameraComponent = new CameraComponent();
+            cameraComponent.SetUp(PlayerEntity, camera, cameraObject.transform);
+            PlayerEntity.AddComponentToEntity(cameraComponent);
+            GetComponent<PlayerController>().BindCamera(camera);
             DisableOtherCameras(clientId, camera);
+        }
+
+        private static void SetCameraEnabled(NetworkObject target, bool active)
+        {
+            if (target.TryGetComponent(out Camera camera)) camera.enabled = active;
+            if (target.TryGetComponent(out AudioListener listener)) listener.enabled = active;
         }
 
         private void DisableOtherCameras(ulong ownerId, Camera mainCamera)
@@ -83,7 +92,7 @@ namespace TheRavine.EntityControl
                 var netObj = cam.GetComponent<NetworkObject>();
                 if (netObj != null && netObj.OwnerClientId == ownerId)
                 {
-                    cam.gameObject.SetActive(false);
+                    SetCameraEnabled(netObj, false);
                 }
             }
         }
@@ -116,13 +125,19 @@ namespace TheRavine.EntityControl
             spawn?.Dispose();
             spawn = null;
             if (Entity is AEntity entity) ServiceLocator.Players.UnregisterPlayer(entity);
+            if (IsServer && spawnedCamera != null && spawnedCamera.IsSpawned && NetworkManager != null && !NetworkManager.ShutdownInProgress)
+                spawnedCamera.Despawn();
+            spawnedCamera = null;
+            cameraComponent = null;
             base.OnNetworkDespawn();
         }
 
         public override void OnDestroy() 
         {
             Unbind();
-            cameraComponent?.Dispose();
+            spawn?.Cancel();
+            spawn?.Dispose();
+            spawn = null;
             PlayerEntity?.Dispose();
             base.OnDestroy();
         }

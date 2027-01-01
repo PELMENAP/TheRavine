@@ -43,6 +43,9 @@ namespace TheRavine.Base
                 }
             }
             if (!GraphicsDeviceAvailability.HasDevice) return;
+            await SceneLoader.WhenIdle;
+            if (this == null) return;
+            TheRavine.ViewControl.ViewOrientation.Set(0f, 0f);
             InitializeSceneLauncher();
             if (!await ServiceLocator.GetService<GlobalSettingsController>().WhenReady() || this == null) return;
             BuildMenu(firstVisit);
@@ -163,7 +166,7 @@ namespace TheRavine.Base
             settingsUi.Build(settings);
             controller = GetComponentInChildren<NetworkUIController>(true);
             if (controller == null) controller = FindAnyObjectByType<NetworkUIController>(FindObjectsInactive.Include);
-            if (controller != null) controller.Build(network, nav);
+            if (controller != null) controller.Build(network, nav, gameSceneIndex);
             else UiKit.TextKey(network, "menu.network_unavailable");
             Select(worlds);
         }

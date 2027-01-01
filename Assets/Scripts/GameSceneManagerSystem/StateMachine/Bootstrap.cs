@@ -18,6 +18,25 @@ namespace TheRavine.Base
         private bool _transitStarted;
         private readonly UniTaskCompletionSource stopped = new();
         private bool stopping, initializing, ready;
+        [SerializeField, Min(1f)] private float startupTimeoutSeconds = 120f;
+
+        private async UniTask WatchStartupAsync(bool registration)
+        {
+            double deadline = Time.realtimeSinceStartupAsDouble + startupTimeoutSeconds;
+            await UniTask.WaitUntil(() => stopping || _transitStarted || ready || registration && initializing ||
+                Time.realtimeSinceStartupAsDouble >= deadline);
+            if (stopping || _transitStarted || ready || registration && initializing) return;
+            FailLaunch();
+        }
+
+        private void FailLaunch()
+        {
+            if (stopping || _transitStarted) return;
+            if (ServiceLocator.Services.TryGet(out WorldRegistry registry))
+                registry.ReportLoadError(Loc.Get(launch?.Kind == LaunchKind.Client
+                    ? "menu.could_not_connect" : "worlds.could_not_enter_world"));
+            AbandonLaunch();
+        }
 
         private void Start()
         {
@@ -37,7 +56,7 @@ namespace TheRavine.Base
                 launch ??= LaunchGate.Owner;
                 if (!started)
                 {
-                    AbandonLaunch();
+                    FailLaunch();
                     return;
                 }
                 if (isTest)
@@ -50,14 +69,15 @@ namespace TheRavine.Base
                 var network = NetworkManager.Singleton;
                 if (network != null && network.IsClient && ServiceLocator.Players.TryGetPlayerById(network.LocalClientId, out var local))
                     OnPlayerRegistered(local);
-                else if (network != null && network.IsServer && ServiceLocator.Players.GetAllPlayers().Count > 0)
+                else if (network != null && !network.IsClient && network.IsServer && ServiceLocator.Players.GetAllPlayers().Count > 0)
                     OnPlayerRegistered(ServiceLocator.Players.GetAllPlayers()[0]);
+                else if (launch?.Kind != LaunchKind.Server) WatchStartupAsync(true).Forget();
             }
             catch (Exception ex)
             {
                 launch ??= LaunchGate.Owner;
                 Debug.LogError($"Bootstrap network startup failed: {ex}");
-                AbandonLaunch();
+                FailLaunch();
             }
         }
 
@@ -65,6 +85,7 @@ namespace TheRavine.Base
         {
             if (initializing || stopping || _transitStarted) return;
             initializing = true;
+            WatchStartupAsync(false).Forget();
             ServiceLocator.Players.PlayerRegistered -= OnPlayerRegistered;
             try
             {
@@ -97,9 +118,8 @@ namespace TheRavine.Base
             catch (OperationCanceledException) when (stopping || _transitStarted) { }
             catch (Exception ex)
             {
-                if (ServiceLocator.Services.TryGet(out WorldRegistry failed)) failed.ReportLoadError(Loc.Get("worlds.could_not_enter_world"));
                 Debug.LogError($"Scene initialization failed: {ex}");
-                AbandonLaunch();
+                FailLaunch();
             }
         }
 
@@ -250,7 +270,8 @@ namespace TheRavine.Base
         {
             ServiceLocator.Players.PlayerRegistered -= OnPlayerRegistered;
 
-            if (ServiceLocator.Services.TryGet(out AutosaveCoordinator autosave)) await autosave.EndSessionAsync();
+            try { if (ServiceLocator.Services.TryGet(out AutosaveCoordinator autosave)) await autosave.EndSessionAsync(); }
+            catch (Exception ex) { Debug.LogError($"Autosave shutdown failed: {ex}"); }
             EntityManager entities = FindAnyObjectByType<EntityManager>();
             if (entities != null)
             {

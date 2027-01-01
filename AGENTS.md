@@ -1,6 +1,6 @@
 # TheRavine — rules for AI contributors
 
-Unity 6.7 (`6000.7.0f1`), C#. Own code: `Assets/Scripts`. Tests: `Assets/Tests/EditMode`. Task prompts follow `docs/PROMPT_TEMPLATE.md`.
+Unity 6.7 (`6000.7.1f1`), C#. Own code: `Assets/Scripts`. Tests: `Assets/Tests/EditMode`. Task prompts follow `docs/PROMPT_TEMPLATE.md`.
 English prompts and instructions. Reply in Russian without introductions or closing phrases.
 
 ## What to read

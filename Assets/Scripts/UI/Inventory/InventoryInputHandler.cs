@@ -96,7 +96,8 @@ namespace TheRavine.Inventory
 
         private void HandleDigitInput(InputAction.CallbackContext context)
         {
-            Select((int)context.ReadValue<float>());
+            if (PlayerUiInput.CanPlay(playerData))
+                Select((int)context.ReadValue<float>());
         }
 
         public void Select(int newIndex)

@@ -3,11 +3,14 @@ using UnityEngine.InputSystem;
 using Cysharp.Threading.Tasks;
 using System;
 using TheRavine.Base;
+using TheRavine.EntityControl;
 
 public class GameInitializer : MonoBehaviour
 {
+#if UNITY_EDITOR
     [SerializeField] private bool clearAllPlayerPrefs;
     [SerializeField] private bool createTestWorld;
+#endif
     [SerializeField] private Terminal terminal;
     [SerializeField] private InputActionAsset inputAsset;
 
@@ -25,8 +28,10 @@ public class GameInitializer : MonoBehaviour
         Instance = this;
         DontDestroyOnLoad(this);
 
+#if UNITY_EDITOR
         if (clearAllPlayerPrefs && !DedicatedLaunchArgs.Requested)
             PlayerPrefs.DeleteAll();
+#endif
         InitializeServices();
         Application.wantsToQuit += CanQuit;
     }
@@ -64,10 +69,12 @@ public class GameInitializer : MonoBehaviour
             terminal.Setup(logger, actions);
         }
 
+#if UNITY_EDITOR
         if (createTestWorld && !DedicatedLaunchArgs.Requested)
         {
             worldRegistry.CreateWorldAsync("test").Forget();
         }
+#endif
     }
 
     private bool HasGraphics => ServiceLocator.Services.TryGet(out GlobalSettingsController settings) && settings.Graphics != null;
@@ -135,11 +142,15 @@ public class GameInitializer : MonoBehaviour
     }
 
     private UiLayer failure;
+    private PlayerEntity suspendedPlayer;
 
     public void ShowSaveFailure()
     {
         if (!HasGraphics || failure != null) return;
         failure = new UiLayer("Menu", 500, transform);
+        if (UiFocus.Free && PlayerUiInput.Local() is PlayerEntity player &&
+            player.ControlMode == PlayerControlMode.Active && player.SetControlMode(PlayerControlMode.Suspended))
+            suspendedPlayer = player;
         UiFocus.Set(this, true);
         var window = UiKit.Window(UiKit.Box(failure.Root, "window-backdrop"), "menu");
         UiKit.TextKey(window, "pause.could_not_save_world", "ui-note");
@@ -152,6 +163,10 @@ public class GameInitializer : MonoBehaviour
     private void CloseFailure()
     {
         UiFocus.Set(this, false);
+        if (UiFocus.Free && suspendedPlayer != null && !suspendedPlayer.IsDisposed &&
+            suspendedPlayer.ControlMode == PlayerControlMode.Suspended)
+            suspendedPlayer.SetControlMode(PlayerControlMode.Active);
+        suspendedPlayer = null;
         failure?.Dispose();
         failure = null;
     }

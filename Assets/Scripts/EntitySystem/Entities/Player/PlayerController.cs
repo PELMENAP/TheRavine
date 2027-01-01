@@ -80,8 +80,7 @@ namespace TheRavine.EntityControl
         private double speechReadyTime;
         private bool isAccurance;
         private bool isHolding;
-        private bool CanControl => IsSpawned && IsOwner && playerEntity is PlayerEntity player &&
-            !player.IsDisposed && player.ControlMode == PlayerControlMode.Active;
+        private bool CanControl => IsSpawned && IsOwner && PlayerUiInput.CanPlay(playerEntity as PlayerEntity);
         private long aimCell = AimSnap.NoCell;
         private int aimLevel;
         private int aimRaise;
@@ -346,7 +345,9 @@ namespace TheRavine.EntityControl
                 _ => null
             };
 
-            if (CanControl) currentController?.EnableView();
+            // The loading curtain can still own focus when the controller is bound.
+            if (IsSpawned && IsOwner && playerEntity is PlayerEntity player && !player.IsDisposed &&
+                player.ControlMode == PlayerControlMode.Active) currentController?.EnableView();
             else currentController?.DisableView();
         }
 
@@ -524,10 +525,13 @@ namespace TheRavine.EntityControl
             profileSessions?.CancelChallenge(profileChallenge);
             if (profileChallenge != null) Array.Clear(profileChallenge, 0, profileChallenge.Length);
             profileChallenge = null;
+            ReleaseBindings();
             base.OnNetworkDespawn();
         }
 
-        public void OnDisable()
+        public void OnDisable() => ReleaseBindings();
+
+        private void ReleaseBindings()
         {
             StopBreathing();
             skillGraph?.BindCommandSender(null);
@@ -548,8 +552,11 @@ namespace TheRavine.EntityControl
             if (_settingsSource != null) _settingsSource.Settings.Changed -= SettingsChanged;
             _settingsSource = null;
             currentController?.MeetEnds();
+            currentController = null;
             unsubscribe?.Dispose();
+            unsubscribe = null;
             profileSaveSubscription?.Dispose();
+            profileSaveSubscription = null;
         }
 
     }

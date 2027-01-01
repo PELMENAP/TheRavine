@@ -6,6 +6,9 @@ namespace TheRavine.EntityControl
     // disabling the map so held movement and attacks are cancelled normally.
     public static class PlayerUiInput
     {
+        public static bool CanPlay(PlayerEntity player) => UiFocus.Free && player != null &&
+            !player.IsDisposed && player.ControlMode == PlayerControlMode.Active;
+
         public static PlayerEntity Local()
         {
             if (WorldAuthority.TryGetLocalClientId(out ulong id))

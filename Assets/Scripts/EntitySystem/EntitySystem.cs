@@ -13,13 +13,20 @@ namespace TheRavine.EntityControl
     {
         public GameObject CreateMob(Vector2 position, GameObject prefab)
         {
+            if (prefab == null) return null;
             GameObject curMob = Instantiate(prefab, position, Quaternion.identity);
-            IEntity entity = curMob.GetComponentInChildren<AEntityViewModel>().Entity;
-
-            if(entity is AEntity aEntity)
+            var view = curMob.GetComponentInChildren<AEntityViewModel>();
+            if (view == null || view.Entity is not AEntity entity || entity.IsDisposed)
             {
-                aEntity.Init();
+                Destroy(curMob);
+                return null;
             }
+            if (entity is MobEntity mob)
+            {
+                var mobView = curMob.GetComponentInChildren<MobView>(true);
+                if (mobView != null) mobView.Bind(mob);
+            }
+            entity.Init();
 
             return curMob;
         }
@@ -73,7 +80,7 @@ namespace TheRavine.EntityControl
         private AEntity cameraPlayer;
         public UniTask SetUpAsync(CancellationToken token)
         {
-            ServiceLocator.Register(this);
+            if (!ServiceLocator.Register(this)) throw new System.InvalidOperationException("Duplicate EntitySystem");
             RegisterFoodIndex();
 
             logger = ServiceLocator.GetService<RavineLogger>();
@@ -133,7 +140,7 @@ namespace TheRavine.EntityControl
                 actions.GetActionFrom("Gameplay", "Camera Scroll"),
                 player.GetEntityComponent<EventBusComponent>().EventBus,
                 settings);
-            ServiceLocator.Register(cameraInput);
+            if (!ServiceLocator.Register(cameraInput)) throw new System.InvalidOperationException("Duplicate camera input");
             cameraInput.Start();
         }
 
@@ -189,15 +196,16 @@ namespace TheRavine.EntityControl
             DisposeSnapshots();
             if (foodIndex != null) ServiceLocator.Services.Unregister(foodIndex);
             foodIndex = null;
-            cameraInput?.Stop();
-            if (cameraInput != null) ServiceLocator.Services.Unregister(cameraInput);
-            cameraInput = null;
-            cameraPlayer = null;
             OnDestroy();
         }
 
         public void OnDestroy()
         {
+            cameraInput?.Stop();
+            if (cameraInput != null) ServiceLocator.Services.Unregister(cameraInput);
+            cameraInput = null;
+            cameraPlayer = null;
+            ServiceLocator.Services.Unregister(this);
             ServiceLocator.Players.PlayerRegistered -= OnPlayerRegistered;
             ServiceLocator.Players.PlayerUnregistered -= OnPlayerUnregistered;
             DisposeSnapshots();

@@ -51,6 +51,74 @@ public class InventoryItemIdentityTests
     }
 
     [Test]
+    public void PendingPickupsShareEmptySlotsAndKeepPartialStacksAvailable()
+    {
+        using var inventory = new EventDrivenInventoryProxy(2);
+        Assert.IsTrue(inventory.TryToAdd(this, Item(_birch, 8)));
+        var pending = new PickUpReservation();
+        Assert.IsTrue(pending.TryReserve(_aspen, 1, inventory.FreeRoomFor(_aspen)));
+        Assert.AreEqual(2, pending.Available(_birch, inventory));
+        Assert.IsTrue(pending.TryReserve(_birch, 2, inventory.FreeRoomFor(_birch)));
+        Assert.AreEqual(0, pending.Available(_birch, inventory));
+        Assert.AreEqual(9, pending.Available(_aspen, inventory));
+        pending.Release(_aspen, 1);
+        Assert.AreEqual(10, pending.Available(_birch, inventory));
+        Assert.IsFalse(pending.TryReserve(_birch, int.MaxValue, int.MaxValue));
+    }
+
+    [Test]
+    public void ReplacedSlotsCannotMoveOrConsumeItemsInNewLayout()
+    {
+        var model = new InventoryModel(2);
+        Assert.IsTrue(model.TryToAdd(Item(_birch, 5)));
+        var old = model.Slots[0];
+        model.ReplaceSlots(new System.Collections.Generic.List<InventorySlot> { new(), new() });
+        Assert.IsTrue(model.TryToAdd(Item(_aspen, 4)));
+        Assert.IsFalse(model.TransitFromSlotToSlot(old, model.Slots[1]));
+        Assert.IsFalse(model.TransitFromSlotToSlot(model.Slots[0], old));
+        Assert.IsFalse(model.TryToAddSlot(old, Item(_birch, 2)));
+        Assert.IsFalse(model.TrySplit(old, 1, out _));
+        Assert.IsFalse(model.ConsumeFromSlot(old, 5));
+        Assert.AreEqual(5, old.amount);
+        Assert.AreEqual(4, model.GetItemAmount(_aspen.id));
+        Assert.AreEqual(1, model.FreeSlots);
+    }
+
+    [Test]
+    public void RefusedOverflowDoesNotPartiallyFillOrPublish()
+    {
+        using var inventory = new EventDrivenInventoryProxy(1);
+        Assert.IsTrue(inventory.TryToAdd(this, Item(_birch, 8)));
+        int updates = 0;
+        inventory.OnInventoryStateChangedEvent += _ => updates++;
+        Assert.IsFalse(inventory.TryToAddSlot(this, inventory.Slots[0], Item(_birch, 3)));
+        Assert.AreEqual(8, inventory.Slots[0].amount);
+        Assert.AreEqual(0, updates);
+    }
+
+    [Test]
+    public void GatheringReservesMaximumYieldWhileMiningUsesTheSourceStack()
+    {
+        var source = ScriptableObject.CreateInstance<ObjectInfo>();
+        var product = ScriptableObject.CreateInstance<ObjectInfo>();
+        try
+        {
+            source.ConfigurePlacementForTests(_birch);
+            product.ConfigurePlacementForTests(_aspen);
+            source.EditorAssignGather(product, 3);
+            Assert.AreSame(_aspen, source.PickupStack(2, 1.5f, false, out int gathered));
+            Assert.AreEqual(5, gathered);
+            Assert.AreSame(_birch, source.PickupStack(2, 1.5f, true, out int mined));
+            Assert.AreEqual(2, mined);
+        }
+        finally
+        {
+            Object.DestroyImmediate(source);
+            Object.DestroyImmediate(product);
+        }
+    }
+
+    [Test]
     public void SameIdStacks()
     {
         var model = new InventoryModel(2);

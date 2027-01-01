@@ -79,6 +79,12 @@ namespace TheRavine.EntityControl
 
         private void Tick()
         {
+            if (!UiFocus.Free)
+            {
+                if (_gesture.IsTracking) End(true);
+                _wheelStep = 0;
+                return;
+            }
             TickWheel();
 
             if (_settings != null && _settings.GetCurrent().controlType == ControlType.Mobile)

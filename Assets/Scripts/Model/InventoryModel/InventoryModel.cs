@@ -212,6 +212,7 @@ namespace TheRavine.Inventory
 
         public bool TryToAddSlot(InventorySlot slot, IInventoryItem item)
         {
+            if (slot == null || !_slots.Contains(slot)) return false;
             int amount = item.state.amount;
             if (amount <= 0) return false;
             if (!CanPlace(item.info, slot.kind)) return false;
@@ -243,13 +244,14 @@ namespace TheRavine.Inventory
 
         public bool TransitFromSlotToSlot(InventorySlot fromSlot, InventorySlot toSlot)
         {
-            if (fromSlot == toSlot || fromSlot.isEmpty) return false;
+            if (fromSlot == null || toSlot == null || fromSlot == toSlot || fromSlot.isEmpty ||
+                !_slots.Contains(fromSlot) || !_slots.Contains(toSlot)) return false;
             if (!CanPlace(fromSlot.item.info, toSlot.kind)) return false;
 
             if (toSlot.isEmpty || toSlot.Holds(fromSlot.itemId, fromSlot.quality))
             {
                 var currentToAmount = toSlot.isEmpty ? 0 : toSlot.amount;
-                var room = fromSlot.capacity - currentToAmount;
+                var room = (toSlot.isEmpty ? fromSlot.capacity : toSlot.capacity) - currentToAmount;
                 if (room <= 0) return false;
                 var amountToMove = Math.Min(fromSlot.amount, room);
 
@@ -278,7 +280,7 @@ namespace TheRavine.Inventory
 
         public bool ConsumeFromSlot(InventorySlot slot, int amount)
         {
-            if (slot == null || slot.isEmpty || amount <= 0 || amount > slot.amount) return false;
+            if (slot == null || slot.isEmpty || amount <= 0 || amount > slot.amount || !_slots.Contains(slot)) return false;
             slot.item.state.amount -= amount;
             if (slot.amount <= 0) ClearSlot(slot);
             return true;
@@ -287,7 +289,7 @@ namespace TheRavine.Inventory
         public bool TrySplit(InventorySlot from, int amount, out InventorySlot to)
         {
             to = null;
-            if (from == null || from.isEmpty || !from.kind.IsStorage()) return false;
+            if (from == null || from.isEmpty || !from.kind.IsStorage() || !_slots.Contains(from)) return false;
             if (amount <= 0 || amount >= from.amount) return false;
 
             InventorySlot target = null;
@@ -312,7 +314,7 @@ namespace TheRavine.Inventory
 
         public bool TryUnequip(InventorySlot from)
         {
-            if (from == null || from.isEmpty || !from.kind.IsEquipment()) return false;
+            if (from == null || from.isEmpty || !from.kind.IsEquipment() || !_slots.Contains(from)) return false;
             if (!TryToAdd(from.item)) return false;
             ClearSlot(from);
             return true;

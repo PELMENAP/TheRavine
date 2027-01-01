@@ -401,7 +401,7 @@ namespace TheRavine.EntityControl
             PickUpResultClientRpc(position, level, prefabId, amount, ok, OwnerTarget());
         }
 
-        private bool CanReceive(MapGenerator generator, ObjectSystem objects, long position, byte level)
+        private bool CanReceive(MapGenerator generator, ObjectSystem objects, long position, byte level, bool mined = false)
         {
             if (!generator.TryGetObject(position, level, out ObjectInstInfo target)) return true;
             ObjectInfo info = objects.GetInfo(target.PrefabID);
@@ -412,10 +412,11 @@ namespace TheRavine.EntityControl
                 float grip = skillGraph != null ? skillGraph.Modifiers.HandleWeight : 1f;
                 if (traits.Liftable && traits.Weight > SimulationRules.Frame.HandleMaxWeight * grip) return false;
             }
-            if (!UsesLedger) return true;
-            IInventoryItemInfo item = info.CanGather ? info.GatherYield.InventoryItemInfo : info.InventoryItemInfo;
-            int amount = info.CanGather ? (int)math.ceil(info.GatherAmount * (skillGraph != null ? skillGraph.Modifiers.GatherYield : 1f)) : target.Amount;
-            return item == null || ledger.CanCredit(item, amount);
+            var item = info.PickupStack(target.Amount, skillGraph != null ? skillGraph.Modifiers.GatherYield : 1f,
+                mined, out int amount);
+            if (item == null || amount <= 0) return false;
+            if (UsesLedger) return ledger.CanCredit(item, amount);
+            return ServiceLocator.Services.TryGet(out EventDrivenInventoryProxy inventory) && inventory.CanFit(item, amount);
         }
 
 

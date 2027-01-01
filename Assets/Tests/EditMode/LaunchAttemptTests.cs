@@ -256,6 +256,37 @@ public class LaunchAttemptTests
     }
 
     [Test]
+    public void TenHostLaunchesRejectDoubleClicksAndIgnorePreviousDisconnects()
+    {
+        LaunchAttempt previous = null;
+        for (int i = 0; i < 10; i++)
+        {
+            var next = Begin(LaunchKind.Host);
+            Assert.IsFalse(LaunchGate.Cancel(previous));
+            Assert.IsFalse(LaunchGate.TryBegin(LaunchKind.Client, Start, out _));
+            Assert.IsTrue(next.TryStart());
+            Assert.IsFalse(next.TryStart());
+            Assert.IsTrue(LaunchGate.End(next, true));
+            Assert.IsFalse(LaunchGate.ReleaseScene(previous));
+            Assert.IsTrue(LaunchGate.ReleaseScene(next));
+            Assert.IsFalse(LaunchGate.Busy);
+            previous = next;
+        }
+        Assert.AreEqual(10, _starts);
+    }
+
+    [Test]
+    public void NetworkLaunchCannotReloadMenuAsGame()
+    {
+        var manager = Type.GetType("NetworkConnectionManager, Assembly-CSharp", true);
+        var result = (Cysharp.Threading.Tasks.UniTask<bool>)manager.GetMethod("LaunchLocalAsync")
+            .Invoke(null, new object[] { 0 });
+        Assert.IsFalse(result.GetAwaiter().GetResult());
+        Assert.IsFalse(LaunchGate.Busy);
+        Assert.IsFalse(SceneLoader.IsLoading);
+    }
+
+    [Test]
     public void MissingGameSceneLeavesTheMenuAndLaunchSlotAvailable()
     {
         var manager = Type.GetType("NetworkConnectionManager, Assembly-CSharp", true);

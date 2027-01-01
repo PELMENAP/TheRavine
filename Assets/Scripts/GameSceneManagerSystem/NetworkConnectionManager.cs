@@ -275,8 +275,9 @@ public sealed class NetworkConnectionManager
 
     private async UniTask<bool> StartNetworkModeAsync(LaunchKind kind, Func<bool> startAction)
     {
-        if (SceneLoader.IsLoading || LaunchGate.Busy) return false;
-        if (ServiceLocator.Services.TryGet(out WorldRegistry registry) && registry.IsLoading.CurrentValue) return false;
+        if (targetSceneIndex <= 0 || SceneLoader.IsLoading || LaunchGate.Busy) return false;
+        if (ServiceLocator.Services.TryGet(out WorldRegistry registry) &&
+            (registry.IsLoading.CurrentValue || kind == LaunchKind.Client && registry.HasLoadedWorld)) return false;
         if (!LaunchGate.TryBegin(kind, startAction, out var attempt)) return false;
         ownedAttempt = attempt;
         bool activated = false;
@@ -301,7 +302,8 @@ public sealed class NetworkConnectionManager
         catch (Exception ex)
         {
             Debug.LogError($"Failed to start network mode: {ex}");
-            if (LaunchGate.Cancel(attempt) && activated) ReturnToMenuFromGameScene();
+            if (activated) ReturnToMenuFromGameScene();
+            LaunchGate.Cancel(attempt);
             return false;
         }
         finally
@@ -315,6 +317,10 @@ public sealed class NetworkConnectionManager
     {
         if (ownedAttempt == null || !ReferenceEquals(LaunchGate.Owner, ownedAttempt)) return;
         var bootstrap = UnityEngine.Object.FindAnyObjectByType<Bootstrap>();
-        if (bootstrap != null) bootstrap.AbandonLaunch();
+        if (bootstrap == null) return;
+        if (ownedAttempt.Kind == LaunchKind.Client && !ownedAttempt.Cancelled &&
+            ServiceLocator.Services.TryGet(out WorldRegistry registry))
+            registry.ReportLoadError(Loc.Get("menu.could_not_connect"));
+        bootstrap.AbandonLaunch();
     }
 }

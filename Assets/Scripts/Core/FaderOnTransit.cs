@@ -90,7 +90,7 @@ public class FaderOnTransit : MonoBehaviour
 
     private void Fade(bool entering, Action callback)
     {
-        if (IsFading) return;
+        if (IsFading) _currentMotionHandle.TryCancel();
         IsFading = true;
         UiFocus.Set(this, true);
         if (entering)

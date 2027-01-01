@@ -14,7 +14,7 @@ namespace TheRavine.EntityControl
         }
         public override void SetUp()
         {
-            throw new NotImplementedException();
+            // The constructor owns MainComponent. MobController owns movement registration.
         }
         public override void Init()
         {

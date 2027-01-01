@@ -137,6 +137,17 @@ public class ObjectInfo : ScriptableObject
     public bool IsMarketTerminal => isMarketTerminal;
     public ObjectInfo GatherYield => gatherYield;
     public int GatherAmount => gatherAmount;
+
+    public InventoryItemInfo PickupStack(int units, float yieldMultiplier, bool mined, out int maximum)
+    {
+        if (!mined && CanGather)
+        {
+            maximum = Mathf.CeilToInt(gatherAmount * yieldMultiplier);
+            return gatherYield.InventoryItemInfo;
+        }
+        maximum = units;
+        return inventoryItemInfo;
+    }
     public bool CanGather => gatherYield != null && gatherAmount > 0 && gatherYield.InventoryItemInfo != null;
     public WoodKind WoodKind => woodKind;
     public ushort DefaultAmount => defaultAmount;

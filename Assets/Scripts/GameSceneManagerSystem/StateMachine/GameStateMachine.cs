@@ -47,14 +47,14 @@ namespace TheRavine.Base
             while (!cancelled && !token.IsCancellationRequested && Time.unscaledTime < deadline)
             {
                 if (LocalPlayerStartedFallingOrLanded()) break;
-                if (await UniTask.Yield(PlayerLoopTiming.FixedUpdate, token).SuppressCancellationThrow()) return;
+                if (await UniTask.Yield(PlayerLoopTiming.Update, token).SuppressCancellationThrow()) return;
             }
             if (cancelled || token.IsCancellationRequested || !GraphicsDeviceAvailability.HasDevice) return;
 
             var fader = FaderOnTransit.Instance;
             if (fader.IsFading)
             {
-                if (await UniTask.WaitUntil(() => fader == null || !fader.IsFading, cancellationToken: token)
+                if (await UniTask.WaitUntil(() => cancelled || fader == null || !fader.IsFading || Time.unscaledTime >= deadline, cancellationToken: token)
                     .SuppressCancellationThrow()) return;
                 if (cancelled || fader == null) return;
             }

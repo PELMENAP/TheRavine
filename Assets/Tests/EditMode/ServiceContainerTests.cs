@@ -353,6 +353,44 @@ public class MobPrefabTests
     }
 
     [Test]
+    public void DuplicateMobAndMissingTransformDoNotChangeNativeRowCount()
+    {
+        var host = new GameObject("mob registry");
+        var info = ScriptableObject.CreateInstance<EntityInfo>();
+        var controller = host.AddComponent<MobController>();
+        using var logger = new RavineLogger(null, "mob-registry-test.log");
+        using var mob = new MobEntity(info, null);
+        var rules = TestRules.Bind();
+        try
+        {
+            Assert.IsTrue(ServiceLocator.Services.Register(logger));
+            controller.SetUpAsync(default).GetAwaiter().GetResult();
+            mob.SetUp();
+            mob.SetUp();
+            var roam = host.AddComponent<RoamMoveController>();
+            roam.Dispose();
+            roam.Dispose();
+            controller.AddMobToUpdate(mob);
+            Assert.AreEqual(0, controller.GetEntityCount());
+            mob.AddComponentToEntity(new TransformComponent(host.transform, host.transform));
+            controller.AddMobToUpdate(mob);
+            controller.AddMobToUpdate(mob);
+            Assert.AreEqual(1, controller.GetEntityCount());
+            controller.RemoveMobFromUpdate(mob);
+            controller.BreakUp();
+            Assert.AreEqual(0, controller.GetEntityCount());
+            Assert.IsFalse(ServiceLocator.Services.TryGet(out MobController _));
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(host);
+            UnityEngine.Object.DestroyImmediate(info);
+            ServiceLocator.Services.Unregister(logger);
+            TestRules.Release(rules);
+        }
+    }
+
+    [Test]
     public void BodyLookupUsesPrefabIdentityAndFallsBackForMissingEntries()
     {
         var rules = TestRules.Bind();

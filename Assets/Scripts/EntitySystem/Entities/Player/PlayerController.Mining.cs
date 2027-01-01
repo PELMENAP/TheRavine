@@ -86,7 +86,7 @@ namespace TheRavine.EntityControl
             {
                 ObjectInfo tool = objects.GetInfo(toolId);
                 if (generator.TryGetObject(cell, level, out ObjectInstInfo target) && MiningLaw.CanMine(objects.GetInfo(target.PrefabID), tool) &&
-                    HasTool(tool) && CanReceive(generator, objects, cell, level))
+                    HasTool(tool) && CanReceive(generator, objects, cell, level, mined: true))
                 {
                     float rule = SimulationRules.Active.MineSeconds / (skillGraph != null ? skillGraph.Modifiers.MineSpeed : 1f);
                     mineWork = MiningWork.Begin(cell, level, in target, tool, SimulationClock.TimeD, rule);
@@ -123,7 +123,7 @@ namespace TheRavine.EntityControl
 
             mineWork = default;
             WorldEditResult result = WorldEdits.TryMine(generator, objects.infoRegistry, at, reach, work.Cell, work.Level,
-                CanReceive(generator, objects, work.Cell, work.Level), true, out int prefabId, out int amount);
+                CanReceive(generator, objects, work.Cell, work.Level, mined: true), true, out int prefabId, out int amount);
             bool ok = result == WorldEditResult.Ok;
             if (ok)
             {

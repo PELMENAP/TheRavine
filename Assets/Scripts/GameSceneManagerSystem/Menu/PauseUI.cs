@@ -23,6 +23,7 @@ public class PauseUI : MonoBehaviour, ISetAble
         actionMapController = ServiceLocator.GetService<ActionMapController>();
         playerData = PlayerUiInput.Local();
 
+        UiFocus.DismissRequested += Dismiss;
         FightButtonsLauncher.PauseRequested += ToggleFromTouch;
         enterAction = EnterRef.action;
         quitAction = QuitRef.action;
@@ -102,7 +103,7 @@ public class PauseUI : MonoBehaviour, ISetAble
 
     private void SetPaused(bool paused)
     {
-        if (playerData != null && playerData.IsDisposed) return;
+        if (playerData != null && playerData.IsDisposed) playerData = PlayerUiInput.Local();
         isActive = paused;
         UiFocus.Set(this, paused);
         ShowOptions(false);
@@ -120,9 +121,15 @@ public class PauseUI : MonoBehaviour, ISetAble
         UiKit.Show(backdrop, isActive);
     }
 
+    private void Dismiss()
+    {
+        if (isActive) SetPaused(false);
+    }
+
     private void UnbindInput()
     {
         UiFocus.Set(this, false);
+        UiFocus.DismissRequested -= Dismiss;
         FightButtonsLauncher.PauseRequested -= ToggleFromTouch;
         if (enterAction != null) enterAction.performed -= TogglePause;
         if (quitAction != null) quitAction.performed -= TogglePause;

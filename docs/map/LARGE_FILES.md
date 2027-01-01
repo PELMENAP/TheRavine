@@ -11,7 +11,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1942 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/FarObjectRenderer.cs` | 1793 |
 | `Assets/Tests/EditMode/ItemDescriberTests.cs` | 1552 |
-| `Assets/Tests/EditMode/PopulationCheckpointTests.cs` | 1124 |
+| `Assets/Tests/EditMode/PopulationCheckpointTests.cs` | 1169 |
 | `Assets/Scripts/EntitySystem/AI/Critters/CritterSystem.cs` | 1026 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 938 |
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs` | 903 |
@@ -21,7 +21,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Tests/EditMode/CellTests.cs` | 859 |
 | `Assets/Tests/EditMode/PlayerLineageTests.cs` | 852 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereSystem.cs` | 842 |
-| `Assets/Scripts/UI/Inventory/UIInventory.cs` | 831 |
+| `Assets/Scripts/UI/Inventory/UIInventory.cs` | 835 |
 | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 807 |
 | `Assets/Tests/EditMode/BiosphereBatchTests.cs` | 802 |
 | `Assets/Scripts/EntitySystem/Economy/CaravanTrade.cs` | 796 |
@@ -60,8 +60,8 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Tests/EditMode/ChunkStoreTests.cs` | 584 |
 | `Assets/Scripts/SFX/Audio/AudioService.cs` | 565 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 564 |
+| `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | 563 |
 | `Assets/Scripts/Terminal/Rive/Core/RiveExecutor.cs` | 561 |
-| `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | 556 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/EndlessTerrain.cs` | 556 |
 | `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Economy.cs` | 549 |
 | `Assets/Scripts/EntitySystem/Economy/TransitService.cs` | 543 |
@@ -520,7 +520,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Tests/EditMode/PopulationCheckpointTests.cs`
 
-- 12–1124 class PopulationCheckpointTests
+- 12–1169 class PopulationCheckpointTests
   - 16 Example
   - 42 PersonalGeographyRoundTripsAndRejectsTruncation
   - 66 Clean
@@ -573,16 +573,17 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 936 ExpectFailure
   - 939 StarterRetryAndInterruptedPublicationRecoverOneGeneration
   - 976 RenameRollbackKeepsSourceAndNeverConsumesDestination
-  - 1020 ExitCancelsRunningAutosaveAndCapturesLatestState
-  - 1049 FailedCreateAndDeleteDoNotPublishPartialCatalogue
-  - 1107 VersionSixteenPreservesDirectedConnectionRecords
-  - 1076–1105 class MemoryStorage
-    - 1083 PauseNextWrite
-    - 1084 Resume
-    - 1086 SaveAsync
-    - 1097 LoadAsync
-    - 1099 ExistsAsync
-    - 1100 DeleteAsync
+  - 1020 TenSessionsAlternateWorldsWithoutSharingCapturesOrPopulation
+  - 1065 ExitCancelsRunningAutosaveAndCapturesLatestState
+  - 1094 FailedCreateAndDeleteDoNotPublishPartialCatalogue
+  - 1152 VersionSixteenPreservesDirectedConnectionRecords
+  - 1121–1150 class MemoryStorage
+    - 1128 PauseNextWrite
+    - 1129 Resume
+    - 1131 SaveAsync
+    - 1142 LoadAsync
+    - 1144 ExistsAsync
+    - 1145 DeleteAsync
 
 ## `Assets/Scripts/EntitySystem/AI/Critters/CritterSystem.cs`
 
@@ -1073,66 +1074,66 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/UI/Inventory/UIInventory.cs`
 
-- 19–830 class UIInventory
+- 19–834 class UIInventory
   - 62 FindItem
   - 82 HasItem
   - 87 SetUpAsync
-  - 132 OnPlayerRegistered
-  - 134 BindPlayerAsync
-  - 145 OnPlayerUnregistered
-  - 151 UnbindPlayer
-  - 197 DefaultSlotKinds
-  - 218 LoadInventoryDataAsync
-  - 278 TryGetActiveCell
-  - 291 HasPlaceableInActiveCell
-  - 294 GetActivePlaceableInfo
-  - 324 IndexOfSlot
-  - 343 GetActiveInfo
-  - 350 HasRoomFor
-  - 356 OnMine
-  - 387 PlaceObjectEvent
-  - 411 OnOwnerDamaged
-  - 418 OnBodyChanged
-  - 426 PlayEditSound
-  - 438 MaterialOf
-  - 443 OnPlaceResult
-  - 466 AvailableSound
-  - 483 TryReserveObjects
-  - 499 ReleaseObjects
-  - 505 ItemIdOf
-  - 507 OnDepositResult
-  - 517 OnMarketResult
-  - 527 OnMarketGoods
-  - 534 CanUse
-  - 536 TryUse
-  - 543 CanTakeApart
-  - 545 TryTakeApart
-  - 548 TryResolveProduct
-  - 555 TryResolveEdible
-  - 562 OnBuildResult
-  - 564 OnMarkResult
-  - 566 OnNothingHeld
-  - 568 OnRestResult
-  - 570 OnCourtResult
-  - 572 OnCourtOutcome
-  - 574 OnEatResult
-  - 584 OnCraftResult
-  - 601 OnThingBroke
-  - 609 OnTakenApart
-  - 632 OnCraftForeseen
-  - 640 OnCraftOutcome
-  - 648 OnForageResult
-  - 650 OnDeed
-  - 656 OnBlueprintResult
-  - 672 OnInventoryStateChanged
-  - 681 LateUpdate
-  - 695 PickUpEvent
-  - 720 OnPickUpResult
-  - 747 TryFindSlotRect
-  - 765 SaveInventory
-  - 781 TryGrant
-  - 789 DrainAll
-  - 798 BreakUp
+  - 133 OnPlayerRegistered
+  - 135 BindPlayerAsync
+  - 146 OnPlayerUnregistered
+  - 152 UnbindPlayer
+  - 198 DefaultSlotKinds
+  - 219 LoadInventoryDataAsync
+  - 279 TryGetActiveCell
+  - 292 HasPlaceableInActiveCell
+  - 295 GetActivePlaceableInfo
+  - 325 IndexOfSlot
+  - 344 GetActiveInfo
+  - 351 HasRoomFor
+  - 357 OnMine
+  - 388 PlaceObjectEvent
+  - 412 OnOwnerDamaged
+  - 419 OnBodyChanged
+  - 427 PlayEditSound
+  - 439 MaterialOf
+  - 444 OnPlaceResult
+  - 467 AvailableSound
+  - 484 TryReserveObjects
+  - 500 ReleaseObjects
+  - 506 ItemIdOf
+  - 508 OnDepositResult
+  - 518 OnMarketResult
+  - 528 OnMarketGoods
+  - 535 CanUse
+  - 537 TryUse
+  - 544 CanTakeApart
+  - 546 TryTakeApart
+  - 549 TryResolveProduct
+  - 556 TryResolveEdible
+  - 563 OnBuildResult
+  - 565 OnMarkResult
+  - 567 OnNothingHeld
+  - 569 OnRestResult
+  - 571 OnCourtResult
+  - 573 OnCourtOutcome
+  - 575 OnEatResult
+  - 585 OnCraftResult
+  - 602 OnThingBroke
+  - 610 OnTakenApart
+  - 633 OnCraftForeseen
+  - 641 OnCraftOutcome
+  - 649 OnForageResult
+  - 651 OnDeed
+  - 657 OnBlueprintResult
+  - 673 OnInventoryStateChanged
+  - 682 LateUpdate
+  - 696 PickUpEvent
+  - 724 OnPickUpResult
+  - 751 TryFindSlotRect
+  - 769 SaveInventory
+  - 785 TryGrant
+  - 793 DrainAll
+  - 802 BreakUp
   - 68–72 struct PendingPickUp
   - 74–80 struct PendingPlace
 
@@ -2631,6 +2632,27 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 532 ApplyAdd
   - 547 Spread
 
+## `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs`
+
+- 22–562 class PlayerController
+  - 187 OnNetworkSpawn
+  - 196 SetInitialValues
+  - 221 SetUp
+  - 306 BindCamera
+  - 314 SettingsChanged
+  - 319 ApplyControlType
+  - 354 SavePlayerPosition
+  - 362 DelayedInit
+  - 397 GetPlayerComponents
+  - 414 AttachViewOrientation
+  - 428 ProcessInput
+  - 437 ApplyControlMode
+  - 451 CancelInput
+  - 467 ResetAim
+  - 484 OnNetworkDespawn
+  - 532 OnDisable
+  - 534 ReleaseBindings
+
 ## `Assets/Scripts/Terminal/Rive/Core/RiveExecutor.cs`
 
 - 9–534 class RiveExecutor
@@ -2664,26 +2686,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 516 ExecuteIndexAssignAsync
 - 536–551 struct ExecutionResult
 - 553–560 enum ExecutionAction
-
-## `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs`
-
-- 22–555 class PlayerController
-  - 188 OnNetworkSpawn
-  - 197 SetInitialValues
-  - 222 SetUp
-  - 307 BindCamera
-  - 315 SettingsChanged
-  - 320 ApplyControlType
-  - 353 SavePlayerPosition
-  - 361 DelayedInit
-  - 396 GetPlayerComponents
-  - 413 AttachViewOrientation
-  - 427 ProcessInput
-  - 436 ApplyControlMode
-  - 450 CancelInput
-  - 466 ResetAim
-  - 483 OnNetworkDespawn
-  - 530 OnDisable
 
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/EndlessTerrain.cs`
 

@@ -47,6 +47,7 @@ namespace TheRavine.ObjectControl
             private readonly Transform holder;
             private readonly Stack<PooledObject> inactive;
             private readonly List<PooledObject> active;
+            private bool retired;
 
             public int ActiveCount { get; private set; }
             public int InactiveCount => inactive.Count;
@@ -68,12 +69,14 @@ namespace TheRavine.ObjectControl
 
             public void Prewarm(int count)
             {
+                if (retired) return;
                 for (int i = inactive.Count; i < count; i++)
                     inactive.Push(Create());
             }
 
             public PooledObject Get(Vector3 position)
             {
+                if (retired) return null;
                 PooledObject obj = inactive.Count > 0 ? inactive.Pop() : Create();
                 obj.Transform.localScale = obj.BaseScale;
                 obj.Place(position);
@@ -87,7 +90,7 @@ namespace TheRavine.ObjectControl
 
             public void Move(PooledObject obj, Vector3 position)
             {
-                if (obj == null || !obj.IsActive) return;
+                if (obj == null || !obj.IsActive || obj.Owner != this) return;
                 obj.Place(position);
             }
 
@@ -104,6 +107,23 @@ namespace TheRavine.ObjectControl
                 obj.GameObject.SetActive(false);
                 inactive.Push(obj);
                 ActiveCount--;
+            }
+
+            internal void Retire()
+            {
+                retired = true;
+                foreach (var obj in active)
+                {
+                    obj.IsActive = false;
+                    obj.ActiveIndex = -1;
+                }
+                active.Clear();
+                inactive.Clear();
+                ActiveCount = 0;
+                if (holder == null) return;
+                holder.gameObject.SetActive(false);
+                if (Application.isPlaying) UnityEngine.Object.Destroy(holder.gameObject);
+                else UnityEngine.Object.DestroyImmediate(holder.gameObject);
             }
 
             private PooledObject Create() =>
@@ -144,6 +164,10 @@ namespace TheRavine.ObjectControl
                 pool.Release(obj);
         }
 
-        public void Dispose() => pools.Clear();
+        public void Dispose()
+        {
+            foreach (var pool in pools.Values) pool.Retire();
+            pools.Clear();
+        }
     }
 }

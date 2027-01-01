@@ -61,6 +61,23 @@ public class PoolScaleTests
     }
 
     [Test]
+    public void DisposingPoolsRetiresActiveAndInactiveObjectsAndAllowsLateRelease()
+    {
+        var pool = manager.Register(1, prefab, 2);
+        var item = pool.Get(Vector3.one);
+        manager.Register(2, prefab).Move(item, Vector3.zero);
+        Assert.AreEqual(Vector3.one, item.Position);
+        manager.Dispose();
+        pool.Release(item);
+        Assert.IsFalse(item.IsActive);
+        Assert.IsFalse(pool.TryGetFirstActive(out _));
+        pool.Prewarm(1);
+        Assert.IsNull(pool.Get(Vector3.zero));
+        Assert.AreEqual(0, pool.InactiveCount);
+        Assert.AreEqual(0, host.transform.childCount);
+    }
+
+    [Test]
     public void DoubleReleaseIsIgnored()
     {
         PoolManager.Pool pool = manager.Register(1, prefab);

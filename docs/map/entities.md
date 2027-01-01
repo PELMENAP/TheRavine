@@ -41,7 +41,7 @@ AI agents are a separate family (`EntityModel`): `docs/map/ai.md`. The player: `
 ## Data flow
 
 1. `MobGenerator` diffs the chunks around the player against the spawned set (`_diffBuf`, `_pruneBuf`, no allocation).
-2. It calls `EntitySystem.CreateMob`, which instantiates the prefab and calls `AEntity.Init`.
+2. It calls `EntitySystem.CreateMob`, which requires a bound view model and calls `AEntity.Init`. Unbound instances are destroyed.
 3. The entity's view model subscribes to the entity; despawn and destruction detach the event handlers.
 4. `EntitySystem.FixedUpdate` ticks the entities in `global`; today these are players only.
 

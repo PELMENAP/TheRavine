@@ -18,9 +18,9 @@ public class NetworkUIController : MonoBehaviour
     private TextField ip, world;
     private Label status;
     private Button disconnect;
-    private bool cancelled;
+    private bool cancelled, pending;
 
-    public void Build(VisualElement parent, VisualElement nav)
+    public void Build(VisualElement parent, VisualElement nav, int gameSceneIndex)
     {
         network = NetworkManager.Singleton;
         if (transport == null && network != null) transport = network.GetComponent<UnityTransport>();
@@ -30,6 +30,7 @@ public class NetworkUIController : MonoBehaviour
             return;
         }
         navigation = nav;
+        targetSceneIndex = gameSceneIndex;
         connection = new NetworkConnectionManager(targetSceneIndex);
         config = new NetworkTransportConfig(transport);
         actions = Scroll(parent);
@@ -70,12 +71,14 @@ public class NetworkUIController : MonoBehaviour
 
     private async UniTask StartMode(Func<UniTask<bool>> start, bool local)
     {
+        if (pending || LaunchGate.Busy || SceneLoader.IsLoading) return;
         string address = ip.value.Trim();
         if (!config.IsValidIP(address))
         {
             Set(status, Loc.Get("menu.check_the_ip_address"));
             return;
         }
+        pending = true;
         cancelled = false;
         Busy(true);
         Set(status, Loc.Get("menu.connecting"));
@@ -90,21 +93,30 @@ public class NetworkUIController : MonoBehaviour
                 if (!WorldRegistry.IsValidWorldName(id) || !registry.AvailableWorlds.Contains(id) ||
                     !await registry.LoadWorldAsync(id) || registry.CurrentWorldId.CurrentValue != id)
                 {
-                    Set(status, Loc.Get("menu.enter_a_world_name_from_the"));
+                    if (this != null) Set(status, Loc.Get("menu.enter_a_world_name_from_the"));
                     return;
                 }
             }
+            else if (!await ServiceLocator.GetService<WorldRegistry>().UnloadWorldAsync())
+            {
+                if (this != null) Set(status, Loc.Get("worlds.could_not_save_or_close_world"));
+                return;
+            }
             if (!cancelled && this != null) connected = await start();
-            if (!connected) Set(status, cancelled ? Loc.Get("menu.connection_cancelled") : Loc.Get("menu.could_not_connect"));
+            if (!connected && this != null) Set(status, cancelled ? Loc.Get("menu.connection_cancelled") : Loc.Get("menu.could_not_connect"));
         }
-        catch (Exception ex) { Set(status, ex.Message); }
-        finally { if (!connected) Busy(false); }
+        catch (Exception ex) { if (this != null) Set(status, ex.Message); }
+        finally
+        {
+            pending = false;
+            if (!connected && this != null) Busy(false);
+        }
     }
 
     private void Started() => Set(status, Loc.Get("menu.server_started"));
     private void Disconnected(ulong id)
     {
-        if (network != null && id == network.LocalClientId) Busy(false);
+        if (!pending && network != null && id == network.LocalClientId) Busy(false);
     }
 
     public void Release()
