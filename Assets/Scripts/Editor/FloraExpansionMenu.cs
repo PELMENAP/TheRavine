@@ -243,7 +243,7 @@ public static class FloraExpansionMenu
         ThingTool.WriteAttractor(11, boots, new MaterialVector(0.59f, 0.46f, 0.27f, 0.07f, 0.15f, 0.71f), new MaterialVector(3f, 3f, 1f, 0f, 1f, 1f), 0.10f, 1.8f, 1);
         ThingTool.WriteSalvage(boots, willowFiber, 1);
 
-        ThingTool.WriteAttractor(12, lightningRod, new MaterialVector(0.46f, 0.10f, 0.07f, 0.60f, 0.11f, 0.44f), new MaterialVector(3f, 1f, 1f, 3f, 0f, 2f), 0.10f, 2.0f, 1);
+        ThingTool.WriteAttractor(12, lightningRod, new MaterialVector(0.46f, 0.10f, 0.07f, 0.60f, 0.11f, 0.44f), new MaterialVector(3f, 1f, 1f, 3f, 0f, 2f), 0.10f, 2.5f, 1);
         ObjectInfo chunk = CraftMenu.Find(db, CraftMenu.ChunkId);
         if (chunk != null) ThingTool.WriteSalvage(lightningRod, chunk, 1);
 
@@ -270,9 +270,9 @@ public static class FloraExpansionMenu
         MaterialVector woodVec = willow ? WillowFiberVec : JuniperWoodVec;
 
         ObjectInfo stump = WriteWorldOnly(db, species + "Stump", BehaviourType.NAL, WoodKind.Dead, true, woodVec,
-            BuildStumpMesh(species + "Stump", bark, 0.85f, 0.48f), mat, 0.45f, 0.9f);
+            BuildStumpMesh(species + "Stump", bark, 0.85f, 0.48f), mat, 0.45f, 0.9f, 120f);
         ObjectInfo dead = WriteWorldOnly(db, "Dead" + species, BehaviourType.NAL, WoodKind.Dead, true, woodVec,
-            BuildDeadTreeMesh("Dead" + species, DeadWood, 3.8f, 0.34f), mat, 0.35f, 3.8f);
+            BuildDeadTreeMesh("Dead" + species, DeadWood, 3.8f, 0.34f), mat, 0.35f, 3.8f, 60f);
         ObjectInfo adult = WriteWorldOnly(db, species, BehaviourType.GROW, WoodKind.Living, true, woodVec,
             TryImportFlora(species) ?? BuildTreeMesh(species, bark, leaf, willow), mat, 0.55f, willow ? 4.4f : 4.8f);
         ObjectInfo sapling = WriteWorldOnly(db, species + "Sapling", BehaviourType.GROW, WoodKind.Living, true, woodVec,
@@ -334,7 +334,7 @@ public static class FloraExpansionMenu
     }
 
     private static ObjectInfo WriteWorldOnly(ItemPipelineValidator.Database db, string name, BehaviourType behaviour, WoodKind wood,
-        bool burn, MaterialVector material, Mesh mesh, Material mat, float radius, float height)
+        bool burn, MaterialVector material, Mesh mesh, Material mat, float radius, float height, float decaySeconds = 0f)
     {
         GameObject prefab = EnsurePrefab(name, mesh, mat);
         bool changed = false;
@@ -347,6 +347,7 @@ public static class FloraExpansionMenu
         so.FindProperty("placementKind").enumValueIndex = (int)PlacementKind.Surface2D;
         so.FindProperty("levels").intValue = 1;
         so.FindProperty("defaultAmount").intValue = 1;
+        so.FindProperty("decaySeconds").floatValue = decaySeconds;
         so.FindProperty("objectCanBurn").boolValue = burn;
         so.FindProperty("woodKind").enumValueIndex = (int)wood;
         so.FindProperty("collisionKind").enumValueIndex = (int)CollisionKind.Cylinder;

@@ -30,7 +30,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron/DelayedPerceptron.cs` | 765 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere/CellTickJob.cs` | 755 |
 | `Assets/Scripts/Editor/RemainsMeshBuilder.cs` | 750 |
-| `Assets/Scripts/Editor/FloraExpansionMenu.cs` | 731 |
+| `Assets/Scripts/Editor/FloraExpansionMenu.cs` | 732 |
 | `Assets/Scripts/GameSceneManagerSystem/ClientGraphics.cs` | 731 |
 | `Assets/Scripts/Core/Rendering/VisibilityConfig.cs` | 725 |
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs` | 724 |
@@ -1509,34 +1509,34 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/Editor/FloraExpansionMenu.cs`
 
-- 14–731 class FloraExpansionMenu
+- 14–732 class FloraExpansionMenu
   - 83 Create
   - 265 BuildTreeSpecies
   - 308 SetEvolution
   - 315 AddSpawnProfile
   - 336 WriteWorldOnly
-  - 364 WriteEntry
-  - 431 EnsurePrefab
-  - 464 LoadFloraMaterial
-  - 477 SaveMesh
-  - 493 TryImportArtifact
-  - 496 TryImportFlora
-  - 499 TryImportFromFolder
-  - 535 BuildTreeMesh
-  - 557 BuildDeadTreeMesh
-  - 566 BuildStumpMesh
-  - 575 BuildHerbMesh
-  - 589 BuildCattailMesh
-  - 604 BuildBundleMesh
-  - 613 BuildGarmentMesh
-  - 622 BuildRodMesh
-  - 632 MakeMesh
-  - 643 AddCard
-  - 654 AddCylinder
-  - 676 AddCone
-  - 695 AddBox
-  - 716 ToSpace
-  - 723 EnsureFolders
+  - 365 WriteEntry
+  - 432 EnsurePrefab
+  - 465 LoadFloraMaterial
+  - 478 SaveMesh
+  - 494 TryImportArtifact
+  - 497 TryImportFlora
+  - 500 TryImportFromFolder
+  - 536 BuildTreeMesh
+  - 558 BuildDeadTreeMesh
+  - 567 BuildStumpMesh
+  - 576 BuildHerbMesh
+  - 590 BuildCattailMesh
+  - 605 BuildBundleMesh
+  - 614 BuildGarmentMesh
+  - 623 BuildRodMesh
+  - 633 MakeMesh
+  - 644 AddCard
+  - 655 AddCylinder
+  - 677 AddCone
+  - 696 AddBox
+  - 717 ToSpace
+  - 724 EnsureFolders
   - 65–81 struct ItemSpec
 
 ## `Assets/Scripts/GameSceneManagerSystem/ClientGraphics.cs`
