@@ -137,7 +137,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Slot` | 5 | 857 |
 | `Assets/Scripts/UI/View` | 5 | 425 |
 | `Assets/Scripts/UI/Windows` | 2 | 375 |
-| `Assets/Tests/EditMode` | 284 | 64616 |
+| `Assets/Tests/EditMode` | 284 | 64637 |
 | `Assets/Tests/EditMode/Menu` | 1 | 207 |
 | `Assets/Tests/Performance` | 1 | 56 |
 

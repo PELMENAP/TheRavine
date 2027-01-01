@@ -246,16 +246,16 @@ public class RulesDefaultsTests
     }
 
     [Test]
-    public void ExperimentalFlagsInTheAssetAreOff()
+    public void RulesAssetEnablesGameplaySystemsWithMasksAndDiagnosticsOff()
     {
         var asset = UnityEditor.AssetDatabase.LoadAssetAtPath<SimulationRules>("Assets/Scripts/EntitySystem/AI/SimulationRules.asset");
         Assert.IsNotNull(asset);
         Assert.IsFalse(asset.MaskStressInput, nameof(asset.MaskStressInput));
         Assert.IsFalse(asset.MaskTaskSignal, nameof(asset.MaskTaskSignal));
-        Assert.IsFalse(asset.StressContagionEnabled, nameof(asset.StressContagionEnabled));
-        Assert.IsFalse(asset.PlayerStressEnabled, nameof(asset.PlayerStressEnabled));
-        Assert.IsFalse(asset.MateLociEnabled, nameof(asset.MateLociEnabled));
-        Assert.IsFalse(asset.KnowledgeEnabled, nameof(asset.KnowledgeEnabled));
+        Assert.IsTrue(asset.StressContagionEnabled, nameof(asset.StressContagionEnabled));
+        Assert.IsTrue(asset.PlayerStressEnabled, nameof(asset.PlayerStressEnabled));
+        Assert.IsTrue(asset.MateLociEnabled, nameof(asset.MateLociEnabled));
+        Assert.IsTrue(asset.KnowledgeEnabled, nameof(asset.KnowledgeEnabled));
         Assert.IsFalse(ColonyDebugSettings.Active.PerfColumnsEnabled, nameof(ColonyDebugSettings.PerfColumnsEnabled));
         Assert.IsFalse(ColonyDebugSettings.Active.SimulationLogEnabled, nameof(ColonyDebugSettings.SimulationLogEnabled));
         Assert.IsFalse(ColonyDebugSettings.Active.CanvasExportEnabled, nameof(ColonyDebugSettings.CanvasExportEnabled));

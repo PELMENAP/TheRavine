@@ -124,7 +124,7 @@ public class SolidBlockAssetTests
     }
 
     [Test]
-    public void EveryBoxConstructionObjectPrefabFillsItsCollisionBox()
+    public void ConstructionPrefabsMatchTheirBakedCollision()
     {
         ReadGrid(out float buildStep, out float levelHeight);
         int checkedCount = 0;
@@ -134,14 +134,35 @@ public class SolidBlockAssetTests
             Assert.IsNotNull(info.ObjectPrefab, info.name);
             Assert.IsTrue(TryMeasure(info.ObjectPrefab, out Bounds bounds), info.name);
 
-            var steps = new SerializedObject(info).FindProperty("collisionSteps").vector3IntValue;
-            var offset = new SerializedObject(info).FindProperty("collisionOffsetSteps").vector3Value;
-            Assert.AreEqual(steps.x * buildStep, bounds.size.x, 1e-3f, info.name + " width");
-            Assert.AreEqual(steps.z * buildStep, bounds.size.z, 1e-3f, info.name + " depth");
-            Assert.AreEqual(steps.y * levelHeight, bounds.size.y, 1e-3f, info.name + " height");
-            Assert.AreEqual(offset.x * buildStep, bounds.center.x, 1e-3f, info.name + " centre x");
-            Assert.AreEqual(offset.z * buildStep, bounds.center.z, 1e-3f, info.name + " centre z");
-            Assert.AreEqual(offset.y * levelHeight, bounds.min.y, 1e-3f, info.name + " bottom");
+            CollisionShape box = info.BakeCollision(buildStep, levelHeight);
+            Assert.AreEqual(CollisionKind.Box, box.Kind, info.name);
+            // The mast, lever, scales and guy ropes are not part of the blocking body.
+            Vector3Int steps = info.name switch
+            {
+                "Radio" or "SlotMachine" => Vector3Int.one,
+                "MarketTerminal" => new Vector3Int(2, 4, 2),
+                "MarketCross" => new Vector3Int(4, 12, 4),
+                _ => Vector3Int.zero
+            };
+            Bounds expected = bounds;
+            if (steps != Vector3Int.zero)
+            {
+                Assert.AreEqual(math.max(2, steps.y), info.Levels, info.name + " levels");
+                var anchor = new Vector3((steps.x - 1) * buildStep * 0.5f, 0f, (steps.z - 1) * buildStep * 0.5f);
+                var size = new Vector3(steps.x * buildStep, steps.y * levelHeight, steps.z * buildStep);
+                expected = new Bounds(anchor + Vector3.up * (size.y * 0.5f), size);
+                Transform view = info.ObjectPrefab.transform.Find("View");
+                Assert.IsNotNull(view, info.name);
+                Assert.AreEqual(0f, Vector3.Distance(anchor, view.localPosition), 1e-3f, info.name + " anchor");
+                Assert.IsTrue(bounds.Contains(expected.center), info.name + " body");
+            }
+
+            Assert.AreEqual(expected.size.x, 2f * box.Half.x, 1e-3f, info.name + " width");
+            Assert.AreEqual(expected.size.z, 2f * box.Half.y, 1e-3f, info.name + " depth");
+            Assert.AreEqual(expected.size.y, box.Height, 1e-3f, info.name + " height");
+            Assert.AreEqual(expected.center.x, box.Offset.x, 1e-3f, info.name + " centre x");
+            Assert.AreEqual(expected.center.z, box.Offset.y, 1e-3f, info.name + " centre z");
+            Assert.AreEqual(expected.min.y, box.Bottom, 1e-3f, info.name + " bottom");
             checkedCount++;
         }
         Assert.GreaterOrEqual(checkedCount, 1);
