@@ -36,7 +36,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 715 |
 | `Assets/Tests/EditMode/PlayerSkillGraphTests.cs` | 713 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs` | 707 |
-| `Assets/Scripts/Editor/HeadlessSimulation.cs` | 700 |
+| `Assets/Scripts/Editor/HeadlessSimulation.cs` | 699 |
 | `Assets/Scripts/EntitySystem/Economy/TransitNetwork.cs` | 697 |
 | `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs` | 695 |
 | `Assets/Tests/EditMode/RiveInterpreterSecurityTests.cs` | 690 |
@@ -1746,31 +1746,31 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/Editor/HeadlessSimulation.cs`
 
-- 10–700 class HeadlessSimulation
+- 10–699 class HeadlessSimulation
   - 43 HeadlessSimulation
   - 48 GenerateEcology
-  - 67 Run
-  - 132 Subscribe
-  - 142 StartReplicate
-  - 192 PrepareDebugSettings
-  - 219 PrepareRules
-  - 255 ParseOverrides
-  - 271 HasScope
-  - 279 ApplyOverrides
-  - 311 PrepareScenario
-  - 380 CaptureRuntime
-  - 478 WriteMeta
-  - 518 OnPlayModeChanged
-  - 550 Poll
-  - 594 OnLog
-  - 602 CompleteReplicate
-  - 627 CollectOutputs
-  - 659 Finish
-  - 678 ReadString
-  - 685 ReadInt
-  - 693 ReadFloat
-  - 354–378 class RuntimeStats
-  - 451–476 class RunMeta
+  - 66 Run
+  - 131 Subscribe
+  - 141 StartReplicate
+  - 191 PrepareDebugSettings
+  - 218 PrepareRules
+  - 254 ParseOverrides
+  - 270 HasScope
+  - 278 ApplyOverrides
+  - 310 PrepareScenario
+  - 379 CaptureRuntime
+  - 477 WriteMeta
+  - 517 OnPlayModeChanged
+  - 549 Poll
+  - 593 OnLog
+  - 601 CompleteReplicate
+  - 626 CollectOutputs
+  - 658 Finish
+  - 677 ReadString
+  - 684 ReadInt
+  - 692 ReadFloat
+  - 353–377 class RuntimeStats
+  - 450–475 class RunMeta
 
 ## `Assets/Scripts/EntitySystem/Economy/TransitNetwork.cs`
 

@@ -1,5 +1,10 @@
 # Ecological experiments
 
+In Edit Mode, **Tools > TheRavine > Apply Recommended Settings and Enable All Systems** saves the experimental
+energy and selection settings to the main `SimulationRules.asset` with Undo. It enables gameplay systems,
+restores disabled founder counts and clears stress, task and speech masks. Saved world switches still apply at load.
+For isolated comparisons, start from the original asset and use the copy generator below.
+
 Use Unity 6000.7.1f1. The generator copies the checked-in rules via AssetDatabase and refuses to replace an existing candidate.
 The wrapper's `--ecology` selects life events, metadata and life levers. Explicit overrides win.
 

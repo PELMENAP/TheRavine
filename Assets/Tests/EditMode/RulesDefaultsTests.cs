@@ -12,6 +12,33 @@ public class RulesDefaultsTests
     public void TearDown() => Object.DestroyImmediate(_rules);
 
     [Test]
+    public void RecommendedMenuEnablesSystemsAndPreservesCustomSettings()
+    {
+        using var so = new UnityEditor.SerializedObject(_rules);
+        so.FindProperty("maskTaskSignal").boolValue = true;
+        so.FindProperty("predatorCount").intValue = 0;
+        so.FindProperty("birdFounders").intValue = 17;
+        so.FindProperty("wideSocialExecutor").boolValue = true;
+        so.ApplyModifiedPropertiesWithoutUndo();
+
+        var menu = System.Type.GetType("SimulationRulesMenu, Assembly-CSharp-Editor", true);
+        var apply = menu.GetMethod("Recommended");
+        Assert.IsTrue((bool)apply.Invoke(null, new object[] { so }));
+        so.ApplyModifiedPropertiesWithoutUndo();
+        so.Update();
+        foreach (string field in new[] { "cellSelection", "birdEcology", "birdDispersal", "wildBirths",
+                     "economyEnabled", "transitEnabled", "casinoEnabled", "helpLogEnabled", "wideSocialExecutor" })
+            Assert.IsTrue(so.FindProperty(field).boolValue, field);
+        Assert.IsFalse(so.FindProperty("maskTaskSignal").boolValue);
+        Assert.Greater(_rules.PredatorCount, 0);
+        Assert.AreEqual(17, so.FindProperty("birdFounders").intValue);
+        Assert.AreEqual(1.8f, so.FindProperty("digestRateActive").floatValue);
+        Assert.AreEqual(0.0231f, so.FindProperty("warmthDecayPerSecond").floatValue);
+        Assert.AreEqual(0f, so.FindProperty("biosphereReseedRate").floatValue);
+        Assert.AreEqual(0f, so.FindProperty("soilReturnFraction").floatValue);
+    }
+
+    [Test]
     public void MovedConstantsKeepPreviousValues()
     {
         var r = _rules;

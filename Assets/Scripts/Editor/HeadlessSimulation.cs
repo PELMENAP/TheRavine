@@ -48,17 +48,16 @@ public static class HeadlessSimulation
     [MenuItem("Tools/Ecology/Create selection candidate")]
     public static void GenerateEcology()
     {
-        const string control = "Assets/Scripts/EntitySystem/AI/SimulationRules.asset";
+        const string control = SimulationRulesMenu.RulesPath;
         const string candidate = "Assets/Scripts/EntitySystem/AI/SelectionCandidate.asset";
         if (File.Exists(candidate) || !AssetDatabase.CopyAsset(control, candidate))
             throw new InvalidOperationException("Cannot create new candidate at " + candidate);
         AssetDatabase.ImportAsset(candidate);
         var copy = AssetDatabase.LoadAssetAtPath<SimulationRules>(candidate);
-        ApplyOverrides(new SerializedObject(copy), ParseOverrides(
-            "rules.digestRateActive=1.8;rules.warmthDecayPerSecond=0.0231;rules.heldObjectSpeedMul=0.75;" +
-            "rules.biosphereEnabled=true;rules.biosphereReseedRate=0;rules.soilReturnFraction=0;" +
-            "rules.mealForecastSeconds=10;rules.fuelBurnPerSecond=0.8;rules.cellSelection=true;" +
-            "rules.wildBirths=true;rules.birdEcology=true;rules.birdDispersal=true"), "rules");
+        var so = new SerializedObject(copy);
+        if (!SimulationRulesMenu.SelectionCandidate(so))
+            throw new InvalidOperationException("Cannot apply ecological settings to " + candidate);
+        so.ApplyModifiedPropertiesWithoutUndo();
         EditorUtility.SetDirty(copy);
         AssetDatabase.SaveAssetIfDirty(copy);
         Debug.Log(LogPrefix + "candidate " + JsonUtility.ToJson(copy));

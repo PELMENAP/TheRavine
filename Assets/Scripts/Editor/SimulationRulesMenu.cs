@@ -22,6 +22,57 @@ public static class SimulationRulesMenu
         "treeGermination",
     };
 
+    private const string RecommendedMenu = "Tools/TheRavine/Apply Recommended Settings and Enable All Systems";
+    private static readonly string[] Systems =
+    {
+        "biosphereViewEnabled", "crittersEnabled", "critterViewEnabled", "treeSeedsEnabled", "lifeLeversEnabled",
+        "reproductionTransferEnabled", "mateLociEnabled", "mateConsentEnabled", "obedienceGeneEnabled",
+        "handleEnabled", "willEnabled", "familiarityTruce", "agentStancesEnabled", "strikeChargeEnabled",
+        "knowledgeEnabled", "beliefsEnabled", "transplantTrainGuests", "periodicGenotypeOverwrite",
+        "stressContagionEnabled", "playerStressEnabled", "buildingsEnabled", "sheltersEnabled", "craftEnabled",
+        "fissionEnabled", "buddingEnabled", "nestRelocationEnabled", "colonyMergeEnabled", "colonyStagesEnabled",
+        "farColonySimEnabled", "economyEnabled", "casinoEnabled", "bountiesEnabled", "knowledgeTradeEnabled",
+        "caravansEnabled", "peddlersEnabled", "loansEnabled", "shadowMarketEnabled", "transitEnabled",
+        "spatialMemoryEnabled", "spatialAdaptiveCapacity", "spatialReinforcement", "spatialPartialPaths",
+        "spatialSmoothing", "spatialDiagonal", "gradientConflictEnabled",
+    };
+
+    [MenuItem(RecommendedMenu, true)]
+    private static bool CanApplyRecommended() => !EditorApplication.isPlayingOrWillChangePlaymode;
+
+    [MenuItem(RecommendedMenu)]
+    public static void ApplyRecommended() => Write("recommended settings and all systems", Recommended);
+
+    internal static bool SelectionCandidate(SerializedObject so)
+        => Set(so, "digestRateActive", 1.8f) & Set(so, "warmthDecayPerSecond", 0.0231f) & Set(so, "heldObjectSpeedMul", 0.75f)
+         & Set(so, "biosphereEnabled", true) & Set(so, "biosphereReseedRate", 0f) & Set(so, "soilReturnFraction", 0f)
+         & Set(so, "mealForecastSeconds", 10f) & Set(so, "fuelBurnPerSecond", 0.8f) & Set(so, "cellSelection", true)
+         & Set(so, "wildBirths", true) & Set(so, "birdEcology", true) & Set(so, "birdDispersal", true);
+
+    public static bool Recommended(SerializedObject so)
+    {
+        bool ok = SelectionCandidate(so) & Stress(so)
+                & Set(so, "biosphereFoundersPerChunk", 16) & Set(so, "soilPerDepletion", 200f)
+                & Set(so, "basalEnergyDrain", 0.5f) & Set(so, "digestRateRest", 4f) & Set(so, "digestEffActive", 0.9f)
+                & Set(so, "objectFuelHeatPerUnit", 8f) & Set(so, "fuelDeliverySeconds", 30f)
+                & Set(so, "maskStressInput", false) & Set(so, "maskTaskSignal", false) & Set(so, "speechMuteSampling", false);
+        foreach (string field in Systems) ok &= Set(so, field, true);
+        // Restore disabled founder populations without replacing positive custom counts.
+        var defaults = ScriptableObject.CreateInstance<SimulationRules>();
+        try
+        {
+            using var from = new SerializedObject(defaults);
+            foreach (string field in new[] { "predatorCount", "birdFounders", "critterFoundersPerChunk" })
+            {
+                var count = Find(so, field);
+                if (count == null) return false;
+                if (count.intValue <= 0) so.CopyFromSerializedProperty(from.FindProperty(field));
+            }
+            return ok;
+        }
+        finally { UnityEngine.Object.DestroyImmediate(defaults); }
+    }
+
     [MenuItem(Root + "Apply All Features", priority = 0)]
     public static void ApplyAll() => Write("all features", so => Food(so) & Life(so) & Biosphere(so) & Buildings(so) & Budding(so) & Balance(so));
 
