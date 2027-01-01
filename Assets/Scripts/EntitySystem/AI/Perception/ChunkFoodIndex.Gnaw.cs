@@ -9,8 +9,9 @@ public sealed partial class ChunkFoodIndex
 {
     private const byte GnawNone = 0, GnawLivingWood = 1, GnawDeadWood = 2, GnawStone = 3;
 
-    // Prefab id -> Gnaw*.
+    // Prefab id -> Gnaw* and stone size (kept beside _gnawKind so a cleared catalog cannot break an in-flight bite).
     private byte[] _gnawKind = System.Array.Empty<byte>();
+    private float[] _stoneSize = System.Array.Empty<float>();
 
     public const int MaxTreeSpecies = 8;
     // What a grown tree seeds: its spread offspring. Prefab id of the grown tree -> tree species + 1.
@@ -49,6 +50,7 @@ public sealed partial class ChunkFoodIndex
     private void BuildGnawTable()
     {
         _gnawKind = new byte[_registry.IdCapacity];
+        _stoneSize = new float[_registry.IdCapacity];
         _treeSlot = new byte[_registry.IdCapacity];
         _treeCount = 0;
         var table = new bool[_registry.IdCapacity];
@@ -61,6 +63,7 @@ public sealed partial class ChunkFoodIndex
                 : info.WoodKind == WoodKind.Dead ? GnawDeadWood
                 : GnawNone;
             _gnawKind[info.Id] = kind;
+            if (kind == GnawStone) _stoneSize[info.Id] = info.StoneSize;
             table[info.Id] = kind != GnawNone;
             if (kind == GnawLivingWood && info.BehaviourType == BehaviourType.NAL && info.EvolutionStep != null)
                 _treeSlot[info.Id] = TreeSlotOf(info.EvolutionStep);
@@ -202,7 +205,7 @@ public sealed partial class ChunkFoodIndex
         wear += portion * share * bites;
         cd.SetWear(info.PrimaryIdx, wear, now);
 
-        if (kind == GnawStone) Weather(fc, cd, _registry.Get(info.PrefabID).StoneSize * bites, in p);
+        if (kind == GnawStone) Weather(fc, cd, _stoneSize[info.PrefabID] * bites, in p);
         // Float sums of the portion fall just short of 1.
         if (wear < 1f - 1e-4f) return true;
 

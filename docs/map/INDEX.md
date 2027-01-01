@@ -12,7 +12,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Core` | 33 | 3452 |
 | `Assets/Scripts/Core/Interface` | 1 | 174 |
 | `Assets/Scripts/Core/Lighting` | 4 | 447 |
-| `Assets/Scripts/Core/Menu` | 8 | 1160 |
+| `Assets/Scripts/Core/Menu` | 8 | 1162 |
 | `Assets/Scripts/Core/NewInputSystem` | 2 | 2128 |
 | `Assets/Scripts/Core/Rendering` | 6 | 1843 |
 | `Assets/Scripts/Core/ServiceLocator` | 3 | 400 |
@@ -26,8 +26,8 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Editor` | 51 | 9870 |
 | `Assets/Scripts/Editor/Menu` | 7 | 2762 |
 | `Assets/Scripts/EntitySystem` | 10 | 1449 |
-| `Assets/Scripts/EntitySystem/AI` | 19 | 4606 |
-| `Assets/Scripts/EntitySystem/AI/Biosphere` | 19 | 3825 |
+| `Assets/Scripts/EntitySystem/AI` | 19 | 4608 |
+| `Assets/Scripts/EntitySystem/AI/Biosphere` | 19 | 3826 |
 | `Assets/Scripts/EntitySystem/AI/Buildings` | 9 | 899 |
 | `Assets/Scripts/EntitySystem/AI/Caste` | 1 | 39 |
 | `Assets/Scripts/EntitySystem/AI/Codex` | 12 | 1281 |
@@ -45,7 +45,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/LSTM` | 2 | 257 |
 | `Assets/Scripts/EntitySystem/AI/Lineage` | 3 | 239 |
 | `Assets/Scripts/EntitySystem/AI/Nest` | 4 | 542 |
-| `Assets/Scripts/EntitySystem/AI/Perception` | 26 | 5834 |
+| `Assets/Scripts/EntitySystem/AI/Perception` | 26 | 5837 |
 | `Assets/Scripts/EntitySystem/AI/Plans` | 3 | 814 |
 | `Assets/Scripts/EntitySystem/AI/Population` | 23 | 3975 |
 | `Assets/Scripts/EntitySystem/AI/Rules` | 31 | 6923 |
@@ -71,7 +71,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/GameSceneManagerSystem` | 10 | 1855 |
 | `Assets/Scripts/GameSceneManagerSystem/MainSceneManagerSystem` | 2 | 435 |
 | `Assets/Scripts/GameSceneManagerSystem/Menu` | 3 | 1160 |
-| `Assets/Scripts/GameSceneManagerSystem/StateMachine` | 2 | 431 |
+| `Assets/Scripts/GameSceneManagerSystem/StateMachine` | 2 | 432 |
 | `Assets/Scripts/Model/ActionsEvents` | 3 | 85 |
 | `Assets/Scripts/Model/BehavioursMap` | 6 | 215 |
 | `Assets/Scripts/Model/BehavioursMap/Aim` | 2 | 35 |
@@ -137,7 +137,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Slot` | 5 | 857 |
 | `Assets/Scripts/UI/View` | 5 | 425 |
 | `Assets/Scripts/UI/Windows` | 2 | 375 |
-| `Assets/Tests/EditMode` | 284 | 64269 |
+| `Assets/Tests/EditMode` | 284 | 64371 |
 | `Assets/Tests/EditMode/Menu` | 1 | 207 |
 | `Assets/Tests/Performance` | 1 | 56 |
 

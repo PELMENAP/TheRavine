@@ -97,7 +97,7 @@ public class ChunkEcologyRecoveryTests
         Assert.IsTrue(_store.TrySave(key, _source));
         byte[] good = File.ReadAllBytes(FileOf(key));
 
-        const int headerBytes = 45, objectBytes = 31;
+        const int headerBytes = 45, objectBytes = 33;
         int objectsEnd = headerBytes + objectBytes;
         byte[] cutObjects = new byte[objectsEnd - 3];
         Array.Copy(good, cutObjects, cutObjects.Length);
@@ -291,7 +291,16 @@ public class ChunkEcologyRecoveryTests
 
             _restored.ClearObjects();
             bool restored = false;
-            Assert.DoesNotThrow(() => restored = _store.TryRestore(key, _restored), $"iteration {i}");
+            LogType previousFilter = Debug.unityLogger.filterLogType;
+            Debug.unityLogger.filterLogType = LogType.Error;
+            try
+            {
+                Assert.DoesNotThrow(() => restored = _store.TryRestore(key, _restored), $"iteration {i}");
+            }
+            finally
+            {
+                Debug.unityLogger.filterLogType = previousFilter;
+            }
             if (!restored || _restored.Ecology == null) continue;
 
             var ecology = _restored.Ecology;
@@ -321,7 +330,7 @@ public class ChunkEcologyRecoveryTests
         _source.AddCompaction(5, 1f);
         _source.AddCompaction(200, 0.5f);
         Assert.IsTrue(_store.TrySave(key, _source));
-        Assert.AreEqual(16, BitConverter.ToInt32(File.ReadAllBytes(FileOf(key)), 4));
+        Assert.AreEqual(17, BitConverter.ToInt32(File.ReadAllBytes(FileOf(key)), 4));
         Assert.IsTrue(_store.TryRestore(key, _restored));
 
         CollectionAssert.AreEqual(humus, _restored.Ecology.Humus);
@@ -359,7 +368,7 @@ public class ChunkEcologyRecoveryTests
         BitConverter.GetBytes(6).CopyTo(data, 4);
         File.WriteAllBytes(FileOf(key), data);
 
-        Assert.IsFalse(_store.TryRestore(key, _restored));
+        Assert.IsFalse(RestoreWithoutWarnings(key, _restored));
         Assert.IsNull(_restored.Ecology);
         Assert.AreEqual(0, _restored.Objects.Length);
     }
@@ -396,22 +405,33 @@ public class ChunkEcologyRecoveryTests
     public void FileSizeBoundCoversTheLargestValidChunk()
     {
         long key = Position2Int.Pack(0, 0);
-        _source.Ecology = new ChunkEcology { Fertility = 1f, Humus = new float[SoilGrid.Cells] };
+        _source.Ecology = new ChunkEcology { Fertility = 1f, Humus = new float[SoilGrid.Cells], TreeSeeds = new TreeSeedCount[64] };
+        for (int i = 0; i < _source.Ecology.TreeSeeds.Length; i++)
+            _source.Ecology.TreeSeeds[i] = new TreeSeedCount { Sapling = i + 1, Seeds = 1f };
         for (int i = 0; i < ChunkData.TerrainCells; i++)
             _source.Ecology.Corpses.Add(new ChunkCorpse { Cell = i, Energy = 1f, Codons = new ushort[96] });
         Assert.IsTrue(_store.TrySave(key, _source));
         Assert.IsTrue(_store.TryRestore(key, _restored));
         Assert.AreEqual(ChunkData.TerrainCells, _restored.Ecology.Corpses.Count);
+        Assert.AreEqual(64, _restored.Ecology.TreeSeeds.Length);
     }
 
     private string FileOf(long key) =>
         Path.Combine(ChunkStore.DirectoryFor(_worldId), $"{Position2Int.GetX(key)}_{Position2Int.GetY(key)}.chunk");
 
+    private bool RestoreWithoutWarnings(long key, ChunkData target)
+    {
+        LogType previousFilter = Debug.unityLogger.filterLogType;
+        Debug.unityLogger.filterLogType = LogType.Error;
+        try { return _store.TryRestore(key, target); }
+        finally { Debug.unityLogger.filterLogType = previousFilter; }
+    }
+
     private void AssertEcologyDropped(long key, byte[] data, string what)
     {
         File.WriteAllBytes(FileOf(key), data);
         _restored.ClearObjects();
-        Assert.IsTrue(_store.TryRestore(key, _restored), what);
+        Assert.IsTrue(RestoreWithoutWarnings(key, _restored), what);
         Assert.IsNull(_restored.Ecology, what);
         Assert.IsFalse(_restored.EcologyPending, what);
         Assert.IsTrue(_restored.TryGetObject(10, out _), what);
@@ -421,7 +441,7 @@ public class ChunkEcologyRecoveryTests
     private void AssertRestoreRefused(long key, byte[] data, string what)
     {
         File.WriteAllBytes(FileOf(key), data);
-        Assert.IsFalse(_store.TryRestore(key, _restored), what);
+        Assert.IsFalse(RestoreWithoutWarnings(key, _restored), what);
         Assert.AreEqual(0, _restored.Objects.Length, what);
         Assert.AreEqual(0, _restored.HeightEdits.Count, what);
     }

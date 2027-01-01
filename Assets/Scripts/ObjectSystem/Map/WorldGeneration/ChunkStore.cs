@@ -28,7 +28,7 @@ namespace TheRavine.Generator
         public const float MaxCorpseEnergy = 1e6f;
         private const int MaxPayloadCodons = 96;
         private const int ReadBufferBytes = 1 << 16;
-        public const long MaxFileBytes = 80L + ChunkData.MaxObjects * 65L + ChunkData.TerrainCells * (8L + 32L + 2L * MaxPayloadCodons) + SoilGrid.Cells * (4L + 1L);
+        public const long MaxFileBytes = 80L + ChunkData.MaxObjects * 65L + ChunkData.TerrainCells * (8L + 32L + 2L * MaxPayloadCodons) + SoilGrid.Cells * (4L + 1L) + MaxTreeSeedSpecies * 8L;
 
         private struct ReadResult
         {

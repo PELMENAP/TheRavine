@@ -437,6 +437,18 @@ public class FoodWebTests
     }
 
     [Test]
+    public void AStoneBiteUsesCachedSizeAfterCatalogIsCleared()
+    {
+        Place(_rock);
+        ComputeFertility();
+        float before = Fertility();
+        _catalog.Clear();
+
+        Assert.IsTrue(_index.TryGnaw(At(CellX, CellZ), true, out _, out _));
+        Assert.AreEqual(math.max(before, math.min(before + _p.StoneFertility * 2f, _p.StoneFertilityCeiling)), Fertility(), 1e-6f);
+    }
+
+    [Test]
     public void TheFertilityOfGroundStoneSurvivesUnload()
     {
         Place(_rock);

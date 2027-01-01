@@ -221,7 +221,7 @@ public class ChunkStoreTests
             byte[] data = (byte[])good.Clone();
             BitConverter.GetBytes(format).CopyTo(data, 4);
             File.WriteAllBytes(FileOf(key), data);
-            Assert.IsFalse(_store.TryRestore(key, _restored), $"format {format}");
+            Assert.IsFalse(RestoreWithoutWarnings(_store, key, _restored), $"format {format}");
             Assert.AreEqual(0, _restored.Objects.Length, $"format {format}");
             Assert.AreEqual(0, _store.PeekErosionEpoch(key), $"format {format}");
         }
@@ -408,7 +408,7 @@ public class ChunkStoreTests
 
         var otherSeedStore = ChunkStore.ForWorld(_worldId, Seed + 1);
 
-        Assert.IsFalse(otherSeedStore.TryRestore(key, _restored));
+        Assert.IsFalse(RestoreWithoutWarnings(otherSeedStore, key, _restored));
         byte[] before = File.ReadAllBytes(FileOf(key));
         Assert.IsFalse(otherSeedStore.TrySave(key, _source));
         CollectionAssert.AreEqual(before, File.ReadAllBytes(FileOf(key)));
@@ -431,10 +431,19 @@ public class ChunkStoreTests
         return -1;
     }
 
-    private void AssertRestoreRefused(long key, byte[] data, string what)
+    private static bool RestoreWithoutWarnings(ChunkStore store, long key, ChunkData target, long worldTick = 0L, ObjectInfoRegistry catalog = null)
+    {
+        LogType previousFilter = Debug.unityLogger.filterLogType;
+        Debug.unityLogger.filterLogType = LogType.Error;
+        try { return store.TryRestore(key, target, worldTick, catalog); }
+        finally { Debug.unityLogger.filterLogType = previousFilter; }
+    }
+
+    private void AssertRestoreRefused(long key, byte[] data, string what, bool expectWarning = false)
     {
         File.WriteAllBytes(FileOf(key), data);
-        Assert.IsFalse(_store.TryRestore(key, _restored), what);
+        bool restored = expectWarning ? _store.TryRestore(key, _restored) : RestoreWithoutWarnings(_store, key, _restored);
+        Assert.IsFalse(restored, what);
         Assert.AreEqual(0, _restored.Objects.Length, what);
         Assert.AreEqual(0, _restored.HeightEdits.Count, what);
     }
@@ -504,7 +513,7 @@ public class ChunkStoreTests
             catalog.objectInfos.Add(info);
             catalog.Rebuild();
 
-            Assert.IsTrue(_store.TryRestore(key, _restored, 0L, catalog));
+            Assert.IsTrue(RestoreWithoutWarnings(_store, key, _restored, 0L, catalog));
 
             Assert.AreEqual(1, _restored.Objects.Length);
             Assert.AreEqual(1, _restored.Objects[0].PrefabID);
@@ -527,7 +536,7 @@ public class ChunkStoreTests
         var padded = new byte[ChunkStore.MaxFileBytes + 1];
         Array.Copy(good, padded, good.Length);
         LogAssert.Expect(LogType.Warning, $"[ChunkStore] Chunk {key}: file is larger than {ChunkStore.MaxFileBytes} bytes, file ignored");
-        AssertRestoreRefused(key, padded, "padded");
+        AssertRestoreRefused(key, padded, "padded", expectWarning: true);
 
         File.WriteAllBytes(FileOf(key), good);
         Assert.IsTrue(_store.TryRestore(key, _restored));
@@ -552,7 +561,7 @@ public class ChunkStoreTests
             tail.CopyTo(data, headerBytes);
 
             File.WriteAllBytes(FileOf(key), data);
-            Assert.DoesNotThrow(() => _store.TryRestore(key, _restored), $"iteration {i}");
+            Assert.DoesNotThrow(() => RestoreWithoutWarnings(_store, key, _restored), $"iteration {i}");
             _restored.ClearObjects();
         }
     }
@@ -576,9 +585,9 @@ public class ChunkStoreTests
         }
 
         Assert.AreEqual(0, store.PeekErosionEpoch(valley));
-        Assert.IsFalse(store.TryRestore(valley, _restored));
+        Assert.IsFalse(RestoreWithoutWarnings(store, valley, _restored));
         Assert.AreEqual(0, store.PeekErosionEpoch(plateau));
-        Assert.IsFalse(store.TryRestore(plateau, _restored));
+        Assert.IsFalse(RestoreWithoutWarnings(store, plateau, _restored));
         Assert.AreEqual(0, _restored.Objects.Length);
     }
 }

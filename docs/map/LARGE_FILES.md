@@ -7,11 +7,11 @@ Line numbers are those of the last generation; after local edits treat them as a
 | File | Lines |
 |---|---|
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 2391 |
-| `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 2304 |
+| `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 2306 |
 | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1947 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/FarObjectRenderer.cs` | 1797 |
 | `Assets/Tests/EditMode/ItemDescriberTests.cs` | 1552 |
-| `Assets/Tests/EditMode/PopulationCheckpointTests.cs` | 1169 |
+| `Assets/Tests/EditMode/PopulationCheckpointTests.cs` | 1179 |
 | `Assets/Scripts/EntitySystem/AI/Critters/CritterSystem.cs` | 1026 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 938 |
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs` | 903 |
@@ -47,17 +47,17 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/Editor/Menu/MenuLandscapeCaptureWindow.cs` | 642 |
 | `Assets/Scripts/ObjectSystem/Particles/ParticlePool.cs` | 641 |
 | `Assets/Tests/EditMode/WillTests.cs` | 637 |
-| `Assets/Tests/EditMode/SkillGraphTests.cs` | 633 |
+| `Assets/Tests/EditMode/SkillGraphTests.cs` | 635 |
 | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 632 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkStore.cs` | 625 |
 | `Assets/Tests/EditMode/AgentRowsLifecycleTests.cs` | 614 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/EndlessObjects.cs` | 607 |
 | `Assets/Scripts/Editor/HeadlessSimulation.cs` | 601 |
+| `Assets/Tests/EditMode/ChunkStoreTests.cs` | 593 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherView.cs` | 592 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 587 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 587 |
 | `Assets/Tests/EditMode/CritterLifecycleTests.cs` | 586 |
-| `Assets/Tests/EditMode/ChunkStoreTests.cs` | 584 |
 | `Assets/Scripts/SFX/Audio/AudioService.cs` | 565 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 564 |
 | `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | 563 |
@@ -74,12 +74,12 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/AI/Critters/CritterStore.cs` | 516 |
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Objects.cs` | 516 |
 | `Assets/Tests/EditMode/WorldSnapshotSchedulerTests.cs` | 514 |
+| `Assets/Tests/EditMode/FoodWebTests.cs` | 513 |
 | `Assets/Tests/EditMode/ExperimentArmTests.cs` | 512 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralKernels.cs` | 510 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI/SharedHierarchicalBrain.Decide.cs` | 509 |
 | `Assets/Tests/EditMode/SkillGraphAgentTests.cs` | 509 |
 | `Assets/Tests/EditMode/CritterInteractionTests.cs` | 504 |
-| `Assets/Tests/EditMode/FoodWebTests.cs` | 501 |
 | `Assets/Tests/EditMode/WorldCommandBufferTests.cs` | 503 |
 
 ## `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs`
@@ -172,7 +172,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/AI/EntityManager.cs`
 
-- 19–2304 class EntityManager
+- 19–2306 class EntityManager
   - 136 RegisterEnergyConsumer
   - 137 UnregisterEnergyConsumer
   - 158 RaiseSpawned
@@ -259,14 +259,15 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 1807 SetEntitiesVisible
   - 1814 ReserveSnapshot
   - 1827 RebuildTickSnapshot
-  - 2177 DropCarriedObjects
-  - 2187 ReleaseServices
-  - 2193 UnregisterServices
-  - 2209 OnSplash
-  - 2218 WorldFeatures
-  - 2226 ResolveRules
-  - 2242 OnDestroy
-  - 2244 ShutdownSimulation
+  - 2177 CompletePending
+  - 2179 DropCarriedObjects
+  - 2189 ReleaseServices
+  - 2195 UnregisterServices
+  - 2211 OnSplash
+  - 2220 WorldFeatures
+  - 2228 ResolveRules
+  - 2244 OnDestroy
+  - 2246 ShutdownSimulation
   - 729–796 class SimulationSession
     - 741 SimulationSession
     - 743 Open
@@ -523,70 +524,71 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Tests/EditMode/PopulationCheckpointTests.cs`
 
-- 12–1169 class PopulationCheckpointTests
+- 12–1179 class PopulationCheckpointTests
   - 16 Example
   - 42 PersonalGeographyRoundTripsAndRejectsTruncation
-  - 66 Clean
-  - 73 MissingPopulatedAndEmptyAreDistinct
-  - 95 EveryColonyArmSurvivesTheRoundTrip
-  - 110 UnknownColonyArmIsRejectedOnLoad
-  - 122 StressStateSurvivesTheRoundTrip
-  - 135 HelpLogSurvivesTheRoundTripAndAgentsWithoutEntriesStayEmpty
-  - 157 HeldObjectSurvivesCheckpointAndInvalidStockIsRejected
-  - 175 ExampleWithHeldFood
-  - 194 HeldFoodKeepsItsStateInTheCheckpoint
-  - 211 AVersion7CheckpointLoadsWithNoStateOfHeldFood
-  - 248 DropNewGenes
-  - 255 LargeBuildSiteKeepsItsCellCountAndNextIndex
-  - 281 Version12BuildSiteReadsSingleByteCounts
-  - 324 DropCraft
-  - 332 DropRecipes
-  - 334 TheRecipesOfAColonyAreKeptAndAVersion10CheckpointLoadsWithNone
-  - 357 TheQualityOfAHeldThingAndTheBestMatchesAreKeptAndAVersion11CheckpointLoadsWithNone
-  - 389 AnImpossibleQualityIsRejected
-  - 401 AssertOldGenesKept
-  - 409 AVersion8CheckpointLoadsWithNeutralNewGenes
-  - 438 AVersion9CheckpointLoadsWithoutFormulas
-  - 459 ExampleWithBelief
-  - 468 RoundTrip
-  - 476 ABeliefPredictsTheSameAfterTheRoundTrip
-  - 497 ACorruptedBeliefIsDroppedAndTheAgentLoads
-  - 516 ANodeCountBeyondTheLimitIsRefusedBeforeReading
-  - 536 RefusesInvalidHeldFood
-  - 548 MateYoungerThanChildIsRefused
-  - 556 RefusesInvalidHelpEntries
-  - 570 TruncatedHelpRecordsAreRefused
-  - 581 RefusesInvalidStressState
-  - 594 OlderVersionsAreRefusedWhole
-  - 609 EveryCrossoverModeSurvivesTheRoundTrip
-  - 624 UnknownCrossoverModeIsRejectedOnLoad
-  - 636 GenesOfTheOldShapeAreRefused
-  - 644 InvalidReplacementPreservesPreviousCheckpoint
-  - 660 RefusesCorruptHeaderBeforeReadingRecords
-  - 676 ChecksSceneCapacityAndGeneRangesBeforeRegistration
-  - 686 ProfileSessionsBelongToWorldAndFlushBeforeSwitch
-  - 718 OrderedCheckpointsAndSwitchKeepTheOwningWorld
-  - 751 DedicatedLaunchRequiresTheSameLoadedWorldThroughActivation
-  - 781 ReturningToMenuReleasesWorldButKeepsCatalogueAndAutosaveOwner
-  - 811 PeriodicSaveCapturesAndDisposedOwnerCannotPublish
-  - 848 CorruptCheckpointFailsWorldLoadAndKeepsBytes
-  - 864 WorldCaptureDetachesInventoryCacheAndReadsPreviousSchema
-  - 879 CancelledCaptureDrainsBeforeFinalSaveEvenWithIntervalZero
-  - 908 ReplicaNeverCapturesAndFailedExitResumesAutosave
-  - 936 ExpectFailure
-  - 939 StarterRetryAndInterruptedPublicationRecoverOneGeneration
-  - 976 RenameRollbackKeepsSourceAndNeverConsumesDestination
-  - 1020 TenSessionsAlternateWorldsWithoutSharingCapturesOrPopulation
-  - 1065 ExitCancelsRunningAutosaveAndCapturesLatestState
-  - 1094 FailedCreateAndDeleteDoNotPublishPartialCatalogue
-  - 1152 VersionSixteenPreservesDirectedConnectionRecords
-  - 1121–1150 class MemoryStorage
-    - 1128 PauseNextWrite
-    - 1129 Resume
-    - 1131 SaveAsync
-    - 1142 LoadAsync
-    - 1144 ExistsAsync
-    - 1145 DeleteAsync
+  - 68 MuteInfoLogs
+  - 75 Clean
+  - 83 MissingPopulatedAndEmptyAreDistinct
+  - 105 EveryColonyArmSurvivesTheRoundTrip
+  - 120 UnknownColonyArmIsRejectedOnLoad
+  - 132 StressStateSurvivesTheRoundTrip
+  - 145 HelpLogSurvivesTheRoundTripAndAgentsWithoutEntriesStayEmpty
+  - 167 HeldObjectSurvivesCheckpointAndInvalidStockIsRejected
+  - 185 ExampleWithHeldFood
+  - 204 HeldFoodKeepsItsStateInTheCheckpoint
+  - 221 AVersion7CheckpointLoadsWithNoStateOfHeldFood
+  - 258 DropNewGenes
+  - 265 LargeBuildSiteKeepsItsCellCountAndNextIndex
+  - 291 Version12BuildSiteReadsSingleByteCounts
+  - 334 DropCraft
+  - 342 DropRecipes
+  - 344 TheRecipesOfAColonyAreKeptAndAVersion10CheckpointLoadsWithNone
+  - 367 TheQualityOfAHeldThingAndTheBestMatchesAreKeptAndAVersion11CheckpointLoadsWithNone
+  - 399 AnImpossibleQualityIsRejected
+  - 411 AssertOldGenesKept
+  - 419 AVersion8CheckpointLoadsWithNeutralNewGenes
+  - 448 AVersion9CheckpointLoadsWithoutFormulas
+  - 469 ExampleWithBelief
+  - 478 RoundTrip
+  - 486 ABeliefPredictsTheSameAfterTheRoundTrip
+  - 507 ACorruptedBeliefIsDroppedAndTheAgentLoads
+  - 526 ANodeCountBeyondTheLimitIsRefusedBeforeReading
+  - 546 RefusesInvalidHeldFood
+  - 558 MateYoungerThanChildIsRefused
+  - 566 RefusesInvalidHelpEntries
+  - 580 TruncatedHelpRecordsAreRefused
+  - 591 RefusesInvalidStressState
+  - 604 OlderVersionsAreRefusedWhole
+  - 619 EveryCrossoverModeSurvivesTheRoundTrip
+  - 634 UnknownCrossoverModeIsRejectedOnLoad
+  - 646 GenesOfTheOldShapeAreRefused
+  - 654 InvalidReplacementPreservesPreviousCheckpoint
+  - 670 RefusesCorruptHeaderBeforeReadingRecords
+  - 686 ChecksSceneCapacityAndGeneRangesBeforeRegistration
+  - 696 ProfileSessionsBelongToWorldAndFlushBeforeSwitch
+  - 728 OrderedCheckpointsAndSwitchKeepTheOwningWorld
+  - 761 DedicatedLaunchRequiresTheSameLoadedWorldThroughActivation
+  - 791 ReturningToMenuReleasesWorldButKeepsCatalogueAndAutosaveOwner
+  - 821 PeriodicSaveCapturesAndDisposedOwnerCannotPublish
+  - 858 CorruptCheckpointFailsWorldLoadAndKeepsBytes
+  - 874 WorldCaptureDetachesInventoryCacheAndReadsPreviousSchema
+  - 889 CancelledCaptureDrainsBeforeFinalSaveEvenWithIntervalZero
+  - 918 ReplicaNeverCapturesAndFailedExitResumesAutosave
+  - 946 ExpectFailure
+  - 949 StarterRetryAndInterruptedPublicationRecoverOneGeneration
+  - 986 RenameRollbackKeepsSourceAndNeverConsumesDestination
+  - 1030 TenSessionsAlternateWorldsWithoutSharingCapturesOrPopulation
+  - 1075 ExitCancelsRunningAutosaveAndCapturesLatestState
+  - 1104 FailedCreateAndDeleteDoNotPublishPartialCatalogue
+  - 1162 VersionSixteenPreservesDirectedConnectionRecords
+  - 1131–1160 class MemoryStorage
+    - 1138 PauseNextWrite
+    - 1139 Resume
+    - 1141 SaveAsync
+    - 1152 LoadAsync
+    - 1154 ExistsAsync
+    - 1155 DeleteAsync
 
 ## `Assets/Scripts/EntitySystem/AI/Critters/CritterSystem.cs`
 
@@ -2174,7 +2176,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Tests/EditMode/SkillGraphTests.cs`
 
-- 6–633 class SkillGraphTests
+- 6–635 class SkillGraphTests
   - 13 SetUp
   - 21 TearDown
   - 31 BuildGridAtlas
@@ -2200,19 +2202,19 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 351 PruneRefusesACycleEdgeAndAnIsland
   - 368 TalentIsOneAtTheOriginVertexAndNeverBelowTheMinimum
   - 386 SixtyFourSkillsAtPeakOneEarnNoEdgePoints
-  - 405 DecayNeverCrossesTheSavingsFloor
-  - 421 CycleFactorLowersDecayInsideCyclesOnly
-  - 432 FallenSkillWithoutNeighboursGetsAPullAboveOnePointSix
-  - 452 NeighbourAbovePullsAHigherDelta
-  - 474 EffectGrowsWithTheFlooredLevelAndDividersInvert
-  - 485 AddXpOnAnUnavailableSkillChangesNothing
-  - 514 AddXpOnTheRootRaisesTheLevelAndEventuallyTheFlooredLevel
-  - 540 AddXpNeverAllocates
-  - 562 ModifiersAreNeutralUntilAChannelSkillLevelsUp
-  - 592 ModifiersIgnorePrunedSkills
-  - 627–632 class AtlasHandle
-    - 630 AtlasHandle
-    - 631 Dispose
+  - 407 DecayNeverCrossesTheSavingsFloor
+  - 423 CycleFactorLowersDecayInsideCyclesOnly
+  - 434 FallenSkillWithoutNeighboursGetsAPullAboveOnePointSix
+  - 454 NeighbourAbovePullsAHigherDelta
+  - 476 EffectGrowsWithTheFlooredLevelAndDividersInvert
+  - 487 AddXpOnAnUnavailableSkillChangesNothing
+  - 516 AddXpOnTheRootRaisesTheLevelAndEventuallyTheFlooredLevel
+  - 542 AddXpNeverAllocates
+  - 564 ModifiersAreNeutralUntilAChannelSkillLevelsUp
+  - 594 ModifiersIgnorePrunedSkills
+  - 629–634 class AtlasHandle
+    - 632 AtlasHandle
+    - 633 Dispose
 
 ## `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs`
 
@@ -2386,6 +2388,37 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 333–344 class RuntimeStats
   - 364–389 class RunMeta
 
+## `Assets/Tests/EditMode/ChunkStoreTests.cs`
+
+- 12–593 class ChunkStoreTests
+  - 20 SetUp
+  - 29 TearDown
+  - 37 Info
+  - 39 RestoredChunkKeepsObjectsOccupancyAndLevels
+  - 70 RestoredLegacyFoodKeepsItsCellAndReceivesPickupAmount
+  - 104 EcologyAndCorpsesRoundTrip
+  - 131 AnObjectOnTheHighestLevelSurvivesFileAndSnapshot
+  - 151 OlderSingleObjectFile
+  - 160 AppearanceRoundTripsAndOldOrUnknownIdsResolveToTheBlockDefault
+  - 197 AFileOfTheLowerWorldKeepsItsLevels
+  - 210 FilesOfAnOlderFormatAreRefused
+  - 230 TreeSeedsRoundTripAndAFileWithoutThemStillLoads
+  - 251 LoadedEcologyRestoresIndexOnce
+  - 301 LoadedEcologyWaitsForFoodCatalog
+  - 348 CheckpointPersistsSoilWithoutWorldEdits
+  - 385 EvictionOnlyChangesTheLiveSessionUntilPublication
+  - 402 SnapshotFromAnotherSeedIsIgnored
+  - 418 FileOf
+  - 421 IndexOf
+  - 434 RestoreWithoutWarnings
+  - 442 AssertRestoreRefused
+  - 451 NonFiniteObjectPositionIsRejected
+  - 476 NonFiniteTerrainEditHeightIsRejected
+  - 499 ObjectsMissingFromTheCatalogAreSkipped
+  - 528 OversizedFileIsRejectedWithoutReading
+  - 545 RandomTailsAfterAValidHeaderNeverThrow
+  - 569 PreBuildGridFilesAreRefusedEverywhere
+
 ## `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherView.cs`
 
 - 13–38 class WeatherViewSettings
@@ -2508,36 +2541,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 535 AgentAndPlayerBodiesWithEqualPowerStrikeAlike
   - 561 StrikeRefusesAboveTheChance
   - 575 AddCritter
-
-## `Assets/Tests/EditMode/ChunkStoreTests.cs`
-
-- 12–584 class ChunkStoreTests
-  - 20 SetUp
-  - 29 TearDown
-  - 37 Info
-  - 39 RestoredChunkKeepsObjectsOccupancyAndLevels
-  - 70 RestoredLegacyFoodKeepsItsCellAndReceivesPickupAmount
-  - 104 EcologyAndCorpsesRoundTrip
-  - 131 AnObjectOnTheHighestLevelSurvivesFileAndSnapshot
-  - 151 OlderSingleObjectFile
-  - 160 AppearanceRoundTripsAndOldOrUnknownIdsResolveToTheBlockDefault
-  - 197 AFileOfTheLowerWorldKeepsItsLevels
-  - 210 FilesOfAnOlderFormatAreRefused
-  - 230 TreeSeedsRoundTripAndAFileWithoutThemStillLoads
-  - 251 LoadedEcologyRestoresIndexOnce
-  - 301 LoadedEcologyWaitsForFoodCatalog
-  - 348 CheckpointPersistsSoilWithoutWorldEdits
-  - 385 EvictionOnlyChangesTheLiveSessionUntilPublication
-  - 402 SnapshotFromAnotherSeedIsIgnored
-  - 418 FileOf
-  - 421 IndexOf
-  - 434 AssertRestoreRefused
-  - 442 NonFiniteObjectPositionIsRejected
-  - 467 NonFiniteTerrainEditHeightIsRejected
-  - 490 ObjectsMissingFromTheCatalogAreSkipped
-  - 519 OversizedFileIsRejectedWithoutReading
-  - 536 RandomTailsAfterAValidHeaderNeverThrow
-  - 560 PreBuildGridFilesAreRefusedEverywhere
 
 ## `Assets/Scripts/SFX/Audio/AudioService.cs`
 
@@ -3054,6 +3057,41 @@ Line numbers are those of the last generation; after local edits treat them as a
     - 20 Stop
   - 369–376 class Receiver
 
+## `Assets/Tests/EditMode/FoodWebTests.cs`
+
+- 15–513 class FoodWebTests
+  - 33 SetUp
+  - 67 TearDown
+  - 83 Make
+  - 91 Set
+  - 94 MakeChunk
+  - 103 Place
+  - 112 Stands
+  - 114 At
+  - 116 Species
+  - 126 AddEater
+  - 137 Step
+  - 143 Sample
+  - 149 AWoodBitePaysEnergyAndWearsTheTree
+  - 162 BitesToRemove
+  - 177 EnoughBitesRemoveATreeAndDeadWoodGoesFaster
+  - 191 AWoundPaysLessAndHealsWithTime
+  - 217 AddTreeSpecies
+  - 230 AForestEatenToTheLastTreeReturnsFromItsSeedsInWetSoil
+  - 263 WearLeavesWithTheObject
+  - 273 ACritterWithoutTheGeneNeverBitesWood
+  - 283 TheLedgerHoldsWhileBeetlesEatATree
+  - 301 Holds
+  - 311 TheEaterFilterMatchesACellByCellSearch
+  - 408 Fertility
+  - 414 ComputeFertility
+  - 419 AStoneBiteCostsEnergyAndRaisesFertilityUpToTheCeiling
+  - 439 AStoneBiteUsesCachedSizeAfterCatalogIsCleared
+  - 451 TheFertilityOfGroundStoneSurvivesUnload
+  - 473 AControllerOfTheOldLayoutKeepsItsWeights
+  - 489 MissingSpeciesAreAppendedOnce
+  - 503 AnUnknownSpeciesListIsRefused
+
 ## `Assets/Tests/EditMode/ExperimentArmTests.cs`
 
 - 8–512 class ExperimentArmTests
@@ -3187,40 +3225,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 456 ACrittersDangerSnapshotAndTheFlightMarksAllocateNothing
   - 480 ACritterSnapshotReadsTheStrongestDangerOfTheNestsThatCoverTheChunk
 
-## `Assets/Tests/EditMode/FoodWebTests.cs`
-
-- 15–501 class FoodWebTests
-  - 33 SetUp
-  - 67 TearDown
-  - 83 Make
-  - 91 Set
-  - 94 MakeChunk
-  - 103 Place
-  - 112 Stands
-  - 114 At
-  - 116 Species
-  - 126 AddEater
-  - 137 Step
-  - 143 Sample
-  - 149 AWoodBitePaysEnergyAndWearsTheTree
-  - 162 BitesToRemove
-  - 177 EnoughBitesRemoveATreeAndDeadWoodGoesFaster
-  - 191 AWoundPaysLessAndHealsWithTime
-  - 217 AddTreeSpecies
-  - 230 AForestEatenToTheLastTreeReturnsFromItsSeedsInWetSoil
-  - 263 WearLeavesWithTheObject
-  - 273 ACritterWithoutTheGeneNeverBitesWood
-  - 283 TheLedgerHoldsWhileBeetlesEatATree
-  - 301 Holds
-  - 311 TheEaterFilterMatchesACellByCellSearch
-  - 408 Fertility
-  - 414 ComputeFertility
-  - 419 AStoneBiteCostsEnergyAndRaisesFertilityUpToTheCeiling
-  - 439 TheFertilityOfGroundStoneSurvivesUnload
-  - 461 AControllerOfTheOldLayoutKeepsItsWeights
-  - 477 MissingSpeciesAreAppendedOnce
-  - 491 AnUnknownSpeciesListIsRefused
-
 ## `Assets/Tests/EditMode/WorldCommandBufferTests.cs`
 
 - 10–503 class WorldCommandBufferTests
@@ -3264,3 +3268,4 @@ Line numbers are those of the last generation; after local edits treat them as a
     - 58 RemoveObject
     - 64 TryAddObject
     - 73 GetRealPosition
+

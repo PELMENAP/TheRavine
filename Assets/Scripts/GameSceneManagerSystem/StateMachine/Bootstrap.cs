@@ -284,6 +284,7 @@ namespace TheRavine.Base
                 entities.enabled = false;
                 try { await entities.StopStartupAsync(); }
                 catch (Exception ex) { Debug.LogError($"EntityManager startup failed: {ex}"); }
+                RunStep(entities.CompletePending, "complete pending simulation");
                 RunStep(entities.DropCarriedObjects, "drop carried objects");
             }
 

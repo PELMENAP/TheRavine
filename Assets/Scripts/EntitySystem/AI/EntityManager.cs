@@ -2174,6 +2174,8 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         }
     }
 
+    public void CompletePending() => _food?.CompletePending();
+
     public void DropCarriedObjects()
     {
         for (int i = 0; i < _entities.Count; i++)

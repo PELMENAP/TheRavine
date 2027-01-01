@@ -3092,6 +3092,7 @@ MonoBehaviour:
   transitMinColonySpacing: 250
   transitPoleSpacing: 100
   transitPoleHeight: 14
+  transitLineHeightMultiplier: 4
   transitPoleBaseClearance: 2
   transitWireSag: 3.5
   transitWireCount: 2

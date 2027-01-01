@@ -274,6 +274,7 @@ namespace TheRavine.EntitySystem.Biosphere
             Total = _total.Value;
             Built = true;
             return true;
+        }
 
         private void EnsureBuffers(int groups, int typeCount, int maxInstances, int chunkCount)
         {
