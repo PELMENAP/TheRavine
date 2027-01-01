@@ -336,6 +336,7 @@ public class CellViewTests
         }
         finally
         {
+            typeof(CellRenderer).GetMethod("OnDestroy", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.Invoke(view, null);
             Object.DestroyImmediate(view.gameObject);
         }
     }

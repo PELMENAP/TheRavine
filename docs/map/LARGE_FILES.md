@@ -80,6 +80,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Tests/EditMode/SkillGraphAgentTests.cs` | 509 |
 | `Assets/Tests/EditMode/CritterInteractionTests.cs` | 504 |
 | `Assets/Tests/EditMode/FoodWebTests.cs` | 501 |
+| `Assets/Tests/EditMode/WorldCommandBufferTests.cs` | 503 |
 
 ## `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs`
 
@@ -3220,3 +3221,46 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 477 MissingSpeciesAreAppendedOnce
   - 491 AnUnknownSpeciesListIsRefused
 
+## `Assets/Tests/EditMode/WorldCommandBufferTests.cs`
+
+- 10–503 class WorldCommandBufferTests
+  - 80 SetUp
+  - 88 TearDown
+  - 108 CheckpointRestoresHeldFuelOnAgent
+  - 138 DirtyChunksAreQueuedWithoutAllocationsAndCanBeReused
+  - 183 DisposeChunks
+  - 192 DirtyChunkReusedDuringNotificationIsReportedAgain
+  - 228 SuccessfulAgentPickupAndDropAcrossChunksDoNotAllocate
+  - 300 PublishedRemovalIsReportedOnlyWhenApplied
+  - 318 CommandsApplyInPushOrder
+  - 334 ExpectedPrefabMismatchIsStaleAndKeepsObject
+  - 348 ExpectedPrefabOfMissingObjectIsStale
+  - 358 MatchingExpectationRemoves
+  - 370 UncheckedRemoveOfMissingObjectHasNoEffect
+  - 381 AddOnOccupiedCellIsRejected
+  - 393 ExhaustedBudgetAppliesOneCommandAndCarriesRemainder
+  - 411 CarriedCommandsKeepOrderAcrossFrames
+  - 424 ApplyOneReportsResultWithoutBuffering
+  - 436 PendingRemoveCoversItsBuildCellOnlyUntilApplied
+  - 453 PendingRemovesAreCountedPerCell
+  - 469 PendingRemoveOfOneBuildCellDoesNotHoldItsTerrainCellNeighbours
+  - 483 AddsDoNotMarkPendingRemoves
+  - 492 DisposeReleasesAllocationsAndIsRepeatable
+  - 12–25 class DirtyObserver
+    - 17 UpdateChunk
+    - 18 Tick
+    - 19 OnChunkDirty
+    - 24 Dispose
+  - 27–39 class StationaryMotor
+    - 30 StationaryMotor
+    - 31 Position
+    - 32 BindSlot
+    - 33 BeginMove
+    - 34 BeginMove
+    - 37 DrainEnergy
+    - 38 Stop
+  - 41–74 class FakeWorld
+    - 46 TryGetObject
+    - 58 RemoveObject
+    - 64 TryAddObject
+    - 73 GetRealPosition

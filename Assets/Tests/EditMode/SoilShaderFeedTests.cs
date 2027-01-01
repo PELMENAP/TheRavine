@@ -27,6 +27,7 @@ public class SoilShaderFeedTests
         finally
         {
             feed.Dispose();
+            GrassSoilBuffer.Release();
         }
     }
 }

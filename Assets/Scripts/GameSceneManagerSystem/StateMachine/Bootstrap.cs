@@ -13,7 +13,7 @@ namespace TheRavine.Base
         [SerializeField] private UniversalAdditionalCameraData _cameraData;
         private LaunchAttempt launch;
         [SerializeField] private GameStateMachine gameStateMachine;
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
+#if UNITY_EDITOR || UNITY_ASSERTIONS || UNITY_ENABLE_CHECKS
         [SerializeField] private bool isTest;
 #endif
 
@@ -51,8 +51,8 @@ namespace TheRavine.Base
             }
             try
             {
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-                if (isTest && !ServiceLocator.Services.TryGet(out RavineLogger _))
+#if UNITY_EDITOR || UNITY_ASSERTIONS || UNITY_ENABLE_CHECKS
+                if (Debug.isDebugBuild && isTest && !ServiceLocator.Services.TryGet(out RavineLogger _))
                     ServiceLocator.Register(new RavineLogger(null));
 #endif
 
@@ -63,8 +63,8 @@ namespace TheRavine.Base
                     FailLaunch();
                     return;
                 }
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-                if (isTest)
+#if UNITY_EDITOR || UNITY_ASSERTIONS || UNITY_ENABLE_CHECKS
+                if (Debug.isDebugBuild && isTest)
                 {
                     InitializeAsync().Forget();
                     return;

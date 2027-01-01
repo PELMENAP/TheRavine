@@ -53,7 +53,12 @@ public class ChunkPlacementTests
             Assert.IsTrue(map.TerrainAbove(0, 0, MapGenerator.chunkSize, 3f));
             AllocationAssert.Zero(() => map.TerrainAbove(0, 0, MapGenerator.chunkSize, 3f), 64, "dry coverage");
         }
-        finally { UnityEngine.Object.DestroyImmediate(go); }
+        finally
+        {
+            foreach (var pair in map.TestChunks) pair.Value.Dispose();
+            map.TestChunks.Clear();
+            UnityEngine.Object.DestroyImmediate(go);
+        }
     }
 
     [Test]

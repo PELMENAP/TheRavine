@@ -115,10 +115,16 @@ public class ChunkSnapshotTests
         }
         finally
         {
-            WorldAuthority.SetReplicaSession(false);
             if (chunks.TryRemove(unsaved, out var remaining)) remaining.Dispose();
-            UnityEngine.Object.DestroyImmediate(go);
+            DestroyMap(go, map);
+            WorldAuthority.SetReplicaSession(false);
         }
+    }
+
+    private static void DestroyMap(GameObject go, MapGenerator map)
+    {
+        typeof(MapGenerator).GetMethod("OnDestroy", BindingFlags.Instance | BindingFlags.NonPublic)?.Invoke(map, null);
+        UnityEngine.Object.DestroyImmediate(go);
     }
 
     [Test]
@@ -212,7 +218,7 @@ public class ChunkSnapshotTests
         finally
         {
             chunks.TryRemove(key, out _);
-            UnityEngine.Object.DestroyImmediate(go);
+            DestroyMap(go, map);
         }
     }
 

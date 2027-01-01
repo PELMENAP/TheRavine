@@ -100,7 +100,12 @@ public class ChunkEvictionTests
             Assert.IsTrue(map.HasChunk(b));
             Assert.IsTrue(map.HasChunk(temporary));
         }
-        finally { UnityEngine.Object.DestroyImmediate(go); }
+        finally
+        {
+            foreach (var pair in chunks) pair.Value.Dispose();
+            chunks.Clear();
+            UnityEngine.Object.DestroyImmediate(go);
+        }
     }
 
     [Test]
@@ -145,7 +150,12 @@ public class ChunkEvictionTests
             Assert.IsFalse(motion.WaitingForTerrain(0));
             Assert.AreEqual(9f, atlas.SampleHeight(point.x, point.y));
         }
-        finally { UnityEngine.Object.DestroyImmediate(go); }
+        finally
+        {
+            foreach (var pair in chunks) pair.Value.Dispose();
+            chunks.Clear();
+            UnityEngine.Object.DestroyImmediate(go);
+        }
     }
 
     private static float2 ChunkCentre(int x, int z) => (new float2(x, z) + 0.5f) * MapGenerator.chunkSize;

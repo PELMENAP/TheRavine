@@ -106,6 +106,7 @@ public class StressContagionTests
             positions.Dispose();
             system.Dispose();
             grid.Dispose();
+            registry.Dispose();
         }
     }
 

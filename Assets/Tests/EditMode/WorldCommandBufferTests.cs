@@ -175,8 +175,18 @@ public class WorldCommandBufferTests
         }
         finally
         {
+            DisposeChunks(map);
             UnityEngine.Object.DestroyImmediate(go);
         }
+    }
+
+    private static void DisposeChunks(MapGenerator map)
+    {
+        var chunks = map.TestChunks;
+        foreach (var pair in chunks) pair.Value.Dispose();
+        chunks.Clear();
+        var pool = map.TestChunkPool;
+        while (pool.Count > 0) pool.Pop().Dispose();
     }
 
     [Test]
@@ -210,6 +220,7 @@ public class WorldCommandBufferTests
         }
         finally
         {
+            DisposeChunks(map);
             UnityEngine.Object.DestroyImmediate(go);
         }
     }
@@ -277,6 +288,7 @@ public class WorldCommandBufferTests
         finally
         {
             SimulationRules.Bind(oldRules);
+            DisposeChunks(map);
             UnityEngine.Object.DestroyImmediate(go);
             UnityEngine.Object.DestroyImmediate(item);
             UnityEngine.Object.DestroyImmediate(info);

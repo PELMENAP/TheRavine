@@ -16,7 +16,7 @@ public class PredatorPressureTests
     [Test]
     public void PressureRelaxesQuorumForEmergencyRelocation()
     {
-        var registry = new ColonyRegistry();
+        using var registry = new ColonyRegistry();
         var colony = registry.Add(new float2(0f, 0f), null, 8);
         var site = new float2(_rules.QuorumMaxDistance, 0f);
         colony.VoteNestSite(site, 1, 1f);
@@ -40,7 +40,7 @@ public class PredatorPressureTests
     [Test]
     public void PressureDecaysAndStaysInUnitRange()
     {
-        var registry = new ColonyRegistry();
+        using var registry = new ColonyRegistry();
         var colony = registry.Add(new float2(0f, 0f), null, 8);
         colony.RaisePressure(5f);
         Assert.AreEqual(1f, colony.Pressure);
