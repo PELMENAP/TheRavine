@@ -104,6 +104,10 @@ The simulation starts when the first player joins.
 | [docs/SECURITY.md](docs/SECURITY.md) | Security principles, RPC registry, catalog and procedure |
 | [docs/design/post_v0.1_directions.md](docs/design/post_v0.1_directions.md) | Design directions for milestones after v0.1; not part of v0.1 |
 | [docs/simulation_log.md](docs/simulation_log.md) | Columns of the simulation log |
+| [docs/RELEASE.md](docs/RELEASE.md) | Build and verify 0.2.0 desktop packages for Windows and Linux |
+| [docs/TEST_CATEGORIES.md](docs/TEST_CATEGORIES.md) | Select Unity test suites by category |
+| [docs/BIOSPHERE.md](docs/BIOSPHERE.md) | Principles governing life and the organisation of the biosphere |
+| [docs/ECOLOGY_EXPERIMENTS.md](docs/ECOLOGY_EXPERIMENTS.md) | Compare ecology settings and run offline rule searches |
 | [docs/BENCHMARKS.md](docs/BENCHMARKS.md) | Frame diagnostics, benchmark suite, comparison between revisions |
 | [docs/UI_STYLE.md](docs/UI_STYLE.md) | UI style rules and the technology map (uGUI, UI Toolkit, IMGUI) |
 | [docs/AI_EVAL.md](docs/AI_EVAL.md) | Optional evaluation of contributor instructions and agent tooling |
