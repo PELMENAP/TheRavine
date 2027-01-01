@@ -1,5 +1,6 @@
 using NUnit.Framework;
 
+[Category("Performance")]
 public class FoodLookupAllocationTests
 {
     [Test]

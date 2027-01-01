@@ -133,7 +133,9 @@ public static class SkillGraphMath
 
     public static float Effect(float level, float3 curve, bool divider)
     {
-        float m = 1f + curve.z * (math.pow(math.floor(math.max(level, 0f)) + curve.y, curve.x) - math.pow(curve.y, curve.x));
+        float n = math.floor(math.max(level, 0f));
+        if (n == 0f) return 1f;
+        float m = 1f + curve.z / (1f + math.pow(curve.y / n, curve.x));
         return divider ? 1f / m : m;
     }
 }

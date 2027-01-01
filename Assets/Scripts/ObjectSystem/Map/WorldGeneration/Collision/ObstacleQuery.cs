@@ -134,7 +134,7 @@ namespace TheRavine.Generator
                 if (handle > 0 && handle <= chunk.Objects->Length)
                     hit |= visitor.Visit(in chunk.Objects->Ptr[handle - 1]);
 
-                if (chunk.LevelMask[idx] == 0 || *chunk.Elevated == 0) continue;
+                if (chunk.UpperCount[idx] == 0 || *chunk.Elevated == 0) continue;
                 if (key == s0 || key == s1 || key == s2 || key == s3) continue;
                 switch (scannedCount++)
                 {

@@ -3,10 +3,7 @@ using System.Threading;
 using System.Collections.Generic;
 using System.IO;
 using Cysharp.Threading.Tasks;
-using R3;
-using ObservableCollections;
 using UnityEngine;
-using ZLinq;
 
 namespace TheRavine.Base
 {
@@ -20,9 +17,8 @@ namespace TheRavine.Base
         private readonly Action<PopulationSnapshot> checkPopulation;
         private readonly RavineLogger logger;
         
-        private readonly ReactiveProperty<string> currentWorldId;
-        private readonly ReactiveProperty<bool> isLoading;
-        private readonly CompositeDisposable disposables = new();
+        private readonly ObservableValue<string> currentWorldId;
+        private readonly ObservableValue<bool> isLoading;
         private readonly CancellationTokenSource lifetime = new();
         private bool disposed;
 
@@ -36,9 +32,10 @@ namespace TheRavine.Base
         public object WorldSession { get; private set; }
         public bool OwnsSession(object session) => !disposed && HasLoadedWorld && ReferenceEquals(session, WorldSession);
 
-        public ObservableList<string> AvailableWorlds { get; }
-        public ReadOnlyReactiveProperty<string> CurrentWorldId { get; }
-        public ReadOnlyReactiveProperty<bool> IsLoading { get; }
+        public List<string> AvailableWorlds { get; }
+        public event Action AvailableWorldsChanged;
+        public IReadOnlyValue<string> CurrentWorldId { get; }
+        public IReadOnlyValue<bool> IsLoading { get; }
 
         public bool HasLoadedWorld => !string.IsNullOrEmpty(currentWorldId.Value);
         public string CurrentWorldName => currentConfig?.worldName ?? currentWorldId.Value;
@@ -61,12 +58,12 @@ namespace TheRavine.Base
             this.logger = logger;
             this.checkPopulation = checkPopulation;
             
-            currentWorldId = new ReactiveProperty<string>();
-            isLoading = new ReactiveProperty<bool>(false);
-            AvailableWorlds = new ObservableList<string>();
+            currentWorldId = new ObservableValue<string>();
+            isLoading = new ObservableValue<bool>(false);
+            AvailableWorlds = new List<string>();
 
-            CurrentWorldId = currentWorldId.ToReadOnlyReactiveProperty();
-            IsLoading = isLoading.ToReadOnlyReactiveProperty();
+            CurrentWorldId = currentWorldId;
+            IsLoading = isLoading;
 
             RefreshWorldListAsync().Forget();
         }
@@ -85,7 +82,7 @@ namespace TheRavine.Base
 
         public async UniTask<bool> CreateWorldAsync(string worldName, WorldConfiguration customConfig = null)
         {
-            if (!IsValidWorldName(worldName))
+            if (disposed || InScene || isLoading.Value || !IsValidWorldName(worldName))
             {
                 logger.LogWarning($"[WorldRegistry] Недопустимое имя мира: '{worldName}'");
                 return false;
@@ -93,7 +90,7 @@ namespace TheRavine.Base
 
             worldName = worldName.Trim();
 
-            if (AvailableWorlds.Contains(worldName))
+            if (!NewNameAllowed(worldName))
             {
                 logger.LogWarning($"[WorldRegistry] Мир '{worldName}' уже существует");
                 return false;
@@ -103,6 +100,8 @@ namespace TheRavine.Base
 
             try
             {
+                await checkpointGate.WaitAsync();
+                if (disposed || !await DestinationFreeAsync(worldName)) return false;
                 var state = new WorldState
                 {
                     seed = UnityEngine.Random.Range(0, int.MaxValue),
@@ -117,8 +116,9 @@ namespace TheRavine.Base
                 config.lastModifiedTime = config.createdTime;
                 config.Validate();
 
-                await storage.SaveFullAsync(worldName, state, config);
+                await ChangeCatalogueAsync("", worldName, state, config);
                 AvailableWorlds.Add(worldName);
+                NotifyWorlds();
 
                 logger.LogInfo($"[WorldRegistry] Мир '{worldName}' создан");
                 return true;
@@ -130,13 +130,14 @@ namespace TheRavine.Base
             }
             finally
             {
-                isLoading.Value = false;
+                checkpointGate.Release();
+                if (!disposed) isLoading.Value = false;
             }
         }
 
         public async UniTask<bool> LoadWorldAsync(string worldId)
         {
-            if (string.IsNullOrEmpty(worldId))
+            if (disposed || InScene || isLoading.Value || !TryGetSafeWorldDirectory(worldId, out _))
             {
                 logger.LogWarning("[WorldRegistry] Попытка загрузки с пустым worldId");
                 return false;
@@ -154,26 +155,31 @@ namespace TheRavine.Base
                 return false;
             }
 
-            if ((hasUnsavedChanges || populationProvider != null || profileSessions != null || checkpointGate.CurrentCount == 0) && !await SaveCurrentWorldAsync()) return false;
+            var session = WorldSession;
+            if (HasLoadedWorld && (hasUnsavedChanges || populationProvider != null || profileSessions != null || checkpointGate.CurrentCount == 0)
+                && !await SaveCurrentWorldAsync()) return false;
 
             await checkpointGate.WaitAsync();
             try
             {
-                if (disposed || !AvailableWorlds.Contains(worldId) || profileSessions?.HasActiveSessions == true) return false;
+                if (disposed || InScene || hasUnsavedChanges || !ReferenceEquals(session, WorldSession) || !AvailableWorlds.Contains(worldId) || profileSessions?.HasActiveSessions == true) return false;
                 isLoading.Value = true;
+                await RecoverCatalogueAsync();
+                await storage.RecoverAsync(worldId);
                 var (state, config) = await storage.LoadFullAsync(worldId);
                 if (disposed) return false;
-                var population = PopulationRepository.Load(worldId, state.seed, config.createdTime);
+                var population = PopulationRepository.Load(worldId, state.seed, config.createdTime, state.populationDigest);
                 if (population != null) checkPopulation?.Invoke(population);
-                if (state.EnsureWorldIdentity(worldId)) await storage.SaveFullAsync(worldId, state, config);
-                if (disposed || profileSessions?.HasActiveSessions == true) return false;
+                if (state.EnsureWorldIdentity(worldId)) { await storage.SaveDataAsync(worldId, state); storage.Flush(); }
+                if (disposed || InScene || hasUnsavedChanges || profileSessions?.HasActiveSessions == true) return false;
                 LastLoadError = null;
+                StarterSavePending = RecoveryPending = false;
                 LoadedPopulation = population;
                 populationProvider = null;
                 bool sameWorld = currentState != null && currentWorldId.Value == worldId;
-                currentState = state;
+                currentState = state.Clone();
                 WorldSession = new object();
-                currentConfig = config;
+                currentConfig = config.Clone();
                 if (!sameWorld)
                 {
                     profileStore = null;
@@ -200,6 +206,7 @@ namespace TheRavine.Base
 
         public async UniTask<bool> UnloadWorldAsync()
         {
+            if (disposed || InScene || isLoading.Value) return false;
             if (!HasLoadedWorld) return true;
 
             if (profileSessions?.HasActiveSessions == true)
@@ -208,13 +215,15 @@ namespace TheRavine.Base
                 return false;
             }
 
-            if ((hasUnsavedChanges || populationProvider != null || profileSessions != null || checkpointGate.CurrentCount == 0) && !await SaveCurrentWorldAsync()) return false;
+            var session = WorldSession;
+            if (HasLoadedWorld && (hasUnsavedChanges || populationProvider != null || profileSessions != null || checkpointGate.CurrentCount == 0)
+                && !await SaveCurrentWorldAsync()) return false;
 
             var unloading = currentState;
             await checkpointGate.WaitAsync();
             try
             {
-                if (disposed || !ReferenceEquals(currentState, unloading) || profileSessions?.HasActiveSessions == true) return false;
+                if (disposed || InScene || hasUnsavedChanges || !ReferenceEquals(session, WorldSession) || !ReferenceEquals(currentState, unloading) || profileSessions?.HasActiveSessions == true) return false;
                 ClearLoadedWorld();
                 logger.LogInfo("[WorldRegistry] Мир выгружен");
                 return true;
@@ -225,7 +234,7 @@ namespace TheRavine.Base
             }
         }
 
-        // Bootstrap has already checkpointed the active world (or abandoned startup). Never publish a partial world here.
+        // Bootstrap has checkpointed the active world or abandoned startup; never publish a partial world here.
         public async UniTask ReleaseSessionAsync()
         {
             var owner = currentState;
@@ -235,7 +244,7 @@ namespace TheRavine.Base
                 if (disposed || !ReferenceEquals(owner, currentState)) return;
                 if (profileSessions?.HasActiveSessions == true)
                     throw new InvalidOperationException("Network players still own this world");
-                profileSessions?.FlushPendingSaves();
+                if (!InScene) profileSessions?.FlushPendingSaves();
                 ClearLoadedWorld();
             }
             finally { checkpointGate.Release(); }
@@ -243,6 +252,7 @@ namespace TheRavine.Base
 
         private void ClearLoadedWorld()
         {
+            InScene = SceneReady = Finalized = StarterSavePending = Exiting = RecoveryPending = false;
             populationProvider = null;
             LoadedPopulation = null;
             currentState = null;
@@ -252,135 +262,6 @@ namespace TheRavine.Base
             profileSessions = null;
             hasUnsavedChanges = false;
             currentWorldId.Value = null;
-        }
-
-        public async UniTask<bool> DeleteWorldAsync(string worldId)
-        {
-            if (!AvailableWorlds.Contains(worldId))
-            {
-                logger.LogWarning($"[WorldRegistry] Мир '{worldId}' не существует");
-                return false;
-            }
-
-            isLoading.Value = true;
-
-            try
-            {
-                if (currentWorldId.Value == worldId)
-                {
-                    if (!await UnloadWorldAsync()) return false;
-                }
-
-                await storage.DeleteAsync(worldId);
-
-                if (TryGetSafeWorldDirectory(worldId, out string directory))
-                    DeleteDirectoryIfExists(directory);
-                else
-                    logger.LogWarning($"[WorldRegistry] Каталог мира '{worldId}' не удалён: имя недопустимо");
-                AvailableWorlds.Remove(worldId);
-
-                logger.LogInfo($"[WorldRegistry] Мир '{worldId}' удалён");
-                return true;
-            }
-            catch (Exception ex)
-            {
-                logger.LogError($"[WorldRegistry] Ошибка удаления '{worldId}': {ex.Message}");
-                return false;
-            }
-            finally
-            {
-                isLoading.Value = false;
-            }
-        }
-
-        public async UniTask<bool> RenameWorldAsync(string oldName, string newName)
-        {
-            if (!AvailableWorlds.Contains(oldName))
-            {
-                logger.LogWarning($"[WorldRegistry] Мир '{oldName}' не найден");
-                return false;
-            }
-
-            if (!TryGetSafeWorldDirectory(oldName, out string oldDirectory))
-            {
-                logger.LogWarning($"[WorldRegistry] Недопустимое имя мира: '{oldName}'");
-                return false;
-            }
-
-            if (!IsValidWorldName(newName))
-            {
-                logger.LogWarning($"[WorldRegistry] Недопустимое имя мира: '{newName}'");
-                return false;
-            }
-
-            newName = newName.Trim();
-
-            if (!TryGetSafeWorldDirectory(newName, out string newDirectory))
-            {
-                logger.LogWarning($"[WorldRegistry] Недопустимое имя мира: '{newName}'");
-                return false;
-            }
-
-            if (AvailableWorlds.Contains(newName))
-            {
-                logger.LogWarning($"[WorldRegistry] Имя '{newName}' уже занято");
-                return false;
-            }
-
-            if (currentWorldId.Value == oldName && !await SaveCurrentWorldAsync()) return false;
-
-            await checkpointGate.WaitAsync();
-            try
-            {
-                if (disposed || !AvailableWorlds.Contains(oldName) || AvailableWorlds.Contains(newName)) return false;
-                isLoading.Value = true;
-                bool isCurrent = currentWorldId.Value == oldName;
-                WorldState state;
-                WorldConfiguration config;
-                if (isCurrent)
-                {
-                    state = currentState.Clone();
-                    config = currentConfig.Clone();
-                }
-                else
-                {
-                    (state, config) = await storage.LoadFullAsync(oldName);
-                }
-                
-                state.EnsureWorldIdentity(oldName);
-                config.worldName = newName;
-                config.lastModifiedTime = DateTimeOffset.Now.ToUnixTimeSeconds();
-
-                await storage.SaveFullAsync(newName, state, config);
-                await storage.DeleteAsync(oldName);
-                MoveDirectoryIfExists(oldDirectory, newDirectory);
-                if (isCurrent) profileStore?.Rebind(newName);
-                WorldRenamed?.Invoke(oldName, newName);
-
-                var index = AvailableWorlds.IndexOf(oldName);
-                AvailableWorlds.RemoveAt(index);
-                AvailableWorlds.Insert(index, newName);
-
-                if (isCurrent)
-                {
-                    currentConfig = config;
-                    hasUnsavedChanges = false;
-                    currentWorldId.Value = newName;
-                }
-
-                logger.LogInfo($"[WorldRegistry] Мир переименован: '{oldName}' → '{newName}'");
-                return true;
-            }
-            catch (Exception ex)
-            {
-                logger.LogError($"[WorldRegistry] Ошибка переименования: {ex.Message}");
-                return false;
-            }
-            finally
-            {
-                checkpointGate.Release();
-                if (!disposed) isLoading.Value = false;
-            }
         }
 
         public event Action<string, string> WorldRenamed;
@@ -403,23 +284,11 @@ namespace TheRavine.Base
             return true;
         }
 
-        private static void DeleteDirectoryIfExists(string path)
-        {
-            if (Directory.Exists(path)) Directory.Delete(path, true);
-        }
-
-        private static void MoveDirectoryIfExists(string from, string to)
-        {
-            if (!Directory.Exists(from)) return;
-            DeleteDirectoryIfExists(to);
-            Directory.Move(from, to);
-        }
-
         public string GetCurrentWorldId() => currentWorldId.Value;
 
         public PlayerProfileSessions ProfilesForCurrentWorld()
         {
-            if (!HasLoadedWorld || disposed) return null;
+            if (!HasLoadedWorld || disposed || isLoading.Value || Exiting || RecoveryPending || Finalized) return null;
             if (profileSessions != null) return profileSessions;
             profileStore = new PlayerProfileStore(currentWorldId.Value);
             profileSessions = new PlayerProfileSessions(profileStore);
@@ -472,7 +341,14 @@ namespace TheRavine.Base
 
         public async UniTask<(WorldState state, WorldConfiguration config)> LoadWorldDataAsync(string worldId)
         {
-            return await storage.LoadFullAsync(worldId);
+            await checkpointGate.WaitAsync();
+            try
+            {
+                if (!AvailableWorlds.Contains(worldId)) throw new InvalidDataException("World unavailable");
+                await storage.RecoverAsync(worldId);
+                return await storage.LoadFullAsync(worldId);
+            }
+            finally { checkpointGate.Release(); }
         }
 
         public async UniTask<bool> ExistsAsync(string worldId)
@@ -482,13 +358,15 @@ namespace TheRavine.Base
 
         public async UniTask RefreshWorldListAsync()
         {
-            if (disposed) return;
+            if (disposed || isLoading.Value) return;
             var ct = lifetime.Token;
+            isLoading.Value = true;
+            await checkpointGate.WaitAsync();
 
             try
             {
-                isLoading.Value = true;
                 ct.ThrowIfCancellationRequested();
+                await RecoverCatalogueAsync();
                 var worldIds = await storage.GetAllWorldIdsAsync(ct);
                 ct.ThrowIfCancellationRequested();
                 var validWorlds = new List<string>();
@@ -510,19 +388,21 @@ namespace TheRavine.Base
                 }
 
                 AvailableWorlds.Clear();
-                foreach (var worldId in validWorlds.AsValueEnumerable().OrderBy(x => x))
+                validWorlds.Sort();
+                for (int i = 0; i < validWorlds.Count; i++)
                 {
                     ct.ThrowIfCancellationRequested();
-                    AvailableWorlds.Add(worldId);
+                    AvailableWorlds.Add(validWorlds[i]);
                 }
+                NotifyWorlds();
 
                 if (!ct.IsCancellationRequested) logger.LogInfo($"[WorldRegistry] Найдено миров: {validWorlds.Count}");
             }
-            catch (OperationCanceledException) when (ct.IsCancellationRequested)
-            {
-            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
+            catch (Exception ex) { ReportLoadError(ex.Message); }
             finally
             {
+                checkpointGate.Release();
                 if (!disposed) isLoading.Value = false;
             }
         }
@@ -533,10 +413,10 @@ namespace TheRavine.Base
             disposed = true;
             lifetime.Cancel();
             lifetime.Dispose();
-            disposables.Dispose();
             currentWorldId?.Dispose();
             isLoading?.Dispose();
             AvailableWorlds?.Clear();
+            AvailableWorldsChanged = null;
         }
     }
 }

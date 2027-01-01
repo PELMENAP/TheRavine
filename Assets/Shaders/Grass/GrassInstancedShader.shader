@@ -8,9 +8,10 @@ Shader "The Ravine/ChunkGrassShader"
 
         [Header(Wind)]
         _WindMap ("Wind Map", 2D) = "gray" {}
-        _WindStrength ("Wind Strength", Float) = 0.25
+        _WindStrength ("Wind Strength", Float) = 0.08
         _WindMapScale ("Wind Map Scale", Float) = 0.01
         _WindVelocity ("Wind Velocity", Vector) = (0.05, 0.02, 0, 0)
+        _GustLean ("Gust Lean", Range(0, 1)) = 0.12
 
         [Header(Coloring)]
         _InstanceColorBlend ("Instance Color Blend", Range(0, 1)) = 1.0
@@ -73,6 +74,7 @@ Shader "The Ravine/ChunkGrassShader"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
         #include "Assets/Shaders/Effects/WeatherCommon.hlsl"
+        #include "Assets/Shaders/Include/IndirectLight.hlsl"
 
         struct InstanceData
         {
@@ -92,6 +94,7 @@ Shader "The Ravine/ChunkGrassShader"
             float _WindStrength;
             float _WindMapScale;
             float2 _WindVelocity;
+            float _GustLean;
 
             float _InstanceColorBlend;
             float _AmbientOcclusion;
@@ -296,7 +299,9 @@ Shader "The Ravine/ChunkGrassShader"
             windSample = windSample * 2.0 - 1.0;
 
             float windFactor = heightFactor * heightFactor;
-            return float3(windSample.x, 0, windSample.y) * _WindStrength * windFactor;
+            float2 gust = _WeatherWind.zw;
+            gust *= _GustLean / max(length(gust), 1.0);
+            return float3(windSample.x * _WindStrength + gust.x, 0, windSample.y * _WindStrength + gust.y) * windFactor;
         }
 
         float3 ApplyWind(
@@ -453,6 +458,7 @@ Shader "The Ravine/ChunkGrassShader"
             #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
             #pragma multi_compile _ _ADDITIONAL_LIGHTS
             #pragma multi_compile _ _ADDITIONAL_LIGHT_SHADOWS
+            #pragma multi_compile_fragment _ _SCREEN_SPACE_IRRADIANCE
             #pragma multi_compile_fog
 
             struct Attributes
@@ -541,7 +547,7 @@ Shader "The Ravine/ChunkGrassShader"
                 float backLighting = saturate(dot(-mainLight.direction, normalWS));
                 float3 translucency = mainLight.color * backLighting * _TranslucencyStrength * input.heightFactor * mainLight.shadowAttenuation * cloudShade;
 
-                float3 ambientLighting = SampleSH(normalWS) * _AmbientStrength;
+                float3 ambientLighting = IndirectLight(normalWS, input.positionCS) * _AmbientStrength;
                 float3 lighting = directLighting + translucency + ambientLighting;
 
                 InputData inputData = (InputData)0;
@@ -715,6 +721,66 @@ Shader "The Ravine/ChunkGrassShader"
                 float alpha = SAMPLE_TEXTURE2D_ARRAY_LOD(_MainTex, sampler_MainTex, input.uv, input.texIndex, 0).a;
                 clip(alpha - _Cutoff);
                 return 0;
+            }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "DepthNormals"
+            Tags { "LightMode" = "DepthNormals" }
+
+            ZWrite On
+
+            HLSLPROGRAM
+            #pragma vertex NormalsVert
+            #pragma fragment NormalsFrag
+            #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
+            #include "Assets/Shaders/Include/DepthNormals.hlsl"
+
+            #pragma multi_compile_instancing
+
+            struct Attributes
+            {
+                float4 positionOS : POSITION;
+                float3 normalOS : NORMAL;
+                float2 uv : TEXCOORD0;
+                uint instanceID : SV_InstanceID;
+            };
+
+            struct Varyings
+            {
+                float4 positionCS : SV_POSITION;
+                float3 normalWS : TEXCOORD0;
+                float2 uv : TEXCOORD1;
+                nointerpolation uint texIndex : TEXCOORD2;
+            };
+
+            Varyings NormalsVert(Attributes input)
+            {
+                Varyings output;
+                float4 soil;
+                float3 trample;
+                InstanceData instance = ApplySoilToInstance(instanceData[input.instanceID], soil, trample);
+
+                float3 windOffset;
+                float sinRot, cosRot;
+                float3 positionWS = TransformInstanceVertex(input.positionOS.xyz, instance, sinRot, cosRot);
+                positionWS = ApplyWind(positionWS, input.positionOS.y, instance.position, trample, windOffset);
+
+                float3 normalWS = RotateY(input.normalOS, sinRot, cosRot);
+                output.positionCS = TransformWorldToHClip(positionWS);
+                output.normalWS = normalize(normalWS + float3(windOffset.x, 0, windOffset.z) * _NormalWindInfluence);
+                output.uv = input.uv;
+                output.texIndex = GetTextureIndex(instance.position);
+                return output;
+            }
+
+            half4 NormalsFrag(Varyings input, FRONT_FACE_TYPE facing : FRONT_FACE_SEMANTIC) : SV_Target
+            {
+                float alpha = SAMPLE_TEXTURE2D_ARRAY_LOD(_MainTex, sampler_MainTex, input.uv, input.texIndex, 0).a;
+                clip(alpha - _Cutoff);
+                return EncodeDepthNormals(input.normalWS * IS_FRONT_VFACE(facing, 1.0, -1.0));
             }
             ENDHLSL
         }

@@ -162,8 +162,13 @@ namespace TheRavine.Generator
             Stats.RegionChunks = n;
             counter[0] = 0;
 
-            if (n > 0) RunTickJob(sources, acceptById, n);
-            if (debtCount > 0) RunTickJob(debtSources, spreadById, debtCount);
+            if (n > 0)
+            {
+                JobHandle ticks = RunTickJob(sources, acceptById, n, default);
+                // Debt is a subset of the normal sources. Both write the same bounded queue.
+                if (debtCount > 0) ticks = RunTickJob(debtSources, spreadById, debtCount, ticks);
+                ticks.Complete();
+            }
 
             long jobEnd = Stopwatch.GetTimestamp();
             Stats.JobMs = (float)((jobEnd - start) * 1000d / Stopwatch.Frequency);
@@ -178,9 +183,9 @@ namespace TheRavine.Generator
             Stats.DispatchMs = (float)((Stopwatch.GetTimestamp() - jobEnd) * 1000d / Stopwatch.Frequency);
         }
 
-        private void RunTickJob(NativeArray<ChunkTickSource> source, NativeArray<byte> accept, int length)
+        private JobHandle RunTickJob(NativeArray<ChunkTickSource> source, NativeArray<byte> accept, int length, JobHandle previous)
         {
-            new RandomTickJob
+            return new RandomTickJob
             {
                 Sources = source,
                 AcceptById = accept,
@@ -190,7 +195,7 @@ namespace TheRavine.Generator
                 FarCellDivisor = math.max(rules.farCellDivisor, 1f),
                 TerrainCells = ChunkData.TerrainCells,
                 Seed = (uint)RavineRandom.RangeInt(1, int.MaxValue)
-            }.ScheduleParallel(length, JobBatchSize, default).Complete();
+            }.ScheduleParallel(length, JobBatchSize, previous);
         }
 
         private void Dispatch(int count, double now)
@@ -231,7 +236,9 @@ namespace TheRavine.Generator
 
                 cd.SpreadOwed -= extra;
                 Stats.CatchUpTicksSimulated += extra;
-                debtSources[debtCount++] = ChunkTickSource.Create(cd.Occupancy, cd.Objects, r.Key, r.Ring, extra);
+                ChunkTickSource debt = sources[n - 1];
+                debt.Rounds = extra;
+                debtSources[debtCount++] = debt;
             }
 
             return n;

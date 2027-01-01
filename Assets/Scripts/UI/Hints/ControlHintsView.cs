@@ -1,3 +1,5 @@
+using TheRavine.Base;
+using TheRavine.UI.Hints;
 using TheRavine.EntityControl;
 
 public enum HintAction : byte
@@ -14,19 +16,46 @@ public enum HintAction : byte
     Deposit,
     Blueprint,
     Mark,
+    Rest,
+    Build,
+    Board,
+    EventLog,
+    Market,
+    Eat,
+    Chronicle,
+    Strike,
+    Lunge,
+    Guard,
+    Dodge,
+    View,
+    Console,
+    Slot,
+    Laws,
+}
+
+public enum HintGroup : byte
+{
+    Body,
+    World,
+    Fight,
+    Colony,
+    Windows,
+    Count
 }
 
 public readonly struct KeyHint
 {
     public readonly HintAction Action;
+    public readonly HintGroup Group;
     public readonly string Label;
     public readonly string Keys;
     public readonly string MapAction;
     public readonly string Source;
 
-    public KeyHint(HintAction action, string label, string keys, string mapAction, string source)
+    public KeyHint(HintAction action, HintGroup group, string label, string keys, string mapAction, string source)
     {
         Action = action;
+        Group = group;
         Label = label;
         Keys = keys;
         MapAction = mapAction;
@@ -40,29 +69,54 @@ public static class KeyHints
 {
     public const string GameplayMap = "Gameplay";
     public const string PrefPrefix = "ravine.hint.";
+    public const string TogglePref = PrefPrefix + "Toggle";
     public const string ToggleKeys = "F1";
+    public static string ToggleLabel => Loc.Get("hints.all_keys");
 
-    public static readonly KeyHint[] All =
-    {
-        new(HintAction.Move, "Move", "WASD", "Movement (WASD)", "InputAction.inputactions"),
-        new(HintAction.Jump, "Jump, hold to charge", "Space", "Jump (Space)", "InputAction.inputactions"),
-        new(HintAction.Sprint, "Sprint", "Right Ctrl", null, nameof(PlayerController)),
-        new(HintAction.PickUp, "Pick up", "F", "Pick Up (F)", "InputAction.inputactions"),
-        new(HintAction.Place, "Place or pick up at aim", "RMB hold + LMB", null, nameof(PlayerController)),
-        new(HintAction.Inventory, "Inventory", "E", "InventoryEnter (E)", "InputAction.inputactions"),
-        new(HintAction.BodyReadings, "Body readings", "R", null, nameof(BodyReasonsLauncher)),
-        new(HintAction.Skills, "Skill graph", "I", null, nameof(SkillGraphLauncher)),
-        new(HintAction.Court, "Court", "C", null, nameof(PlayerController)),
-        new(HintAction.Deposit, "Deposit fuel", "H", null, nameof(PlayerController)),
-        new(HintAction.Blueprint, "Place blueprint", "B", null, nameof(PlayerController)),
-        new(HintAction.Mark, "Mark fuel or food task", "T / Y", null, nameof(PlayerController)),
-    };
+    public static KeyHint[] All => AllCache.Value;
+    private static readonly Loc.Cache<KeyHint[]> AllCache = new(() => new KeyHint[] {
+        new(HintAction.Move, HintGroup.Body, Loc.Get("hints.move"), "WASD", "Movement (WASD)", "InputAction.inputactions"),
+        new(HintAction.Jump, HintGroup.Body, Loc.Get("hints.jump_hold_to_gain_speed"), Loc.Get("hints.space"), "Jump (Space)", "InputAction.inputactions"),
+        new(HintAction.Sprint, HintGroup.Body, Loc.Get("hints.run"), Loc.Get("hints.left_ctrl"), null, nameof(PlayerController)),
+        new(HintAction.PickUp, HintGroup.World, Loc.Get("hints.pick_up"), "F", "Pick Up (F)", "InputAction.inputactions"),
+        new(HintAction.Place, HintGroup.World, Loc.Get("hints.place_or_take_at_crosshair"), Loc.Get("hints.rmb_hold_lmb"), null, nameof(PlayerController)),
+        new(HintAction.Inventory, HintGroup.Windows, Loc.Get("hints.inventory"), "E", "InventoryEnter (E)", "InputAction.inputactions"),
+        new(HintAction.BodyReadings, HintGroup.Windows, Loc.Get("hints.body_2"), "R", null, nameof(BodyReasonsLauncher)),
+        new(HintAction.Skills, HintGroup.Windows, Loc.Get("hints.skills"), "I", null, nameof(SkillGraphLauncher)),
+        new(HintAction.Court, HintGroup.Body, Loc.Get("hints.court"), "C", null, nameof(PlayerController)),
+        new(HintAction.Deposit, HintGroup.Colony, Loc.Get("hints.give_nest_fuel_food_or_stone"), "H", null, nameof(PlayerController)),
+        new(HintAction.Blueprint, HintGroup.World, Loc.Get("hints.place_blueprint"), "B", null, nameof(PlayerController)),
+        new(HintAction.Mark, HintGroup.Colony, Loc.Get("hints.mark_fuel_or_food"), "T / Y", null, nameof(PlayerController)),
+        new(HintAction.Rest, HintGroup.Body, Loc.Get("hints.rest_until_you_move"), "Z", null, nameof(PlayerController)),
+        new(HintAction.Build, HintGroup.Colony, Loc.Get("hints.build_or_repair_in_colony"), "N", null, nameof(PlayerController)),
+        new(HintAction.Board, HintGroup.Windows, Loc.Get("hints.colony_board_near_nest"), "J", null, nameof(ColonyBoardLauncher)),
+        new(HintAction.EventLog, HintGroup.Windows, Loc.Get("hints.event_log"), "L", null, nameof(EventLogLauncher)),
+        new(HintAction.Market, HintGroup.Windows, Loc.Get("hints.market"), "M", null, nameof(MarketLauncher)),
+        new(HintAction.Eat, HintGroup.Body, Loc.Get("hints.eat"), "G", null, nameof(PlayerController)),
+        new(HintAction.Chronicle, HintGroup.Windows, Loc.Get("hints.lineage_chronicle"), "K", null, nameof(ChronicleLauncher)),
+        new(HintAction.Strike, HintGroup.Fight, Loc.Get("hints.strike_hold_until_peak"), Loc.Get("hints.lmb"), null, nameof(PlayerController)),
+        new(HintAction.Lunge, HintGroup.Fight, Loc.Get("hints.dash_strike_hold_second_click"), Loc.Get("hints.lmb_twice"), null, nameof(PlayerController)),
+        new(HintAction.Guard, HintGroup.Fight, Loc.Get("hints.block_half_the_damage"), Loc.Get("hints.shift_lmb"), null, nameof(PlayerController)),
+        new(HintAction.Dodge, HintGroup.Fight, Loc.Get("hints.dodge_risk_more_damage"), Loc.Get("hints.q_lmb"), null, nameof(PlayerController)),
+        new(HintAction.View, HintGroup.Windows, Loc.Get("hints.adjust_display"), "F2", null, nameof(ViewLauncher)),
+        new(HintAction.Console, HintGroup.Windows, Loc.Get("hints.terminal"), Loc.Get("hints.console_key"), null, "Terminal"),
+        new(HintAction.Slot, HintGroup.Windows, Loc.Get("hints.nearby_slot_machine"), "U", null, nameof(SlotLauncher)),
+        new(HintAction.Laws, HintGroup.Windows, Loc.Get("laws.title"), LawsKey.Name, null, nameof(ControlHintsLauncher)),
+    });
 
     public static readonly string[] PrefKeys = BuildPrefKeys();
 
-    public static int Count => All.Length;
+    public static int Count => PrefKeys.Length;
 
-    public static int AllMask => (1 << All.Length) - 1;
+    public static string GroupName(HintGroup group) => group switch
+    {
+        HintGroup.Body => Loc.Get("hints.body"),
+        HintGroup.World => Loc.Get("hints.world"),
+        HintGroup.Fight => Loc.Get("hints.combat"),
+        HintGroup.Colony => Loc.Get("hints.colony"),
+        HintGroup.Windows => Loc.Get("hints.windows"),
+        _ => string.Empty,
+    };
 
     public static ref readonly KeyHint Of(HintAction action) => ref All[(int)action];
 
@@ -80,56 +134,47 @@ public static class KeyHints
 
     private static string[] BuildPrefKeys()
     {
-        var keys = new string[All.Length];
-        for (int i = 0; i < keys.Length; i++) keys[i] = PrefPrefix + All[i].Action;
+        var actions = (HintAction[])System.Enum.GetValues(typeof(HintAction));
+        var keys = new string[actions.Length];
+        for (int i = 0; i < keys.Length; i++) keys[i] = PrefPrefix + actions[i];
         return keys;
     }
 }
 
-public interface IHintStore
-{
-    bool IsDone(string key);
-    void SetDone(string key);
-}
-
 public sealed class ControlHintsState
 {
-    private readonly IHintStore _store;
-    private int _installDone;
-    private int _sessionDone;
+    private readonly IIntStore _store;
+    private int _done;
 
-    public bool Visible { get; private set; } = true;
+    // The list is closed until it is asked for.
+    public bool Visible { get; private set; }
+    // Whether the key of the list itself was ever used in this install.
+    public bool ToggleKnown { get; private set; }
 
-    public ControlHintsState(IHintStore store)
+    public ControlHintsState(IIntStore store)
     {
         _store = store;
         for (int i = 0; i < KeyHints.Count; i++)
-            if (store != null && store.IsDone(KeyHints.PrefKeys[i])) _installDone |= 1 << i;
+            if (store != null && store.Load(KeyHints.PrefKeys[i], 0) != 0) _done |= 1 << i;
+        ToggleKnown = store != null && store.Load(KeyHints.TogglePref, 0) != 0;
     }
 
-    public void Toggle() => Visible = !Visible;
+    public void Toggle()
+    {
+        Visible = !Visible;
+        if (ToggleKnown) return;
+        ToggleKnown = true;
+        _store?.Save(KeyHints.TogglePref, 1);
+    }
 
-    public bool IsDone(HintAction action) => ((_installDone | _sessionDone) & (1 << (int)action)) != 0;
+    public bool IsDone(HintAction action) => (_done & (1 << (int)action)) != 0;
 
     public bool Mark(HintAction action)
     {
-        int bit = 1 << (int)action;
-        bool changed = (_sessionDone & bit) == 0;
-        _sessionDone |= bit;
-        if ((_installDone & bit) == 0)
-        {
-            _installDone |= bit;
-            _store?.SetDone(KeyHints.PrefKeys[(int)action]);
-        }
-        return changed;
-    }
-
-    public int VisibleMask(double elapsedSeconds, double firstWindowSeconds)
-    {
-        if (!Visible) return 0;
-        return ControlHintsView.InFirstWindow(elapsedSeconds, firstWindowSeconds)
-            ? KeyHints.AllMask & ~_sessionDone
-            : KeyHints.AllMask & ~_installDone;
+        if (IsDone(action)) return false;
+        _done |= 1 << (int)action;
+        _store?.Save(KeyHints.PrefKeys[(int)action], 1);
+        return true;
     }
 }
 
@@ -137,8 +182,6 @@ public static class ControlHintsView
 {
     public const int MaxKeys = 16;
     public const int MaxLabel = 32;
-
-    public static bool InFirstWindow(double elapsedSeconds, double firstWindowSeconds) => elapsedSeconds < firstWindowSeconds;
 
     public static string KeyText(in KeyHint hint, string resolved)
     {

@@ -3,6 +3,7 @@
 
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+#include "Assets/Shaders/Include/IndirectLight.hlsl"
 
 StructuredBuffer<float4> _FarInstances;
 float _InstanceOffset;
@@ -85,7 +86,7 @@ float3 FarLighting(FarShading s, float3 positionWS, float3 normalWS, float4 posi
     LIGHT_LOOP_END
 #endif
 
-    float3 ambient = FarAmbient(normalWS, s.ambientFlatten) * s.ambientScale * indirectAO;
+    float3 ambient = IndirectLightOr(FarAmbient(normalWS, s.ambientFlatten), positionCS) * s.ambientScale * indirectAO;
     return s.albedo * (lighting + ambient);
 }
 

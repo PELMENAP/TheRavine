@@ -77,7 +77,7 @@ namespace TheRavine.Generator
 
         public void OnChunkEnter(long chunkKey, ChunkData chunk, long deltaTicks, int ring)
         {
-            if (disposed || deltaTicks <= 0L || !chunk.Objects.IsCreated) return;
+            if (disposed || deltaTicks <= 0L || !chunk.Objects.IsCreated || chunk.Objects.Length == 0) return;
 
             float perTick = RandomTickMath.CellsPerTick(tickRules.cellsPerChunkPerTick, ring, tickRules.farCellDivisor);
             if (perTick <= 0f) return;
@@ -148,6 +148,7 @@ namespace TheRavine.Generator
             NalSpeciesParams p = rules.Species[dense];
             if (p.Kind == (byte)BehaviourType.NAL)
             {
+                if (p.LitterCount > 0 && RavineRandom.RangeFloat() < tickRules.litterChance) DropLitter(in e, in p);
                 if (RavineRandom.RangeFloat() >= RandomTickMath.NalAcceptChance(p.Delay, tickRules.nalDelayReference)) return;
             }
             else if (p.Kind == (byte)BehaviourType.GROW)
@@ -241,12 +242,34 @@ namespace TheRavine.Generator
                     || !generator.TryGetChunk(MapGenerator.WorldToChunk(target), out ChunkData chunk)
                     || chunk.TerrainCellOccupied(MapGenerator.WorldToLocalIdxTerrain(target))
                     || !generator.IsHeightIsLiveAble(target)) continue;
+                if (RavineRandom.RangeFloat() >= tickRules.altitudeSoil.ShareAt(chunk.HeightRaw[MapGenerator.WorldToLocalIdxTerrain(target)])) continue;
                 if (PushAdd(target, spawn, ring))
                 {
                     spawned++;
                     Stats.SpawnPushed++;
                 }
             }
+        }
+
+        // One try near the tree. A cell beside another object is left out: a tree with a neighbour dies of it.
+        private void DropLitter(in RandomTickEvent e, in NalSpeciesParams p)
+        {
+            long tree = WorldCell(e.Chunk, e.Cell, out int worldX, out int worldZ);
+            if (commands.HasPendingRemove(tree) || !generator.TryGetObject(tree, out ObjectInstInfo inst) || inst.PrefabID != e.PrefabId) return;
+
+            ObjectInfo litter = registry.GetDense(rules.LitterDense[p.LitterStart + RavineRandom.RangeInt(0, p.LitterCount)]);
+            Vector2Int point = Footprint.TerrainAnchor(Extension.GetRandomPointAround(new Vector2Int(worldX, worldZ), p.DeathFactor));
+            long target = Position2Int.Pack(point);
+            if (RavineProfile.IsWall(generator.Ravine.Blend(point.y))
+                || !generator.TryGetChunk(MapGenerator.WorldToChunk(target), out ChunkData chunk)
+                || chunk.TerrainCellOccupied(MapGenerator.WorldToLocalIdxTerrain(target))
+                || !generator.IsHeightIsLiveAble(target)
+                || HasNeighbour(point)) return;
+
+            int lying = 0;
+            for (int i = 0; i < chunk.Objects.Length; i++)
+                if (chunk.Objects[i].PrefabID == litter.Id) lying++;
+            if (lying < tickRules.litterPerChunk) PushAdd(target, litter, e.Ring);
         }
 
         private bool HasNeighbour(Vector2Int pos)
@@ -301,6 +324,7 @@ namespace TheRavine.Generator
 
             for (int k = 0; k < p.DeathOtherCount; k++)
             {
+                if (RavineRandom.RangeFloat() >= tickRules.deathDropChance) continue;
                 ObjectInfo other = registry.GetDense(rules.OtherDense[p.DeathOtherStart + k]);
                 Vector2Int point = Extension.GetRandomPointAround(pos, p.DeathFactor);
                 PushAdd(Position2Int.Pack(point), other, ring);
@@ -363,21 +387,6 @@ namespace TheRavine.Generator
 
             lastReportClock = clock;
             lastReportTicks = t.Ticks;
-            Report();
-        }
-
-        private void Report()
-        {
-            NalStats s = Stats;
-            RavineLog.Info(
-                $"[NAL] processed={s.Processed} far={s.FarEvents} born={s.BornApplied}/{s.BornRejected} " +
-                $"deaths={s.Deaths} removeNoEffect={s.RemoveNoEffect} stale={s.StaleRemovals} " +
-                $"deathRoll={s.RollDeaths} deathClose={s.CloseDeaths} growDecay={s.GrowDecays} evolved={s.Evolved} " +
-                $"spawnPushed={s.SpawnPushed} decay={s.Decays} dropStale={s.StaleDrops} dropHeight={s.HeightDrops} dropWindow={s.WindowDrops} " +
-                $"ticks={s.Ticks} tps={s.TicksPerSecond:F2} events={s.Events} eventsDropped={s.EventsDropped} " +
-                $"catchUp[epochs={s.CatchUpEpochs} closedForm={s.CatchUpClosedFormObjects} budgetHits={s.CatchUpBudgetHits} ticksSim={s.CatchUpTicksSimulated}] " +
-                $"regionChunks={s.RegionChunks} clock={s.ClockTime:F2} " +
-                $"cmdQ={s.CommandQueueLength}/{s.CommandQueueMax} batchMs={s.BatchMs}/{s.BatchMsMax} jobMs={s.JobMs:F3} dispatchMs={s.DispatchMs:F3}");
         }
     }
 }

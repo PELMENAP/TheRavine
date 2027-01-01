@@ -20,12 +20,31 @@ namespace TheRavine.Generator
         public int2 MapSize;
         public float MapScale, PhaseScale;
         public float2 MapVelocity;
+        // The weather over the base wind, filled by WeatherEvent.Fill: the flow of the chunks and the tornadoes.
+        public AirGrid Air;
+        // xy: place, z: core radius, w: speed.
+        public float4x4 Vortices;
+        public int VortexCount;
 
-        public float2 Mean => Params.dir * (Params.strength * (1f + Params.pulseMagnitude * math.sin(Params.time * Params.pulse)));
+        public readonly float2 Mean => Params.dir * (Params.strength * (1f + Params.pulseMagnitude * math.sin(Params.time * Params.pulse)));
 
-        public float2 Sample(float2 xz)
+        // The wind of the place without the small ripples of the wind map.
+        public readonly float2 Flow(float2 xz) => Mean + Local(xz);
+
+        public readonly float2 Local(float2 xz)
         {
-            float2 wind = Mean;
+            float2 wind = Air.At(xz);
+            for (int i = 0; i < VortexCount; i++)
+            {
+                float4 vortex = Vortices[i];
+                wind += AirMath.Vortex(xz - vortex.xy, vortex.z, vortex.w);
+            }
+            return wind;
+        }
+
+        public readonly float2 Sample(float2 xz)
+        {
+            float2 wind = Flow(xz);
             if (MapSize.x <= 1 || Params.turbulence == 0f) return wind;
 
             float2 uv = xz * (MapScale + PhaseScale) + MapVelocity * Params.time;
@@ -54,6 +73,8 @@ namespace TheRavine.Generator
         [SerializeField] private MtreeWind mtreeWind;
         [SerializeField] private Material grassMaterial;
         [SerializeField] private float phaseScale = 0.1f;
+        [Tooltip("Strongest wind the trees are bent by, in units of the wind.")]
+        [SerializeField, Min(0f)] private float treeWindMax = 1.2f;
 
         private NativeArray<float2> _map;
         private int2 _mapSize;
@@ -61,6 +82,8 @@ namespace TheRavine.Generator
         private float2 _mapVelocity;
         private WindParams _cached;
         private int _cachedFrame = -1;
+        // The authored wind. The zone itself is turned by Sway, so it is read once.
+        private float _zoneMain, _zoneYaw, _treeStrength;
 
         public bool HasMap => _map.IsCreated;
 
@@ -68,8 +91,31 @@ namespace TheRavine.Generator
         {
             if (windZone == null) windZone = GetComponent<WindZone>();
             if (mtreeWind == null) mtreeWind = GetComponent<MtreeWind>();
+            if (windZone != null)
+            {
+                _zoneMain = windZone.windMain;
+                _zoneYaw = windZone.transform.localEulerAngles.y;
+            }
+            if (mtreeWind != null) _treeStrength = mtreeWind.windStrength;
             LoadMap();
             ServiceLocator.Register(this);
+        }
+
+        // The trees sway by the scene zone: it follows the wind at the camera. Both parts of its strength keep their proportion.
+        public void Sway(float2 wind)
+        {
+            float strength = math.length(wind);
+            if (windZone == null || !math.isfinite(strength)) return;
+
+            bool tree = mtreeWind != null && mtreeWind.isActiveAndEnabled;
+            float authored = _zoneMain + (tree ? _treeStrength : 0f);
+            float share = authored > 0f ? math.min(strength, treeWindMax) / authored : 0f;
+            windZone.windMain = _zoneMain * share;
+            if (tree) mtreeWind.windStrength = _treeStrength * share;
+            if (strength < 1e-3f) return;
+
+            float yaw = math.degrees(math.atan2(wind.x, wind.y)) - (tree ? mtreeWind.windDirection : 0f);
+            windZone.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
         }
 
         public WindParams GetParams(float time)
@@ -95,15 +141,27 @@ namespace TheRavine.Generator
                 MapSize = has ? _mapSize : new int2(1, 1),
                 MapScale = _mapScale,
                 PhaseScale = phaseScale,
-                MapVelocity = _mapVelocity
+                MapVelocity = _mapVelocity,
+                Air = new AirGrid { Flow = fallbackMap }
             };
+        }
+
+        // The one wind of the world: every consumer reads it here. Either source may be missing.
+        public static WindSampler Read(WindField field, WeatherEvent weather, float time, NativeArray<float2> fallbackMap)
+        {
+            WindSampler sampler = field != null
+                ? field.GetSampler(time, fallbackMap)
+                : Constant(float2.zero, 0f, time, fallbackMap);
+            weather?.Fill(ref sampler);
+            return sampler;
         }
 
         public static WindSampler Constant(float2 dir, float strength, float time, NativeArray<float2> fallbackMap) => new()
         {
             Params = new WindParams { dir = math.normalizesafe(dir), strength = strength, time = time },
             Map = fallbackMap,
-            MapSize = new int2(1, 1)
+            MapSize = new int2(1, 1),
+            Air = new AirGrid { Flow = fallbackMap }
         };
 
         private void Refresh()
@@ -112,8 +170,8 @@ namespace TheRavine.Generator
 
             if (windZone != null)
             {
-                strength = windZone.windMain;
-                yaw = windZone.transform.localEulerAngles.y;
+                strength = _zoneMain;
+                yaw = _zoneYaw;
                 pulse = windZone.windPulseFrequency;
                 pulseMagnitude = windZone.windPulseMagnitude;
                 turbulence = windZone.windTurbulence;
@@ -121,7 +179,7 @@ namespace TheRavine.Generator
 
             if (mtreeWind != null && mtreeWind.isActiveAndEnabled)
             {
-                strength += mtreeWind.windStrength;
+                strength += _treeStrength;
                 yaw += mtreeWind.windDirection;
                 pulse += mtreeWind.windPulse;
                 turbulence += mtreeWind.windTurbulence;

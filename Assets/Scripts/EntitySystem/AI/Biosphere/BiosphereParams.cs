@@ -2,6 +2,9 @@ namespace TheRavine.EntitySystem.Biosphere
 {
     public struct BiosphereParams
     {
+        public bool Selection;
+        public int StreamCache;
+        public float StructureShare;
         public bool  Enabled;
         public int   FieldSide;
         public int   MaxCellsPerChunk;
@@ -25,5 +28,19 @@ namespace TheRavine.EntitySystem.Biosphere
         public float MutationChance;
         public float MutationSigma;
         public float MorphogenCost;
+        public float GrazeFraction;
+        public float AdhesionCost;
+        public float BondShareRate;
+        public float BondGuard;
+        public float BondDrainSave;
+        public int   EmigrantsPerChunkTick;
+        public int   SporesPerChunkTick;
+        public float SporeEnergy;
+        public float SporeCost;
+        public float SporeMaxCells;
+        public float TimeScale;
+        public bool  ReseedEmptyOnly;
+        public int   FarTicks;
+        public float FarDistance;
     }
 }

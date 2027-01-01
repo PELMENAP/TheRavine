@@ -1,20 +1,22 @@
 using System.Collections.Generic;
 using NUnit.Framework;
+using TheRavine.Base;
 
-public class ControlHintsViewTests
+[Category("Core")]
+public class ControlHintsViewTests : RussianUiTests
 {
-    private const double Window = 60.0;
-
-    private sealed class FakeStore : IHintStore
+    private sealed class FakeStore : IIntStore
     {
         public readonly HashSet<string> Done = new();
 
-        public bool IsDone(string key) => Done.Contains(key);
+        public int Load(string key, int fallback) => Done.Contains(key) ? 1 : fallback;
 
-        public void SetDone(string key) => Done.Add(key);
+        public void Save(string key, int value)
+        {
+            Assert.AreEqual(1, value);
+            Done.Add(key);
+        }
     }
-
-    private static bool Shows(int mask, HintAction action) => (mask & (1 << (int)action)) != 0;
 
     [Test]
     public void TableRowsFollowTheEnumOrder()
@@ -68,42 +70,52 @@ public class ControlHintsViewTests
     }
 
     [Test]
-    public void EveryHintShowsOnAFreshInstall()
+    public void TheListIsClosedOnAFreshInstallAndTheKeyOfTheListIsNotKnown()
     {
         var state = new ControlHintsState(new FakeStore());
 
-        Assert.AreEqual(KeyHints.AllMask, state.VisibleMask(0, Window));
-        Assert.AreEqual(KeyHints.AllMask, state.VisibleMask(Window + 1, Window));
+        Assert.IsFalse(state.Visible);
+        Assert.IsFalse(state.ToggleKnown);
     }
 
     [Test]
-    public void MarkingAnActionRemovesItsRowInAndAfterTheFirstWindow()
+    public void EveryGroupHasANameAndAtLeastOneRow()
+    {
+        for (var group = HintGroup.Body; group < HintGroup.Count; group++)
+        {
+            Assert.IsNotEmpty(KeyHints.GroupName(group));
+            Assert.IsTrue(System.Array.Exists(KeyHints.All, hint => hint.Group == group), group.ToString());
+        }
+    }
+
+    [Test]
+    public void MarkingAnActionMakesItKnownOnce()
     {
         var state = new ControlHintsState(new FakeStore());
 
         Assert.IsTrue(state.Mark(HintAction.Court));
 
-        Assert.IsFalse(Shows(state.VisibleMask(10, Window), HintAction.Court));
-        Assert.IsFalse(Shows(state.VisibleMask(Window + 1, Window), HintAction.Court));
-        Assert.IsTrue(Shows(state.VisibleMask(10, Window), HintAction.Jump));
         Assert.IsTrue(state.IsDone(HintAction.Court));
+        Assert.IsFalse(state.IsDone(HintAction.Jump));
         Assert.IsFalse(state.Mark(HintAction.Court));
     }
 
     [Test]
-    public void ToggleHidesAndRestoresTheWholeStrip()
+    public void ToggleOpensAndClosesTheListAndIsRememberedAsKnown()
     {
-        var state = new ControlHintsState(new FakeStore());
-        Assert.IsTrue(state.Visible);
+        var store = new FakeStore();
+        var state = new ControlHintsState(store);
 
+        state.Toggle();
+        Assert.IsTrue(state.Visible);
+        Assert.IsTrue(state.ToggleKnown);
         state.Toggle();
         Assert.IsFalse(state.Visible);
-        Assert.AreEqual(0, state.VisibleMask(0, Window));
-        Assert.AreEqual(0, state.VisibleMask(Window + 1, Window));
+        Assert.IsTrue(state.ToggleKnown);
 
-        state.Toggle();
-        Assert.IsTrue(state.Visible);
-        Assert.AreEqual(KeyHints.AllMask, state.VisibleMask(0, Window));
+        var next = new ControlHintsState(store);
+        Assert.IsTrue(next.ToggleKnown);
+        Assert.IsFalse(next.Visible, "a new session starts with the list closed");
     }
 
     [Test]
@@ -120,21 +132,6 @@ public class ControlHintsViewTests
         Assert.IsTrue(second.IsDone(HintAction.Jump));
         Assert.IsTrue(second.IsDone(HintAction.Deposit));
         Assert.IsFalse(second.IsDone(HintAction.Move));
-        Assert.AreEqual(KeyHints.AllMask & ~(1 << (int)HintAction.Jump) & ~(1 << (int)HintAction.Deposit), second.VisibleMask(Window + 1, Window));
-    }
-
-    [Test]
-    public void ActionsDoneEarlierStillShowInTheFirstWindowOfANewSession()
-    {
-        var store = new FakeStore();
-        new ControlHintsState(store).Mark(HintAction.Jump);
-
-        var next = new ControlHintsState(store);
-
-        Assert.IsTrue(Shows(next.VisibleMask(1, Window), HintAction.Jump));
-        Assert.IsFalse(Shows(next.VisibleMask(Window + 1, Window), HintAction.Jump));
-        next.Mark(HintAction.Jump);
-        Assert.IsFalse(Shows(next.VisibleMask(1, Window), HintAction.Jump));
     }
 
     [Test]
@@ -149,10 +146,17 @@ public class ControlHintsViewTests
     }
 
     [Test]
-    public void DimStartsWhenTheFirstWindowEnds()
+    public void TheHintRowForRestIsListedWithItsKeyAndFitsTheLabelCap()
     {
-        Assert.IsTrue(ControlHintsView.InFirstWindow(0, Window));
-        Assert.IsTrue(ControlHintsView.InFirstWindow(Window - 0.1, Window));
-        Assert.IsFalse(ControlHintsView.InFirstWindow(Window, Window));
+        ref readonly KeyHint hint = ref KeyHints.Of(HintAction.Rest);
+        Assert.AreEqual("Z", hint.Keys);
+        Assert.IsFalse(hint.FromMap);
+        Assert.LessOrEqual(hint.Label.Length, ControlHintsView.MaxLabel);
+        Assert.LessOrEqual(hint.Keys.Length, ControlHintsView.MaxKeys);
+
+        var state = new ControlHintsState(null);
+        Assert.IsFalse(state.IsDone(HintAction.Rest));
+        Assert.IsTrue(state.Mark(HintAction.Rest));
+        Assert.IsTrue(state.IsDone(HintAction.Rest));
     }
 }

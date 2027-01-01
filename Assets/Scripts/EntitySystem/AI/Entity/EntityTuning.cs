@@ -123,6 +123,7 @@ public struct CasteModifiers
 [System.Serializable]
 public struct EntityTuning
 {
+    // Express takes both budgets from SimulationRules.baseMaxHealth and baseMaxEnergy: the source values do not decide them.
     public float MaxHealth;
     public float MaxEnergy;
     public float EnergyRegenRate;
@@ -177,7 +178,7 @@ public struct EntityTuning
         float metab  = g.MetabolismMul;
         float detect = g.DetectionRadiusMul * caste.Detection;
 
-        t.MaxHealth    *= caste.Health;
+        t.MaxHealth    = r.BaseMaxHealth * caste.Health;
         t.AttackDamage *= caste.Attack;
 
         float speedCost = math.pow(speed, r.GeneSpeedCostExponent);
@@ -186,7 +187,7 @@ public struct EntityTuning
         t.EnergyCostMoving  *= speedCost;
         t.EnergyCostRunning *= speedCost;
 
-        t.MaxEnergy *= energy;
+        t.MaxEnergy = r.BaseMaxEnergy * energy;
 
         t.DigestionMul     = metab;
         t.AttackCooldown  /= math.max(metab, 1e-3f);

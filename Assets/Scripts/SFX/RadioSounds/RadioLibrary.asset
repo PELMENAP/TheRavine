@@ -14,20 +14,54 @@ MonoBehaviour:
   m_EditorClassIdentifier: UIInventory::RadioLibrary
   moodClips:
   - <Mood>k__BackingField: 2
-    <Songs>k__BackingField: []
-    <Volume>k__BackingField: 1
+    <Songs>k__BackingField:
+    - {fileID: 8300000, guid: 4ee1f734678595ccdb7edf9ab03fb9ac, type: 3}
+    - {fileID: 8300000, guid: 28c58a1792024377db3e0b13bad46a42, type: 3}
+    - {fileID: 8300000, guid: 1f949d71b461a31ca9ca527700c78f16, type: 3}
+    - {fileID: 8300000, guid: f0723bcbc96fa2daf98d737f582ad855, type: 3}
+    - {fileID: 8300000, guid: eb4b3f090ec96d5239151cf295cec151, type: 3}
+    - {fileID: 8300000, guid: 24cd78974f5504acdb885283b77932a5, type: 3}
+    - {fileID: 8300000, guid: 3b5e243cdcfd114358cc72e2d097fcdd, type: 3}
+    - {fileID: 8300000, guid: 72f9cd8428f48812c9a02e17fa555180, type: 3}
+    - {fileID: 8300000, guid: d26dc94a3696b07c4b928d6ad28a2c40, type: 3}
+    - {fileID: 8300000, guid: 62b3da641e2017ad293058dbf07571ca, type: 3}
+    <Volume>k__BackingField: 0.5
   - <Mood>k__BackingField: 1
-    <Songs>k__BackingField: []
-    <Volume>k__BackingField: 1
+    <Songs>k__BackingField:
+    - {fileID: 8300000, guid: 6a94880b4cf7ae3a28090f571516cc97, type: 3}
+    - {fileID: 8300000, guid: 7b2dbfb83588f1b72b57c9a891b40409, type: 3}
+    - {fileID: 8300000, guid: 957fbf6aeab015ce9809ce91a4edaea2, type: 3}
+    - {fileID: 8300000, guid: 175a2d35ed8dab738be6faa49e1fbc63, type: 3}
+    - {fileID: 8300000, guid: c6324f0f48969611fb914802f30e9a94, type: 3}
+    - {fileID: 8300000, guid: 7e8f31bdae2c02777adf365624c3bdc4, type: 3}
+    - {fileID: 8300000, guid: ef12b480f858d097c87cff30d12d3569, type: 3}
+    - {fileID: 8300000, guid: 8f55647c2619272d78be84f294713872, type: 3}
+    - {fileID: 8300000, guid: b7e215989ede123c4a55fd1a666a13b5, type: 3}
+    - {fileID: 8300000, guid: d89731b53a9919790888cbcc765086a1, type: 3}
+    - {fileID: 8300000, guid: 12494fa826c925a79a3b1d9a4e7bca25, type: 3}
+    <Volume>k__BackingField: 0.5
   - <Mood>k__BackingField: 0
-    <Songs>k__BackingField: []
-    <Volume>k__BackingField: 1
+    <Songs>k__BackingField:
+    - {fileID: 8300000, guid: f12773c27ec829e8e90527e13db69fa0, type: 3}
+    - {fileID: 8300000, guid: 91749cd93f5162789a55a5b02a00c3ac, type: 3}
+    - {fileID: 8300000, guid: 3776a1d1ea0642aae9d98037dcabb195, type: 3}
+    - {fileID: 8300000, guid: 26f64f7922c4c5e1a92cb8924b8d2cda, type: 3}
+    - {fileID: 8300000, guid: 11d3979904f48b56fbec05219f3bce9a, type: 3}
+    - {fileID: 8300000, guid: 0628d29fa40184e5a8e0ffac71f10460, type: 3}
+    - {fileID: 8300000, guid: d33abe39a4b3f3d89bdf48fb935fa39b, type: 3}
+    - {fileID: 8300000, guid: f34e500b50b22fd059f71029e63d76e8, type: 3}
+    - {fileID: 8300000, guid: 18afcd11cb15aed838e6a841f9336c4a, type: 3}
+    - {fileID: 8300000, guid: 47dd8325e31008d8bba9b3ac82214ff5, type: 3}
+    - {fileID: 8300000, guid: fd7b3bbc666d7b649867b405abb41dfa, type: 3}
+    <Volume>k__BackingField: 0.5
   stationStatics:
-  - {fileID: 0}
-  - {fileID: 0}
-  victoryClip: {fileID: 0}
+  - {fileID: 8300000, guid: d48e124b9b424de0be1c8e23b5a458fa, type: 3}
+  - {fileID: 8300000, guid: e952aa6e732c40c3952d27afc1b6dfa6, type: 3}
   minStaticDuration: 3
   maxStaticDuration: 5
+  staticVolume: 0.25
   moodChangeCooldown: 100
+  sadRain: 0.2
   minDistance: 5
   maxDistance: 30
+  boundRevision: 1

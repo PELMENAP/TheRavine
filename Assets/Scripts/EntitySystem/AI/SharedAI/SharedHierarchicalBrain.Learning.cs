@@ -52,6 +52,7 @@ public partial class SharedHierarchicalBrain
         }
 
         _progressNovelty = arm == ColonyArm.ProgressNovelty;
+        _recycleNeurons  = arm == ColonyArm.NeuronRecycling;
         if (_progressNovelty && _progress == null) ServiceLocator.Services.TryGet(out _progress);
 
         if (freshReservoir && arm == ColonyArm.OrthogonalReservoir)
@@ -70,7 +71,9 @@ public partial class SharedHierarchicalBrain
             executors[g].CompleteTraining();
     }
 
-    public void ApplyPendingGradients()
+    private PlasticitySettings _pendingPlasticity;
+
+    internal JobHandle SchedulePendingGradients()
     {
         CompletePending();
         var   rules = SimulationRules.Active;
@@ -80,12 +83,64 @@ public partial class SharedHierarchicalBrain
 
         if (ConflictCycle()) MeasureConflict();
 
-        coordinator.ApplyAccumulatedGradients(lr, decay, GlobalDiagnostics);
+        _pendingPlasticity = PlasticitySettings.From(rules, ColonyDebugSettings.Active.SimulationLogEnabled, _recycleNeurons);
+        JobHandle handle = coordinator.ScheduleApply(lr, decay, in _pendingPlasticity);
         for (int i = 0; i < GoalCount; i++)
-            executors[i].ApplyAccumulatedGradients(lr, decay, GlobalDiagnostics);
+            handle = JobHandle.CombineDependencies(handle, executors[i].ScheduleApply(lr, decay, in _pendingPlasticity));
+        return handle;
+    }
+
+    internal void FinishPendingGradients()
+    {
+        coordinator.FinishApply(GlobalDiagnostics, in _pendingPlasticity);
+        for (int i = 0; i < GoalCount; i++)
+            executors[i].FinishApply(GlobalDiagnostics, in _pendingPlasticity);
 
         _rnd.TrainSweep();
         GlobalTrainingSteps++;
+    }
+
+    public void ApplyPendingGradients()
+    {
+        JobHandle handle = SchedulePendingGradients();
+        handle.Complete();
+        FinishPendingGradients();
+    }
+
+    public float DormantShare
+    {
+        get
+        {
+            int dormant = 0, hidden = 0;
+            AddDormant(coordinator, ref dormant, ref hidden);
+            for (int g = 0; g < GoalCount; g++) AddDormant(executors[g], ref dormant, ref hidden);
+            return hidden > 0 ? (float)dormant / hidden : -1f;
+        }
+    }
+
+    private static void AddDormant(DelayedPerceptron mlp, ref int dormant, ref int hidden)
+    {
+        if (!mlp.PlasticityMeasured) return;
+        dormant += mlp.DormantNeurons;
+        hidden  += mlp.HiddenNeurons;
+    }
+
+    public long NeuronsRecycled
+    {
+        get
+        {
+            long total = coordinator.NeuronsRecycled;
+            for (int g = 0; g < GoalCount; g++) total += executors[g].NeuronsRecycled;
+            return total;
+        }
+    }
+
+    public int TakeNeuronsRecycled()
+    {
+        long total = NeuronsRecycled;
+        int delta  = (int)(total - _recycledReported);
+        _recycledReported = total;
+        return delta;
     }
 
     private void MeasureConflict()
@@ -201,6 +256,38 @@ public partial class SharedHierarchicalBrain
             simTime - decision.StartTime, status == EntityCommandStatus.Interrupted);
 
         if (ctx.ExecWindow.DecisionId == decision.ExecDecisionId) ctx.ExecWindow.End();
+    }
+
+    // The reflex was stronger than the will: the chosen plan never ran and does not learn, the will learns from what
+    // follows until the reflex ends (CompleteYield). Returns the coordinator decision to complete, 0 when there is none.
+    public int YieldToReflex(in BrainDecision decision, EntityBrainContext ctx)
+    {
+        var choice = ctx.ExecMLPs[(int)decision.Goal].Decisions.Find(decision.ExecDecisionId);
+        if (choice != null) choice.Trained = true;
+        if (ctx.ExecWindow.DecisionId == decision.ExecDecisionId) ctx.ExecWindow.End();
+        ctx.GoalEndTime = 0f;
+
+        var item = ctx.CoordMLP.Decisions.Find(decision.CoordDecisionId);
+        if (item == null) return 0;
+        item.ActionForced  = true;
+        item.DurationNoise = 0f;
+        return decision.CoordDecisionId;
+    }
+
+    public void CompleteYield(int coordDecisionId, float reward, EntityBrainContext ctx, float simTime)
+    {
+        if (coordDecisionId == 0 || ctx.CoordDecisionId != coordDecisionId) return;
+
+        var   rules  = SimulationRules.Active;
+        float scaled = _rewardNorm.UpdateAndScale(reward, rules.RewardClipSigma, rules.RewardStdFloor);
+        ctx.GoalTotalReward      += scaled;
+        ctx.GoalDiscountedReturn += scaled * DelayedPerceptron.DiscountTime(
+            ctx.Gamma(SimulationRules.Frame.CoordGammaPerSecond), simTime - ctx.GoalStartTime);
+        ctx.GoalRewardCount++;
+
+        FlushGoalRewardToCoordinator(ctx);
+        ctx.CoordDecisionId = 0;
+        ctx.BeginGoal(simTime);
     }
 
     public void CompleteTerminal(EntityBrainContext ctx, float penalty, float deathTime)

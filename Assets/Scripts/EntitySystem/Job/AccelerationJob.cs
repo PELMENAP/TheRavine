@@ -232,6 +232,8 @@ namespace TheRavine.EntityControl
         public WindSampler Wind;
         public BirdParams P;
         public float2 Viewer;
+        public bool HasFire;
+        public float2 FirePos;
         public uint Seed;
 
         public float Time;
@@ -274,17 +276,16 @@ namespace TheRavine.EntityControl
                 flockWeight = math.saturate(distXZ * P.InvApproachFade);
                 int r = PerchRef[i];
                 if (r >= 0) ownTree = r >> BirdState.SlotShift;
-                gain = 1f;                            // для посадки — жёстко
+                gain = 1f;
             }
             else
             {
-                // личный дрейф вокруг флоковой цели
                 float2 jit = new float2(
                     noise.snoise(new float2(i * 0.173f + 3.1f, Time * P.TargetJitterRate)),
                     noise.snoise(new float2(i * 0.291f + 41.7f, Time * P.TargetJitterRate)));
                 target = FlockTargets[Flock[i]] + jit * P.TargetJitterRadius;
                 invSlow = P.InvSlowRadius;
-                gain = P.TargetHeadingGain;           // для полёта — мягко
+                gain = P.TargetHeadingGain;
             }
 
             float2 toTarget = target - p.xz;
@@ -294,7 +295,6 @@ namespace TheRavine.EntityControl
             {
                 float2 targetDir = toTarget / dist;
                 float2 vDir = math.normalizesafe(vAir.xz, targetDir);
-                // желаемое направление = смесь текущего и направления на цель
                 float2 desiredDir = math.normalizesafe(math.lerp(vDir, targetDir, gain), targetDir);
                 float speed = P.MaxSpeed * math.saturate(dist * invSlow);
                 steer = desiredDir * speed - vAir.xz;
@@ -322,6 +322,17 @@ namespace TheRavine.EntityControl
             acc.y += P.Kp * (yT - p.y) - P.Kd * v.y;
 
             acc += AvoidTrees(p, ownTree);
+            if (HasFire)
+            {
+                float2 away = p.xz - FirePos;
+                float distSq = math.lengthsq(away);
+                if (distSq < P.FireScareRadiusSq)
+                {
+                    float d = math.sqrt(math.max(distSq, 1e-4f));
+                    float flee = 1f - d / math.sqrt(math.max(P.FireScareRadiusSq, 1e-4f));
+                    acc += new float3(away.x / d, 0.25f, away.y / d) * (P.FireFleeWeight * flee);
+                }
+            }
             Acc[i] = acc;
         }
 
@@ -429,7 +440,7 @@ namespace TheRavine.EntityControl
             if (Panic[i] >= 0f) return;
 
             float2 p = Pos[i].xz;
-            if (math.distancesq(p, Viewer) < P.ScareRadiusSq)
+            if (math.distancesq(p, Viewer) < P.ScareRadiusSq || (HasFire && math.distancesq(p, FirePos) < P.FireScareRadiusSq))
             {
                 Panic[i] = 0f;
                 return;

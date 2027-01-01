@@ -4,6 +4,7 @@ using Unity.Mathematics;
 using Unity.Netcode;
 
 using TheRavine.Base;
+using TheRavine.Extensions;
 using TheRavine.Generator;
 using TheRavine.ObjectControl;
 
@@ -53,7 +54,7 @@ namespace TheRavine.EntityControl
 
             if (!outcome.Ok) Refuse(anchorCell, EditRefusal.Blueprint, outcome.Report.Result, outcome.Report.Placement);
             PlaceBlueprintResultClientRpc(anchorCell, id, outcome.Report.Placed, outcome.Report.Failed,
-                (byte)outcome.Refusal, (byte)outcome.Report.Result, (byte)outcome.Report.Placement, OwnerTarget());
+                (byte)outcome.Refusal, (byte)outcome.Report.Result, (byte)outcome.Report.Placement, outcome.Spent ?? Array.Empty<int>(), OwnerTarget());
         }
 
         private BlueprintOutcome ServerPlaceBlueprint(long anchorCell, int id)
@@ -72,18 +73,25 @@ namespace TheRavine.EntityControl
 
             BlueprintOutcome outcome = PlayerBlueprint.Try(ref editBudget, Time.unscaledTimeAsDouble, editRate, editBurst, active,
                 generator, objects != null ? objects.infoRegistry : null, UsesLedger ? ledger : null,
-                new float2(self.x, self.z), limit, anchorCell, id);
+                new float2(self.x, self.z), limit, anchorCell, id, ServerStock, Roll,
+                TerrainPhysicsResolver.FeetHeight(self.y, characterHalfHeight), verticalBuildReach);
 
-            for (int i = 0; i < outcome.Report.Placed; i++) skillGraph?.Award(EntityAction.Put, SimulationClock.Time);
+            BlueprintInfo placed = outcome.Report.Placed > 0 ? objects.infoRegistry.GetBlueprint(id) : null;
+            for (int i = 0; i < outcome.Report.Placed; i++)
+            {
+                long cell = WorldEdits.BlueprintCellPos(anchorCell, placed.CellAt(i).Offset);
+                AwardPut(placed.CellAt(i).ObjectId, new float2(Position2Int.GetX(cell), Position2Int.GetY(cell)));
+            }
             return outcome;
         }
 
         [ClientRpc]
-        private void PlaceBlueprintResultClientRpc(long anchor, int id, int placed, int failed, byte refusal, byte edit, byte placement, ClientRpcParams rpcParams = default)
+        private void PlaceBlueprintResultClientRpc(long anchor, int id, int placed, int failed, byte refusal, byte edit, byte placement, int[] spent,
+            ClientRpcParams rpcParams = default)
         {
             entityEventBus?.Invoke(playerEntity, new PlaceBlueprintResultEvent
             {
-                Anchor = anchor, BlueprintId = id, Placed = placed, Failed = failed, Refusal = refusal, Edit = edit, Placement = placement
+                Anchor = anchor, BlueprintId = id, Placed = placed, Failed = failed, Refusal = refusal, Edit = edit, Placement = placement, Spent = spent
             });
         }
     }

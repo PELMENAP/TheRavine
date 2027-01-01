@@ -12,6 +12,7 @@ namespace TheRavine.Generator
     public sealed partial class WeatherEvent : IMapEvent
     {
         private static readonly ProfilerMarker StepMarker = new("WeatherEvent.Step");
+        private static readonly ProfilerMarker AirMarker = new("WeatherEvent.Air");
 
         private readonly GlobalMapEvents _events;
         private readonly MapGenerator _map;
@@ -21,31 +22,39 @@ namespace TheRavine.Generator
         private readonly float _invTexel;
 
         private NativeArray<float2> _position;
-        private NativeArray<float2> _velocity;
         private NativeArray<float> _radius;
         private NativeArray<float> _moisture;
         private NativeArray<float> _charge;
         private NativeArray<float> _age;
         private NativeArray<float> _life;
+        // Velocity of a cell besides the common motion of the clouds: the local wind pushes it aside.
+        private NativeArray<float2> _steer;
         private int _count;
 
         private NativeArray<float4> _mapA;
-        private NativeArray<float4> _mapB;
         private NativeArray<int2> _keys;
         private NativeArray<float2> _windFallback;
         private int2 _origin;
+        private readonly AirField _air;
 
         private WindField _wind;
         private WeatherView _view;
+        private CloudMotion _motion;
+        private float2 _travel;
         private float _accumulator;
         private float _heat;
         private bool _disposed;
+
+        private bool _disperse;
+        // On a replica: how far the clock of the server is ahead.
+        private double _clockLead;
 
         public WeatherRules Rules => _rules;
         public int Version { get; private set; }
         public int StepIndex { get; private set; }
         public float LastStep { get; private set; }
         public double StepTime { get; private set; }
+        public CloudMotion Motion => _motion;
         public float Heat => _heat;
         public int CellCount => _count;
         public int Side => _side;
@@ -53,7 +62,11 @@ namespace TheRavine.Generator
         public int2 Origin => _origin;
         public bool IsDisposed => _disposed;
         public NativeArray<float4>.ReadOnly Map => _mapA.AsReadOnly();
-        public NativeArray<float4>.ReadOnly MapWind => _mapB.AsReadOnly();
+        // Null on a replica and before the first step: there is no local weather to read.
+        public AirField Air => _disposed || !_air.Ready ? null : _air;
+        public int AirSide => _air.Side;
+        // Way of the clouds over the last step.
+        public float2 LastTravel => _travel;
 
         public WeatherEvent(GlobalMapEvents events, MapGenerator map, WeatherRules rules)
         {
@@ -66,16 +79,16 @@ namespace TheRavine.Generator
 
             int cells = math.max(rules.maxCells, 1);
             _position = new NativeArray<float2>(cells, Allocator.Persistent);
-            _velocity = new NativeArray<float2>(cells, Allocator.Persistent);
             _radius = new NativeArray<float>(cells, Allocator.Persistent);
             _moisture = new NativeArray<float>(cells, Allocator.Persistent);
             _charge = new NativeArray<float>(cells, Allocator.Persistent);
             _age = new NativeArray<float>(cells, Allocator.Persistent);
             _life = new NativeArray<float>(cells, Allocator.Persistent);
+            _steer = new NativeArray<float2>(cells, Allocator.Persistent);
+            _air = new AirField(rules.airSide);
 
             int texels = _side * _side;
             _mapA = new NativeArray<float4>(texels, Allocator.Persistent);
-            _mapB = new NativeArray<float4>(texels, Allocator.Persistent);
             _keys = new NativeArray<int2>(texels, Allocator.Persistent);
             _windFallback = new NativeArray<float2>(1, Allocator.Persistent);
             _strikes = new NativeArray<WeatherStrike>(math.max(rules.strikeHistory, 1), Allocator.Persistent);
@@ -88,7 +101,7 @@ namespace TheRavine.Generator
         public void AttachView(WeatherView view) => _view = view;
 
         public float2 CellPosition(int i) => _position[i];
-        public float2 CellVelocity(int i) => _velocity[i];
+        public float2 CellSteer(int i) => _steer[i];
         public float CellRadius(int i) => _radius[i];
         public float CellMoisture(int i) => _moisture[i];
         public float CellCharge(int i) => _charge[i];
@@ -100,8 +113,29 @@ namespace TheRavine.Generator
         public float CloudCoverAt(float2 p) => _disposed ? 0f : BilinearA(p).y;
         public float ChargeAt(float2 p) => _disposed ? 0f : BilinearA(p).z;
         public float WetnessAt(float2 p) => _disposed ? 0f : BilinearA(p).w;
-        public float2 WindAt(float2 p) => _disposed ? float2.zero : BilinearB(p).xy;
-        public float PressureAt(float2 p) => _disposed ? 0f : BilinearB(p).z;
+        // What the weather adds to the prevailing wind, tornadoes aside. The whole wind is WindField.Read.
+        public float2 WindAt(float2 p) => _disposed ? float2.zero : _air.Grid.At(p);
+        public float PressureAt(float2 p) => _disposed ? 0f : _air.PressureAt(p);
+        public float HumidityAt(float2 p) => _disposed ? 0f : _air.HumidityAt(p);
+        public float FogAt(float2 p) => _disposed ? 0f : _air.FogAt(p);
+
+        // Adds the weather to a sampler: the turn of the prevailing wind, the local flow and the tornadoes.
+        // Between steps the pattern travels on with the clouds. A replica gets the prevailing wind and the tornadoes.
+        public void Fill(ref WindSampler sampler)
+        {
+            if (_disposed) return;
+
+            sampler.Params.dir = Prevailing(sampler.Params.dir, SimulationClock.TimeD);
+            float since = (float)math.max(SimulationClock.TimeD - StepTime, 0d);
+            FillTornadoes(ref sampler, since);
+            if (!_air.Ready) return;
+
+            sampler.Air = _air.Grid;
+            sampler.Air.Origin += _motion.Velocity * since;
+        }
+
+        private float2 Prevailing(float2 wind, double now)
+            => AirMath.Prevail(wind, now + _clockLead, _rules.prevailingVeer, _rules.prevailingSwing, _rules.prevailingSeconds);
 
         public bool Spawn(float2 position, float moisture, float charge, float radius, float life)
         {
@@ -109,13 +143,22 @@ namespace TheRavine.Generator
 
             int i = _count++;
             _position[i] = position;
-            _velocity[i] = DriftTarget(CurrentWind());
             _radius[i] = math.max(radius, 1f);
             _moisture[i] = math.saturate(moisture);
             _charge[i] = math.saturate(charge);
             _age[i] = 0f;
+            _steer[i] = float2.zero;
             _life[i] = math.max(life, 1f);
             return true;
+        }
+
+        // Requests take effect in the next step: the state changes only there.
+        public void Disperse() => _disperse = true;
+
+        public void RequestStrike(float2 position)
+        {
+            _strikeRequest = position;
+            _strikeRequested = true;
         }
 
         public void Step(double now, float dt)
@@ -142,8 +185,11 @@ namespace TheRavine.Generator
                 _heat = WeatherMath.Heat(dayPhase, season, _rules);
 
                 float2 wind = CurrentWind();
-                MoveAndAge(step, wind, center, limit);
+                if (_disperse) DisperseCells();
+                _travel = AdvanceMotion(ref _motion, step);
+                MoveAndAge(step, _travel, center, limit);
                 SpawnStep(step, dayPhase, season, winter, wind, center, area, limit);
+                AirStep(step, dayPhase, wind, chunk);
                 StrikeStep(step);
 
                 _origin = new int2((int)math.floor((center.x - half) * _invTexel), (int)math.floor((center.y - half) * _invTexel));
@@ -157,11 +203,11 @@ namespace TheRavine.Generator
                     Life = _life,
                     Count = _count,
                     MapA = _mapA,
-                    MapB = _mapB,
                     Keys = _keys,
                     Side = _side,
                     Origin = _origin,
                     Texel = _texel,
+                    Air = _air.Grid,
                     Wind = wind,
                     Heat = _heat,
                     Dt = step,
@@ -172,9 +218,6 @@ namespace TheRavine.Generator
                         WetnessDry = _rules.wetnessDryPerSecond,
                         WetnessDryHeat = _rules.wetnessDryHeat,
                         WetnessDryWind = _rules.wetnessDryWind,
-                        PressurePerMoisture = _rules.pressurePerMoisture,
-                        PressurePerCharge = _rules.pressurePerCharge,
-                        GustStrength = _rules.gustStrength,
                         CloudSpread = _rules.cloudSpread,
                         CloudBase = _rules.cloudBase
                     }
@@ -186,6 +229,38 @@ namespace TheRavine.Generator
             }
         }
 
+        // One solve for all the chunks of the window: the wind of a chunk always fits the wind of its neighbours.
+        private void AirStep(float step, float dayPhase, float2 wind, long chunk)
+        {
+            using (AirMarker.Auto())
+            {
+                var cells = new AirCells
+                {
+                    Position = _position,
+                    Radius = _radius,
+                    Moisture = _moisture,
+                    Charge = _charge,
+                    Age = _age,
+                    Life = _life,
+                    Count = _count
+                };
+                var clock = new AirClock
+                {
+                    Dt = step,
+                    DayScale = WeatherMath.CloudDayScale(WorldDayPhase.Rate),
+                    Chill = AirMath.Chill(dayPhase, _rules.chillPhase, _rules.chillWidth),
+                    Prevailing = wind,
+                    CloudTravel = _travel,
+                    GroundTravel = wind * (_rules.groundDrift * step)
+                };
+                MoveTornadoes(step);
+                _air.Step(new int2(Position2Int.GetX(chunk), Position2Int.GetY(chunk)), in cells, in clock, _rules.Air,
+                    _mapA, _keys, _side, _texel, _tornadoCount);
+                _air.SurveyLowland(_map, _rules.lowlandDepth);
+                GrowTornadoes(step);
+            }
+        }
+
         private float2 CurrentWind()
         {
             if (_wind == null) ServiceLocator.Services.TryGet(out _wind);
@@ -193,30 +268,40 @@ namespace TheRavine.Generator
             WindSampler sampler = _wind != null
                 ? _wind.GetSampler((float)now, _windFallback)
                 : WindField.Constant(float2.zero, 0f, (float)now, _windFallback);
+            sampler.Params.dir = Prevailing(sampler.Params.dir, now);
             return sampler.Mean;
         }
 
-        private float2 DriftTarget(float2 wind) => wind * _rules.driftFactor;
+        // Replicas hold no weather state and integrate their own offset for the view with the same formula.
+        public float2 AdvanceMotion(ref CloudMotion motion, float dt)
+            => motion.Advance(WeatherMath.CloudTarget(CurrentWind(), _rules.driftFactor, WorldDayPhase.Rate),
+                _rules.inertiaSeconds, dt);
 
-        private void MoveAndAge(float step, float2 wind, float2 center, float limit)
+        private void DisperseCells()
         {
-            float2 target = DriftTarget(wind);
-            float relax = 1f - math.exp(-step / math.max(_rules.inertiaSeconds, 0.1f));
+            _disperse = false;
+            for (int i = 0; i < _count; i++) _age[i] = WeatherMath.DispersedAge(_age[i], _life[i]);
+        }
 
+        private void MoveAndAge(float step, float2 travel, float2 center, float limit)
+        {
+            float reach = _rules.cloudSpread * math.max(1f, _rules.stormCloudScale);
+            float carry = _rules.cloudSteer * WeatherMath.CloudTarget(1f, _rules.driftFactor, WorldDayPhase.Rate).x;
+            float turn = 1f - math.exp(-step / math.max(_rules.inertiaSeconds, 0.1f));
             for (int i = _count - 1; i >= 0; i--)
             {
                 float age = _age[i] + step;
-                float2 velocity = math.lerp(_velocity[i], target, relax);
-                float2 position = _position[i] + velocity * step;
+                // As the common motion: moves with the old velocity, then relaxes.
+                float2 position = _position[i] + travel + _steer[i] * step;
                 float2 away = math.abs(position - center);
-                if (age >= _life[i] || math.max(away.x, away.y) > limit + _radius[i] * math.max(WeatherMath.GustReach, _rules.cloudSpread))
+                if (age >= _life[i] || math.max(away.x, away.y) > limit + _radius[i] * reach)
                 {
                     RemoveSwapBack(i);
                     continue;
                 }
                 _age[i] = age;
-                _velocity[i] = velocity;
                 _position[i] = position;
+                _steer[i] = math.lerp(_steer[i], WindAt(position) * carry, turn);
             }
         }
 
@@ -225,47 +310,62 @@ namespace TheRavine.Generator
             int last = --_count;
             if (index == last) return;
             _position[index] = _position[last];
-            _velocity[index] = _velocity[last];
             _radius[index] = _radius[last];
             _moisture[index] = _moisture[last];
             _charge[index] = _charge[last];
             _age[index] = _age[last];
             _life[index] = _life[last];
+            _steer[index] = _steer[last];
         }
 
         private void SpawnStep(float step, float dayPhase, float season, bool winter, float2 wind,
             float2 center, float area, float limit)
         {
-            float expected = WeatherMath.SpawnRate(_rules, dayPhase, season, winter) * step * (1f / WeatherMath.SecondsPerHour);
+            float stormFactor = WeatherMath.EntropyFactor(WorldEntropy.Current, _rules.stormEntropyThreshold);
+            float rate = WeatherMath.ConvectiveRate(_rules, dayPhase, season, winter) * stormFactor
+                       + WeatherMath.StratiformRate(_rules, season, winter);
+            float expected = rate * step * (1f / WeatherMath.SecondsPerHour);
             int spawns = (int)expected;
             if (RavineRandom.RangeFloat() < expected - spawns) spawns++;
 
             float2 up = -math.normalizesafe(wind);
             for (int n = 0; n < spawns && _count < _position.Length; n++)
             {
-                float2 point;
-                if (math.lengthsq(up) > 0.5f && RavineRandom.RangeFloat() < _rules.upwindShare)
+                // The most humid of a few places gets the cloud; in dry air it does not grow at all.
+                float2 point = float2.zero;
+                float humidity = -1f;
+                for (int c = 0; c < _rules.cloudCandidates; c++)
                 {
-                    float2 side = new float2(-up.y, up.x);
-                    point = center + up * (area + RavineRandom.RangeFloat() * _rules.spawnMargin)
-                          + side * RavineRandom.RangeFloat(-area, area);
-                    point = center + math.clamp(point - center, -limit, limit);
+                    float2 candidate = SpawnPoint(up, center, area, limit);
+                    float found = _air.Ready ? _air.HumidityAt(candidate) : _rules.cloudHumidityFull;
+                    if (found <= humidity) continue;
+                    humidity = found;
+                    point = candidate;
                 }
-                else
-                {
-                    point = center + new float2(RavineRandom.RangeFloat(-area, area), RavineRandom.RangeFloat(-area, area));
-                }
+                if (RavineRandom.RangeFloat() >= math.smoothstep(_rules.cloudHumidityMin, _rules.cloudHumidityFull, humidity)) continue;
 
-                float moisture = RavineRandom.RangeFloat(_rules.moistureMin, _rules.moistureMax);
-                float charge = RavineRandom.RangeFloat(_rules.chargeMin, _rules.chargeMax) * WeatherMath.ChargeGrowth(_heat, winter, _rules);
+                float moisture = math.clamp(RavineRandom.RangeFloat(_rules.moistureMin, _rules.moistureMax)
+                    + (humidity - _rules.cloudHumidityFull) * _rules.cloudHumidityGain, _rules.moistureMin, _rules.moistureMax);
+                float charge = RavineRandom.RangeFloat(_rules.chargeMin, _rules.chargeMax) * WeatherMath.ChargeGrowth(_heat, winter, _rules) * math.saturate(stormFactor);
                 float share = math.unlerp(_rules.moistureMin, _rules.moistureMax, moisture);
                 float life = WeatherMath.Life(share, RavineRandom.RangeFloat(), _rules);
-                Spawn(point, moisture, charge, RavineRandom.RangeFloat(_rules.radiusMin, _rules.radiusMax) * _rules.rainCloudSize, life);
+                float radius = RavineRandom.RangeFloat(_rules.radiusMin, _rules.radiusMax) * _rules.rainCloudSize;
+                Spawn(point, moisture, charge, radius, life);
+                if (_air.Ready) _air.DryOut(point, radius, _rules.cloudUptake);
             }
         }
 
+        private float2 SpawnPoint(float2 up, float2 center, float area, float limit)
+        {
+            if (math.lengthsq(up) <= 0.5f || RavineRandom.RangeFloat() >= _rules.upwindShare)
+                return center + new float2(RavineRandom.RangeFloat(-area, area), RavineRandom.RangeFloat(-area, area));
+
+            float2 side = new float2(-up.y, up.x);
+            float2 point = up * (area + RavineRandom.RangeFloat() * _rules.spawnMargin) + side * RavineRandom.RangeFloat(-area, area);
+            return center + math.clamp(point, -limit, limit);
+        }
+
         private float4 BilinearA(float2 p) => Bilinear(_mapA, p);
-        private float4 BilinearB(float2 p) => Bilinear(_mapB, p);
 
         private float4 Bilinear(NativeArray<float4> map, float2 p)
         {
@@ -303,19 +403,20 @@ namespace TheRavine.Generator
             _view?.Dispose();
             _view = null;
             if (_position.IsCreated) _position.Dispose();
-            if (_velocity.IsCreated) _velocity.Dispose();
             if (_radius.IsCreated) _radius.Dispose();
             if (_moisture.IsCreated) _moisture.Dispose();
             if (_charge.IsCreated) _charge.Dispose();
             if (_age.IsCreated) _age.Dispose();
             if (_life.IsCreated) _life.Dispose();
+            if (_steer.IsCreated) _steer.Dispose();
+            _air.Dispose();
             if (_mapA.IsCreated) _mapA.Dispose();
-            if (_mapB.IsCreated) _mapB.Dispose();
             if (_keys.IsCreated) _keys.Dispose();
             if (_windFallback.IsCreated) _windFallback.Dispose();
             if (_strikes.IsCreated) _strikes.Dispose();
             _wind = null;
             _count = 0;
+            _tornadoCount = 0;
         }
     }
 }

@@ -3,65 +3,121 @@ using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using Unity.Collections;
 using Unity.Collections.LowLevel.Unsafe;
+using Unity.Mathematics;
 using UnityEngine;
-using UnityEngine.Events;
-
-using TheRavine.Extensions;
-using TheRavine.Base;
-using TheRavine.ObjectControl;
-using TheRavine.EntityControl;
-using TheRavine.Events;
-using TheRavine.ViewControl;
-using R3;
 
 namespace TheRavine.Generator
 {
-    using EndlessGenerators;
-    using TheRavine.Base;
-    using Unity.Mathematics;
-
+    [Unity.Burst.BurstCompile]
     public sealed class ChunkData : IDisposable
     {
         private const int Size       = MapGenerator.TerrainSide;
         public  const int TerrainCells = Size * Size;
         public  const int BuildCells   = MapGenerator.BuildCells;
+        public  const int MaxObjects   = BuildCells * 8;
         public  const byte NotGenerated = byte.MaxValue;
 
         public NativeArray<float>          HeightRaw;
-        public readonly NativeArray<int>   BiomeMap;
+        public readonly NativeArray<ushort> BiomeMap;
         public NativeArray<int>            Occupancy;
-        public NativeArray<byte>           LevelMask;
-        public NativeParallelHashMap<int, int> UpperHandles;
-        public NativeParallelHashMap<int, float> HeightEdits;
+        // How many levels above the ground one are taken in a cell; which ones, only UpperHandles knows.
+        public NativeArray<byte>           UpperCount;
+        public NativeHashMap<int, int>     UpperHandles;
+        public NativeHashMap<int, float>   HeightEdits;
         public NativeList<ObjectInstInfo>  Objects;
         public NativeArray<int>            ElevatedCount;
         private Dictionary<int, BuildingVolume> buildings;
         public NativeArray<byte>           MoveCost;
-        public NativeArray<float2>         Climate;
+        public NativeArray<half2>          Climate;
         public NativeArray<float>          RiverBlend;
         public NativeArray<byte>           WaterDistance;
         public float WaterLevelStamp;
         public int   WaterRingStamp;
         public int   WaterHoodVersion;
         public int   WaterHoodMask;
-        public List<StructureSpawnPoint> StructureSpawnPoints;
 
         private static bool[] foodTable = Array.Empty<bool>();
 
         public static void SetFoodTable(bool[] table) => foodTable = table ?? Array.Empty<bool>();
 
+        private static bool[] gnawTable = Array.Empty<bool>();
+        private Dictionary<int, WearMark> wear;
+
+        private struct WearMark
+        {
+            public float Value;
+            public double At;
+        }
+
+        // Prefabs a critter can gnaw: wood and stone. Their changes bump GnawRevision.
+        public static void SetGnawTable(bool[] table) => gnawTable = table ?? Array.Empty<bool>();
+
+        /// <summary>Bumped when an object marked in the gnaw table is added, removed or cleared.</summary>
+        public int GnawRevision { get; private set; }
+
+        private static bool IsGnawPrefab(int prefabId) => (uint)prefabId < (uint)gnawTable.Length && gnawTable[prefabId];
+
+        // Wear of the object whose primary build cell this is, 0..1. It leaves with the object.
+        public float WearOf(int primaryIdx) => wear != null && wear.TryGetValue(primaryIdx, out WearMark mark) ? mark.Value : 0f;
+
+        // The same, with a wound that closes by healPerSecond since the last bite. A worn-out object does not come back.
+        public float WearOf(int primaryIdx, float healPerSecond, double now)
+        {
+            if (wear == null || !wear.TryGetValue(primaryIdx, out WearMark mark)) return 0f;
+            return mark.Value >= 1f ? mark.Value : math.max(mark.Value - healPerSecond * (float)math.max(now - mark.At, 0d), 0f);
+        }
+
+        public void SetWear(int primaryIdx, float value, double now = 0d)
+            => (wear ??= new Dictionary<int, WearMark>())[primaryIdx] = new WearMark { Value = value, At = now };
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private static bool IsFoodPrefab(int prefabId) => (uint)prefabId < (uint)foodTable.Length && foodTable[prefabId];
 
+        /// <summary>True when objects or heights changed since the last <see cref="ClearDirty"/> (consumed by dirty-chunk rendering).</summary>
         public bool IsDirty { get; private set; }
+        /// <summary>Monotonic mutation counter bumped by object, height and reuse edits; compared against <see cref="GeneratedVersion"/> and <see cref="SavedVersion"/>.</summary>
         public int Version { get; private set; }
+        internal int AmountRevision { get; private set; }
+        public int SceneryVersion => unchecked(Version - AmountRevision);
+        /// <summary>Bumped whenever <see cref="HeightRaw"/> changes (height edit, restore, erosion commit or pool reuse).</summary>
         public int HeightVersion { get; private set; }
+        private int rangeVersion = -1;
+        private float2 range;
+
+        public unsafe float2 TerrainRange()
+        {
+            if (!HeightRaw.IsCreated || HeightRaw.Length != TerrainCells) return new float2(float.NaN);
+            if (rangeVersion == HeightVersion) return range;
+            ReduceRange((float*)HeightRaw.GetUnsafeReadOnlyPtr(), out range);
+            rangeVersion = HeightVersion;
+            return range;
+        }
+
+        [Unity.Burst.BurstCompile]
+        private static unsafe void ReduceRange(float* heights, out float2 result)
+        {
+            float lo = float.PositiveInfinity, hi = float.NegativeInfinity;
+            for (int i = 0; i < TerrainCells; i++)
+            {
+                float h = heights[i];
+                if (!math.isfinite(h)) { result = new float2(float.NaN); return; }
+                lo = math.min(lo, h);
+                hi = math.max(hi, h);
+            }
+            result = new float2(lo, hi);
+        }
+
+        /// <summary>Bumped when an object marked in the food table is added, removed or cleared.</summary>
         public int FoodRevision { get; private set; }
+        /// <summary>Pool-reuse generation; incremented in <see cref="ResetForReuse"/> so stale references can detect recycling.</summary>
         public int Epoch { get; private set; }
+        /// <summary>Snapshot of <see cref="Version"/> at the end of unmodified generation or restore.</summary>
         public int GeneratedVersion { get; private set; }
         public bool IsModified => Version != GeneratedVersion;
         public bool NeedsSave => EcologyDirty || (IsModified && Version != SavedVersion);
+        /// <summary>Snapshot of <see cref="Version"/> last persisted to disk.</summary>
         public int SavedVersion { get; private set; }
+        /// <summary>Minimum ring detail already spawned in this chunk, or <see cref="NotGenerated"/> before generation.</summary>
         public byte DetailLevel { get; internal set; } = NotGenerated;
         public int LastAccessFrame;
         public long LastTick;
@@ -70,8 +126,9 @@ namespace TheRavine.Generator
         public int SpreadOwed;
         public ChunkEcology Ecology;
         private bool _ecologyDirty;
+        /// <summary>Incremented every time <see cref="EcologyDirty"/> is set true so async checkpoints only clear their own capture.</summary>
         public int EcologyRevision { get; private set; }
-        // Each set to true is a new revision, so a checkpoint can tell its own capture from an ecology change made after it.
+        /// <summary>True when ecology state (humus, compaction, seeds, corpses) has unsaved changes.</summary>
         public bool EcologyDirty
         {
             get => _ecologyDirty;
@@ -83,22 +140,52 @@ namespace TheRavine.Generator
         }
         public bool EcologyPending;
         public NativeArray<float> Compaction;
+        /// <summary>Bumped on any change to <see cref="Compaction"/> (add, relax, restore or reset).</summary>
         public int CompactionVersion { get; private set; }
+        /// <summary>Bumped externally when humus data changes or on <see cref="ResetForReuse"/>.</summary>
         public int HumusVersion;
         internal ChunkData DirtyPrevious, DirtyNext;
         internal long DirtyKey;
         internal bool DirtyQueued;
 
+#if UNITY_EDITOR
+        private static long nextIdentity;
+        internal readonly long CaptureIdentity = System.Threading.Interlocked.Increment(ref nextIdentity);
+
+        // Private to the editor snapshot path. No ecology, persistence, view or pool ownership.
+        // CaptureMissing validates level 0 with height 1, so it never queries any upper handle.
+        internal ChunkData(ChunkData source, bool needsSpawn)
+        {
+            try
+            {
+                DetailLevel = source.DetailLevel;
+                Objects = new NativeList<ObjectInstInfo>(Math.Max(1, source.Objects.Length), Allocator.Persistent);
+                Objects.ResizeUninitialized(source.Objects.Length);
+                NativeArray<ObjectInstInfo>.Copy(source.Objects.AsArray(), Objects.AsArray());
+                if (!needsSpawn) return;
+                HeightRaw = new NativeArray<float>(source.HeightRaw, Allocator.Persistent);
+                Climate = new NativeArray<half2>(source.Climate, Allocator.Persistent);
+                Occupancy = new NativeArray<int>(source.Occupancy, Allocator.Persistent);
+                UpperCount = new NativeArray<byte>(source.UpperCount, Allocator.Persistent);
+            }
+            catch
+            {
+                Dispose();
+                throw;
+            }
+        }
+#endif
+
         public ChunkData()
         {
             HeightRaw      = new NativeArray<float> (TerrainCells, Allocator.Persistent);
-            BiomeMap       = new NativeArray<int>   (TerrainCells, Allocator.Persistent);
+            BiomeMap       = new NativeArray<ushort>(TerrainCells, Allocator.Persistent);
             Occupancy      = new NativeArray<int>   (BuildCells, Allocator.Persistent);
-            LevelMask      = new NativeArray<byte>  (BuildCells, Allocator.Persistent);
-            UpperHandles   = new NativeParallelHashMap<int, int>(16, Allocator.Persistent);
-            HeightEdits    = new NativeParallelHashMap<int, float>(16, Allocator.Persistent);
+            UpperCount     = new NativeArray<byte>  (BuildCells, Allocator.Persistent);
+            UpperHandles   = new NativeHashMap<int, int>(16, Allocator.Persistent);
+            HeightEdits    = new NativeHashMap<int, float>(16, Allocator.Persistent);
             MoveCost       = new NativeArray<byte>  (TerrainCells, Allocator.Persistent);
-            Climate        = new NativeArray<float2>(TerrainCells, Allocator.Persistent);
+            Climate        = new NativeArray<half2> (TerrainCells, Allocator.Persistent);
             RiverBlend     = new NativeArray<float> (TerrainCells, Allocator.Persistent);
             WaterDistance  = new NativeArray<byte>  (TerrainCells, Allocator.Persistent);
             Objects        = new NativeList<ObjectInstInfo>(16, Allocator.Persistent);
@@ -147,7 +234,7 @@ namespace TheRavine.Generator
         public unsafe ObstacleChunk ObstacleView() => new ObstacleChunk
         {
             Occupancy = (int*)Occupancy.GetUnsafeReadOnlyPtr(),
-            LevelMask = (byte*)LevelMask.GetUnsafeReadOnlyPtr(),
+            UpperCount = (byte*)UpperCount.GetUnsafeReadOnlyPtr(),
             Elevated  = (int*)ElevatedCount.GetUnsafeReadOnlyPtr(),
             Objects   = Objects.GetUnsafeList()
         };
@@ -172,14 +259,14 @@ namespace TheRavine.Generator
             int secCount = additionalIdxs.Length;
             ObjectInstInfo stored = info;
             stored.PrimaryIdx     = primaryIdx;
-            stored.SecondaryCount = secCount;
+            stored.SecondaryCount = (byte)secCount;
             stored.BaseLevel      = (byte)baseLevel;
             stored.Levels         = (byte)levels;
 
             unsafe
             {
                 for (int i = 0; i < secCount; i++)
-                    stored.SecondaryIdxs[i] = additionalIdxs[i];
+                    stored.SecondaryIdxs[i] = (ushort)additionalIdxs[i];
             }
 
             int handle = Objects.Length + 1;
@@ -203,14 +290,12 @@ namespace TheRavine.Generator
             IsDirty = true;
             Version++;
             if (IsFoodPrefab(info.PrefabID)) FoodRevision++;
+            if (IsGnawPrefab(info.PrefabID)) GnawRevision++;
             return true;
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        private static byte SpanMask(int baseLevel, int levels) => (byte)(((1 << levels) - 1) << baseLevel);
-
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        private static int UpperKey(int cellIdx, int level) => (cellIdx << 3) | level;
+        private static int UpperKey(int cellIdx, int level) => (cellIdx << ObjectInfo.LevelShift) | level;
 
         public PlacementResult CanAdd(int primaryIdx, ReadOnlySpan<int> additionalIdxs, int levels, int baseLevel) =>
             Validate(primaryIdx, additionalIdxs, levels, baseLevel);
@@ -219,6 +304,7 @@ namespace TheRavine.Generator
         {
             bool ground = baseLevel == 0;
             if ((uint)primaryIdx >= BuildCells) return PlacementResult.OutOfBounds;
+            if (Objects.Length >= MaxObjects) return PlacementResult.ChunkFull;
             if (ground && Occupancy[primaryIdx] != 0) return PlacementResult.Occupied;
 
             int secCount = additionalIdxs.Length;
@@ -235,16 +321,23 @@ namespace TheRavine.Generator
 
             if (levels < 1 || baseLevel < 0 || baseLevel + levels > ObjectInfo.MaxLevels) return PlacementResult.InvalidLevels;
 
-            byte upper = (byte)(SpanMask(baseLevel, levels) & 0xFE);
-            if (upper != 0 && !UpperLevelsFree(primaryIdx, additionalIdxs, upper)) return PlacementResult.UpperLevelOccupied;
+            if (!UpperLevelsFree(primaryIdx, additionalIdxs, baseLevel, levels)) return PlacementResult.UpperLevelOccupied;
             return PlacementResult.Ok;
         }
 
-        private bool UpperLevelsFree(int primaryIdx, ReadOnlySpan<int> additionalIdxs, byte upperMask)
+        private bool UpperLevelsFree(int primaryIdx, ReadOnlySpan<int> additionalIdxs, int baseLevel, int levels)
         {
-            if ((LevelMask[primaryIdx] & upperMask) != 0) return false;
+            if (!UpperLevelsFree(primaryIdx, baseLevel, levels)) return false;
             for (int i = 0; i < additionalIdxs.Length; i++)
-                if ((LevelMask[additionalIdxs[i]] & upperMask) != 0) return false;
+                if (!UpperLevelsFree(additionalIdxs[i], baseLevel, levels)) return false;
+            return true;
+        }
+
+        private bool UpperLevelsFree(int cellIdx, int baseLevel, int levels)
+        {
+            if (UpperCount[cellIdx] == 0) return true;
+            for (int l = baseLevel > 0 ? baseLevel : 1; l < baseLevel + levels; l++)
+                if (UpperHandles.ContainsKey(UpperKey(cellIdx, l))) return false;
             return true;
         }
 
@@ -253,13 +346,12 @@ namespace TheRavine.Generator
             int first = baseLevel > 0 ? baseLevel : 1;
             for (int l = first; l < baseLevel + levels; l++)
             {
-                byte bit = (byte)(1 << l);
                 UpperHandles[UpperKey(primaryIdx, l)] = handle;
-                SetLevelBit(primaryIdx, bit);
+                UpperCount[primaryIdx]++;
                 for (int i = 0; i < additionalIdxs.Length; i++)
                 {
                     UpperHandles[UpperKey(additionalIdxs[i], l)] = handle;
-                    SetLevelBit(additionalIdxs[i], bit);
+                    UpperCount[additionalIdxs[i]]++;
                 }
             }
         }
@@ -269,13 +361,12 @@ namespace TheRavine.Generator
             int first = obj.BaseLevel > 0 ? obj.BaseLevel : 1;
             for (int l = first; l < obj.BaseLevel + obj.Levels; l++)
             {
-                byte mask = (byte)~(1 << l);
                 UpperHandles.Remove(UpperKey(obj.PrimaryIdx, l));
-                LevelMask[obj.PrimaryIdx] &= mask;
+                UpperCount[obj.PrimaryIdx]--;
                 for (int i = 0; i < obj.SecondaryCount; i++)
                 {
                     UpperHandles.Remove(UpperKey(obj.SecondaryIdxs[i], l));
-                    LevelMask[obj.SecondaryIdxs[i]] &= mask;
+                    UpperCount[obj.SecondaryIdxs[i]]--;
                 }
             }
         }
@@ -299,32 +390,15 @@ namespace TheRavine.Generator
             for (int l = 0; l < levels; l++)
             {
                 byte level = (byte)l;
-                byte bit   = (byte)(1 << l);
 
                 cells[n++] = new LevelCell(anchor, level);
-                if (l > 0) SetLevelBit(anchor, bit);
 
                 for (int i = 0; i < additionalIdxs.Length; i++)
-                {
                     cells[n++] = new LevelCell(additionalIdxs[i], level);
-                    if (l > 0) SetLevelBit(additionalIdxs[i], bit);
-                }
             }
 
             buildings ??= new Dictionary<int, BuildingVolume>();
             buildings[anchor] = new BuildingVolume(anchor, levels, cells);
-        }
-
-        private void SetLevelBit(int cellIdx, byte bit) => LevelMask[cellIdx] = (byte)(LevelMask[cellIdx] | bit);
-
-        private void ClearVolume(BuildingVolume volume)
-        {
-            for (int i = 0; i < volume.Cells.Length; i++)
-            {
-                LevelCell cell = volume.Cells[i];
-                if (cell.Level == 0) continue;
-                LevelMask[cell.LocalIdx] = (byte)(LevelMask[cell.LocalIdx] & ~(1 << cell.Level));
-            }
         }
 
         public bool TryGetBuilding(int anchorIdx, out BuildingVolume volume)
@@ -333,13 +407,13 @@ namespace TheRavine.Generator
             return buildings != null && buildings.TryGetValue(anchorIdx, out volume);
         }
 
-        public bool HasRoofAt(int cellIdx) => (uint)cellIdx < BuildCells && LevelMask[cellIdx] != 0;
+        public bool HasRoofAt(int cellIdx) => (uint)cellIdx < BuildCells && UpperCount[cellIdx] != 0;
 
         public bool HasLevelAt(int cellIdx, int level)
         {
             if ((uint)cellIdx >= BuildCells || (uint)level >= (uint)ObjectInfo.MaxLevels) return false;
             if (level == 0) return Occupancy[cellIdx] != 0;
-            return (LevelMask[cellIdx] & (1 << level)) != 0 || UpperHandles.ContainsKey(UpperKey(cellIdx, level));
+            return UpperCount[cellIdx] != 0 && UpperHandles.ContainsKey(UpperKey(cellIdx, level));
         }
 
         public bool TryGetObject(int cellIdx, int level, out ObjectInstInfo info)
@@ -395,6 +469,47 @@ namespace TheRavine.Generator
             return false;
         }
 
+        internal bool TrySetAppearance(int cell, int level, ushort appearance, out bool changed)
+        {
+            changed = false;
+            if ((uint)cell >= BuildCells || (uint)level >= ObjectInfo.MaxLevels) return false;
+
+            int handle = level == 0 ? Math.Abs(Occupancy[cell])
+                : UpperHandles.TryGetValue(UpperKey(cell, level), out int upper) ? upper : 0;
+            int index = handle - 1;
+            if ((uint)index >= (uint)Objects.Length) return false;
+            ObjectInstInfo info = Objects[index];
+            if (info.AppearanceId != appearance)
+            {
+                info.AppearanceId = appearance;
+                Objects[index] = info;
+                IsDirty = changed = true;
+                Version++;
+            }
+            return true;
+        }
+
+        public bool TryAddObjectAmount(int cellIdx, int prefabId, int amount, int maxStack, out int added)
+        {
+            added = 0;
+            if ((uint)cellIdx >= BuildCells || amount <= 0 || maxStack <= 0) return false;
+            int h = Occupancy[cellIdx];
+            if (h == 0) return false;
+            int objIdx = (h > 0 ? h : -h) - 1;
+            if ((uint)objIdx >= (uint)Objects.Length) return false;
+            ObjectInstInfo obj = Objects[objIdx];
+            if (obj.PrefabID != prefabId) return false;
+            int room = maxStack - obj.Amount;
+            if (room <= 0) return false;
+            added = Math.Min(amount, room);
+            obj.Amount += added;
+            AmountRevision++;
+            Objects[objIdx] = obj;
+            IsDirty = true;
+            Version++;
+            return true;
+        }
+
         public bool RemoveTerrainCellObject(int terrainIdx) =>
             TryGetTerrainCellObject(terrainIdx, out _, out int buildIdx) && RemoveObject(buildIdx);
 
@@ -421,8 +536,7 @@ namespace TheRavine.Generator
 
             ObjectInstInfo obj = Objects[objIdx];
 
-            if (obj.BaseLevel == 0 && buildings != null && buildings.Remove(obj.PrimaryIdx, out BuildingVolume volume))
-                ClearVolume(volume);
+            if (obj.BaseLevel == 0) buildings?.Remove(obj.PrimaryIdx);
 
             if (obj.BaseLevel == 0)
             {
@@ -463,6 +577,8 @@ namespace TheRavine.Generator
             IsDirty = true;
             Version++;
             if (IsFoodPrefab(obj.PrefabID)) FoodRevision++;
+            if (IsGnawPrefab(obj.PrefabID)) GnawRevision++;
+            if (obj.BaseLevel == 0) wear?.Remove(obj.PrimaryIdx);
             return true;
         }
 
@@ -473,7 +589,7 @@ namespace TheRavine.Generator
             unsafe
             {
                 UnsafeUtility.MemClear(Occupancy.GetUnsafePtr(), (long)BuildCells * sizeof(int));
-                UnsafeUtility.MemClear(LevelMask.GetUnsafePtr(), BuildCells);
+                UnsafeUtility.MemClear(UpperCount.GetUnsafePtr(), BuildCells);
             }
 
             for (int i = 0; i < Objects.Length; i++)
@@ -484,6 +600,8 @@ namespace TheRavine.Generator
             }
 
             Objects.Clear();
+            wear?.Clear();
+            GnawRevision++;
             ElevatedCount[0] = 0;
             if (UpperHandles.IsCreated) UpperHandles.Clear();
             buildings?.Clear();
@@ -532,7 +650,6 @@ namespace TheRavine.Generator
         {
             ClearObjects();
             if (HeightEdits.IsCreated) HeightEdits.Clear();
-            StructureSpawnPoints?.Clear();
             WaterRingStamp = 0;
             WaterHoodMask = 0;
             LastTick = 0L;
@@ -556,6 +673,11 @@ namespace TheRavine.Generator
         internal void CommitErosion(int epoch)
         {
             ErosionEpoch = epoch;
+            HeightsReplaced();
+        }
+
+        internal void HeightsReplaced()
+        {
             HeightVersion++;
             InvalidateWater();
         }
@@ -578,7 +700,7 @@ namespace TheRavine.Generator
             if (HeightRaw.IsCreated)      HeightRaw.Dispose();
             if (BiomeMap.IsCreated)       BiomeMap.Dispose();
             if (Occupancy.IsCreated)      Occupancy.Dispose();
-            if (LevelMask.IsCreated)      LevelMask.Dispose();
+            if (UpperCount.IsCreated)     UpperCount.Dispose();
             if (UpperHandles.IsCreated)   UpperHandles.Dispose();
             if (HeightEdits.IsCreated)    HeightEdits.Dispose();
             if (MoveCost.IsCreated)       MoveCost.Dispose();

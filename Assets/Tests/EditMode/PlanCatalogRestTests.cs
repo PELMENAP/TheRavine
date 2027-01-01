@@ -1,5 +1,6 @@
 using NUnit.Framework;
 
+[Category("Core")]
 public class PlanCatalogRestTests
 {
     private SimulationRules _rules;

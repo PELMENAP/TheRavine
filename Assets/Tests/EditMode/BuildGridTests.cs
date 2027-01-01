@@ -2,6 +2,7 @@ using NUnit.Framework;
 using TheRavine.Extensions;
 using TheRavine.Generator;
 
+[Category("Core")]
 public class BuildGridTests
 {
     private const int Last = MapGenerator.BuildSide - 1;
@@ -26,7 +27,7 @@ public class BuildGridTests
 
         Assert.AreEqual(MapGenerator.BuildCells, ChunkData.BuildCells);
         Assert.AreEqual(ChunkData.BuildCells, chunk.Occupancy.Length);
-        Assert.AreEqual(ChunkData.BuildCells, chunk.LevelMask.Length);
+        Assert.AreEqual(ChunkData.BuildCells, chunk.UpperCount.Length);
 
         Assert.AreEqual(ChunkData.TerrainCells, chunk.HeightRaw.Length);
         Assert.AreEqual(ChunkData.TerrainCells, chunk.BiomeMap.Length);

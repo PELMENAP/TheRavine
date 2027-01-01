@@ -44,6 +44,36 @@ MonoBehaviour:
   agentEditBurst: 2
   agentEditsPerFrame: 4
   heldObjectSpeedMul: 0.6
+  handleEnabled: 1
+  handleMaxWeight: 4
+  objectWeightPerCell: 1
+  objectWeightPerStone: 0.25
+  objectWeightNorm: 1
+  objectRevisitSeconds: 60
+  handleXpMinDistance: 20
+  heldFlameHeatPerSecond: 0.5
+  willEnabled: 1
+  willForce:
+  - 0
+  - 0.7
+  - 0.25
+  - 0.4
+  - 0.25
+  - 0.4
+  - 0.25
+  - 0.4
+  - 0.4
+  - 0.2
+  - 0.2
+  - 0.25
+  - 0
+  - 0
+  - 0
+  - 0.25
+  willStressForce: 0.3
+  willEnergyPerSecond: 1.5
+  willStressPerSecond: 0.03
+  willContestCooldown: 2
   dangerDirectionMinMass: 0.25
   fireSenseRadius: 12
   fireStress: 0.6
@@ -87,6 +117,7 @@ MonoBehaviour:
   stressDiscountMul: 0.5
   stressLrMul: 0.5
   stressLrFloor: 0.3
+  stressHabitMul: 0
   stressAbandonChance: 0.1
   stressNestRecoveryMul: 3
   stressPerceptionNoise: 0.5
@@ -97,6 +128,10 @@ MonoBehaviour:
   familiarityGift: 0.5
   familiarityCalm: 0.6
   familiarityHuntMul: 1
+  familiarityNearMul: 3
+  familiarityForgetTau: 600
+  familiarityGrudge: 60
+  familiarityTruce: 1
   packRadius: 25
   packRate: 0.6
   packBoidSeparation: 1
@@ -110,6 +145,7 @@ MonoBehaviour:
   restMaxSteps: 3
   panicHpRelease: 0.15
   panicDangerRelease: 0.6
+  panicStressWeight: 0.4
   threatMinDanger: 0.1
   statsEmaAlpha: 0.1
   fearInvertStrength: 1.5
@@ -120,8 +156,9 @@ MonoBehaviour:
   isolateStrength: 1
   hungerReinterruptSeconds: 8
   restMinEnergyReserve: 5
-  baseMaxAge: 1200
-  baseMaxHealth: 200
+  baseMaxAge: 2400
+  baseMaxHealth: 300
+  baseMaxEnergy: 300
   senescenceOnset: 0.7
   senescenceUpkeep: 1.5
   groomAmount: 0.2
@@ -143,9 +180,13 @@ MonoBehaviour:
   speechDecodeLossWeight: 0.2
   speechMuteSampling: 0
   speechMuteFraction: 0.05
+  speechMeaningMinSamples: 8
+  speechMeaningWindow: 256
+  speechMeaningMinShare: 0.5
+  speechMeaningMinLift: 1.5
+  speechMeaningKeep: 0.8
   synergyWindow: 6
   warnWindow: 4
-  warnDangerThreshold: 0.5
   speechRadius: 30
   skipWeakHpFraction: 0.3
   skipCrowdCount: 3
@@ -154,21 +195,497 @@ MonoBehaviour:
   captureLength: 6
   senescenceSpeedLoss: 0.4
   senescenceDigestLoss: 0.4
+  biosphereEnabled: 1
+  biosphereFieldSide: 8
+  biosphereMaxCellsPerChunk: 1024
+  biosphereFoundersPerChunk: 16
+  biosphereReseedRate: 0.2
+  biosphereReseedRareBias: 0
+  biosphereReseedEmptyOnly: 1
+  biosphereReseedMaxCells: 64
+  biosphereFruitPerChunkTick: 4
+  biosphereFruitSearchCells: 2
+  cellSeedShare: 0.25
+  cellSeedGutSeconds: 30
+  cellGrazeFraction: 0.45
+  biosphereMorphogens: 2
+  biosphereMorphogenDiffusion0: 0.2
+  biosphereMorphogenDiffusion1: 0.2
+  biosphereMorphogenDiffusion2: 0.2
+  biosphereMorphogenDiffusion3: 0.2
+  biosphereMorphogenDecay0: 0.2
+  biosphereMorphogenDecay1: 0.2
+  biosphereMorphogenDecay2: 0.2
+  biosphereMorphogenDecay3: 0.2
+  reactionMinExtent: 0.000001
+  cellUptakeRate: 0.3
+  cellExcretionRate: 0.05
+  cellContentCapacity: 2
+  cellSoilUptake: 0.2
+  cellBasalDrain: 0.03
+  cellEnergyMax: 10
+  cellDivideEnergy: 4
+  cellDivideCost: 1
+  cellDivideChildShare: 0.5
+  cellMutationChance: 0.2
+  cellMutationSigma: 0.1
+  cellMorphogenCost: 0.02
+  cellAdhesionCost: 0.004
+  cellBondShareRate: 0.5
+  cellBondGuard: 0.55
+  cellBondDrainSave: 0.6
+  biosphereEmigrantsPerChunkTick: 8
+  biosphereSporesPerChunkTick: 2
+  cellSporeEnergy: 3
+  cellSporeCost: 1
+  biosphereSporeMaxCells: 192
+  biosphereTimeScale: 4
+  biosphereFarTicks: 2
+  biosphereViewEnabled: 1
+  biosphereViewRadius: 120
+  biosphereViewRefreshDistance: 20
+  biosphereViewMaxInstances: 60000
+  biosphereViewCellSize: 1.4
+  biosphereViewEnergyScaleMin: 0.6
+  biosphereViewMaterial: {fileID: 0}
+  biosphereElements:
+  - C
+  - H
+  - O
+  - N
+  biosphereSubstances:
+  - name: Water
+    composition:
+      x: 0
+      y: 2
+      z: 1
+      w: 0
+    diffusion: 0.05
+    reference: 4
+    exchange: 0.02
+    toxicity: 0
+  - name: CarbonDioxide
+    composition:
+      x: 1
+      y: 0
+      z: 2
+      w: 0
+    diffusion: 0.1
+    reference: 2
+    exchange: 0.02
+    toxicity: 0
+  - name: Oxygen
+    composition:
+      x: 0
+      y: 0
+      z: 2
+      w: 0
+    diffusion: 0.1
+    reference: 3
+    exchange: 0.02
+    toxicity: 0
+  - name: Glucose
+    composition:
+      x: 6
+      y: 12
+      z: 6
+      w: 0
+    diffusion: 0.02
+    reference: 0.5
+    exchange: 0.05
+    toxicity: 0
+  - name: Ammonia
+    composition:
+      x: 0
+      y: 3
+      z: 0
+      w: 1
+    diffusion: 0.08
+    reference: 0.5
+    exchange: 0.02
+    toxicity: 0
+  - name: Glycine
+    composition:
+      x: 2
+      y: 5
+      z: 2
+      w: 1
+    diffusion: 0.02
+    reference: 0.1
+    exchange: 0.01
+    toxicity: 0
+  - name: Urea
+    composition:
+      x: 1
+      y: 4
+      z: 1
+      w: 2
+    diffusion: 0.03
+    reference: 0
+    exchange: 0.02
+    toxicity: 0
+  - name: Ethanol
+    composition:
+      x: 2
+      y: 6
+      z: 1
+      w: 0
+    diffusion: 0.05
+    reference: 0
+    exchange: 0.03
+    toxicity: 0
+  biosphereReactions:
+  - name: Respiration
+    reactants:
+    - substance: 3
+      count: 1
+    - substance: 2
+      count: 6
+    products:
+    - substance: 1
+      count: 6
+    - substance: 0
+      count: 6
+    rate: 0
+    cellRate: 0.5
+    energyYield: 10
+  - name: Fermentation
+    reactants:
+    - substance: 3
+      count: 1
+    products:
+    - substance: 7
+      count: 2
+    - substance: 1
+      count: 2
+    rate: 0.002
+    cellRate: 0.2
+    energyYield: 1.5
+  - name: EthanolOxidation
+    reactants:
+    - substance: 7
+      count: 1
+    - substance: 2
+      count: 3
+    products:
+    - substance: 1
+      count: 2
+    - substance: 0
+      count: 3
+    rate: 0
+    cellRate: 0.3
+    energyYield: 4
+  - name: GlycineCatabolism
+    reactants:
+    - substance: 5
+      count: 2
+    - substance: 2
+      count: 3
+    products:
+    - substance: 1
+      count: 4
+    - substance: 4
+      count: 2
+    - substance: 0
+      count: 2
+    rate: 0
+    cellRate: 0.1
+    energyYield: 5
+  - name: GlycineSynthesis
+    reactants:
+    - substance: 1
+      count: 4
+    - substance: 4
+      count: 2
+    - substance: 0
+      count: 2
+    products:
+    - substance: 5
+      count: 2
+    - substance: 2
+      count: 3
+    rate: 0
+    cellRate: 0.05
+    energyYield: -6
+  - name: UreaHydrolysis
+    reactants:
+    - substance: 6
+      count: 1
+    - substance: 0
+      count: 1
+    products:
+    - substance: 1
+      count: 1
+    - substance: 4
+      count: 2
+    rate: 0.01
+    cellRate: 0.1
+    energyYield: 0.5
+  - name: UreaSynthesis
+    reactants:
+    - substance: 1
+      count: 1
+    - substance: 4
+      count: 2
+    products:
+    - substance: 6
+      count: 1
+    - substance: 0
+      count: 1
+    rate: 0
+    cellRate: 0.05
+    energyYield: -0.6
+  biosphereCellTypes:
+  - name: Base
+    uptakeMul: 1
+    drainMul: 1
+    fruitEnergy: 0
+    fruitInterval: 0
+    bondPull: 1
+    visualScale: 1
+    visualTint: {r: 1, g: 1, b: 1, a: 1}
+  - name: Root
+    uptakeMul: 2
+    drainMul: 1.2
+    fruitEnergy: 0
+    fruitInterval: 0
+    bondPull: 1
+    visualScale: 0.7
+    visualTint: {r: 0.6, g: 0.6, b: 0.6, a: 1}
+  - name: Fruit
+    uptakeMul: 0.5
+    drainMul: 1.5
+    fruitEnergy: 6
+    fruitInterval: 20
+    bondPull: 3
+    visualScale: 1.4
+    visualTint: {r: 1.3, g: 1.3, b: 1.3, a: 1}
+  cellSpecies:
+  - name: Colony
+    weight: 1
+    founderEnergy: 3
+    color: {r: 0.35, g: 0.8, b: 0.35, a: 1}
+    shape: 0
+    genome:
+    - sensor: 6
+      compare: 0
+      action: 1
+      arg: 0
+      threshold: 0
+      rate: 0.3
+    - sensor: 7
+      compare: 1
+      action: 4
+      arg: 1
+      threshold: 0.6
+      rate: 0
+    - sensor: 7
+      compare: 0
+      action: 4
+      arg: 2
+      threshold: 0.8
+      rate: 0
+    - sensor: 5
+      compare: 0
+      action: 2
+      arg: 0
+      threshold: 30
+      rate: 0
+    - sensor: 6
+      compare: 0
+      action: 6
+      arg: 0
+      threshold: 0
+      rate: 0.8
+    - sensor: 0
+      compare: 0
+      action: 5
+      arg: 0
+      threshold: 12
+      rate: 0.25
+  - name: Pioneer
+    weight: 1
+    founderEnergy: 3
+    color: {r: 0.95, g: 0.75, b: 0.2, a: 1}
+    shape: 1
+    genome:
+    - sensor: 6
+      compare: 0
+      action: 1
+      arg: 0
+      threshold: 0
+      rate: 0.5
+    - sensor: 0
+      compare: 1
+      action: 4
+      arg: 1
+      threshold: 0.8
+      rate: 0
+    - sensor: 5
+      compare: 0
+      action: 2
+      arg: 0
+      threshold: 12
+      rate: 0
+    - sensor: 0
+      compare: 0
+      action: 3
+      arg: 0
+      threshold: 24
+      rate: 0
+    - sensor: 0
+      compare: 0
+      action: 5
+      arg: 0
+      threshold: 4
+      rate: 0.6
+    - sensor: 0
+      compare: 0
+      action: 6
+      arg: 1
+      threshold: 4
+      rate: 0.5
+  - name: Fruiter
+    weight: 1
+    founderEnergy: 4
+    color: {r: 0.9, g: 0.25, b: 0.4, a: 1}
+    shape: 2
+    genome:
+    - sensor: 6
+      compare: 0
+      action: 1
+      arg: 0
+      threshold: 0
+      rate: 0.3
+    - sensor: 7
+      compare: 1
+      action: 4
+      arg: 1
+      threshold: 0.55
+      rate: 0
+    - sensor: 7
+      compare: 0
+      action: 4
+      arg: 2
+      threshold: 0.55
+      rate: 0
+    - sensor: 5
+      compare: 0
+      action: 2
+      arg: 0
+      threshold: 40
+      rate: 0
+    - sensor: 6
+      compare: 0
+      action: 6
+      arg: 2
+      threshold: 0
+      rate: 0.8
+    - sensor: 0
+      compare: 0
+      action: 5
+      arg: 0
+      threshold: 9
+      rate: 0.15
+  - name: Loner
+    weight: 0.5
+    founderEnergy: 3
+    color: {r: 0.3, g: 0.6, b: 0.95, a: 1}
+    shape: 3
+    genome:
+    - sensor: 6
+      compare: 0
+      action: 1
+      arg: 1
+      threshold: 0
+      rate: 0.4
+    - sensor: 1
+      compare: 0
+      action: 4
+      arg: 1
+      threshold: 1
+      rate: 0
+    - sensor: 5
+      compare: 0
+      action: 2
+      arg: 0
+      threshold: 25
+      rate: 0
+    - sensor: 1
+      compare: 0
+      action: 3
+      arg: 0
+      threshold: 8
+      rate: 0
+    - sensor: 1
+      compare: 0
+      action: 5
+      arg: 0
+      threshold: 2.5
+      rate: 0.4
+  buildingsEnabled: 1
+  buildSitesPerColony: 2
+  buildingMaxCells: 384
+  buildingMaxRadius: 8
+  buildingMaxLevels: 12
+  buildingSupportSpan: 4
+  buildingMaxStep: 1.2
+  buildingWindAngle: 0
+  buildingMaterialIds: 28000000i
+  founderBuildingTemplates:
+  - template: {fileID: 11400000, guid: 4d3e56bfa7efc0b449358431802cd2b6, type: 2}
+    weight: 1
+  - template: {fileID: 11400000, guid: e923326e30421d84e968c77d2f9308e7, type: 2}
+    weight: 1
+  - template: {fileID: 11400000, guid: 34dcc98f729553d4b89e91f34d874a5f, type: 2}
+    weight: 1
+  - template: {fileID: 11400000, guid: 288756b47d6e4c94f988da9a00e836af, type: 2}
+    weight: 1
+  - template: {fileID: 11400000, guid: ad24838e2055f6340896e472d53c26f2, type: 2}
+    weight: 1
+  buildingReach: 6
+  buildingEnergyPerCell: 2
+  buildingCellReward: 0.05
+  buildingSiteSpacing: 24
+  buildingSiteRadius: 24
+  buildingDecaySeconds: 1800
+  buildingRepairFraction: 0.5
+  buildingSweepInterval: 30
+  buildingSweepBudget: 8
+  buildingWarmthShield: 0.5
+  buildingRaidShield: 0.5
+  buildingRaidStorageWeight: 0.5
+  stoneGatherMaxSize: 2
+  stoneDeliveryReward: 0.05
+  stoneBlocksPerVolume: 0.5
+  stoneBlockId: 40
+  stoneBlockEnergy: 1
+  stoneSweepInterval: 10
+  stoneSweepBudget: 4
+  needsReplicateInterval: 0.5
   cameraScaleStep: 0.05
   cameraScaleMin: 0
   cameraScaleMax: 1
   cameraYawDegreesPerSide: 180
   cameraPitchDegreesPerSide: 60
-  cameraPitchMin: -20
+  cameraPitchMin: -70
   cameraPitchMax: 80
   cameraPitchInitial: 40
   cameraDragThresholdPixels: 6
+  cameraHoldSeconds: 0.12
+  cameraHeldDragThresholdPixels: 48
   cameraInvertDragYaw: 1
   cameraInvertDragPitch: 1
-  cameraPivotHeight: 7
+  cameraPivotHeight: 5
   cameraDistanceMax: 50
-  cameraDistanceMin: 10
+  cameraDistanceMin: 3
   cameraTerrainClearance: 2
+  chronicleWinterSeconds: 300
+  chronicleSickSeconds: 20
+  chronicleDyingFraction: 0.2
+  chronicleRecoveredFraction: 0.6
+  chronicleTrailDistance: 400
+  chronicleDeepGenerations: 4
   codexMaxLaws: 32
   codexMaxAxesPerLaw: 3
   codexMaxDeltaPerAxis: 0.3
@@ -232,6 +749,7 @@ MonoBehaviour:
   codexInvestFraction: 0.05
   codexPerturbation: 0.1
   codexMinColonyStore: 20
+  codexStakeCapacity: 512
   codexTrendEpsilon: 0.002
   kinSearchRangeMul: 2
   nestFarRadiusMul: 3
@@ -245,10 +763,6 @@ MonoBehaviour:
   colonyHungerTau: 120
   kinDeathRadius: 12
   kinDeathStress: 0.5
-  simulationLogEnabled: 1
-  simulationLogIntervalSeconds: 10
-  behaviourDescriptorsEnabled: 0
-  lifeLogEnabled: 1
   colonyGenomeMutationChance: 0.5
   colonyGenomeInitialSpread: 0
   armSpeechMutedFraction: 0
@@ -257,6 +771,10 @@ MonoBehaviour:
   armBoundedLtcFraction: 0
   armProgressNoveltyFraction: 0
   armOrthogonalReservoirFraction: 0
+  armNeuronRecyclingFraction: 0
+  armSkillBlindFraction: 0
+  armKnowledgeBlindFraction: 0.5
+  linkedCrossoverFraction: 0.5
   kinColonyWeight: 0.5
   kinLineageWeight: 0.5
   witnessPenalty: -0.2
@@ -275,6 +793,15 @@ MonoBehaviour:
   colonyPoiDangerWeight: 1
   colonyPoiDeathDanger: 1
   colonyPoiDangerTau: 120
+  taskCapacity: 8
+  taskExpirySeconds: 300
+  taskMergeRadius: 6
+  taskRadius: 12
+  taskBudget: 3
+  taskReward: 0.5
+  taskPostCooldown: 20
+  taskWarmthLow: 4
+  taskStorageLow: 0.25
   migrationTau: 60
   migrationHungerWeight: 1
   migrationDangerWeight: 0.5
@@ -320,6 +847,8 @@ MonoBehaviour:
   frontierRadius: 60
   seekMinLegs: 2
   seekMaxLegs: 10
+  seekHungryMaxLegs: 24
+  seekFrontierLegs: 3
   seekStorageLow: 0.25
   colonyEmaTau: 30
   colonyRewardWeight: 1
@@ -388,6 +917,7 @@ MonoBehaviour:
   workerAgeEnd: 0.5
   polyethismStimulus: 0.4
   juvenileHealthMul: 0.5
+  juvenileUpkeepMul: 0.4
   reproductionTransferEnabled: 1
   birthEnergyTransfer: 0.8
   birthHealthTransfer: 0.8
@@ -448,6 +978,7 @@ MonoBehaviour:
   nestEatPortion: 15
   nestStorageNorm: 200
   nestRadius: 8
+  colonyJoinSeconds: 60
   nestExitRadiusMul: 1.25
   nestMapSize: 64
   nestMapCellSize: 4
@@ -462,8 +993,12 @@ MonoBehaviour:
   - 240
   colonyChannelDefaultTau: 60
   nestFoodPeakMin: 0.2
+  nestIdleMass: 0.0001
   nestFoodMark: 0.5
   nestDangerMark: 5
+  nestRaidPortion: 5
+  nestRaidDangerMark: 5
+  flightDangerMark: 2
   alarmTau: 20
   alarmHuntMinMembers: 5
   alarmFromDamage: 2
@@ -478,27 +1013,1219 @@ MonoBehaviour:
   scoutVoteWeight: 2
   scarcityChunkRadius: 1
   quorumMigrateBias: 3.2
+  agentStancesEnabled: 1
+  guardDamageMul: 0.5
+  guardSeconds: 1
+  guardEnergyCost: 4
+  dodgeChance: 0.6
+  dodgeFailMul: 1.5
+  dodgeSeconds: 0.7
+  dodgeEnergyCost: 3
+  stanceCooldown: 1.5
+  blowKnockbackSpeed: 12
+  blowKnockbackSeconds: 0.25
+  strikeArcDegrees: 100
+  lungeDistance: 14
+  strikeChargeEnabled: 1
+  chargeMinMul: 0.7
+  chargeMaxMul: 1.5
+  strikeCharge:
+    shape: 0
+    seconds: 1.2
+    peak: 0.55
+    width: 0.35
+  dashCharge:
+    shape: 1
+    seconds: 0.9
+    peak: 0.75
+    width: 0.12
+  weaponStrikeCharge:
+    shape: 2
+    seconds: 1.8
+    peak: 0.8
+    width: 0.1
+  weaponDashCharge:
+    shape: 3
+    seconds: 1.4
+    peak: 0.6
+    width: 0.22
+  craftEnabled: 1
+  craftMaxUnitsPerPart: 4
+  craftMinUnits: 2
+  craftScrapMatch: 0.45
+  craftRoughFrom: 45
+  craftWorkingFrom: 80
+  craftSoundFrom: 95
+  craftFlawStep: 5
+  craftSalvageShare: 0.5
+  craftEnergyPerUnit: 1
+  craftSecondsPerUnit: 0.5
+  craftHearthFull: 8
+  craftHearthShift:
+    hardness: 0.1
+    binding: 0
+    energy: 0.2
+    conductivity: 0
+    bioactivity: 0
+    mass: 0
+  craftFrostShift:
+    hardness: 0.15
+    binding: 0
+    energy: -0.1
+    conductivity: 0
+    bioactivity: 0
+    mass: 0
+  craftMemorySeconds: 120
+  craftSoundReward: 1
+  craftGainReward: 1
+  crittersEnabled: 1
+  critterCapacity: 4096
+  critterMaxPopulation: 200000
+  critterTickInterval: 0.25
+  critterMaxStep: 1
+  critterFoundersPerChunk: 12
+  critterReseedRate: 0.02
+  critterReseedRareBias: 0.05
+  critterReseedMaxPerChunk: 12
+  critterFounderNoise: 0.3
+  critterSenseRadius: 12
+  critterReachCells: 1
+  critterDensityNorm: 4
+  critterMaxSpeed: 3
+  critterSizeSpeedExponent: 0.25
+  critterSpeedCostExponent: 2
+  critterSpeedUpkeep: 0.3
+  critterMaxStepsPerTick: 2
+  critterLegMaxCells: 8
+  critterLegMaxSeconds: 6
+  critterPredatorTurn: 2
+  critterTurnRate: 3
+  critterWander: 1
+  critterCellCapacity: 2
+  critterMaxObservers: 512
+  critterEnergyPerSize: 80
+  critterSatedFraction: 0.95
+  critterBasalDrain: 0.03
+  critterMoveCost: 0.01
+  critterDigestEfficiency: 0.8
+  critterMeatEfficiency: 0.7
+  critterAttackBase: 0.5
+  critterAttackSlope: 0.25
+  critterAttackCost: 0.2
+  critterStrikeBase: 0.5
+  critterStrikeSlope: 0.25
+  critterStrikePower: 1
+  critterBirthCost: 1
+  critterChildShare: 0.5
+  critterMutationChance: 0.1
+  critterMutationSigma: 0.1
+  critterCorpseMinEnergy: 2
+  critterToxinCost: 1
+  critterFleeSpeed: 0.95
+  critterViralGrowth: 0.02
+  critterViralDrainMul: 30
+  critterViralClearance: 0.01
+  critterImmuneClearance: 0.05
+  critterImmuneUpkeep: 0.5
+  critterViralContactChance: 0.1
+  critterViralContactCells: 1
+  critterViralCrossSpecies: 0.02
+  critterViralEmergence: 0.000002
+  critterViralRecipe: 04171717y
+  critterViralLoadStart: 0.2
+  critterGnawMinDiet: 0.15
+  critterThreadId: 52
+  critterThreadUnits: 1
+  critterThreadChance: 0.25
+  critterWoodBiteEnergy: 0.2
+  critterWoodBitePortion: 0.002
+  critterWoodDefence: 0.9
+  critterWoodHeal: 0.0005
+  critterDeadWoodWearMul: 3
+  critterStoneBitePortion: 0.02
+  critterStoneBiteCost: 0.1
+  critterStoneFertility: 0.002
+  critterStoneFertilityCeiling: 1.5
+  critterFoodSearchTicks: 2
+  critterThinkTicks: 2
+  critterTreadSample: 4
+  critterFarTicks: 4
+  critterFarMaxTurn: 1.6
+  critterViewEnabled: 1
+  critterViewRadius: 80
+  critterViewMaxInstances: 20000
+  critterViewBaseSize: 0.5
+  critterViewMaterial: {fileID: 0}
+  critterSpecies:
+  - name: Grazer
+    weight: 1
+    founderEnergy: 20
+    color: {r: 0.85, g: 0.8, b: 0.45, a: 1}
+    scale: 1
+    dietPlant: 1
+    dietFruit: 0
+    dietMeat: 0
+    dietCarrion: 0
+    dietCell: 0
+    dietWood: 0
+    dietStone: 0
+    immune: 0
+    speed: 1
+    size: 1
+    maxAge: 600
+    litterEnergy: 60
+    mutationScale: 0.5
+    controller:
+    - 0
+    - 0
+    - 3
+    - 0
+    - 0
+    - -2
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - -0.5
+    - 0
+    - 0
+    - 0
+    - 1.5
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0.3
+    - 1
+    - 0
+    - 1
+    - 0
+  - name: Fruiter
+    weight: 0.5
+    founderEnergy: 20
+    color: {r: 0.9, g: 0.45, b: 0.5, a: 1}
+    scale: 0.8
+    dietPlant: 0.1
+    dietFruit: 1
+    dietMeat: 0
+    dietCarrion: 0
+    dietCell: 0
+    dietWood: 0
+    dietStone: 0
+    immune: 0
+    speed: 1.1
+    size: 0.7
+    maxAge: 500
+    litterEnergy: 40
+    mutationScale: 0.5
+    controller:
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - -2
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - -0.5
+    - 1.5
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0.3
+    - 1
+    - 0
+    - 1
+    - 0
+  - name: Hunter
+    weight: 0.15
+    founderEnergy: 30
+    color: {r: 0.55, g: 0.35, b: 0.75, a: 1}
+    scale: 1.3
+    dietPlant: 0
+    dietFruit: 0
+    dietMeat: 1
+    dietCarrion: 0
+    dietCell: 0
+    dietWood: 0
+    dietStone: 0
+    immune: 0
+    speed: 1.3
+    size: 1.6
+    maxAge: 800
+    litterEnergy: 90
+    mutationScale: 0.5
+    controller:
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - -2
+    - 0
+    - 2
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 1.5
+    - 0
+    - 0.5
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 3
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0.3
+    - 1
+    - -0.5
+    - 1
+    - 0
+  - name: Worm
+    weight: 0.6
+    founderEnergy: 8
+    color: {r: 0.8, g: 0.5, b: 0.45, a: 1}
+    scale: 0.6
+    dietPlant: 0.5
+    dietFruit: 0.2
+    dietMeat: 0
+    dietCarrion: 0.3
+    dietCell: 0
+    dietWood: 0
+    dietStone: 0
+    immune: 0
+    speed: 0.5
+    size: 0.4
+    maxAge: 400
+    litterEnergy: 16
+    mutationScale: 0.5
+    controller:
+    - 0
+    - 0
+    - 3
+    - 0
+    - 0
+    - -2
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 1.5
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - -3
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0.3
+    - 1
+    - 0
+    - 1
+    - 1
+  - name: Beetle
+    weight: 0.3
+    founderEnergy: 8
+    color: {r: 0.25, g: 0.45, b: 0.3, a: 1}
+    scale: 0.6
+    dietPlant: 0
+    dietFruit: 0
+    dietMeat: 0
+    dietCarrion: 0.15
+    dietCell: 0
+    dietWood: 0.85
+    dietStone: 0
+    immune: 0
+    speed: 0.6
+    size: 0.5
+    maxAge: 700
+    litterEnergy: 20
+    mutationScale: 0.5
+    controller:
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - -2
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 3
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 1.5
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - -0.5
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - -3
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0.3
+    - 1
+    - 0
+    - 1
+    - 1
+  - name: Stoneworm
+    weight: 0.2
+    founderEnergy: 16
+    color: {r: 0.55, g: 0.55, b: 0.6, a: 1}
+    scale: 0.8
+    dietPlant: 0.75
+    dietFruit: 0
+    dietMeat: 0
+    dietCarrion: 0
+    dietCell: 0
+    dietWood: 0
+    dietStone: 0.25
+    immune: 0
+    speed: 0.5
+    size: 0.8
+    maxAge: 1500
+    litterEnergy: 36
+    mutationScale: 0.5
+    controller:
+    - 0
+    - 0
+    - 3
+    - 0
+    - 0
+    - -2
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 1
+    - 0
+    - 0
+    - 0
+    - 0
+    - -0.5
+    - 0
+    - 0
+    - 0
+    - 1.5
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0.3
+    - 1
+    - 0
+    - 1
+    - 0
   transplantSchedule: []
   transplantTrainGuests: 0
   extraCivilColonies: 0
+  settlementInnerRadius: 600
+  settlementRegionSize: 768
+  settlementFounders: 8
+  settlementFuel: 60
+  settlementStone: 12
+  budPressureSeconds: 120
+  coldFuelRate: 0.1
+  settlementSurveyCells: 1024
+  settlementFoodTarget: 6
   minColonySpacing: 60
   extraColonyRadius: 200
+  settlementOuterRadius: 900
+  settlementHarvestRate: 0.8
   extraColonyCandidates: 32
   reseedMode: 0
   reseedWeightSigma: 0.05
-  fissionEnabled: 0
+  fissionEnabled: 1
   fissionMembers: 24
   fissionShare: 0.5
-  colonySpeechTableEnabled: 0
-  brainDistanceEnabled: 0
-  brainDistanceMaxColonies: 32
-  motifTopK: 0
-  canvasExportEnabled: 0
-  canvasDecay: 0.9
-  canvasTerritorySpan: 0
+  buddingEnabled: 1
+  nestRelocationEnabled: 1
+  buddingScoreMargin: 0.15
+  buddingMinAdults: 24
+  buddingCrowdAdults: 50
+  buddingCrowdCooldown: 0.25
+  buddingMinDistance: 60
+  buddingMinStorage: 40
+  buddingCooldown: 600
+  buddingMaxCivilColonies: 32
+  buddingShare: 0.4
+  buddingStorageShare: 0.4
+  buddingSlotWait: 120
+  colonyMergeEnabled: 1
+  colonyMergeMembers: 5
+  colonyMergeDelay: 180
+  colonyMergeGrace: 600
+  sharedBrainCount: 3
+  colonyStagesEnabled: 1
+  colonyMaxStartStage: 4
+  colonyStageMemberBonus: 4
+  colonyStageStoragePerStage: 25
+  colonyStageRecipesPerStage: 2
+  colonyStageSitesPerStage: 1
+  farColonySimEnabled: 1
+  farColonyActiveRadius: 320
+  farColonyHysteresis: 48
+  farColonyTickInterval: 5
+  farColonyStorageGrowthRate: 0.05
+  farColonyMaxStorageMul: 2
+  farColonySiteBuildRate: 0.1
   eatEnergyFood: 100
-  foodRegenBurst: 10
-  starvationDamage: 12
+  starvationDamage: 3
   starvationEnergyReturn: 5
   starvationThreshold: 5
   basalEnergyDrain: 0.5
@@ -515,9 +2242,9 @@ MonoBehaviour:
   storeFoodReward: 0.5
   winterThreshold: 0.5
   preWinterFraction: 0.15
+  springThawFraction: 0.15
   preWinterHarvestBias: 1.5
   preWinterWorkerStimulus: 0.4
-  winterGrowthMul: 0.3
   winterDrainMul: 1.3
   foodToxicity:
   - 0
@@ -550,25 +2277,56 @@ MonoBehaviour:
   wellFedGainPerSecond: 0.05
   wellFedDecayPerSecond: 0.02
   wellFedBasalReduction: 0.3
+  wellFedHealRate: 0.5
+  wellFedHealMin: 0.3
+  wellFedActiveFill: 0.5
+  eatOverflowTolerance: 0.25
   restAfterEatDigestMul: 1.5
   nightStart: 0.8
   nightEnd: 0.1
   nightOutsideDrainMul: 1.2
   foodMinNutritionFraction: 0.3
   foodMaturityPerSecond: 0.02
-  foodGrowthRate: 0.06
-  foodSeedFraction: 0.04
-  foodChunkCapacity: 50
-  pastureDepletionPerEat: 0.02
+  foodGrowthRate: 0.18
+  foodChunkCapacity: 120
+  plantImmigrationWeight: 0.35
+  foodGrowthWinter: 0.25
+  foodGrowthSummer: 1.75
+  plantDryGrowth: 0.65
+  plantWetGrowth: 4
+  plantMoistureHalfLife: 400
+  treeSeedsEnabled: 1
+  treeSeedRate: 0.002
+  treeSeedImmigration: 0.0005
+  treeSeedCapacity: 20
+  treeSeedHalfLife: 3600
+  treeGermination: 0.06
+  treeChunkCapacity: 40
+  pastureDepletionPerEat: 0.012
   pastureRecoveryPerSecond: 0.005
-  soilReturnFraction: 0
-  soilPerDepletion: 800
+  soilReturnFraction: 0.5
+  soilPerDepletion: 200
+  compactionPerSecond: 0.05
+  compactionHalfLife: 900
+  compactionSpeedMul: 1.2
+  compactionFertilityLoss: 0.55
+  compactionBodyEnergy: 100
+  compactionReferenceSpeed: 3
   warmthDecayPerSecond: 0.1
-  seasonAmplitude: 0.3
-  seasonPeriod: 600
+  warmthBiomassBonus: 0.4
+  warmthBiomassRef: 60
+  warmthAltitudeDrop: 0.004
+  warmthAltitudeMaxLoss: 0.8
+  warmthAmbientDrainMul: 0.25
+  warmthAmbientDrainMin: 0.7
+  warmthAmbientDrainMax: 1.5
+  seasonPeriod: 1800
   ecologyTickInterval: 0.5
   ecologyMaxStep: 2
-  largeFoodChance: 0.05
+  ecologyMaxChunksPerFrame: 32
+  lifeJobsDeferred: 1
+  lifeLeversEnabled: 1
+  lifeFarDistance: 100
   largeFoodEnergy: 60
   largeFoodWindow: 3
   largeFoodShare: 0.5
@@ -599,11 +2357,228 @@ MonoBehaviour:
   dietMeatFloor: 0.7
   winterWiltTau: 540
   unreachableFoodSeconds: 120
+  economyEnabled: 1
+  cycleWindow: 2
+  cycleChange: 0.03
+  debtStressRatio: 1
+  reserveDaySeconds: 600
+  playerStartMoney: 0
+  colonyStartMoney: 1000
+  vaultStartMoney: 100000
+  moneyDecayInterval: 600
+  moneyDecayShare: 0.01
+  economyGoods:
+  - objectId: 12
+    basePrice: 4
+  - objectId: 13
+    basePrice: 4
+  - objectId: 37
+    basePrice: 6
+  - objectId: 40
+    basePrice: 5
+  nestFee: 0.02
+  postFee: 0.01
+  postStorageShare: 0.3
+  postStandingShare: 0.6
+  terminalReach: 5
+  guestRestFee: 1
+  guestRestInterval: 5
+  casinoEnabled: 1
+  slotSymbols:
+  - objectId: 45
+    role: 0
+    weight: 7
+    pay3: 3
+    pay4: 5
+    pay5: 10
+  - objectId: 46
+    role: 0
+    weight: 6
+    pay3: 3
+    pay4: 6
+    pay5: 12
+  - objectId: 47
+    role: 0
+    weight: 5
+    pay3: 4
+    pay4: 8
+    pay5: 16
+  - objectId: 13
+    role: 0
+    weight: 3
+    pay3: 6
+    pay4: 12
+    pay5: 24
+  - objectId: 53
+    role: 0
+    weight: 3
+    pay3: 10
+    pay4: 20
+    pay5: 40
+  - objectId: 54
+    role: 0
+    weight: 2
+    pay3: 15
+    pay4: 30
+    pay5: 50
+  - objectId: 12
+    role: 1
+    weight: 4
+    pay3: 0
+    pay4: 0
+    pay5: 0
+  - objectId: 50
+    role: 2
+    weight: 2
+    pay3: 0
+    pay4: 0
+    pay5: 0
+  slotFreeGames: 5
+  slotTopWin: 50
+  slotMaxCoins: 50
+  slotSpinSeconds: 2
+  slotMaxWinShare: 0.25
+  dealStepInterval: 0.5
+  bountiesEnabled: 1
+  bountyCapacity: 64
+  bountyMaxPerFunder: 4
+  bountyMaxRate: 100
+  bountyMaxTotal: 100000
+  bountyMaxSeconds: 1800
+  bountyColonyRate: 0.25
+  bountyFuelRate: 0.5
+  bountyColonyTotal: 200
+  bountyColonySeconds: 300
+  bountyRewardPerCoin: 0.02
+  bountyRewardCap: 0.5
+  knowledgeTradeEnabled: 1
+  lessonCapacity: 64
+  lessonOfferCapacity: 32
+  lessonRadius: 6
+  lessonSeconds: 60
+  lessonExpirySeconds: 600
+  lessonPrice: 20
+  lessonRecordBonus: 0.05
+  lessonRecordCap: 20
+  lessonMaxPrice: 10000
+  lessonCapGap: 1
+  lessonXpBonus: 1
+  lessonSearchesPerStep: 4
+  lessonScanPerStep: 64
+  newsOfferCapacity: 32
+  newsMaxPerSeller: 4
+  newsSaleCapacity: 64
+  newsMemory: 256
+  newsMaxPrice: 10000
+  newsColonyPrice: 10
+  newsOfferSeconds: 600
+  newsCheckSeconds: 600
+  newsCheckRadius: 8
+  newsMergeRadius: 12
+  newsChecksPerStep: 8
+  newsSellEnergy: 5
+  newsSellDanger: 0.5
+  newsFoodEnergy: 10
+  newsDanger: 0.8
+  newsTrustGain: 0.2
+  newsFalseLoss: 0.5
+  newsStaleLoss: 0.1
+  newsTrustTau: 3600
+  predictionPrice: 10
+  predictionSeconds: 600
+  caravansEnabled: 1
+  caravanCapacity: 8
+  caravanSpeed: 2
+  caravanProbe: 1
+  caravanStuckSeconds: 60
+  caravanPathCell: 3
+  caravanDetour: 60
+  caravanProgressStep: 0.5
+  caravanArriveRadius: 3
+  caravanBiteRadius: 3
+  caravanFoodKeep: 0.6
+  caravanFoodWant: 0.5
+  caravanInterval: 300
+  caravanMinFood: 15
+  caravanMaxFood: 200
+  caravanMaxStone: 16
+  caravanGuardSlots: 4
+  caravanGuardRadius: 6
+  caravanGuardGrace: 3
+  caravanGuardShield: 0.2
+  caravanGuardShieldMax: 0.8
+  caravanGuardShare: 0.1
+  caravanRecruitRadius: 20
+  peddlersEnabled: 1
+  peddlerCapacity: 2
+  peddlerInterval: 240
+  peddlerShelf: 60
+  peddlerLoad: 24
+  peddlerAway: 60
+  peddlerReach: 1.5
+  peddlerLeaveShare: 0.5
+  peddlerToll: 0.1
+  loansEnabled: 1
+  loanCapacity: 32
+  loanYoungSeconds: 600
+  loanMinAmount: 20
+  loanMaxAmount: 200
+  loanWantBelow: 100
+  loanFirstShare: 0.5
+  loanSecondSeconds: 180
+  loanGraceSeconds: 300
+  loanDueSeconds: 1200
+  loanBaseRate: 0.05
+  loanRiskRate: 0.4
+  loanSafeMembers: 10
+  loanVaultShare: 0.1
+  loanVaultRisk: 0.6
+  loanScan: 64
+  tradeLendRange: {x: 0, y: 1}
+  tradeLendStep: 0.2
+  lotLifetime: 600
+  maxLotsPerOwnerPerGood: 4
+  maxOrderQuantity: 64
+  maxOrderPrice: 1000000
+  censusChunksPerStep: 16
+  censusStepInterval: 0.5
+  censusAverageSeconds: 600
+  marketWarmupSteps: 36
+  makerInterval: 30
+  makerQuantity: 8
+  makerSpread: 0.1
+  priceElasticity: 0.5
+  priceMinMul: 0.25
+  priceMaxMul: 4
+  priceBucketSeconds: 60
+  priceBucketCount: 60
+  tradeWindow: 60
+  tradeMaxQuantity: 8
+  tradeReserveRange: {x: 0, y: 0.8}
+  tradeReserveStep: 0.1
+  tradeToleranceRange: {x: 0.1, y: 2}
+  tradeToleranceStep: 0.2
+  knowledgeEnabled: 1
+  knowledgeObserveInterval: 5
+  knowledgeSearchInterval: 2
+  knowledgeNodeCost: 2
+  knowledgeNoiseFloor: 0.01
+  knowledgeMinGain: 1
+  knowledgeRewardScale: 0.05
+  knowledgeRewardCap: 0.2
+  knowledgeTeachChance: 0.05
+  knowledgeTeachRadius: 4
+  knowledgeCopyError: 0.2
+  knowledgeTargetScale: 100
+  knowledgeConstScale: 0.5
+  beliefsEnabled: 1
+  knowledgeTaughtSlack: 2
+  skillInputScale: 1
   terminalPenalty: -1
   interruptionReward: -0.1
   failureReward: -0.2
   ppoClipEpsilon: 0.2
-  gradientConflictEnabled: 0
+  gradientConflictEnabled: 1
   gradientConflictInterval: 8
   rewardClipSigma: 5
   criticLearningRate: 0.004
@@ -635,6 +2610,11 @@ MonoBehaviour:
   optimizerBaseLearningRate: 0.01
   optimizerWeightDecay: 0.00001
   optimizerMaxGradNorm: 3
+  plasticityUtilityDecay: 0.95
+  plasticityDormantRatio: 0.1
+  plasticityMaturity: 300
+  plasticityCheckInterval: 30
+  plasticityRecycleShare: 0.05
   eliteFraction: 0.1
   infeasibleActionHealthPenalty: 0
   rewardStdFloor: 0.05
@@ -666,6 +2646,9 @@ MonoBehaviour:
   planMinSeconds: 4
   planMaxSeconds: 40
   planMaskBias: 30
+  hintWeight: 1
+  hintMaskBias: 10
+  obedienceGeneEnabled: 1
   planInfeasibleReward: -0.3
   planCompleteReward: 0.2
   planMaxFailures: 2
@@ -832,7 +2815,7 @@ MonoBehaviour:
   - -0.5
   - 0
   - 0.5
-  planCasteDomain: ffffffff000000000200000001000000ffffffffffffffff030000000200000002000000
+  planCasteDomain: ffffffff000000000200000001000000ffffffffffffffff030000000200000002000000i
   driveEnergyWeight: 1
   driveHealthWeight: 1
   driveRewardWeight: 0.1
@@ -856,6 +2839,15 @@ MonoBehaviour:
   execGammaPerSecond: 0.9
   coordGammaPerSecond: 0.97
   epsilonScheduleMode: 0
+  mateLociEnabled: 1
+  mateLocusMutation: 0.01
+  mateLociPairs: 24
+  mateConflictLethality: 0.5
+  lineageCapacity: 16384
+  mateConsentEnabled: 1
+  mateConsentMinEnergy: 0.5
+  courtHoldSeconds: 8
+  mineSeconds: 5
   minSpeedMul: 0.1
   timingMinSpeed: 0.1
   directionMinDistance: 0.5
@@ -951,12 +2943,24 @@ MonoBehaviour:
   plannerRadiusMax: 100
   plannerMaxReplans: 2
   plannerReplanAngle: 0.6
+  shadowMarketEnabled: 1
+  shadowColonies: 4
+  shadowInterval: 20
+  shadowQuantity: 3
+  shadowYieldLots: 4
+  shadowPurse: 100
+  shadowShelf: 10
+  shadowSupplyInterval: 120
+  shadowPurseStep: 10
+  shadowPriceSwing: 0.25
+  shadowMoodPull: 0.1
+  shadowMoodWander: 0.35
   skillTalentMin: 0.25
   skillTalentDecay: 2.5
   skillTalentEuclidShare: 0.65
-  skillPhiRefLevel: 6
-  skillEdgeCostScale: 3.5
-  skillEdgeCostExp: 1.35
+  skillPhiRefLevel: 3
+  skillEdgeCostScale: 0.6
+  skillEdgeCostExp: 1.1
   skillClique3Boost: 1.1
   skillClique4Boost: 1.4
   skillCycleMinFactor: 0.25
@@ -964,9 +2968,10 @@ MonoBehaviour:
   skillLogicScale: 0.6
   skillLogicOffset: 10
   skillPruneFocusScale: 0.45
-  skillDecayRate: 0.0016666667
-  skillSavingsFloor: 0.25
+  skillDecayRate: 0.00027777778
+  skillSavingsFloor: 0.55
   skillXpLevelOffset: 4
+  skillPersonalShare: 0.65
   skillSolverNormLevel: 100
   skillSolverIslandBonus: 0.5
   skillPruneUnusedLevel: 8
@@ -975,9 +2980,14 @@ MonoBehaviour:
   skillSweepInterval: 5
   skillIslandDropMax: 2
   skillForestGeneRange: 0.25
-  skillK4Quantile: 0.15
   skillReplicateInterval: 1
   skillLevelFixedScale: 100
+  skillMoveXpSeconds: 4
+  skillXpPoolShare: 0.25
+  skillXpInvestStep: 2
+  skillXpPoolCap: 500
+  skillChanceCap: 0.95
+  skillLessonPoolBonus: 0.2
   comfortMinStress: 0.25
   comfortRelief: 0.5
   comfortSelfShare: 0.3
@@ -996,21 +3006,109 @@ MonoBehaviour:
   restReliefCap: 0.012
   helpLogSize: 8
   helpBalanceTau: 300
-  stressSourcesEnabled: 0
-  socialReliefEnabled: 0
-  helpLogEnabled: 0
-  taskBoardEnabled: 0
-  depotsEnabled: 0
-  trailsEnabled: 0
-  huddlingEnabled: 0
-  sheltersEnabled: 0
+  spatialMemoryEnabled: 1
+  spatialAdaptiveCapacity: 1
+  spatialReinforcement: 1
+  spatialCapacity: 256
+  spatialLandmarks: 16
+  spatialEvictionSamples: 8
+  spatialHistory: 8
+  spatialCellSize: 4
+  spatialMinConfidence: 0.05
+  spatialHalfLife: 600
+  spatialTerrainLife: 1200
+  spatialObstacleLife: 1200
+  spatialRouteLife: 1800
+  spatialFoodLife: 180
+  spatialFuelLife: 300
+  spatialMaterialLife: 600
+  spatialWarmthLife: 120
+  spatialShelterLife: 900
+  spatialDangerLife: 300
+  spatialBlockLife: 15
+  spatialLearning: 0.45
+  spatialVariation: 0.4
+  spatialObservationInterval: 2
+  spatialRetrySeconds: 45
+  spatialAdvice: 0.6
+  spatialHeatScale: 1
+  spatialSwitchMargin: 0.3
+  spatialDemandWeight: 3
+  spatialStoneNeed: 0.4
+  spatialLoopLimit: 2
+  spatialEscapeWeight: 2
+  spatialPartialPaths: 1
+  spatialSmoothing: 1
+  spatialDiagonal: 1
+  spatialWindowBudget: 4096
+  spatialWorkspaces: 32
+  spatialUrgentBurst: 3
+  spatialExpansions: 32
+  spatialHeuristic: 1.2
+  spatialMaxHeuristic: 1.8
+  spatialUnfamiliar: 0.25
+  spatialFamiliar: 0.7
+  spatialReplanSeconds: 2
+  spatialChangeThreshold: 0.3
+  spatialProgressSeconds: 3
+  spatialSmoothingSteps: 4
+  spatialProgress: 0.25
+  spatialTerrainCost: 1
+  spatialSlopeCost: 1
+  spatialEnergyCost: 0.5
+  spatialRiskCost: 4
+  spatialColdCost: 0.6
+  spatialUnknownCost: 1.5
+  spatialFailureCost: 5
+  spatialReturnCost: 0.5
+  spatialPersistence: 0.65
+  spatialNovelty: 1
+  spatialRecentPenalty: 2
+  spatialJitter: 0.35
+  spatialIntentSeconds: 4
+  spatialFrontierSamples: 16
+  spatialFrontierInterval: 2
+  spatialExploreAdvice: 0.25
+  stressSourcesEnabled: 1
+  socialReliefEnabled: 1
+  helpLogEnabled: 1
+  sheltersEnabled: 1
   maskStressInput: 0
   maskTaskSignal: 0
+  stressContagionEnabled: 1
+  playerStressEnabled: 1
   stressHighThreshold: 0.6
+  coverageExploredThreshold: 0.02
   anomalyLoopWindow: 30
   anomalyReliefPairThreshold: 1
   anomalyMinInvestment: 0.001
   anomalyPairCapacity: 256
+  stressContagionRate: 0.08
+  stressContagionRadius: 8
+  transitEnabled: 1
+  transitSpawnHalfExtent: 10000
+  transitStopDistance: 100
+  transitStopCandidates: 16
+  transitMinColonySpacing: 250
+  transitPoleSpacing: 100
+  transitPoleHeight: 14
+  transitLineHeightMultiplier: 4
+  transitPoleBaseClearance: 2
+  transitWireSag: 3.5
+  transitWireCount: 2
+  transitWireSeparation: 0.5
+  transitWireThickness: 0.12
+  transitCarriageHangOffset: 2.6
+  transitSpeed: 25
+  transitDwellSeconds: 12
+  transitStopRadius: 6
+  transitMinHeadway: 40
+  transitCarriageCapacity: 8
+  transitFare: 0
+  transitUpkeepPerMinute: 0
+  transitSnapshotInterval: 0.1
+  transitSnapshotRadius: 800
+  transitWireDrawDistance: 1600
   perturbationSchedule: []
   varianceSpread:
   - 0.25
@@ -1075,7 +3173,7 @@ MonoBehaviour:
   cytoIncompatThreshold: 0.3
   verticalTamedChance: 0.6
   liquefyThreshold: 0.3
-  endogenousForbidden: 0204061d27
+  endogenousForbidden: 0204061d27y
   endogenousRerollAttempts: 8
   groomInfectChance: 0.05
   sickFeverThreshold: 0.3
@@ -1094,3 +3192,7 @@ MonoBehaviour:
   frenzyHuntBias: 1
   frenzyFleeSuppress: 1
   lethargySlow: 0.5
+  entropyVirusThreshold: 0.35
+  entropyVirusIntervalSeconds: 120
+  entropyVirusChance: 0.35
+  entropyVirusCodons: 12

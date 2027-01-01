@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Reflection;
 using NUnit.Framework;
 using TheRavine.EntityControl;
 using TheRavine.Extensions;
@@ -8,6 +7,7 @@ using TheRavine.ObjectControl;
 using Unity.Mathematics;
 using UnityEngine;
 
+[Category("Core")]
 public class PlayerBlueprintTests
 {
     private const int Wall = 1;
@@ -31,12 +31,11 @@ public class PlayerBlueprintTests
     {
         _go = new GameObject("player blueprint");
         _map = _go.AddComponent<MapGenerator>();
-        var flags = BindingFlags.Instance | BindingFlags.NonPublic;
-        typeof(MapGenerator).GetField("chunkGenerationSettings", flags).SetValue(_map, new ChunkGenerationSettings());
-        _chunks = (LongDictionary<ChunkData>)typeof(MapGenerator).GetField("mapData", flags).GetValue(_map);
+        _map.SetTestSettings(new ChunkGenerationSettings());
+        _chunks = _map.TestChunks;
         _key = Position2Int.Pack(0, 0);
         _chunk = new ChunkData();
-        typeof(ChunkData).GetProperty("DetailLevel").SetValue(_chunk, (byte)0);
+        _chunk.DetailLevel = 0;
         _chunks[_key] = _chunk;
         _registry = ScriptableObject.CreateInstance<ObjectInfoRegistry>();
         foreach (var info in new[] { BlueprintFixtures.MakeObject(Wall), BlueprintFixtures.MakeObject(Roof) })
@@ -115,6 +114,39 @@ public class PlayerBlueprintTests
         Assert.IsTrue(outcome.Ok);
         Assert.AreEqual(2, Walls(ledger));
         Assert.AreEqual(1, Roofs(ledger));
+    }
+
+    [Test]
+    public void FlawedUnitsAreBuiltInFirstAndTheBrokenOnesAreGone()
+    {
+        var flawed = new ItemQuality(40, 3);
+        var ledger = Stock(4, 4);
+        ledger.Credit(_infos[0].InventoryItemInfo, 2, flawed);
+        var budget = new RateBudget();
+        var rolls = new Queue<float>(new[] { 0.9f, 0.1f });
+        var outcome = PlayerBlueprint.Try(ref budget, 0.0, Rate, Burst, true, _map, _registry, ledger, _self, 10f, _anchor, 5, null, () => rolls.Dequeue());
+
+        Assert.IsTrue(outcome.Ok);
+        Assert.AreEqual(0, ledger.Count(_infos[0].InventoryItemInfo, flawed));
+        Assert.AreEqual(1, Walls(ledger), "one flawed unit stayed whole and stands for a sound one");
+        Assert.AreEqual(0, Roofs(ledger));
+    }
+
+    [Test]
+    public void APlanThatLostTooMuchPlacesNothingAndCostsThePieces()
+    {
+        var flawed = new ItemQuality(40, 3);
+        var ledger = Stock(3, 4);
+        ledger.Credit(_infos[0].InventoryItemInfo, 1, flawed);
+        var budget = new RateBudget();
+        var outcome = PlayerBlueprint.Try(ref budget, 0.0, Rate, Burst, true, _map, _registry, ledger, _self, 10f, _anchor, 5, null, () => 0.9f);
+
+        Assert.AreEqual(WorldEditResult.FellApart, outcome.Report.Result);
+        Assert.AreEqual(0, outcome.Report.Placed);
+        Assert.AreEqual(3, Walls(ledger));
+        Assert.AreEqual(4, Roofs(ledger));
+        Assert.AreEqual(0, _chunk.Objects.Length);
+        CollectionAssert.AreEqual(new[] { Wall, flawed.Key, 1 }, outcome.Spent);
     }
 
     [Test]

@@ -7,6 +7,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 
 using TheRavine.Extensions;
+using TheRavine.Base;
 
 namespace TheRavine.Generator
 {
@@ -86,6 +87,8 @@ namespace TheRavine.Generator
         private int _residueCount;
         private int _burningCount;
         private int _instanceCount;
+        private CameraFrustumState _view;
+        private bool _upload;
         private int _version = -1;
         private float _nextSweep;
         private float _lastNow;
@@ -219,12 +222,22 @@ namespace TheRavine.Generator
             if (_instanceCount == 0) return;
 
             UpdateWind(dt);
+            float3 min = _boundsMin - new float3(HorizontalMargin, 2f, HorizontalMargin);
+            float3 max = _boundsMax + new float3(HorizontalMargin, VerticalMargin, HorizontalMargin);
+            if (camera != null && VisibilityRuntime.Effective.HierarchicalFrustum)
+            {
+                _view.Update(camera);
+                if (_view.Valid && _view.Frustum.TestAabb(min, max) == FrustumTestResult.Outside) return;
+            }
+            if (_upload)
+            {
+                _buffer.SetData(_instances, 0, 0, _instanceCount);
+                _upload = false;
+            }
             _props.SetFloat(TimeId, now);
             _props.SetVector(WindId, new Vector4(_wind.x, _wind.y, 0f, 0f));
             _props.SetFloat(KeepId, math.saturate(DetailBudget / math.max(1f, _burningCount)));
 
-            float3 min = _boundsMin - new float3(HorizontalMargin, 2f, HorizontalMargin);
-            float3 max = _boundsMax + new float3(HorizontalMargin, VerticalMargin, HorizontalMargin);
             var bounds = new Bounds((min + max) * 0.5f, max - min);
             _smokeParams.worldBounds = bounds;
             _flameParams.worldBounds = bounds;
@@ -293,7 +306,7 @@ namespace TheRavine.Generator
             _boundsMin = min;
             _boundsMax = max;
             _nextSweep = now + ResidueSweepInterval;
-            if (n > 0) _buffer.SetData(_instances, 0, 0, n);
+            _upload = n > 0;
 
             if (_windField == null) ServiceLocator.Services.TryGet(out _windField);
             PickLights(camera);
@@ -448,12 +461,8 @@ namespace TheRavine.Generator
 
         private void UpdateWind(float dt)
         {
-            float2 target = float2.zero;
-            if (_windField != null)
-            {
-                float2 centre = (_boundsMin.xz + _boundsMax.xz) * 0.5f;
-                target = _windField.GetSampler(SimulationClock.Time, _windFallback).Sample(centre);
-            }
+            float2 centre = (_boundsMin.xz + _boundsMax.xz) * 0.5f;
+            float2 target = WindField.Read(_windField, _map.Events?.Weather, SimulationClock.Time, _windFallback).Sample(centre);
             _wind = math.lerp(_wind, target, 1f - math.exp(-dt * 2f));
         }
 

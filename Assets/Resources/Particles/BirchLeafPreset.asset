@@ -1,0 +1,71 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a085e79f3bed72f4ea8c2d38599c31e7, type: 3}
+  m_Name: BirchLeafPreset
+  m_EditorClassIdentifier: ObjectSystem::TheRavine.Generator.ParticlePreset
+  material: {fileID: 2100000, guid: 6cdd6ee67b2cf1b839aac831c25d0ee3, type: 2}
+  texture: {fileID: 2800000, guid: 117fc9f7274eaa6e2888f63dd705cd15, type: 3}
+  baseColor: {r: 0.67627156, g: 0.6830191, b: 0.33442098, a: 1}
+  alphaCutoff: 0.247
+  billboardMode: 1
+  seasonTintStrength: 0.65
+  windTiltStrength: 0.18
+  viewDistance: 180
+  poolCapacity: 8192
+  defaultRate: 5
+  defaultMaxPerEmitter: 20
+  defaultBoxSize: {x: 10, y: 20, z: 10}
+  maxSpawnPerEmitterStep: 8
+  lifetimeRange: {x: 10, y: 10}
+  sizeRange: {x: 0.51, y: 1}
+  sizeOverLifetime:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0.6583252
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.4376526
+      value: 1
+      inSlope: 2
+      outSlope: 2
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.95944214
+      value: 0.6312866
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  colorMin: {r: 0.676, g: 0.78, b: 0.3, a: 1}
+  colorMax: {r: 0.52, g: 0.9, b: 0.32, a: 1}
+  startRotationDeg: {x: 0, y: 180}
+  angularVelocityDeg: {x: 45, y: 45}
+  baseForce: {x: 0, y: -1.8, z: 0}
+  drag: 1.5
+  windInfluence: 1.5
+  flutterStrength: 0.45
+  flutterFrequency: 1.6

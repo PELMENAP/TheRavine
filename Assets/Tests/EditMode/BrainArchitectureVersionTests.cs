@@ -2,13 +2,14 @@ using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
 
+[Category("Regression")]
 public class BrainArchitectureVersionTests
 {
-    private const int ExpectedVersion          = 13;
-    private const int ExpectedInputSize        = 129;
-    private const int ExpectedPlanCount        = 9;
-    private const int ExpectedCoordAux         = 2;
-    private const int ExpectedActionCount      = 11;
+    private const int ExpectedVersion          = 21;
+    private const int ExpectedInputSize        = 199;
+    private const int ExpectedPlanCount        = 10;
+    private const int ExpectedCoordAux         = 3;
+    private const int ExpectedActionCount      = 13;
     private const int ExpectedGoalCount        = 4;
     private const int ExpectedSpeechOutputs    = 32;
     private const int ExpectedDirectionOutputs = 14;
@@ -16,17 +17,17 @@ public class BrainArchitectureVersionTests
     private const int ExpectedLstmWeights      = 4 * ExpectedLstmHidden * (ExpectedInputSize + ExpectedLstmHidden);
     private const int ExpectedLstmBiases       = 4 * ExpectedLstmHidden;
 
-    private static readonly int[] ExpectedCoordLayers = { 161, 32, 16, 16, 12 };
+    private static readonly int[] ExpectedCoordLayers = { 231, 32, 16, 16, 14 };
 
     private static readonly int[][] ExpectedExecLayers =
     {
-        new[] { 161, 64, 32, 32, 26 },
-        new[] { 161, 64, 32, 32, 33 },
-        new[] { 161, 64, 32, 32, 27 },
-        new[] { 161, 64, 32, 32, 62 },
+        new[] { 231, 64, 32, 32, 26 },
+        new[] { 231, 64, 32, 32, 33 },
+        new[] { 231, 64, 32, 32, 29 },
+        new[] { 231, 64, 32, 32, 62 },
     };
 
-    private static readonly int[] ExpectedSubsetSizes = { 4, 4, 5, 5 };
+    private static readonly int[] ExpectedSubsetSizes = { 4, 4, 7, 5 };
     private static readonly int[] ExpectedExecAux     = { 21, 28, 21, 56 };
 
     private static string Bump(string what)

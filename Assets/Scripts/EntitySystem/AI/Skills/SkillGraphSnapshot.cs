@@ -13,8 +13,13 @@ public enum SkillVertexState : byte
 public enum SkillEdgeKind : byte
 {
     Active = 0,
+    ActiveFrontier,
+    IslandLink,
+    PrunedBridge,
     Bridge,
     Potential,
+    // The distant mesh takes no command.
+    Frame,
 }
 
 public sealed class SkillGraphSnapshot
@@ -22,6 +27,12 @@ public sealed class SkillGraphSnapshot
     public const int MaxVertices = SkillAtlas.MaxCount;
     public const int MaxEdges = SkillAtlas.MaxCount * 4;
 
+    public int RootSkill;
+    public float XpPool;
+    public float InvestStepXp;
+    public readonly float[] InvestLevels = new float[MaxVertices];
+    public readonly float[] InvestDelta = new float[MaxVertices];
+    public readonly bool[] Investable = new bool[MaxVertices];
     public int VertexCount;
     public int EdgeCount;
     public int Revision;

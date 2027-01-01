@@ -5,16 +5,17 @@ using NUnit.Framework;
 using TheRavine.Base;
 using UnityEngine;
 
+[Category("Regression")]
 public class WorldRegistryPathTests
 {
     [Test]
-    public void ConnectionProtocolUsesVersionSeven()
+    public void ConnectionProtocolUsesTheCurrentVersion()
     {
         var type = Type.GetType("NetworkConnectionManager, Assembly-CSharp");
         Assert.IsNotNull(type);
         var version = type.GetField("ProtocolVersion");
         Assert.IsNotNull(version);
-        Assert.AreEqual((ushort)7, version.GetRawConstantValue());
+        Assert.AreEqual((ushort)17, version.GetRawConstantValue());
     }
 
     private static string Root => Path.GetFullPath(Path.Combine(Application.persistentDataPath, "worlds"));
@@ -163,7 +164,7 @@ public class WorldRegistryPathTests
             {
                 skillCount = 2, genes = new float[6], forest = new float[4],
                 levels = new[] { 1f, 2f }, peaks = new[] { 3f, 4f }, active = new ulong[] { 1, 2 },
-                bridges = new ushort[] { 5 }, phiPeak = 4f, autoMode = true
+                bridges = new ushort[] { 5 }, phiPeak = 4f, autoMode = true, xpPool = 7.25f
             };
             first.HasInventoryLayout = true;
             first.Inventory = new[]
@@ -195,6 +196,7 @@ public class WorldRegistryPathTests
             CollectionAssert.AreEqual(new[] { 1f, 2f }, loadedFirst.Skills.levels);
             CollectionAssert.AreEqual(new ushort[] { 5 }, loadedFirst.Skills.bridges);
             Assert.IsTrue(loadedFirst.Skills.autoMode);
+            Assert.AreEqual(7.25f, loadedFirst.Skills.xpPool);
             var sessions = new PlayerProfileSessions(store);
             Assert.IsTrue(sessions.TryAttach(100, first.Id, firstToken, out _));
             Assert.IsFalse(sessions.TryAttach(101, first.Id, firstToken, out _));
@@ -369,6 +371,15 @@ public class WorldRegistryPathTests
         {
             PlayerPrefs.DeleteKey(key);
         }
+    }
+
+    [Test]
+    public void TheGenerationOfTheLineIsKeptByACloneAndAbsentInAFreshWorld()
+    {
+        Assert.AreEqual(0, new WorldState().lineGeneration);
+        Assert.AreEqual(3, new WorldState { lineGeneration = 3 }.Clone().lineGeneration);
+        Assert.AreEqual(0UL, new WorldState().lineRecipes);
+        Assert.AreEqual(1UL << 63 | 5UL, new WorldState { lineRecipes = 1UL << 63 | 5UL }.Clone().lineRecipes);
     }
 
     [Test]

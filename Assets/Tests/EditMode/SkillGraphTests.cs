@@ -3,6 +3,7 @@ using Unity.Collections;
 using Unity.Mathematics;
 using UnityEngine;
 
+[Category("Core")]
 public class SkillGraphTests
 {
     private SimulationRules _rules;
@@ -69,16 +70,62 @@ public class SkillGraphTests
     }
 
     [Test]
-    public void DefaultAtlasHasEighteenPointsInsideTheUnitSquare()
+    public void DefaultAtlasHasThirtyEightPointsInsideTheUnitSquare()
     {
-        Assert.AreEqual(18, _atlas.Count);
+        Assert.AreEqual(38, _atlas.Count);
+        ulong sources = 0;
+        for (int i = 0; i < _atlas.XpSourceCount; i++)
+            if (_atlas.XpSourceAt(i).Xp > 0) sources |= 1ul << _atlas.XpSourceAt(i).Skill;
+        Assert.AreEqual((1ul << _atlas.Count) - 1, sources);
         for (int i = 0; i < _atlas.Count; i++)
         {
+            ref readonly var skill = ref _atlas.SkillAt(i);
+            Assert.AreNotEqual(SkillChannel.None, skill.Channel);
+            Assert.AreNotEqual(SkillNeed.None, skill.Need);
+            Assert.IsNotEmpty(skill.IconId);
+            Assert.AreNotEqual("Flight", skill.Name);
+            Assert.AreNotEqual("Swimming", skill.Name);
             var p = _atlas.PositionOf(i);
             Assert.That(p.x, Is.InRange(0f, 1f));
             Assert.That(p.y, Is.InRange(0f, 1f));
         }
         Assert.IsTrue(_atlas.Validate(out string error), error);
+    }
+
+    private SimulationRules.RulesFrame ReferenceEdgeCosts()
+    {
+        using var settings = new UnityEditor.SerializedObject(_rules);
+        settings.FindProperty("skillPhiRefLevel").floatValue = 3f;
+        settings.FindProperty("skillEdgeCostScale").floatValue = 0.6f;
+        settings.FindProperty("skillEdgeCostExp").floatValue = 1.1f;
+        settings.ApplyModifiedPropertiesWithoutUndo();
+        return new SimulationRules.RulesFrame(_rules);
+    }
+
+    [Test, Category("Regression")]
+    public void ReferenceCostsGrantTheFirstLinkAtFour()
+    {
+        var f = ReferenceEdgeCosts();
+        Assert.AreEqual(0, SkillGraphMath.Earned(SkillGraphMath.PhiTerm(3f, in f), in f));
+        Assert.AreEqual(1, SkillGraphMath.Earned(SkillGraphMath.PhiTerm(4f, in f), in f));
+    }
+
+    [Test, Category("Balance")]
+    public void SkillProfilesRemainBounded()
+    {
+        foreach (float level in new[] { 0f, 10f, 50f, 100f, 1000f })
+        {
+            float combined = 1f;
+            for (int v = 0; v < _atlas.Count; v++)
+            {
+                ref readonly var info = ref _atlas.SkillAt(v);
+                float effect = SkillGraphMath.Effect(level, _atlas.NativeCurves[v], info.IsDivider);
+                Assert.That(effect, Is.InRange(0.55f, 1.8f), info.Name);
+                if (level == 0) Assert.AreEqual(1f, effect);
+                if (v < 2) combined *= effect;
+            }
+            Assert.Less(combined, 1.8f);
+        }
     }
 
     [Test]
@@ -119,9 +166,49 @@ public class SkillGraphTests
         foreach (int count in new[] { 16, 24, 40, 64 })
         for (uint seed = 1; seed <= 3; seed++)
         {
-            SkillAtlasBuilder.Generate(count, seed, SimulationRules.DefaultSkillK4Quantile, out var points, out var potential);
+            SkillAtlasBuilder.Generate(count, seed, out var points, out var potential);
             Assert.AreEqual(count, points.Length);
             Assert.IsFalse(SkillAtlasBuilder.HasK5(potential, count), count + "/" + seed);
+            Assert.IsFalse(SkillAtlasBuilder.HasCrossing(points, potential), count + "/" + seed);
+            for (int v = 1; v < count; v++) Assert.IsTrue(Connected(potential, count, 0, v), count + "/" + seed + " vertex " + v);
+            for (int u = 0; u < count; u++)
+            for (int v = u + 1; v < count; v++)
+                if (((potential[u] >> v) & 1ul) != 0ul) Assert.AreNotEqual(0ul, potential[u] & potential[v], "link " + u + "-" + v + " belongs to no triangle");
+        }
+    }
+
+    [Test]
+    public void AnAtlasStoredWithCrossingLinksIsLinkedAnewOverTheSamePoints()
+    {
+        var points = new float2[_atlas.Count];
+        var rows = new ulong[_atlas.Count];
+        var positions = new Vector2[_atlas.Count];
+        var skills = new SkillAtlas.Skill[_atlas.Count];
+        for (int i = 0; i < points.Length; i++)
+        {
+            positions[i] = _atlas.PositionOf(i);
+            points[i] = positions[i];
+            rows[i] = _atlas.PotentialRow(i);
+            skills[i] = _atlas.SkillAt(i);
+        }
+        for (int a = 0; a < points.Length && !SkillAtlasBuilder.HasCrossing(points, rows); a++)
+        for (int b = a + 1; b < points.Length; b++) Link(rows, a, b);
+        Assert.IsTrue(SkillAtlasBuilder.HasCrossing(points, rows));
+
+        var stored = SkillAtlas.Create(positions, rows, skills, new SkillAtlas.XpSource[0]);
+        try
+        {
+            stored.Untangle();
+            for (int i = 0; i < points.Length; i++)
+            {
+                Assert.AreEqual(_atlas.PotentialRow(i), stored.PotentialRow(i));
+                Assert.AreEqual(_atlas.PositionOf(i), stored.PositionOf(i));
+            }
+            Assert.AreEqual(_atlas.MeanEdgeLength, stored.MeanEdgeLength, 1e-6f);
+        }
+        finally
+        {
+            Object.DestroyImmediate(stored);
         }
     }
 
@@ -129,7 +216,7 @@ public class SkillGraphTests
     public void XpTableHasAtMostTwoSourcesPerAction()
     {
         int total = 0;
-        for (int a = 0; a < ActionCatalog.Count; a++)
+        for (int a = 0; a < (int)SkillEvent.Count; a++)
             if (_atlas.TryGetXpRange(a, out _, out int length))
             {
                 Assert.LessOrEqual(length, SkillAtlas.MaxXpPerAction);
@@ -312,16 +399,18 @@ public class SkillGraphTests
         Assert.GreaterOrEqual(SkillGraphMath.Talent(new float2(1f, 1f), new float2(0f, 0f), 255, t.TreeDiameter, in f), f.SkillTalentMin - 1e-6f);
     }
 
-    [Test]
-    public void SixtyFourSkillsAtPeakOneEarnNoEdgePoints()
+    [Test, Category("Regression")]
+    public void SixtyFourSkillsAtPeakOneEarnEightPointsAtReferenceCosts()
     {
-        ref readonly var f = ref SimulationRules.Frame;
+        var f = ReferenceEdgeCosts();
         var peaks = new NativeArray<float>(64, Allocator.Temp);
         try
         {
+            for (int i = 0; i < 64; i++) peaks[i] = 0.25f;
+            Assert.AreEqual(0, SkillGraphMath.Earned(SkillGraphMath.Phi(in peaks, 0, 64, in f), in f));
             for (int i = 0; i < 64; i++) peaks[i] = 1f;
             float phi = SkillGraphMath.Phi(in peaks, 0, 64, in f);
-            Assert.AreEqual(0, SkillGraphMath.Earned(phi, in f));
+            Assert.AreEqual(8, SkillGraphMath.Earned(phi, in f));
             for (int i = 0; i < 64; i++) peaks[i] = 100f;
             Assert.Greater(SkillGraphMath.Earned(SkillGraphMath.Phi(in peaks, 0, 64, in f), in f), 0);
         }
@@ -467,6 +556,7 @@ public class SkillGraphTests
     }
 
     [Test]
+    [Category("Performance")]
     public void AddXpNeverAllocates()
     {
         var t = Topology(_atlas);

@@ -221,32 +221,70 @@ public static partial class ItemPipelineValidator
         return info;
     }
 
-    private static void ValidateCrafts(Database db, Report report)
+    private static void ValidateAttractors(Database db, Report report)
     {
-        for (int i = 0; i < db.Crafts.Length; i++)
+        var byNumber = new Dictionary<int, CraftAttractor>();
+        var rules = AssetDatabase.LoadAssetAtPath<SimulationRules>(SimulationRulesMenu.RulesPath);
+        foreach (CraftAttractor attractor in db.Attractors)
         {
-            InventoryCraftInfo craft = db.Crafts[i];
-            InventoryItemInfo[] ingr = craft.Ingr;
+            string name = attractor.name;
+            if (attractor.Number < 0) report.Error($"{name}: no recipe number", attractor);
+            else if (attractor.Number > CraftAttractor.MaxNumber) report.Error($"{name}: recipe number {attractor.Number} is above {CraftAttractor.MaxNumber}", attractor);
+            else if (!byNumber.TryAdd(attractor.Number, attractor)) report.Error($"{name}: recipe number {attractor.Number} already used by {byNumber[attractor.Number].name}", attractor);
 
-            if (craft.Res == null) report.Error($"{craft.name}: no result", craft);
-            else if (!InAnyItemDatabase(db, craft.Res)) report.Error($"{craft.name}: result {craft.Res.name} is not in DataItems", craft);
+            if (!attractor.Target.IsFinite || !attractor.AxisWeights.IsFinite) report.Error($"{name}: a target or a weight is not a number", attractor);
+            for (int i = 0; i < MaterialVector.Axes; i++)
+                if (attractor.AxisWeights[i] < 0f) report.Error($"{name}: weight of {(MaterialAxis)i} is negative", attractor);
+            if (!(attractor.WeightSum > 0f)) report.Error($"{name}: all axis weights are zero", attractor);
+            if (attractor.AxisWeights.conductivity != 0f) report.Error($"{name}: Conductivity has a weight, but no law reads it", attractor);
+            if (!(attractor.Radius > 0f)) report.Error($"{name}: radius = {attractor.Radius}", attractor);
+            if (!(attractor.UnitWeight > 0f)) report.Error($"{name}: unit weight = {attractor.UnitWeight}", attractor);
 
-            if (ingr == null || ingr.Length == 0)
-            {
-                report.Warn($"{craft.name}: no ingredients", craft);
-                continue;
-            }
+            ObjectInfo result = attractor.Result;
+            if (result == null || result.InventoryItemInfo == null) report.Error($"{name}: no result, or a result without an item", attractor);
+            else if (!InAnyRegistry(db, result)) report.Error($"{name}: result {result.name} is in no ObjectInfoRegistry", attractor);
+            else if (attractor.MaxUnits < 1 || attractor.MaxUnits > result.InventoryItemInfo.maxItemsInInventorySlot)
+                report.Error($"{name}: max units = {attractor.MaxUnits}, a slot holds {result.InventoryItemInfo.maxItemsInInventorySlot}", attractor);
 
-            if (craft.AmountIngr == null || craft.AmountIngr.Length != ingr.Length)
-                report.Error($"{craft.name}: amountIngr length differs from ingr length", craft);
-            if (craft.CatalystIngr != null && craft.CatalystIngr.Length != 0 && craft.CatalystIngr.Length != ingr.Length)
-                report.Error($"{craft.name}: catalystIngr length differs from ingr length", craft);
+            if (rules != null) ValidateSalvage(db, attractor, new SimulationRules.RulesFrame(rules), report);
 
-            for (int k = 0; k < ingr.Length; k++)
-            {
-                if (ingr[k] == null) report.Error($"{craft.name}: ingr[{k}] is empty", craft);
-                else if (!InAnyItemDatabase(db, ingr[k])) report.Error($"{craft.name}: ingr[{k}] {ingr[k].name} is not in DataItems", craft);
-            }
+            foreach (CraftAttractor other in db.Attractors)
+                if (other != attractor && LiesInside(other, attractor)) report.Error($"{name}: the target of {other.name} lies inside its radius", attractor);
         }
+    }
+
+    // The heat and the food of the list need no bound: the mix has to hold them (CraftCatalog.Attractor).
+    private static void ValidateSalvage(Database db, CraftAttractor attractor, in SimulationRules.RulesFrame r, Report report)
+    {
+        SalvagePart[] parts = attractor.Salvage;
+        if (parts == null || parts.Length == 0) return;
+        if (parts.Length > CraftMix.MaxParts) report.Error($"{attractor.name}: {parts.Length} kinds of salvage, at most {CraftMix.MaxParts}", attractor);
+
+        float weight = 0f;
+        foreach (SalvagePart part in parts)
+        {
+            if (part.thing == null || part.thing.InventoryItemInfo == null || !InAnyRegistry(db, part.thing))
+            {
+                report.Error($"{attractor.name}: salvage without a thing, or a thing without an item or a registry", attractor);
+                return;
+            }
+            if (part.units < 1 || part.units > part.thing.InventoryItemInfo.maxItemsInInventorySlot)
+                report.Error($"{attractor.name}: salvage of {part.units} {part.thing.name}, a slot holds {part.thing.InventoryItemInfo.maxItemsInInventorySlot}", attractor);
+            weight += ObjectTraits.Derive(part.thing, in r).Weight * part.units;
+        }
+        if (!CraftLaw.SalvageFits(weight, attractor.UnitWeight, r.CraftSalvageShare))
+            report.Error($"{attractor.name}: salvage weighs {weight}, at most {r.CraftSalvageShare * attractor.UnitWeight}", attractor);
+    }
+
+    private static bool LiesInside(CraftAttractor inner, CraftAttractor outer)
+    {
+        if (!(outer.WeightSum > 0f)) return false;
+        float d2 = 0f;
+        for (int i = 0; i < MaterialVector.Axes; i++)
+        {
+            float d = inner.Target[i] - outer.Target[i];
+            d2 += outer.AxisWeights[i] / outer.WeightSum * d * d;
+        }
+        return d2 < outer.Radius * outer.Radius;
     }
 }

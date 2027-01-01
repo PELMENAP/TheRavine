@@ -2,6 +2,7 @@ using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
 
+[Category("Core")]
 public class VerbSetTests
 {
     private SimulationRules _rules;
@@ -38,7 +39,7 @@ public class VerbSetTests
             new[] { (int)EntityAction.Idle, (int)EntityAction.MoveTo, (int)EntityAction.Attack, (int)EntityAction.Signal },
             SharedHierarchicalBrain.ActionSubsets[(int)SharedHierarchicalBrain.Goal.Hunt]);
         CollectionAssert.AreEqual(
-            new[] { (int)EntityAction.MoveTo, (int)EntityAction.Eat, (int)EntityAction.Signal, (int)EntityAction.Take, (int)EntityAction.Put },
+            new[] { (int)EntityAction.MoveTo, (int)EntityAction.Eat, (int)EntityAction.Signal, (int)EntityAction.Take, (int)EntityAction.Put, (int)EntityAction.Build, (int)EntityAction.Craft },
             SharedHierarchicalBrain.ActionSubsets[(int)SharedHierarchicalBrain.Goal.Forage]);
         CollectionAssert.AreEqual(
             new[] { (int)EntityAction.Idle, (int)EntityAction.MoveTo, (int)EntityAction.Reproduce, (int)EntityAction.Signal, (int)EntityAction.Give },
@@ -50,7 +51,7 @@ public class VerbSetTests
     public void EnumOrderIsFixed()
     {
         CollectionAssert.AreEqual(
-            new[] { "Idle", "MoveTo", "Attack", "Eat", "Reproduce", "Signal", "Rest", "Give", "Take", "Put", "MoveNest" },
+            new[] { "Idle", "MoveTo", "Attack", "Eat", "Reproduce", "Signal", "Rest", "Give", "Take", "Put", "MoveNest", "Build", "Craft" },
             System.Enum.GetNames(typeof(EntityAction)));
         CollectionAssert.AreEqual(
             new[] { "Food", "NestFood", "OwnPoi", "ColonyPoi", "Frontier", "Migration", "Flock", "Levy",
@@ -173,7 +174,12 @@ public class VerbSetTests
         Assert.AreEqual(InputVectorizer.TailOffset + InputVectorizer.TailSlots, InputVectorizer.PlanEmaOffset);
         Assert.AreEqual(InputVectorizer.PlanEmaOffset + PlanCatalog.Count, InputVectorizer.SeasonOffset);
         Assert.AreEqual(InputVectorizer.SeasonOffset + 2, InputVectorizer.PredispositionOffset);
-        Assert.AreEqual(InputVectorizer.PredispositionOffset + SimulationRules.PredispositionSize, InputVectorizer.VectorSize);
+        Assert.AreEqual(InputVectorizer.PredispositionOffset + SimulationRules.PredispositionSize, InputVectorizer.SkillOffset);
+        Assert.AreEqual(InputVectorizer.SkillOffset + InputVectorizer.SkillSlots, InputVectorizer.TraitOffset);
+        Assert.AreEqual(InputVectorizer.TraitOffset + 2 * InputVectorizer.TraitSlots, InputVectorizer.DemandOffset);
+        Assert.AreEqual(InputVectorizer.DemandOffset + InputVectorizer.DemandSlots, InputVectorizer.BeliefOffset);
+        Assert.AreEqual(InputVectorizer.BeliefOffset + InputVectorizer.BeliefSlots, InputVectorizer.CraftOffset);
+        Assert.AreEqual(InputVectorizer.CraftOffset + InputVectorizer.CraftSlots, InputVectorizer.VectorSize);
     }
 
     [Test]
@@ -254,6 +260,15 @@ public class VerbSetTests
         var o = Reflex(in x);
         Assert.AreEqual((byte)EntityAction.MoveTo, o.Reflex);
         Assert.AreEqual((byte)DirectionKind.Escape, o.Direction);
+
+        // Stress alone is no direction to run in: a stressed hungry body goes for the food it sees.
+        x = Calm();
+        x.Stress = 1f;
+        x.EnergyFraction = 0f;
+        x.FoodDistance = 1000f;
+        o = Reflex(in x);
+        Assert.AreEqual((byte)EntityAction.MoveTo, o.Reflex);
+        Assert.AreEqual((byte)DirectionKind.Food, o.Direction);
 
         x = Calm();
         x.Carrying = 1f;

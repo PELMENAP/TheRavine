@@ -3,6 +3,7 @@ using NUnit.Framework;
 using UnityEngine;
 using TheRavine.EntityControl;
 
+[Category("Regression")]
 public class EntityViewLifecycleTests
 {
     private sealed class Probe : IDisposable
@@ -14,12 +15,19 @@ public class EntityViewLifecycleTests
     private sealed class ProbeView : AEntityView
     {
         public readonly System.Collections.Generic.List<Probe> Bound = new();
+        private Probe _active;
 
         protected override void SetupBindings()
         {
             var probe = new Probe();
             Bound.Add(probe);
-            Bind(probe);
+            _active = probe;
+        }
+
+        protected override void Unbind()
+        {
+            _active?.Dispose();
+            _active = null;
         }
 
         public void Teardown() => OnDestroy();
@@ -117,6 +125,7 @@ public class EntityViewLifecycleTests
     }
 
     [Test]
+    [Category("Performance")]
     public void LabelNearToggleDoesNotAllocate()
     {
         var culling = MakeCulling();

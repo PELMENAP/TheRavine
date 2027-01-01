@@ -122,7 +122,7 @@ public unsafe struct SpeechDeliverJob : IJob
     }
 }
 
-public sealed class SpeechBus : IDisposable
+public sealed class SpeechBus : IAgentSoaTable, IDisposable
 {
     private const int CreditMask = SimulationRules.SpeechCreditRing - 1;
 

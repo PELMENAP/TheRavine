@@ -1,15 +1,14 @@
 using System;
 using System.Linq;
-using TMPro;
+using UnityEngine.UIElements;
 
 namespace TheRavine.Base
 {
     public static class UISetupHelpers
     {
-        public static void SetupQualityOptions(this TMP_Dropdown dropdown)
+        public static void SetupQualityOptions(this DropdownField dropdown)
         {
-            dropdown.ClearOptions();
-            dropdown.AddOptions(GraphicsOptions.Labels.ToList());
+            dropdown.choices = GraphicsOptions.Labels.ToList();
         }
     }
 

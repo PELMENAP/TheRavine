@@ -12,9 +12,25 @@ public static class MimicLegSystem
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void Reset()
     {
+        Application.quitting -= Dispose;
+        Application.quitting += Dispose;
+        Dispose();
+    }
+
+    internal static void OnDriverClosed(MimicLegDriver driver)
+    {
+        if (_driver == driver) Dispose();
+    }
+
+    internal static void Dispose()
+    {
         System.Array.Clear(_queue, 0, _queue.Length);
         _queueCount = 0;
-        if (_work.IsCreated) _work.Dispose();
+        if (_work.IsCreated)
+        {
+            _work.Dispose();
+            _work = default;
+        }
         _driver = null;
     }
 

@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "about": "Policy, not measurements. Tiers: hard (always fails), relative (timing against a baseline from comparable hardware; fails only with --strict-timing), absolute (hardware-specific caps, empty until someone fills them in from their own measurements). No baseline value is stored here.",
+  "hard": {
+    "min_replicates_ok": 1,
+    "require_perf_columns": ["perf_entity_manager_run_tick_batch_ms"],
+    "min_population_share": 0.5,
+    "population_note": "A case whose mean population is under this share of its target did not run the workload it names: the timing is not comparable."
+  },
+  "allocation": {
+    "metric": "gc_alloc_bytes_per_sim_s",
+    "max_increase_pct": 10.0,
+    "min_increase_bytes_per_sim_s": 1024.0,
+    "note": "Managed allocation per simulated second. A rise is a failure, not a warning: hot paths allocate nothing (docs/OPTIMIZATION.md)."
+  },
+  "relative": {
+    "default_max_increase_pct": 10.0,
+    "noise_spread_pct": 15.0,
+    "metrics": {
+      "tick_window_ms.p95": 10.0,
+      "tick_window_ms.mean": 10.0,
+      "tick_agents_ms.p95": 10.0,
+      "frame_ms_p95.p95": 10.0,
+      "throughput.sim_s_per_wall_s": {"max_decrease_pct": 10.0},
+      "rows.per_active": 5.0
+    },
+    "note": "A metric whose replicates spread more than noise_spread_pct in either run is reported as noisy and never fails."
+  },
+  "absolute": {
+    "note": "Per hardware label (bench_run.py --hardware-label): {\"<label>\": {\"<case id>\": {\"<metric>\": <max>}}}. A limit is a decision about one machine; fill it in from measurements made there.",
+    "hardware": {}
+  }
+}

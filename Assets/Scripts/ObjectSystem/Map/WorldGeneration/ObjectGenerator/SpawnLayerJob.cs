@@ -15,11 +15,12 @@ namespace TheRavine.Generator
         public int firstConfig;
         public int endConfig;
         [ReadOnly] public NativeArray<float> heightRaw;
-        [ReadOnly] public NativeArray<float2> climate;
+        [ReadOnly] public NativeArray<half2> climate;
         [ReadOnly] public NativeArray<ObjectInstInfo> existing;
         [ReadOnly] public int2 chunkOrigin;
         public uint seed;
         public RavineProfile ravine;
+        public AltitudeSoil altitudeSoil;
         [WriteOnly] public NativeArray<ObjectInstInfo> output;
         public NativeReference<int> outputCount;
         public NativeArray<byte> gridBuffer;
@@ -33,11 +34,11 @@ namespace TheRavine.Generator
         private float SampleDensityMask(float2 localPos, int idx, float elevation, in ObjectSpawnConfig cfg)
         {
             float hFactor = RangeFactor((heightRaw[idx] - elevation) * InvMaxHeight, cfg.heightRange.x, cfg.heightRange.y);
-            float2 c = climate[idx];
+            float2 c = (float2)climate[idx];
             float tFactor = RangeFactor(c.x, cfg.tempRange.x, cfg.tempRange.y);
             float mFactor = RangeFactor(c.y, cfg.moistRange.x, cfg.moistRange.y);
 
-            float baseProb = hFactor * tFactor * mFactor;
+            float baseProb = hFactor * tFactor * mFactor * altitudeSoil.ShareAt(heightRaw[idx]);
             if (baseProb < 0.001f)
                 return 0f;
 
@@ -53,7 +54,7 @@ namespace TheRavine.Generator
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        private static float RangeFactor(float v, float min, float max)
+        internal static float RangeFactor(float v, float min, float max)
         {
             float falloff = math.max((max - min) * 0.2f, 1e-4f);
             return math.smoothstep(min, min + falloff, v) *

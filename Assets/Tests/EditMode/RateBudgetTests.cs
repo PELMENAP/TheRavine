@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using TheRavine.EntityControl;
 
+[Category("Core")]
 public class RateBudgetTests
 {
     private const float Rate = 20f;

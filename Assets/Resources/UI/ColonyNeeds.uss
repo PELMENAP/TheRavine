@@ -1,0 +1,17 @@
+.needs {
+    position: absolute;
+    right: 16px;
+    flex-direction: row;
+    padding: 8px 12px;
+    background-color: var(--ravine-surface-slot);
+    font-size: 12px;
+}
+
+.needs__title {
+    margin-right: 12px;
+    color: var(--ravine-ink-secondary);
+}
+
+.needs__line {
+    color: var(--ravine-ink-primary);
+}

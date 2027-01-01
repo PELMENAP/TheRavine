@@ -1,36 +1,35 @@
 # Hot paths
 
-Code listed here runs per agent per tick or per frame. The constraints of `docs/OPTIMIZATION.md` section 2 are mandatory for it.
-
-A file not listed here and not called from a method listed here is not hot. Menu, editor, loading, UI and debug views are never hot
-(`docs/OPTIMIZATION.md` section 9). When a change adds a method to a tick, add it here in the same commit.
-
+Apply section 2 of `docs/OPTIMIZATION.md` to the methods below and their callees. Add new tick methods in the same commit.
+Section 9 excludes menus, editor code, loading, UI and debug views.
 ## Agent tick
 
+`ExploreRegion` surveys one candidate per window. `WorldEconomy.Observe` drains counters at close and capture. `UpdateBreathing` uses the ranked queue.
 Driver: `EntityManager.Update` in `Assets/Scripts/EntitySystem/AI/EntityManager.cs`. Order inside one frame:
-
 1. `SimulationClock.Advance`.
 2. Periodic, not per agent: `UpdateDiagnostics`, `DecayWarmth`, `SampleEnergy`, `SimulationLog.Sample`.
-3. `TickAgents`: `TickWindowBudget.Take` decides how many agents tick this frame.
-4. At the start of a window: `RebuildTickSnapshot` (snapshot, spatial grid, flocking).
-5. `RunTickBatch`, first loop: `EntityModel.BeginCycle` (phase A), then `SurveySystem.Write`; `SurveySystem.Schedule`, one `Complete`.
-6. Second loop: `EntityModel.ContinueCycle` (phase B), then `InstinctSystem.Write` and `UtilityPriorSystem.Write`; both `Schedule`, combined, one `Complete`.
-7. Third loop: `ApplyUtilityPrior`, `ApplyInstinct`, `SubmitDecision`.
-8. `SharedHierarchicalBrain.RunDecisions` for every colony.
-9. Fourth loop: `EntityModel.EndCycle` (the view is notified only while the agent is visible).
+3. `TickAgents`: `TickWindowBudget.Take` decides the batch. `StepAtBoundary` publishes rules before the first batch or empty-world ecology.
+4. At the start of a window: `RebuildTickSnapshot` (snapshot, spatial grid, flocking) and `SpatialMemory.Navigation.BeginWindow` (resume budgeted searches).
+5. `RunTickBatch`, first loop: `EntityModel.BeginCycle` (phase A), then `SurveySystem.Write` into the next `BatchMap` slot (agents that skipped get none); `SurveySystem.Run`, one `Complete`.
+6. For started cycles only, run `EntityModel.ContinueCycle`, `InstinctSystem.Write`, `UtilityPriorSystem.Write`, `ActiveRowList.TryAdd` and both `Schedule(ActiveRowList)` calls with one `Complete`.
+7. Third loop: `ApplyUtilityPrior`, `ApplyInstinct` (pays for held reflexes, `EntityModel.Will.cs`), `SubmitDecision` (combines the plan bias).
+8. `SharedBrainPool.RunDecisions` runs each configured slot once, including training for slots with no decision rows.
+9. Fourth loop: `EntityModel.EndCycle` (the view is notified only while the agent is visible), then `InstinctSystem.Answer` for a contested reflex.
 10. `MovePlanner.Flush`, then `InfectionCoordinator.Spread` on the batch.
 11. At the end of a window, `CloseTickWindow`: deaths, extinctions, predators, `ApplyPendingGradients`, nests, castes, `SweepSkills`, `SolveSkills`, visibility.
 12. Every frame after the tick: `EntityManager.ApplyFireHeat` (once per fire step), `EntityManager.ApplyWildWind` (once per wind step while active),
-    `EntityManager.ApplyLightning` (once per weather step with ground strikes),
-    `SpeechBus.Flush`, `MovePlanner.Flush`, `MotionSystem.Step`, `StampAgents`, `AgentSnapshotStream.Tick`.
+    `EntityManager.ApplyLightning` (once per weather step with ground strikes), `EntityManager.ApplyTornado` (once per weather step with a tornado),
+    `SpeechBus.Flush`, `MovePlanner.Flush`, `MotionSystem.Step`, `StampAndTreadAgents`, `AgentSnapshotStream.Tick`.
 
 | Area | File | Hot methods |
 |---|---|---|
-| Tick driver | `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | `Update`, `TickAgents`, `RunTickBatch`, `RebuildTickSnapshot`, `PromoteUrgent`, `RunFlocking`, `CloseTickWindow` |
+| Tick driver | `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | `Update`, `TickAgents`, `RunTickBatch`, `RebuildTickSnapshot`, `TickPromotion.Promote`, `RunFlocking`, `CloseTickWindow` |
+| Distant colonies | `Assets/Scripts/EntitySystem/AI/Colony/ColonyApproximator.cs`, `ColonyDevelopment.cs` | `EntityManager.UpdateColonyLod`, `UpdateRange`, `Step`, `MaterializeSites` |
+| Buildings | `Assets/Scripts/EntitySystem/AI/Buildings/BuildingShield.cs`, `BuildSite.cs` | `Decay`, `TryNextMissing`, `MarkStanding` |
 | Agent cycle | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs` | `BeginCycle`, `ContinueCycle`, `EndCycle`, `SubmitDecision`, `StartDecision`, `ComputePlanHints` |
-| Agent behaviour | `Assets/Scripts/EntitySystem/AI/Entity/` | Other `EntityModel.*.cs` partial files when called from the cycle |
+| Agent behaviour | `Assets/Scripts/EntitySystem/AI/Entity/` | Other `EntityModel.*.cs` partial files when called from the cycle; `StrangerMemory` whole file |
 | Agent commands | `Assets/Scripts/EntitySystem/AI/Entity/Commands/` | The tick method of every command; `EntityCommandRunner` |
-| Plans | `Assets/Scripts/EntitySystem/AI/Plans/PlanRunner.cs` | `Tick`, `Advance`, `ResolveDestination` |
+| Plans | `Assets/Scripts/EntitySystem/AI/Plans/PlanRunner.cs`, `PlanBias.cs` | `Tick`, `Advance`, `ResolveDestination`; `PlanBias` whole file |
 | Vectorisation | `Assets/Scripts/EntitySystem/AI/InputVectorizer.cs` | whole file; marker `Perception.Vectorize` in `Vectorize` |
 | Metabolism | `Assets/Scripts/EntitySystem/AI/Entity/CreatureCore.cs` | `Metabolize`, `StepWarmth`, `AtNest`, `Sheltered`, `StepVirology`, `ReadVitals`, `StepResidence`, `CheckAgeDeath` |
 | Knowledge | `Assets/Scripts/EntitySystem/AI/Knowledge/KnowledgeSystem.cs`, `KnowledgeMath.cs` | `Observe`, `Search`, `Teach`, `Evaluate`; `EntityModel.StepKnowledge` |
@@ -41,33 +40,35 @@ Driver: `EntityManager.Update` in `Assets/Scripts/EntitySystem/AI/EntityManager.
 
 | Area | File | Hot methods |
 |---|---|---|
+| Shared brains | `Assets/Scripts/EntitySystem/AI/SharedAI/SharedBrainPool.cs` | `BeginDecisionBatches`, `RunDecisions`, `ApplyPendingGradients` |
 | Brain decisions | `Assets/Scripts/EntitySystem/AI/SharedAI/SharedHierarchicalBrain.Decide.cs` | `EnqueueDecision`, `RunDecisions`, `ScheduleTraining` |
 | Brain learning | `Assets/Scripts/EntitySystem/AI/SharedAI/SharedHierarchicalBrain.Learning.cs` | `GiveReward`, `CompleteDecision`, `ApplyPendingGradients` |
 | Kernels and jobs | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralKernels.cs`, `NeuralJobs.cs`, `LtcNeuron.cs` | whole files |
 | Batch and contexts | `Assets/Scripts/EntitySystem/AI/SharedAI/` | `PerceptronBatch`, `EntityBrainContext`, `LSTMContext`, `PerceptronContext`, `DecisionRing`, `ContextSlabs`, `FloatSlabPool` |
 | Networks | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron/DelayedPerceptron.cs`, `Assets/Scripts/EntitySystem/AI/LSTM/` | forward and backward passes |
 | Critic and novelty | `Assets/Scripts/EntitySystem/AI/SharedAI/ValueCritic.cs`, `RandomNetworkDistillation.cs`, `NoveltyProgressSystem.cs` | whole files; `SharedHierarchicalBrain.ApplyProgress` |
-
 ## Perception, instincts, colony blackboard
 
 | Area | File | Hot methods |
 |---|---|---|
 | Neighbours | `Assets/Scripts/EntitySystem/AI/Perception/EntitySpatialGrid.cs` | `Rebuild`, `NoteDeath`, `NoteHp`, `FindNearest`, `FindInRadius`, `CountAlarmed`; `PerceptionCounters` |
-| Survey | `Assets/Scripts/EntitySystem/AI/Perception/SurveySystem.cs` | `Write`, `Schedule`, `Run`, `Output`, `SurveyJob`; marker `Perception.SurveyJobs` in `Run` |
-| Food | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | `TryFindNearestFood`, `TryLocate`, `TryClaim`, `BiteMeat`, `TryTakePayload` |
+| Survey | `Assets/Scripts/EntitySystem/AI/Perception/SurveySystem.cs` | `Write`, `Schedule`, `Run`, `Output`, `SurveyJob`, `BatchMap`; marker `Perception.SurveyJobs` in `Run` |
+| Food | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | `TryFindNearestFood`, `TryLocate`, `TryClaim`, `BiteMeat`, `TryTakePayload`, `TryLeaveObject`, `TryAddCorpse` |
+| Personal geography | `Assets/Scripts/EntitySystem/AI/Perception/SpatialMemory.cs`, `SpatialMemory.Places.cs`, `SpatialMemory.Routes.cs` | `Observe`, `Explore`, `Select`, `Route`, `Outcome` |
 | Terrain | `Assets/Scripts/EntitySystem/AI/Perception/TerrainSensor.cs`, `Assets/Scripts/EntitySystem/AI/Perception/TerrainSteering.cs` | whole files; marker `Perception.Terrain` in `TrySample` |
-| Objects | `Assets/Scripts/EntitySystem/AI/Perception/ObjectSensor.cs`, `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Objects.cs` | `TryFindNearest`, `ScanObject`; marker `Perception.Object` |
-| Fields | `Assets/Scripts/EntitySystem/AI/Perception/WarmthField.cs`, `Assets/Scripts/EntitySystem/AI/Perception/PlayerPresence.cs` | `Read`, `Add`; `TryFindNearest` |
-| Instincts | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | `Write`, `Schedule`, `Output`, `InstinctJob` |
-| Utility | `Assets/Scripts/EntitySystem/AI/Utility/UtilityPriorSystem.cs` | `Write`, `Schedule`, `Output`, `UtilityPriorJob` |
+| Objects | `Assets/Scripts/EntitySystem/AI/Perception/ObjectSensor.cs`, `ObjectTraits.cs` there, `EntityModel.Objects.cs` | `Scan`, `TryFindNearest`, `ScanObject`, `CanSpin`; `Perception.Object` |
+| Craft of agents | `Assets/Scripts/EntitySystem/AI/Craft/CraftReach.cs`, `EntityModel.Crafting.cs`, `CraftCommand.cs` | `Offer`, `Mix`, `SenseCraft`; the attempt itself allocates nothing either |
+| Fields | `Assets/Scripts/EntitySystem/AI/Perception/WarmthField.cs`, `Assets/Scripts/EntitySystem/AI/Perception/PlayerPresence.cs` | `Read`, `Add`, `Protect`, `DecayProtected`, `TryFindNearest` |
+| Instincts | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | `Write`, `Schedule` (rows list), `Output`, `InstinctJob`; `ActiveRowList` |
+| Utility | `Assets/Scripts/EntitySystem/AI/Utility/UtilityPriorSystem.cs` | `Write`, `Schedule` (rows list), `Output`, `UtilityPriorJob` |
 | Flocking | `Assets/Scripts/EntitySystem/AI/Flock/BoidSystem.cs` | `Write`, `Run`, `Output`, `BoidJob` |
 | Castes | `Assets/Scripts/EntitySystem/AI/Caste/CasteThresholdSystem.cs` | `Get`, `Reinforce` |
-| Skills store | `Assets/Scripts/EntitySystem/AI/Skills/SkillGraphStore.cs`, `SkillGraphXp.cs` | `AddXp`, `Award`, `Materialize`; `EntityModel.AwardSkillXp` |
+| Skills store | `Assets/Scripts/EntitySystem/AI/Skills/SkillGraphStore.cs`, `SkillGraphXp.cs` | `AddXp`, `Invest`, `Award`, `Materialize`, `SkillPractice.Move` |
 | Skills math | `Assets/Scripts/EntitySystem/AI/Skills/SkillGraphMath.cs` | math functions; `EntityModel.RefreshSkillTuning` |
 | Skill sweep | `Assets/Scripts/EntitySystem/AI/Skills/SkillDecayJob.cs` | `SkillDecayJob`, `SkillGraphStore.ScheduleDecay`; marker `EntityManager.SkillDecaySweep` |
-| Skill solver | `Assets/Scripts/EntitySystem/AI/Skills/SkillGraphSolver.cs` | `Step`, once per `SkillSolverInterval` per colony, scratch buffers only; marker `SkillGraphSolver.Step` |
+| Skill solver | `Assets/Scripts/EntitySystem/AI/Skills/SkillGraphSolver.cs` | `Step`, `ReadSkillNeeds`, stack buffers per colony; marker `SkillGraphSolver.Step` |
 | Colony fields | `Assets/Scripts/EntitySystem/AI/Nest/NestState.cs` | `Mark`, `MarkPair`, `FieldAt`, `SampleDirection`, decay and shift jobs; markers `NestState.BeginTick`, `EndTick` |
-| POI, tasks | `Assets/Scripts/EntitySystem/AI/Colony/ColonyPoiBoard.cs`, `ColonyTaskBoard.cs` | `Offer`, `TryPickBest`; `TryPost`, `TryPickNearest`, `Complete`; `EntityModel.ComputeTask` |
+| POI, tasks | `Assets/Scripts/EntitySystem/AI/Colony/ColonyPoiBoard.cs`, `ColonyTaskBoard.cs`, `ColonyNeedsReading.cs` | `Offer`, `TryPickBest`, `TryPost`, `TryPickNearest`, `Complete`, `Fill` |
 | Speech | `Assets/Scripts/EntitySystem/AI/Speech/SpeechBus.cs`, `ColonySpeechTables.cs` | `Emit`, `TryStartCooldown`, `InboxAt`, `Flush`, `ApplyArm`, `SpeechDeliverJob`, `RecordListen` |
 | Behaviour logs | `Assets/Scripts/EntitySystem/AI/Debug/BehaviourDescriptorLog.cs`, `BehaviourMotifLog.cs` | `Note*`, `NoteAction` (null-checked, off by default) |
 | Colony stats | `Assets/Scripts/EntitySystem/AI/Colony/ColonyStats.cs` | `RecordHabit` |
@@ -91,45 +92,44 @@ Driver: `EntityManager.Update` in `Assets/Scripts/EntitySystem/AI/EntityManager.
 `BirdPerchIndex.cs` in the same folder. Description: `docs/map/jobs.md`.
 
 ## World
-
 | Area | File | Hot methods |
 |---|---|---|
 | Frame | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs` | `Update`, `ApplyWorldCommands` |
+| World snapshots | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldSnapshotScheduler.cs` | `Scan`, `Cancel`, `Pump`, `BuildPacket` |
 | Chunk supply | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.Window.cs`, `MapGenerator.Persistence.cs` | `SupplySimSquare`, `FlushDirty` |
 | Height and occupancy queries | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.Terrain.cs`, `MapGenerator.Objects.cs` | height sampling, `IsOccupiedAt`, `TryGetObject` |
-| Random ticks | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Ticks/RandomTickService.cs` | `Update`, `Tick`, `Dispatch`; `RandomTickJob` |
+| Random ticks | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Ticks/RandomTickService.cs` | `Update`, `Tick`, `FillSources`, `RunTickJob`, `Dispatch`; `RandomTickJob` |
 | Tick handlers | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/NAL_PC.cs`, `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | `OnRandomTick`, `Step`, `Spread`, `HeatDamageAt` |
 | Map events | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/GlobalMapEvents.cs` | `Tick` |
 | Fire rendering | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireView.cs` | `Render`, `Rebuild`, `UpdateLights` |
 | Weather | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherEvent.cs` | `Step`, `RainAt`, `WetnessAt`, `WindAt`, `ChargeAt`, `CloudCoverAt` |
-| Weather field | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherFieldJob.cs` | `WeatherFieldJob` (Burst, per texel); test `WeatherFieldJobTests` |
-| Lightning | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherEvent.Lightning.cs` | `StrikeStep`, `Strike`, `Record`, `LightningDamageAt`, `TryFindNearestStrike` |
+| Weather field, air field | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherFieldJob.cs`, `AirField.cs`, `AirMath.cs` | `WeatherFieldJob`, `AirFieldJob` (Burst), `SurveyLowland` |
+| Lightning, tornadoes | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherEvent.Lightning.cs`, `WeatherEvent.Tornado.cs` | `StrikeStep`, `GrowTornadoes`, `TornadoDamageAt` |
 | Weather math | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherMath.cs` | whole file; test `WeatherFieldJobTests.WeatherMathDoesNotAllocate` |
 | Weather rendering | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherView.cs` | `Render`, `UploadMap`, `RebuildShafts`, `UpdateSky`, `UpdateShadowMap` |
-| Cloud shadow | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/CloudShadowMap.cs` | `Update` (one fullscreen bake per interval) |
+| Cloud meshes, shadow | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/CloudFieldView.cs`, `CloudField.cs`, `CloudShadowMap.cs` | `Update`, `Draw`, `Rebuild` |
 | Lightning rendering | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/LightningView.cs` | `Render`, `Consume`, `AddBolt`, `UpdateFlash`, `UpdateLight` |
 | Chunk jobs | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkJobs/` | Burst jobs; budgeted by `FrameBudget`, not per frame |
 
 ## Biosphere
 
-Behind `biosphereEnabled`; driven from `ColonyFood.Tick` every `ecologyTickInterval`, not per agent.
+Behind `biosphereEnabled`; driven from `ColonyFood.Tick` (cells every `ecologyTickInterval`, the ecology slice every frame), not per agent.
 Zero allocation: Burst jobs over preallocated `NativeArray`s, no `List`, no LINQ, no closures.
 
 | Area | File | Hot methods |
 |---|---|---|
-| Driver | `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereSystem.cs` | `Tick`, `Collect`, `SyncChunks`; marker `BiosphereSystem.Tick` |
-| Cells | `Assets/Scripts/EntitySystem/AI/Biosphere/CellTickJob.cs`, `Assets/Scripts/EntitySystem/AI/Biosphere/CellGene.cs` | whole files |
+| Driver | `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereSystem.cs` | `Tick` (one batch job), `CompletePending`, `Collect`, `CollectEmigrants`, `SyncChunks` |
+| Cells | `Assets/Scripts/EntitySystem/AI/Biosphere/CellTickJob.cs`, `ChunkSlot.cs`, `CellGene.cs` in the same folder | whole files |
 | Chemistry | `Assets/Scripts/EntitySystem/AI/Biosphere/ChemistryJobs.cs`, `ChemistryMath.cs`, `ChemistryField.cs` in the same folder | whole files |
-| Food index | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | `DrawSoil`, `TryAddFruit`, `CopyChunkKeys`; the fruit count in `TryClaim` |
+| Food index | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | `TickEcologySlice`, `DrawSoil`, `TryAddFruit`, `CopyChunkKeys`, `MapGenerator.CopyLoadedChunkKeys`, `TryClaim` |
 
-Allocation tests: `CellTests.SchedulingTheChunkTickAllocatesNothing`, `CellViewTests`. `BiosphereView.LateUpdate` draws cached matrices.
+Allocation tests: `CellTests.SchedulingTheChunkTickAllocatesNothing`, `CellViewTests`. `CellRenderer.LateUpdate` draws cached `float4` instances.
 ## Rendering
 
-`FarObjectRenderer`, `GrassSystem`, `EndlessTerrain`, `EndlessLiquids`, `RavineBackdrop`: per-frame `Tick` and `Render`. Shader properties by cached id only.
-`GrassSystem.Update` also runs `ApplySector` and `BuildFar` (at most `lodBlocksPerFrame` far blocks per frame) and `DispatchNear` when the camera moved:
-cached ids, no allocation, one draw per built block.
+`FarObjectRenderer`, `GrassSystem`, `EndlessTerrain`, `EndlessLiquids`, `RavineBackdrop`, `ExploredRelief`, `FarLand`, `ParticleService`, `Frustum6`, `AgentVisibilityCuller`: zero-alloc per frame.
+`GrassSystem.Update` also runs `ApplySector` and `BuildFar` (at most `lodBlocksPerFrame` far blocks per frame) and `DispatchNear` when the camera moved: no allocation.
 `EntityView.Render` (per visible agent): `CreatureTint.Apply` writes its `MaterialPropertyBlock` only when the packed tint key changes; the label only when `LabelKey` changes.
-`StampCreature`, `EntityManager.StampAgents` and `TreadAgents`, `ChunkFoodIndex.Tread`, `SoilShaderFeed.Publish`: no allocation; tests `GrassTrampleFieldTests`, `SoilGroundTests`.
+`StampCreature`, `EntityManager.StampAndTreadAgents`, `ChunkFoodIndex.TreadMoving`, `GroundSpeedAt`, `SoilShaderFeed.Publish`: no allocation; tests `GrassTrampleFieldTests`, `SoilGroundTests`.
 
 ## Replication
 
@@ -144,5 +144,7 @@ RPC handlers in `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs
 ## Guards
 
 - `AllocationAssert.Zero` in `Assets/Tests/EditMode/AllocationAssert.cs`; used by `BrainAllocationTests`.
-- `SoaSwapBackTests` covers every per-agent SoA system; the registry is `docs/OPTIMIZATION.md` section 6.
+- `SoaSwapBackTests` covers each per-agent table, `AgentRowsLifecycleTests` removal through `AgentRows`; contract: `docs/OPTIMIZATION.md` section 6.
 - Sound intake per frame: `WorldSoundDirector.Submit`, `Drain`, `UpdateClusters`, `SoundRequestQueue`, `SoundDedupe`, `SoundTopK`, `FootstepClusterField`; `SoundIntakeTests`.
+
+Critters (`crittersEnabled`): `docs/map/critters.md`; `CritterSystem.Step`, `CompletePending`, `CritterJobs`, `TreadBatch`: one chain per `critterTickInterval`; `CritterInstances.Rebuild` per frame.

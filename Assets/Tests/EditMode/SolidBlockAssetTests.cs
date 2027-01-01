@@ -5,6 +5,7 @@ using Unity.Mathematics;
 using TheRavine.Generator;
 using TheRavine.ObjectControl;
 
+[Category("Assets")]
 public class SolidBlockAssetTests
 {
     private const string ItemPath = "Assets/Scripts/ScriptableData/Item/ItemInfo/Environment/SolidBlock.asset";
@@ -12,7 +13,7 @@ public class SolidBlockAssetTests
     private const string RegistryPath = "Assets/Scripts/ObjectSystem/ObjectInfoRegistry.asset";
     private const string ItemDatabasePath = "Assets/Scripts/ScriptableData/Item/BaseData.asset";
     private const string GeneratorPath = "Assets/Prefabs/MainPrefabs/World/MapGenerator.prefab";
-    private const string MenuPath = "Tools/Ravine/Dev/Create Test Block";
+    private const string MenuPath = "Tools/TheRavine/Development/Create Test Block";
     private const string ItemId = "SolidBlock";
     private const string ObjectFolder = "Assets/Scripts/ObjectSystem/ObjectInfo/Environment";
     private static readonly string[] BlockSizes = { "SolidBlock", "SolidBlock2x1x1", "SolidBlock2x2x2" };
@@ -123,28 +124,59 @@ public class SolidBlockAssetTests
         Assert.AreEqual(0f, shape.Bottom, 1e-5f);
     }
 
+    [TestCase("Radio", 1, 1, 2)]
+    [TestCase("SlotMachine", 1, 1, 2)]
+    [TestCase("MarketTerminal", 2, 4, 4)]
+    [TestCase("MarketCross", 4, 12, 12)]
+    public void HubFixtureHasTheExpectedBlockingBody(string id, int side, int height, int levels)
+    {
+        ReadGrid(out float buildStep, out float levelHeight);
+        var info = AssetDatabase.LoadAssetAtPath<ObjectInfo>(ObjectFolder + "/" + id + ".asset");
+        Assert.IsNotNull(info, id);
+        CollectionAssert.Contains(_registry.objectInfos, info);
+        Assert.AreEqual(PlacementKind.Construction3D, info.PlacementKind);
+        Assert.AreEqual(levels, info.Levels);
+        Assert.IsNotNull(info.ObjectPrefab);
+        Assert.IsTrue(TryMeasure(info.ObjectPrefab, out Bounds bounds));
+
+        // The mast, lever, scales and guy ropes are outside the blocking body.
+        float centre = (side - 1) * buildStep * 0.5f;
+        var anchor = new Vector3(centre, 0f, centre);
+        var size = new Vector3(side * buildStep, height * levelHeight, side * buildStep);
+        var expected = new Bounds(anchor + Vector3.up * (size.y * 0.5f), size);
+        Transform view = info.ObjectPrefab.transform.Find("View");
+        Assert.IsNotNull(view);
+        Assert.AreEqual(0f, Vector3.Distance(anchor, view.localPosition), 1e-3f, id + " anchor");
+        Assert.IsTrue(bounds.Contains(expected.center), id + " body");
+        AssertBox(info, expected, info.BakeCollision(buildStep, levelHeight));
+    }
+
     [Test]
-    public void EveryBoxConstructionObjectPrefabFillsItsCollisionBox()
+    public void SolidConstructionMeshesFillTheirBakedBoxes()
     {
         ReadGrid(out float buildStep, out float levelHeight);
         int checkedCount = 0;
         foreach (ObjectInfo info in _registry.objectInfos)
         {
             if (info == null || info.PlacementKind != PlacementKind.Construction3D || info.CollisionKind != CollisionKind.Box) continue;
+            if (info.name is "Radio" or "SlotMachine" or "MarketTerminal" or "MarketCross") continue;
             Assert.IsNotNull(info.ObjectPrefab, info.name);
             Assert.IsTrue(TryMeasure(info.ObjectPrefab, out Bounds bounds), info.name);
-
-            var steps = new SerializedObject(info).FindProperty("collisionSteps").vector3IntValue;
-            var offset = new SerializedObject(info).FindProperty("collisionOffsetSteps").vector3Value;
-            Assert.AreEqual(steps.x * buildStep, bounds.size.x, 1e-3f, info.name + " width");
-            Assert.AreEqual(steps.z * buildStep, bounds.size.z, 1e-3f, info.name + " depth");
-            Assert.AreEqual(steps.y * levelHeight, bounds.size.y, 1e-3f, info.name + " height");
-            Assert.AreEqual(offset.x * buildStep, bounds.center.x, 1e-3f, info.name + " centre x");
-            Assert.AreEqual(offset.z * buildStep, bounds.center.z, 1e-3f, info.name + " centre z");
-            Assert.AreEqual(offset.y * levelHeight, bounds.min.y, 1e-3f, info.name + " bottom");
+            AssertBox(info, bounds, info.BakeCollision(buildStep, levelHeight));
             checkedCount++;
         }
-        Assert.GreaterOrEqual(checkedCount, 1);
+        Assert.GreaterOrEqual(checkedCount, BlockSizes.Length);
+    }
+
+    private static void AssertBox(ObjectInfo info, Bounds expected, CollisionShape box)
+    {
+        Assert.AreEqual(CollisionKind.Box, box.Kind, info.name);
+        Assert.AreEqual(expected.size.x, 2f * box.Half.x, 1e-3f, info.name + " width");
+        Assert.AreEqual(expected.size.z, 2f * box.Half.y, 1e-3f, info.name + " depth");
+        Assert.AreEqual(expected.size.y, box.Height, 1e-3f, info.name + " height");
+        Assert.AreEqual(expected.center.x, box.Offset.x, 1e-3f, info.name + " centre x");
+        Assert.AreEqual(expected.center.z, box.Offset.y, 1e-3f, info.name + " centre z");
+        Assert.AreEqual(expected.min.y, box.Bottom, 1e-3f, info.name + " bottom");
     }
 
     private static bool TryMeasure(GameObject prefab, out Bounds bounds)

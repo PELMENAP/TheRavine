@@ -4,6 +4,7 @@ using TheRavine.Extensions;
 using TheRavine.Generator;
 using TheRavine.ViewControl;
 
+[Category("Core")]
 public class NalRegionTests
 {
     private static readonly long Center = Position2Int.Pack(10, 20);

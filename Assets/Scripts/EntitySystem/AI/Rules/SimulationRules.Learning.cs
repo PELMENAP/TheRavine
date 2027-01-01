@@ -4,6 +4,7 @@ using TheRavine.EntityControl.Virology;
 
 public sealed partial class SimulationRules
 {
+    [SerializeField, FrameField] private float skillInputScale = 1f;
     [SerializeField, FrameField] private float terminalPenalty = -1f;
     [SerializeField, FrameField] private float interruptionReward = -0.1f;
     [SerializeField, FrameField] private float failureReward = -0.2f;
@@ -40,6 +41,11 @@ public sealed partial class SimulationRules
     [SerializeField] private float optimizerBaseLearningRate = 0.01f;
     [SerializeField] private float optimizerWeightDecay = 1e-5f;
     [SerializeField] private float optimizerMaxGradNorm = 3f;
+    [SerializeField] private float plasticityUtilityDecay = 0.95f;
+    [SerializeField] private float plasticityDormantRatio = 0.1f;
+    [SerializeField] private int plasticityMaturity = 300;
+    [SerializeField] private int plasticityCheckInterval = 30;
+    [SerializeField] private float plasticityRecycleShare = 0.05f;
     [SerializeField, FrameField] private float eliteFraction = 0.1f;
     [SerializeField, FrameField] private float infeasibleActionHealthPenalty = 0f;
     [SerializeField, FrameField] private float rewardStdFloor = 0.05f;
@@ -48,7 +54,7 @@ public sealed partial class SimulationRules
     [SerializeField, FrameField] private float geneDetectionUpkeep = 0.3f;
     [SerializeField, FrameField] private float geneMinBasalMul = 0.3f;
     [SerializeField, FrameField] private float initBiasRange = 0.1f;
-    [SerializeField, FrameField] private bool periodicGenotypeOverwrite = false;
+    [SerializeField, FrameField] private bool periodicGenotypeOverwrite = true;
     [SerializeField, FrameField] private int rndSamplesPerSweep = 128;
     [SerializeField, FrameField] private float rndLearningRate = 0.01f;
     [SerializeField, FrameField] private float rndNormAlpha = 0.01f;
@@ -71,6 +77,11 @@ public sealed partial class SimulationRules
     [SerializeField, FrameField] private float planMinSeconds = 4f;
     [SerializeField, FrameField] private float planMaxSeconds = 40f;
     [SerializeField, FrameField] private float planMaskBias = 30f;
+    // The weight of all advice (PlanBias, opinion masks), times the gene Obedience of the agent while the gene is on,
+    // and the cost of an opinion mask in the logits; 30 is a ban.
+    [SerializeField, FrameField, Range(0f, 2f)] private float hintWeight = 1f;
+    [SerializeField, FrameField] private float hintMaskBias = 4f;
+    [SerializeField, FrameField] private bool obedienceGeneEnabled = true;
     [SerializeField, FrameField] private float planInfeasibleReward = -0.3f;
     [SerializeField, FrameField] private float planCompleteReward = 0.2f;
     [SerializeField, FrameField] private int planMaxFailures = 2;
@@ -180,6 +191,11 @@ public sealed partial class SimulationRules
     public float OptimizerBaseLearningRate => optimizerBaseLearningRate;
     public float OptimizerWeightDecay => optimizerWeightDecay;
     public float OptimizerMaxGradNorm => optimizerMaxGradNorm;
+    public float PlasticityUtilityDecay => plasticityUtilityDecay;
+    public float PlasticityDormantRatio => plasticityDormantRatio;
+    public int PlasticityMaturity => plasticityMaturity;
+    public int PlasticityCheckInterval => plasticityCheckInterval;
+    public float PlasticityRecycleShare => plasticityRecycleShare;
     public float EliteFraction => eliteFraction;
     public float InfeasibleActionHealthPenalty => infeasibleActionHealthPenalty;
     public float RewardStdFloor => rewardStdFloor;
@@ -211,6 +227,9 @@ public sealed partial class SimulationRules
     public float PlanMinSeconds => planMinSeconds;
     public float PlanMaxSeconds => planMaxSeconds;
     public float PlanMaskBias => planMaskBias;
+    public float HintWeight => hintWeight;
+    public float HintMaskBias => hintMaskBias;
+    public bool ObedienceGeneEnabled => obedienceGeneEnabled;
     public float PlanInfeasibleReward => planInfeasibleReward;
     public float PlanCompleteReward => planCompleteReward;
     public int PlanMaxFailures => planMaxFailures;

@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 00a7305eb0f5c3e32a1bb6d476b6fca9, type: 3}
+  m_Name: HintList
+  m_EditorClassIdentifier: Scripts::HintList
+  groups:
+  - category: 0
+    icon: {fileID: 21300000, guid: 6bd062603f4b75f488dc9e869e291b3b, type: 3}
+  - category: 1
+    icon: {fileID: 21300000, guid: 40cdf69ab2ec2944cb9299f93dac1210, type: 3}
+  - category: 2
+    icon: {fileID: 21300000, guid: 383a7ff272dcc474fb717ffed1dd14b1, type: 3}
+  - category: 3
+    icon: {fileID: 21300000, guid: 200770932f24285419ae9e7fe311ae03, type: 3}

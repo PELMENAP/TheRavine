@@ -1,6 +1,6 @@
 using System.Collections.Generic;
-using ZLinq;
 using UnityEngine;
+using UnityEngine.Assemblies;
 
 public static class InventoryTypeCache
 {
@@ -15,16 +15,14 @@ public static class InventoryTypeCache
         _typeCache = new Dictionary<string, System.Type>();
         
         var itemType = typeof(IInventoryItem);
-        var assemblies = System.AppDomain.CurrentDomain.GetAssemblies();
+        var assemblies = CurrentAssemblies.GetLoadedAssemblies();
         
         foreach (var assembly in assemblies)
         {
-            var types = assembly.GetTypes().AsValueEnumerable()
-                .Where(t => itemType.IsAssignableFrom(t) && !t.IsAbstract && !t.IsInterface);
-            
-            foreach (var type in types)
+            foreach (var type in assembly.GetTypes())
             {
-                _typeCache[type.Name] = type;
+                if (itemType.IsAssignableFrom(type) && !type.IsAbstract && !type.IsInterface)
+                    _typeCache[type.Name] = type;
             }
         }
         

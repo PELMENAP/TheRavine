@@ -4,7 +4,8 @@ using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.UIElements;
 
-public class SkillGraphViewTests
+[Category("Core")]
+public class SkillGraphViewTests : RussianUiTests
 {
     private sealed class Source : ISkillGraphSource
     {
@@ -78,17 +79,24 @@ public class SkillGraphViewTests
         }
         for (int i = 0; i < _snapshot.VertexCount; i++) Assert.AreNotEqual(SkillVertexState.Hidden, _snapshot.State[i]);
 
+        int drawnRootEdges = 0;
         for (int e = 0; e < _snapshot.EdgeCount; e++)
         {
             int a = _snapshot.EdgeFrom[e], b = _snapshot.EdgeTo[e];
-            Assert.IsTrue(a == root || b == root, "edge " + a + "-" + b + " does not touch the root");
             Assert.IsTrue(_atlas.HasPotentialEdge(a, b));
+            bool island = ((_topology.IslandMask & ~_topology.ComponentOf(root)) & ((1ul << a) | (1ul << b))) != 0;
+            if (a != root && b != root)
+            {
+                Assert.AreEqual(island ? SkillEdgeKind.IslandLink : SkillEdgeKind.Frame, _snapshot.EdgeKind[e], "edge " + a + "-" + b + " does not touch the root");
+                continue;
+            }
+            drawnRootEdges++;
             bool active = _topology.IsActive(a, b);
-            Assert.AreEqual(active, _snapshot.EdgeKind[e] != SkillEdgeKind.Potential);
+            Assert.AreEqual(active ? SkillEdgeKind.ActiveFrontier : island ? SkillEdgeKind.IslandLink : SkillEdgeKind.Potential, _snapshot.EdgeKind[e]);
         }
         int rootEdges = 0;
         for (int v = 0; v < _atlas.Count; v++) if (_atlas.HasPotentialEdge(root, v)) rootEdges++;
-        Assert.AreEqual(rootEdges, _snapshot.EdgeCount);
+        Assert.AreEqual(rootEdges, drawnRootEdges);
     }
 
     [Test]
@@ -174,13 +182,16 @@ public class SkillGraphViewTests
         SkillGraphQuery.Fill(_source, _snapshot);
 
         Assert.AreEqual(SkillVertexState.Pruned, StateOf(far));
+        _store.SetPool(0, _rules.SkillXpInvestStep, in SimulationRules.Frame);
+        Assert.IsFalse(_store.Invest(0, far, 1f, _topology, _atlas, in SimulationRules.Frame));
         bool edge = false;
         for (int e = 0; e < _snapshot.EdgeCount; e++)
-            edge |= _snapshot.EdgeKind[e] == SkillEdgeKind.Potential && (_snapshot.EdgeFrom[e] == far || _snapshot.EdgeTo[e] == far);
+            edge |= _snapshot.EdgeKind[e] == SkillEdgeKind.PrunedBridge && (_snapshot.EdgeFrom[e] == far || _snapshot.EdgeTo[e] == far);
         Assert.IsTrue(edge, "the pruned bridge is a restore handle");
     }
 
     [Test]
+    [Category("Performance")]
     public void FillDoesNotAllocate()
     {
         _store.SetLevel(0, _store.Root(0), 4f, 0f);
@@ -251,6 +262,48 @@ public class SkillGraphViewTests
     }
 
     [Test]
+    public void TheMeshBetweenClosedSkillsTakesNoClick()
+    {
+        var snapshot = new SkillGraphSnapshot();
+        snapshot.Clear();
+        snapshot.AddVertex(0);
+        snapshot.AddVertex(1);
+        snapshot.AddEdge(0, 1, SkillEdgeKind.Frame);
+        Assert.AreEqual(-1, SkillGraphGeometry.NearestEdge(snapshot, slot => new Vector2(slot * 100f, 0f), new Vector2(50f, 0f), 8f));
+    }
+
+    [Test]
+    public void ALinkEndsAtTheRimOfItsNodes()
+    {
+        Vector2 a = Vector2.zero, b = new(100f, 0f);
+        Assert.IsTrue(SkillGraphGeometry.Inset(ref a, ref b, 23f));
+        Assert.AreEqual(23f, a.x, 1e-4f);
+        Assert.AreEqual(77f, b.x, 1e-4f);
+        a = Vector2.zero;
+        b = new Vector2(40f, 0f);
+        Assert.IsFalse(SkillGraphGeometry.Inset(ref a, ref b, 23f));
+    }
+
+    [Test]
+    public void FitFramesAnOffCentreBranchAndHandlesFlatBounds()
+    {
+        var snapshot = new SkillGraphSnapshot();
+        var size = new Vector2(600f, 400f);
+        Assert.AreEqual(1f, SkillGraphGeometry.Fit(snapshot, size, out _));
+        snapshot.AddVertex(4);
+        snapshot.Position[0] = new Vector2(0.5f, 0.125f);
+        Assert.AreEqual(1f, SkillGraphGeometry.Fit(snapshot, size, out Vector2 center));
+        Assert.AreEqual(snapshot.Position[0], center);
+        snapshot.AddVertex(9);
+        snapshot.Position[1] = new Vector2(0.75f, 0.125f);
+        float scale = SkillGraphGeometry.Fit(snapshot, size, out center);
+        Assert.AreEqual(new Vector2(0.625f, 0.125f), center);
+        Assert.AreEqual(size.x - 2f * SkillGraphPalette.ContentMargin, scale * 0.25f, 1e-4f);
+        snapshot.Position[1] = new Vector2(0.5f, 0.375f);
+        Assert.AreEqual(size.y - 2f * SkillGraphPalette.ContentMargin, SkillGraphGeometry.Fit(snapshot, size, out _) * 0.25f, 1e-4f);
+    }
+
+    [Test]
     public void CanvasMapsUnitPointsOntoThePickedEdge()
     {
         var snapshot = new SkillGraphSnapshot();
@@ -298,7 +351,7 @@ public class SkillGraphViewTests
             for (int i = 0; i < _snapshot.VertexCount; i++)
                 if (_snapshot.State[i] == SkillVertexState.Silhouette || _snapshot.State[i] == SkillVertexState.Island)
                     Assert.AreEqual(1f, _snapshot.Effect[i]);
-            StringAssert.Contains("Attack damage", SkillGraphText.EffectLine(grid, _snapshot, slot));
+            StringAssert.Contains("Сила удара", SkillGraphText.EffectLine(grid, _snapshot, slot));
         }
         finally
         {
@@ -314,9 +367,29 @@ public class SkillGraphViewTests
         Assert.AreEqual("+37%", SkillGraphText.Percent(1.37f));
         Assert.AreEqual("-38%", SkillGraphText.Percent(0.62f));
         Assert.AreEqual(string.Empty, SkillGraphText.ChannelLabel(SkillChannel.None));
-        Assert.AreEqual("Move speed", SkillGraphText.ChannelLabel(SkillChannel.Speed));
-        StringAssert.Contains("MoveTo", SkillGraphText.SourcesLine(_atlas, 0));
-        StringAssert.Contains("No action", SkillGraphText.SourcesLine(_atlas, 16));
+        Assert.AreEqual("Скорость ходьбы", SkillGraphText.ChannelLabel(SkillChannel.Speed));
+        StringAssert.Contains("движение", SkillGraphText.SourcesLine(_atlas, 0));
+        StringAssert.Contains("выпад", SkillGraphText.SourcesLine(_atlas, 16));
+    }
+
+    [Test]
+    public void EveryActionThatTrainsASkillHasAName()
+    {
+        foreach (EntityAction action in System.Enum.GetValues(typeof(EntityAction)))
+            Assert.AreNotEqual("неизвестное действие", SkillGraphText.ActionLabel(action), action.ToString());
+    }
+
+    [Test]
+    public void TheBudgetLineCountsLinksOrSaysHowNearTheNextOneIs()
+    {
+        var snapshot = new SkillGraphSnapshot { Available = 1, NextPointPhi = 8f, PhiPeak = 2f };
+        StringAssert.Contains("Доступно связей · 1", SkillGraphText.BudgetLine(snapshot));
+        snapshot.Available = 2;
+        StringAssert.Contains("Доступно связей · 2", SkillGraphText.BudgetLine(snapshot));
+        snapshot.Available = 0;
+        StringAssert.Contains("25%", SkillGraphText.BudgetLine(snapshot));
+        Assert.AreEqual(0.25f, SkillGraphText.NextLinkShare(snapshot), 1e-6f);
+        Assert.AreEqual(0f, SkillGraphText.NextLinkShare(new SkillGraphSnapshot()));
     }
 
     [Test]
@@ -342,13 +415,47 @@ public class SkillGraphViewTests
     [Test]
     public void CanvasNodesCarryTheSkillNames()
     {
+        Assert.AreEqual("Ходьба", SkillGraphText.DisplayName("Locomotion"));
+        Assert.AreEqual("Мой навык", SkillGraphText.DisplayName("Мой навык"));
         SkillGraphQuery.Fill(_source, _snapshot);
         var canvas = new SkillGraphCanvas();
         canvas.Bind(_snapshot, _atlas);
         for (int i = 0; i < _snapshot.VertexCount; i++)
         {
             var node = (SkillNodeElement)canvas[i];
-            Assert.AreEqual(_atlas.SkillAt(_snapshot.Skill[i]).Name, node.Q<Label>(className: "skill-node__name").text);
+            Assert.AreEqual(SkillGraphText.DisplayName(_atlas.SkillAt(_snapshot.Skill[i]).Name), node.tooltip);
+            Assert.IsNull(node.Q<Label>(className: "skill-node__name"));
+            Assert.AreEqual(_atlas.SkillAt(node.Skill).Category, node.Category);
+            Assert.AreEqual(_atlas.SkillAt(node.Skill).IconId, node.IconId);
         }
+    }
+
+    [Test]
+    public void HoverNeverOverwritesSelectedSkillAndPotentialEdgesStaySubtle()
+    {
+        var selection = new SkillGraphSelection();
+        Assert.IsFalse(selection.HasFocus);
+        Assert.IsTrue(selection.Select(3));
+        Assert.AreEqual(3, selection.Selected);
+        Assert.IsTrue(selection.Hover(7));
+        Assert.AreEqual(3, selection.Selected, "hovering another node must not change the selected card target");
+        Assert.AreEqual(7, selection.Hovered);
+        Assert.IsTrue(selection.IsIncident(3, 1));
+        Assert.IsTrue(selection.IsIncident(1, 7));
+        Assert.IsFalse(selection.IsIncident(1, 2));
+        Assert.IsFalse(selection.Unhover(3));
+        Assert.IsTrue(selection.Unhover(7));
+        Assert.AreEqual(3, selection.Selected);
+        Assert.AreEqual(-1, selection.Hovered);
+
+        var snapshot = new SkillGraphSnapshot();
+        snapshot.Clear();
+        snapshot.AddVertex(7);
+        selection.Prune(snapshot);
+        Assert.AreEqual(-1, selection.Selected);
+
+        Assert.Less(SkillGraphPalette.PotentialWidth, SkillGraphPalette.EdgeWidth);
+        Assert.Less(SkillGraphPalette.EdgePotential.a, SkillGraphPalette.EdgeActive.a);
+        Assert.Greater(SkillGraphPalette.PotentialFocusAlpha, SkillGraphPalette.EdgePotential.a);
     }
 }

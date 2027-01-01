@@ -26,23 +26,26 @@ Applies to every view: HUD, inventory, world labels, terminal, skill graph, sett
 
 ## 3. Signature elements
 
-- Viewfinder brackets inside inventory slots: the main graphic mark of the game.
-- Functional zones of the inventory separated by the colour of their corner brackets, without heavy headers.
-- Vector graphs through `Painter2D` with pooled elements, as in `SkillGraphCanvas` and `SkillNodeElement`.
-- One signature detail only this game has, used the same way everywhere and nowhere else: the viewfinder bracket marks slots and windows, never a decorative frame or a text block.
+- The paired birds of `RavineMark` shelter a tree. The crown and the river share a vertical axis. The roots step down like the two banks of the ravine. Only the entrance carries the full woodcut. A sprite assigned to `MenuMainScript.titleLogo` replaces it.
+- A seed diamond marks the primary action and the active window tab. Keep irreversible actions away from the primary one. A quiet control still has a visible hover, focus and pressed state.
+- A sprout, flower, ear of grain and ice crystal repeat twice on each entrance ribbon. In play, one row of four stitches reads the year from `SeasonClockSource`. The current season takes the world accent. The ice crystal follows the simulation’s winter threshold. The atlas is shared and uses point filtering.
+- Standalone 24 px signs always have a caption. Shield for equipment, sprout for pockets, interlocked threads for crafting, pack for storage, eye for inspection, branching tree for skills. These are symbols of the game.
+- Slots share a neutral grid. Two opposing corners locate each cell. Four stronger brackets mark a hovered, inspected, active or targeted slot. The figure shows which armour pieces are worn.
+- In the skill graph, frame the visible branch and preserve its proportions. The selected name and the edges reaching it identify the skill described in the side card.
 
 ## 4. Tokens
 
 Source of truth: `Assets/Resources/UI/DesignTokens.uss`. A UI Toolkit sheet uses `var(--ravine-…)` and never a literal colour.
 
-- UI Toolkit: the panel loads the tokens sheet before its own sheet (`SkillGraphPanel.BuildTree`).
-- `Painter2D` cannot read USS variables: `SkillGraphPalette` mirrors the graph tokens; change both in one commit.
-- uGUI: colours are `[SerializeField]` fields whose values are taken from the token table below.
+- UI Toolkit: `UiStyle.Apply` loads the tokens sheet, the sheets of the panel and the monospaced font; `UiStyle.Reading` sets the reading font on sentences.
+- `Painter2D` cannot read USS variables: `SkillGraphPalette`, `MarketPalette` and `SlavicMotifs.Palette` mirror the tokens they draw with; change both in one commit.
+- Runtime screens use C# visual trees. `UiLayer` owns the document, `UiKit` supplies shared controls, viewfinder corners, a seasonal header (`Ornament`), primary actions (`MarkAction`) and vector emblems (`Emblem`).
 
 | Group | Tokens |
 |---|---|
-| Base | `--ravine-bg-backdrop`, `--ravine-surface-panel`, `--ravine-surface-elevated`, `--ravine-surface-slot`, `--ravine-surface-hover`, `--ravine-surface-canvas` |
+| Base | `--ravine-clear`, `--ravine-bg-backdrop`, `--ravine-surface-window`, `--ravine-surface-panel`, `--ravine-surface-elevated`, `--ravine-surface-slot`, `--ravine-surface-hover`, `--ravine-surface-canvas` |
 | Lines | `--ravine-border-subtle`, `--ravine-border-frame`, `--ravine-reticle-bracket`, `--ravine-reticle-active` |
+| Slavic obereg | `--ravine-amulet-bone`, `--ravine-amulet-crimson`, `--ravine-amulet-crimson-deep`, `--ravine-amulet-gold`, `--ravine-amulet-border`, `--ravine-woodcut-red`, `--ravine-woodcut-pressed`, `--ravine-thread` |
 | Ink | `--ravine-ink-primary`, `--ravine-ink-secondary`, `--ravine-ink-muted` |
 | Inventory zones | `--ravine-zone-equip`, `--ravine-zone-pouch`, `--ravine-zone-craft`, `--ravine-zone-bag`, `--ravine-zone-analysis` |
 | Body telemetry | `--ravine-stat-vitality`, `--ravine-stat-energy`, `--ravine-stat-thermal`, `--ravine-stat-viral` |
@@ -59,7 +62,7 @@ Source of truth: `Assets/Resources/UI/DesignTokens.uss`. A UI Toolkit sheet uses
 
 - Grid module 4 px: 4, 8, 12, 16, 24, 32.
 - `border-radius: 0` for windows, slots, buttons, bars and menus. Allowed exceptions: a chamfer or a 45° rhombus for skill markers; round graph nodes, because their progress ring is an arc.
-- Lines: 1 px for grids, dividers and frames; 2 px for active brackets. Bracket arm: 6 px on a slot, 10 px on a window.
+- Lines: 1 px for grids, dividers and frames; 2 px for active brackets. Bracket arms measure 5 px on a resting slot, 9 px on an active one and 12 px on a window.
 - Space shows grouping: the gap inside a group is smaller than the gap between groups.
 - Equal things have equal size: rows of one list share one height and one gap, sibling panels share one padding.
 - Icons, labels and numbers each sit in one column; numbers align right. No stray offsets and no one-off values off the grid.
@@ -70,10 +73,10 @@ Source of truth: `Assets/Resources/UI/DesignTokens.uss`. A UI Toolkit sheet uses
 
 ## 6. Typography
 
-Two families with fixed roles:
+Two families with fixed roles, both in `Assets/Resources/UI/Fonts/`:
 
-- Monospace with Cyrillic and tabular digits (JetBrains Mono, IBM Plex Mono or Iosevka): stacks, coordinates, `100 / 100`, terminal, graph nodes and formulas, section titles.
-- Neutral grotesque (Inter, IBM Plex Sans or PT Sans): item descriptions, codex articles, NPC speech, settings.
+- Source Code Pro (monospace, Cyrillic, tabular digits): stacks, coordinates, `100 / 100`, terminal, graph nodes and formulas, section titles.
+- Inter (neutral grotesque): item descriptions, codex articles, NPC speech, settings, sentences of advice.
 
 | Role | Size | Style |
 |---|---|---|
@@ -86,6 +89,9 @@ Two families with fixed roles:
 - Numbers use tabular digits and one format per quantity on a screen: the same decimals and unit.
 
 ## 7. Copy
+
+- Keep UTF-8 TSV rows (`key<TAB>value`) in `Assets/Resources/Localization/{en,ru,ru++}.txt`. The `.txt` extension lets Unity import each table as a `TextAsset`. Match keys and numbered placeholders across languages. Missing dialect entries fall back to Russian, then English. Run `python3 tools/verify.py loc`.
+- Use `Loc.Get` for lookups and `Loc.Format` for invariant values. Bind persistent labels with `Loc.Bind`, `UiKit.TextKey` or `UiKit.PressKey`. Use `Loc.Watch` for dynamic text tied to a panel.
 
 - No exclamation marks, no greeting headlines, no hype words, no emoji.
 - A title names the context (the window, the colony, the period), not a welcome.
@@ -112,9 +118,9 @@ Two families with fixed roles:
 
 ## 10. Motion and sound
 
-- Motion is dry and instrumental, like a relay or a lens focusing. Only LitMotion; bounce and elastic eases are forbidden; no scale animation on uGUI hierarchies.
-- Hover or focus: 60–90 ms, `Ease.OutQuad`.
-- Context indicator in or out: 100–140 ms, `Ease.OutCubic`.
+- Motion is dry and instrumental, like a relay or a lens focusing. Only `RavineTween`; bounce and elastic eases are forbidden.
+- Hover or focus: 60–90 ms, `TweenEase.OutQuad`.
+- Context indicator in or out: 100–140 ms, `TweenEase.OutCubic`.
 - Window open: 120–160 ms, backdrop fade plus a 4 px shift.
 - Animate only opacity, colour and transform; never width, height or margins of a laid-out element.
 - A loop belongs only to a live value, such as a running timer or an active signal; decoration never loops.
@@ -125,14 +131,19 @@ Two families with fixed roles:
 
 | Layer | Technology | Code |
 |---|---|---|
-| HUD, inventory | uGUI, 9-slice | `UIInventory`, `UIInventorySlot`, `UIDragger`, `WorldEditFeedback` |
+| HUD, inventory | UI Toolkit, pointer capture, non-picking feedback | `UIInventory`, `UIInventorySlot`, `UIDragger`, `WorldEditFeedback` |
 | World labels | world-space `TextMeshPro`, billboard by `ViewOrientedTransform` | `EntityView` |
 | Graphs and inspectors | UI Toolkit runtime, `Painter2D` | `SkillGraphPanel`, `SkillGraphCanvas`, `SkillNodeElement` |
-| Body readings (local body, read only) | UI Toolkit runtime | `BodyReasonsPanel`, `BodyReasonsLauncher`, `BodyReasonsView` |
+| Windows of the player (modal, one shell with tabs) | UI Toolkit runtime, `Painter2D` | `WindowPanel`, `WindowTab`, `UiStyle`; `BodyReasonsPanel`, `SkillGraphPanel`, `ColonyBoardPanel`, `MarketPanel`, `SlotPanel`, `ChroniclePanel`, `EventLogPanel`, `ViewPanel` |
 | Control hints, ambient body cue | UI Toolkit runtime, non-modal | `ControlHintsPanel`, `ControlHintsLauncher`, `ControlHintsView`, `AmbientCue` |
+| Player guide (one lesson, top centre) | UI Toolkit runtime, non-modal | `GuidePanel`, `GuideLauncher`, `GuideView`, `GuideRule` |
 | Body stack (health, energy, cold lines) | UI Toolkit runtime, non-modal | `BodyStackPanel`, `BodyStackLauncher`, `BodyStackRule` |
-| Terminal | uGUI | `docs/map/terminal.md` |
-| Main menu | live scene plus a thin overlay | `WorldManagerUI`, `SettingsUI` |
+| Held blow; recovery of strike, block, dodge | UI Toolkit runtime, non-modal | `RecoveryPanel`, `ChargePanel`, `RecoveryLauncher` |
+| Craft readout (below ingredients) | UI Toolkit runtime, non-modal | `CraftPanel`, `CraftView`, `CraftService` |
+| F3 overlay | UI Toolkit, editor only | `F3Overlay` |
+| Terminal and Rive | UI Toolkit, plain text | `docs/map/terminal.md` |
+| Main menu, network and pause | UI Toolkit over the live scene | `WorldManagerUI`, `SettingsUI`, `NetworkUIController`, `PauseUI` |
+| Gesture library | UI Toolkit, `Painter2D` | `GesturePreview`, `GestureLibraryView` |
 
 - Main menu: the title sits on the calm part of the live scene, not over creatures; one primary action and at most one secondary, nothing stacked under them, no badges or pills.
 - A modal or a text input switches input maps through `ActionMapController`; closing restores the previous map.
@@ -142,6 +153,7 @@ Two families with fixed roles:
 - No literal colour in a USS file; new colours become tokens first.
 - No shadow, glow, blur, gradient, bevel, rounded card, emoji icon or heroic frame.
 - Padding, margin and sizes on the 4 px grid; text padding per section 5.
+- A new window or indicator gets a `UiElement`, so the player can switch it off (`docs/map/view-ui.md`).
 - Hidden view costs nothing; visible text is rewritten only on change.
 - Untrusted text: rich text off or escaped, length limited.
 - Gameplay mutation: intent sent to the server, refusal displayed.

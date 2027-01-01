@@ -13,9 +13,7 @@ public partial class EntityModel
     public void ApplyUtilityPrior(ReadOnlySpan<float> prior)
     {
         if (!_cycleActive || prior.Length < PlanCatalog.Count) return;
-        float w = SimulationRules.Frame.UtilityPriorWeight;
-        var bias = Brain.Context.CoordBias;
-        for (int p = 0; p < PlanCatalog.Count; p++) bias[p] += w * prior[p];
+        PlanBias.UtilityPrior(Brain.Context.CoordAdvice, prior, in SimulationRules.Frame);
     }
 
     public void ApplyInstinct(in InstinctOutput output)
@@ -25,6 +23,9 @@ public partial class EntityModel
 
         if (output.StartleStress > 0f) AddStress(output.StartleStress * (1f - _familiarity) * _casteMods.Fear);
 
+        StepWill(in output);
+        if (output.Contest != 0 && TryAskBrain(in output)) return;
+
         if (output.Interrupt != 0 || output.Reflex != InstinctBits.NoReflex)
             _plan.Interrupt(output.Reflex != InstinctBits.NoReflex ? InterruptCause.Reflex : InterruptCause.Urgent);
         if (output.Reflex == InstinctBits.NoReflex)
@@ -33,14 +34,19 @@ public partial class EntityModel
             return;
         }
 
+        var reflex = ReflexCommand(in output);
+        TryStartCommand(reflex.Action, in reflex, CommandSource.Instinct);
+    }
+
+    private BrainDecision ReflexCommand(in InstinctOutput output)
+    {
         int action = output.Reflex;
         float2 heading = float2.zero;
         var nest = Nest;
         if ((output.Mask & InstinctBits.Sick) != 0 && nest != null)
             heading = math.normalizesafe(Position2D - nest.Position, new float2(0f, 1f));
-        var reflex = new BrainDecision(action, 0, 0, Brain.CurrentGoal, _cycleNow,
+        return new BrainDecision(action, 0, 0, Brain.CurrentGoal, _cycleNow,
             ActionDurationTable.Max(action), in heading, direction: output.Direction);
-        TryStartCommand(action, in reflex, CommandSource.Instinct);
     }
 
     private void TrySummit()
@@ -67,7 +73,7 @@ public partial class EntityModel
 
         if (!cmd.CanExecute(in decision))
         {
-            float penalty = SimulationRules.Active.InfeasibleActionHealthPenalty;
+            float penalty = SimulationRules.Frame.InfeasibleActionHealthPenalty;
             if (source == CommandSource.Brain && penalty > 0f) Stats.Hp -= penalty;
             return false;
         }
@@ -85,7 +91,11 @@ public partial class EntityModel
             if (status == EntityCommandStatus.Failed) _eatFailed = true;
             else if (status == EntityCommandStatus.Completed) _eatFailed = false;
         }
-        if (source == CommandSource.Instinct) return;
+        if (source == CommandSource.Instinct)
+        {
+            SettleYield(reward);
+            return;
+        }
         _plan.OnStepFinished(status, reward, action);
     }
 
@@ -102,11 +112,18 @@ public partial class EntityModel
         _thresholds.Reinforce(ManagerIndex, Caste, achieved, Brain.Context.CoordMLP.Params.CasteLearnMul);
     }
 
-    public void TakeDamage(float amount, EntityModel source, DeathCause cause = DeathCause.Killed)
+    public void TakeDamage(float amount, EntityModel source, DeathCause cause = DeathCause.Killed) => Harm(amount, cause, source, null);
+
+    private float Harm(float amount, DeathCause cause, EntityModel source, PlayerBody striker)
     {
-        if (amount <= 0f || Stats == null || Stats.IsDisposed) return;
+        if (amount <= 0f || Stats == null || Stats.IsDisposed) return 0f;
         ref readonly var r = ref SimulationRules.Frame;
 
+        if (cause == DeathCause.Burn || cause == DeathCause.Lightning || cause == DeathCause.Wind)
+        {
+            amount *= Practice.HazardResist;
+            _practiceTime.Hazard(this);
+        }
         if (IsAtNest && LastAction == EntityAction.Rest) amount *= r.NestRestDamageMul;
         amount *= _casteMods.DamageTaken;
         if (_dormant)
@@ -114,35 +131,47 @@ public partial class EntityModel
             _dormant = false;
             _dormantBlockUntil = SimulationClock.TimeD + r.HibernateWakeCooldown;
         }
-        if (source != null) Points?.MarkNegative(Position2D, r.NegativePoiHit);
+        if (source != null || striker != null)
+        {
+            Points?.MarkNegative(Position2D, r.NegativePoiHit);
+            Memory?.NoteDanger(Position2D, 1f);
+        }
         Mortality?.NoteHarm(cause, Stats.Hp - amount);
         Stats.Hp -= amount;
         _grid?.NoteHp(this, Stats.Hp, Stats.MaxHealth);
-        if (source != null && !ReferenceEquals(source, this))
-        {
-            _lastAttacker   = source;
-            _lastAttackTime = SimulationClock.TimeD;
-            _threatSource   = source.Position2D;
-            _threatResolved = true;
-            if (source.Colony != Colony)
-            {
-                BreakFamiliarity(source.Stats);
-                NotifyKinOfHarm(source.Stats);
-                Colony?.RaisePressure(amount / math.max(Stats.MaxHealth, 1e-3f) * r.PressureFromDamage);
-            }
-        }
+        if (striker != null || (source != null && !ReferenceEquals(source, this))) NoteAggressor(source, striker, amount);
         if (Stats.Hp > 0f) MarkTickDue();
+        SubmitDamageCue(cause, Motor != null ? Motor.Position() : new Vector3(Position2D.x, 0f, Position2D.y), amount, Stats.MaxHealth);
 
         var nest = Nest;
-        if (nest == null) return;
+        if (nest == null) return amount;
         ColonyMarks.Harm(nest, Position2D, amount, Stats.MaxHealth, IsAtNest, in r);
 
         double now = SimulationClock.TimeD;
-        if (now - _lastAlarmCry < r.AlarmCryCooldown || IsDisposed || Stats.Hp <= 0f) return;
+        if (now - _lastAlarmCry < r.AlarmCryCooldown || IsDisposed || Stats.Hp <= 0f) return amount;
         _lastAlarmCry = now;
         var cry = MakeUtterance(Utterance.Repeat(r.AlarmCryToken), (byte)SimulationRules.SpeechLen, Utterance.FlagReflex);
         Emit(in cry);
         nest.RaiseAlarm(r.AlarmCryAmount);
+        return amount;
+    }
+
+    // Shared damage cue for creatures and the player; routed through SoundDedupe and VoiceBudget.
+    public static void SubmitDamageCue(DeathCause cause, Vector3 position, float amount, float maxHealth)
+    {
+        var director = TheRavine.SFX.Audio.WorldSoundDirector.Instance;
+        if (director == null || !director.HasListener || amount <= 0f) return;
+
+        var cue = cause switch
+        {
+            DeathCause.Burn => TheRavine.SFX.Audio.SoundCue.Burn,
+            DeathCause.Wind => TheRavine.SFX.Audio.SoundCue.WindHit,
+            DeathCause.Lightning => TheRavine.SFX.Audio.SoundCue.LightningHit,
+            _ => TheRavine.SFX.Audio.SoundCue.Damage
+        };
+        float intensity = maxHealth > 0f ? math.clamp(amount / (maxHealth * 0.25f), 0.2f, 1f) : 0.6f;
+        var request = TheRavine.SFX.Audio.SoundRequest.Create(cue, position, intensity);
+        director.Submit(in request);
     }
 
     public void ReportHazard(float2 source, float intensity)
@@ -157,6 +186,7 @@ public partial class EntityModel
         AddStress(r.FireStress * intensity);
         float2 here = Position2D;
         Points?.MarkNegative(here, r.NegativePoiHit * intensity);
+        Memory?.NoteDanger(here, intensity);
         ColonyMarks.Hazard(Nest, here, intensity, in r);
         MarkTickDue();
     }

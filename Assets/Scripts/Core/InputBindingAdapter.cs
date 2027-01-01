@@ -1,7 +1,6 @@
 using System;
-using UnityEngine.Events;
 using UnityEngine.InputSystem;
-using UnityEngine.UI;
+using UnityEngine.UIElements;
 
 namespace TheRavine.Base
 {
@@ -12,7 +11,7 @@ namespace TheRavine.Base
         private readonly Action _callback;
 
         private readonly Action<InputAction.CallbackContext> _actionHandler;
-        private readonly UnityAction _buttonHandler;
+        private readonly Action _buttonHandler;
 
         private InputBindingAdapter(Button button, InputAction inputAction, Action callback)
         {
@@ -23,7 +22,7 @@ namespace TheRavine.Base
             _buttonHandler = OnButtonClicked;
             _actionHandler = OnInputPerformed;
 
-            _button.onClick.AddListener(_buttonHandler);
+            _button.clicked += _buttonHandler;
             _inputAction.performed += _actionHandler;
 
             if (!_inputAction.enabled)
@@ -41,7 +40,7 @@ namespace TheRavine.Base
 
         public void Unbind()
         {
-            _button.onClick.RemoveListener(_buttonHandler);
+            _button.clicked -= _buttonHandler;
             _inputAction.performed -= _actionHandler;
         }
 

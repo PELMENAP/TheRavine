@@ -7,13 +7,13 @@
 
 ## Presets
 
-The existing Unity quality levels remain Low and Default. The menu entries map to stable stored IDs independently of Unity indices.
-MemoryPack fields for the graphics version and overrides follow the previous last field, sfxVolume.
-Version zero clamps indices to 0 or 1 before selecting the preset. The next settings save writes version 1.
+Unity quality is selected by name. A missing level keeps the current one. Menu indices and stored IDs are independent of Unity indices.
+Positional settings fields for the graphics version and overrides follow the previous last field, sfxVolume.
+Version zero maps index 0 and below to Low, the rest to Medium. ID 1 is reserved: it belonged to a removed preset and loads as Medium with its overrides kept.
+New settings and invalid IDs use `GraphicsOptions.Initial` (Medium).
 
 | Preset | Stored ID | Unity level | Scale | Tone | AO |
 |---|---:|---|---|---|---|
-| Original | 1 | Default | Asset | Project | Off |
 | Low | 0 | Low | Asset | Project | Off |
 | Medium | 2 | Default | 75% | AgX | GTAO Low |
 | High | 3 | Default | 85% | AgX | GTAO Medium |
@@ -21,24 +21,24 @@ Version zero clamps indices to 0 or 1 before selecting the preset. The next sett
 
 An asterisk marks manual overrides. Changing presets or running `~gfx reset` clears them.
 The spatial modes use URP unity.auto. When the pipeline rejects this provider the runtime asset uses native scale.
-The main camera receives a local runtime profile with fixed exposure (0 EV) for explicit tone modes. GTAO uses the fragment path without temporal filtering.
+Camera overrides require existing URP camera data. The renderer determines AO availability. Explicit tone uses a local runtime volume at 0 EV. GTAO uses the fragment path without temporal filtering.
 Profile changes, a new main camera and jumps over 32 world units reset camera history. The runtime URP copy and volume are released on service teardown.
 
 ## Renderer setup
 
 `Assets/Scripts/Editor/GraphicsProfileSetup.cs` adds `RavineAmbientOcclusion` once to the HighFidelity renderer before interactive Play or a client build.
-The same operation is available from **Tools → Ravine → Rendering → Install profile ambient occlusion**. Save the renderer asset in version control after installation.
+Play and build hooks can write renderer, pipeline and normal map assets. Use disposable copies for checks that trigger them.
 The feature remains available for URP shader stripping and only enqueues passes for the selected main camera when AO is requested.
 
 ## Terminal
 
-`~gfx` shows profile, scale, tone, AO and the active and available URP upscalers. Changes apply to the local client. Each option accepts `preset` to clear its override.
+`~gfx` reports requests, effective quality, scale, shadows, tone, AO, upscalers and fallback reasons. Use Frame Debugger to confirm pass execution.
 
 | Command | Values |
 |---|---|
 | `~gfx scale` | native, quality (85%), balanced (75%), performance (67%) |
 | `~gfx tone` | project, neutral, aces, agx |
-| `~gfx ao` | off, ssao, low, medium, high. Low profile supports only off. |
+| `~gfx ao` | off, ssao, low, medium, high. Low supports only off. `~gfx vis`: stats, reset, mode or `<key> <val>` (runtime only). |
 
 ## Experimental lighting (stage D)
 
@@ -49,7 +49,7 @@ The request lives only in `ClientGraphics`: it is not in `GlobalSettings`, survi
 The D2 renderer uses `Assets/Scripts/GameSceneManagerSystem/SurfaceCacheBinding.cs`. It targets the main camera and checks the blended volume state.
 `ClientGraphics` looks up the feature on the camera renderer. Hardware and compute backends must support inline ray tracing.
 The feature skips the entire GI pass for off, fallback and other cameras. This preserves normal indirect lighting and avoids the URP disabled-state zero GI pass.
-The local volume uses `SurfaceCacheGIVolumeOverride.enabled`. Changing targets releases the previous cache. Platforms without Surface Cache use a no-op feature.
+The installed feature forwards to an owned runtime copy gated by `SurfaceCacheGIVolumeOverride.enabled`. Changing targets releases the previous cache.
 Probes use the Unity 6.7 runtime API, one `LightProbes` object per chunk: constructor, `SetPositionsSelf`, `SetSHCoefficientsSelf`, then static `Append`, `Remove` and `Tetrahedralize`.
 `RuntimeProbeLayer` follows `MapGenerator.ChunkLoaded/ChunkUnloaded` with `RuntimeProbeSet` (radius 2, hysteresis 1, 3x3 probes at two heights per chunk).
 Membership events, focus changes and retries trigger planning. A failed registration releases its reservation until the next retry.
@@ -75,7 +75,7 @@ To be confirmed in the Player; none of them is verified here.
 
 ## Stage D build variants
 
-`Assets/Scripts/Editor/LightingVariantBuild.cs`, menu **Tools → Ravine → Lighting → Stage D**. Output goes to a folder with a stageD manifest (JSON).
+`Assets/Scripts/Editor/LightingVariantBuild.cs`, menu **Tools → TheRavine → Rendering → Lighting → Stage D**. Output goes to a folder with a stageD manifest (JSON).
 
 | Variant | Static batching | Default Mesh Buffer Target | Renderer |
 |---|---|---|---|
@@ -84,7 +84,7 @@ To be confirmed in the Player; none of them is verified here.
 | D2 | off | Raw | AO and Surface Cache |
 | E1 | as found | as found | AO and opaque SSR |
 
-All variants clone the shared renderer and Low and Default pipelines into a unique folder. AO is installed on the copy before the manifest is captured.
+All variants clone the control renderer and Low and Default pipelines into a unique folder. AO is installed on the copy before the manifest is captured.
 The editor writes StageDLightingState.json in Library. This snapshot records settings and copy GUIDs. Restoration runs in finally and at editor startup.
 Cleanup checks the folder GUID and removes only owned copies after the settings match. Unresolved snapshots block another build.
 Batch entry point is `LightingVariantBuild.BuildFromCommandLine` with `-stageDVariant D0|D1|D2|E1` and `-stageDOut <dir>`.
@@ -93,10 +93,10 @@ The manifest records commit, pre-build dirty state, Unity and URP versions, sett
 
 ## Opaque screen space reflections (E1)
 
-**Tools → Ravine → Lighting → Stage E → Build E1** prepares the isolated renderer with `Assets/Scripts/GameSceneManagerSystem/RavineReflections.cs`.
+**Tools → TheRavine → Rendering → Lighting → Stage E → Build E1** prepares the isolated renderer with `Assets/Scripts/GameSceneManagerSystem/RavineReflections.cs`.
 `~gfx ssr off|half|full` selects the local opaque reflection mode. `~gfx ssr` reports the selection or a missing renderer or perspective camera.
-SSR starts off. Only the main perspective camera may enqueue the pass. The local volume requests linear marching and half or full resolution.
-The feature leaves transparent water and its environment reflection path unchanged. The request is independent of GI and never written to GlobalSettings.
+SSR starts off. Only the main perspective camera may enqueue the pass. The local volume requests hierarchical marching and half or full resolution.
+The feature leaves transparent water and its own reflection path unchanged. The request is independent of GI and never written to GlobalSettings.
 
 ## Transparent water reflections (E2, source-reviewed only)
 Nothing here was compiled or run. URP statements cite the public reference revision 6de268e9 of package 17.7.0; the editor package may differ.
@@ -107,7 +107,7 @@ so a late or unloaded map, a replaced material or shader, a projection or stack 
 SSR itself needs the E1 renderer and a perspective main camera at the base of its stack; without them nothing is enqueued, the plan is inactive and the environment reflection stays.
 Transparent also needs usable water (see the list after the table). With the feature active but the water unusable the plan degrades to opaque, never to off, and the status names the reason.
 `Assets/Shaders/Water/Water.shader` has two passes over one vertex stage, property block and normal function, so both see the same displaced position and normal.
-ForwardLit declares the URP reflection keyword. Its existing environment call with the screen UV is the single reflection term. In URP it is a deprecated wrapper of the six-argument helper.
+ForwardLit declares the URP reflection keyword. On: the environment call with the screen UV (a deprecated wrapper) is the single reflection term. Off: [water.md](water.md).
 That helper blends once, lerp(environment, SSR colour, SSR confidence) (GlobalIllumination.hlsl 543-599). The water Fresnel mix runs once after it. With the keyword off the SSR colour is zero.
 DepthNormals writes the reflection normal in URP packing and smoothness in alpha, back faces culled. Only the SSR transparent depth-normal pass draws it, and treats water as an opaque hit.
 DrawObjectsPass.cs 364-369 sets the SSR keyword for the opaque queue and for transparents only in the transparent mode. In the opaques-only mode the water runs with the keyword off.
@@ -137,14 +137,14 @@ The requested mode is kept and returns when the water does. Hiding only the cent
 
 The transparent mode reads the raw colour history of step 10 (water and absorption, no fog); the opaques-only mode reads that of step 7.
 Without a history no previous colour is bound; where the SSR alpha is zero the helper returns the environment term.
-No URP asset requests the opaque texture and no project pass asks for colour input; the water pass samples depth only.
-Absorption comes from depth, transmission from the premultiplied blend and distortion from the normal; scene colour is not refracted.
+No URP asset requests the opaque texture: `ClientGraphics` asks for it on the main camera only, see [water.md](water.md).
+Absorption comes from depth, transmission from the premultiplied blend and distortion from the normal; refraction reads the opaque texture ([water.md](water.md)).
 Volumetric fog is the only fog on water pixels (scene fog is off in the test scene). It runs once over camera to surface or opaque pixel; reflections carry no fog.
-FogCycle drives density and height mask from the day cycle and rain, so day and night change only that pass. The fog resolution (full, half or quarter, asset half) is separate from SSR and AO.
+Density and height of the fog come from the simulated air ([weather.md](weather.md)) and rain. The fog resolution (full, half or quarter, asset half) is separate from SSR and AO.
 The fog clip uses one plane per camera from the height provider; the water plane pass writes it even when caustics and underwater post are off. Transparent particles receive no SSR.
 
 Ripples: the state texture is bound by a property block on the central water renderer only; the window vector is global and snapped. Pooled blocks read the black default.
 The window (default 96 m) follows the viewer MapGenerator chose, in any registration order, respawn or teleport, and holds its place without a viewer; 256 m caps it inside the central block.
-A splash waits in `RippleStampQueue` with its world position until the next 30 Hz step. The step shifts the window first, then drops queued stamps outside the new one.
-A whole-window shift gives the same wrapped coordinate, so a stamp survives only when its world position lies in the new window. Disable and re-enable empty the queue.
+`RippleEffect` follows during sleep. Dry windows and teleports clear active waves once. Wet impulses reset a damping-based settling budget.
+`RippleStampQueue` holds world positions until the next 30 Hz step shifts the window and rejects outside stamps. The strip kernel packs both axes into thread rows.
 `RippleWindowState` takes stamps only while the stamp buffer exists; each ripple step restores it at the held centre, so a restarted or replaced system works with a still viewer. Splashes still fire.

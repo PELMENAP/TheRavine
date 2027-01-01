@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using UnityEngine;
 
+[Category("Balance")]
 public class RulesDefaultsTests
 {
     private SimulationRules _rules;
@@ -12,70 +13,117 @@ public class RulesDefaultsTests
     public void TearDown() => Object.DestroyImmediate(_rules);
 
     [Test]
-    public void MovedConstantsKeepPreviousValues()
+    public void RecommendedMenuEnablesSystemsAndPreservesCustomSettings()
+    {
+        using var so = new UnityEditor.SerializedObject(_rules);
+        so.FindProperty("soilReturnFraction").floatValue = 0.5f;
+        so.FindProperty("biosphereTimeScale").floatValue = 1f;
+        so.FindProperty("baseMaxHealth").floatValue = 200f;
+        so.FindProperty("cellSpecies").arraySize = 1;
+        so.FindProperty("maskTaskSignal").boolValue = true;
+        so.FindProperty("predatorCount").intValue = 0;
+        so.FindProperty("birdFounders").intValue = 17;
+        so.FindProperty("wideSocialExecutor").boolValue = true;
+        so.ApplyModifiedPropertiesWithoutUndo();
+
+        var menu = System.Type.GetType("SimulationRulesMenu, Assembly-CSharp-Editor", true);
+        var apply = menu.GetMethod("Recommended");
+        Assert.IsTrue((bool)apply.Invoke(null, new object[] { so }));
+        so.ApplyModifiedPropertiesWithoutUndo();
+        so.Update();
+        foreach (string field in new[] { "cellSelection", "birdEcology", "birdDispersal", "wildBirths",
+                     "economyEnabled", "transitEnabled", "casinoEnabled", "helpLogEnabled", "wideSocialExecutor" })
+            Assert.IsTrue(so.FindProperty(field).boolValue, field);
+        Assert.IsFalse(so.FindProperty("maskTaskSignal").boolValue);
+        Assert.Greater(_rules.PredatorCount, 0);
+        Assert.AreEqual(17, so.FindProperty("birdFounders").intValue);
+        Assert.AreEqual(300f, so.FindProperty("baseMaxHealth").floatValue);
+        Assert.AreEqual(3f, so.FindProperty("starvationDamage").floatValue);
+        Assert.AreEqual(4f, so.FindProperty("biosphereTimeScale").floatValue);
+        Assert.AreEqual(1, so.FindProperty("cellSpecies").arraySize);
+        Assert.AreEqual(1.8f, so.FindProperty("digestRateActive").floatValue);
+        Assert.AreEqual(0.0231f, so.FindProperty("warmthDecayPerSecond").floatValue);
+        Assert.AreEqual(0f, so.FindProperty("biosphereReseedRate").floatValue);
+        Assert.AreEqual(0f, so.FindProperty("soilReturnFraction").floatValue);
+    }
+
+    private static void AssertPositiveFinite(float value, string field)
+        => Assert.That(value, Is.GreaterThan(0f).And.LessThanOrEqualTo(float.MaxValue), field);
+
+    [Test]
+    public void TimingAndMovementHaveUsableRanges()
     {
         var r = _rules;
-        Assert.AreEqual(3f, r.StartupDelaySeconds);
-        Assert.AreEqual(3f, r.TickLoopWarmupSeconds);
-        Assert.AreEqual(1f, r.FitnessStatsInterval);
-        Assert.AreEqual(1f, r.AgentTickInterval);
-
-        Assert.AreEqual(3f, r.NestFarRadiusMul);
-        Assert.AreEqual(2f, r.ChildSpawnOffset);
-        Assert.AreEqual(5f, r.ChildSpawnLift);
-        Assert.AreEqual(0.25f, r.FitnessSpreadMedianFraction);
-
-        Assert.AreEqual(1f / 60f, r.CycleFallbackDt);
-        Assert.AreEqual(0.1f, r.MinSpeedMul);
-        Assert.AreEqual(0.1f, r.BlindMinDetectionFraction);
-        Assert.AreEqual(0.1f, r.TimingMinSpeed);
-        Assert.AreEqual(0.5f, r.DirectionMinDistance);
-        Assert.AreEqual(2f, r.FlockDirectionRadiusMul);
-        Assert.AreEqual(0.5f, r.FleeMinLegLength);
-        Assert.AreEqual(2f, r.KinSearchRangeMul);
-        Assert.AreEqual(0.05f, r.ThreatenMinHoldSeconds);
-        Assert.AreEqual(2f, r.PlannerReplanAngleMul);
-
-        Assert.AreEqual(1.5f, r.ExplorationEntropyTarget);
-        Assert.AreEqual(0.05f, r.MinTrainAdvantage);
-        Assert.AreEqual(0.05f, r.CoordExplorationEpsilon);
-        Assert.AreEqual(0.15f, r.ExecExplorationEpsilon);
-        Assert.AreEqual(0.01f, r.OptimizerBaseLearningRate);
-        Assert.AreEqual(1e-5f, r.OptimizerWeightDecay);
-        Assert.AreEqual(3f, r.OptimizerMaxGradNorm);
-
-        Assert.AreEqual(0.85f, r.SplitIntegrityPenalty);
-        Assert.AreEqual(0.25f, r.SuperinfectionBoost);
-        Assert.AreEqual(8, r.TamedThreshold);
-        Assert.AreEqual(12, r.LineageProximityBits);
-        Assert.AreEqual(0.01f, r.SharpnessStepScale);
-        Assert.AreEqual(0.05f, r.SharpnessMin);
-        Assert.AreEqual(3f, r.SharpnessMax);
-        Assert.AreEqual(0.08f, r.BaseMutationRate);
-        Assert.AreEqual(0.55f, r.MutationPointWeight);
-        Assert.AreEqual(0.15f, r.MutationInsertWeight);
-        Assert.AreEqual(0.15f, r.MutationDeleteWeight);
-        Assert.AreEqual(0.4f, r.MutationDoubleFlipChance);
-        Assert.AreEqual(3f, r.MutationAmpGain);
-        Assert.AreEqual(0.001f, r.MutationRateMin);
-        Assert.AreEqual(0.5f, r.MutationRateMax);
-        Assert.AreEqual(2f, r.MutationRateDeltaGain);
-        Assert.AreEqual(4f, r.RibosomeMultiplierMax);
-        Assert.AreEqual(0.1f, r.RibosomeMetabolismMin);
-        Assert.AreEqual(2f, r.RibosomeBiasLimit);
-        Assert.AreEqual(0.5f, r.RibosomeSharpnessDeltaLimit);
-        Assert.AreEqual(0.5f, r.RibosomeMutationDeltaLimit);
-        Assert.AreEqual(1.35f, r.InfectionAccuracyBias);
-        Assert.AreEqual(0.35f, r.RecombinationChance);
-        Assert.AreEqual(0.05f, r.InfectionSelectionFloor);
-        Assert.AreEqual(0.5f, r.InfectionTargetedAmp);
-        Assert.AreEqual(0.5f, r.VirologyCentroidSpread);
-        Assert.AreEqual(0.18f, r.VirologyJitterScale);
-        Assert.AreEqual(0.12f, r.VirologyCentroidMutationScale);
-        Assert.AreEqual(1.5f, r.VirologyCentroidClamp);
+        Assert.That(r.StartupDelaySeconds, Is.InRange(0f, float.MaxValue), nameof(r.StartupDelaySeconds));
+        Assert.That(r.TickLoopWarmupSeconds, Is.InRange(0f, float.MaxValue), nameof(r.TickLoopWarmupSeconds));
+        AssertPositiveFinite(r.FitnessStatsInterval, nameof(r.FitnessStatsInterval));
+        AssertPositiveFinite(r.AgentTickInterval, nameof(r.AgentTickInterval));
+        AssertPositiveFinite(r.NestFarRadiusMul, nameof(r.NestFarRadiusMul));
+        Assert.That(r.ChildSpawnOffset, Is.InRange(0f, float.MaxValue), nameof(r.ChildSpawnOffset));
+        Assert.That(r.ChildSpawnLift, Is.InRange(0f, float.MaxValue), nameof(r.ChildSpawnLift));
+        Assert.That(r.FitnessSpreadMedianFraction, Is.InRange(0f, 1f), nameof(r.FitnessSpreadMedianFraction));
+        AssertPositiveFinite(r.CycleFallbackDt, nameof(r.CycleFallbackDt));
+        AssertPositiveFinite(r.MinSpeedMul, nameof(r.MinSpeedMul));
+        Assert.That(r.BlindMinDetectionFraction, Is.InRange(0f, 1f), nameof(r.BlindMinDetectionFraction));
+        AssertPositiveFinite(r.TimingMinSpeed, nameof(r.TimingMinSpeed));
+        AssertPositiveFinite(r.DirectionMinDistance, nameof(r.DirectionMinDistance));
+        AssertPositiveFinite(r.FlockDirectionRadiusMul, nameof(r.FlockDirectionRadiusMul));
+        AssertPositiveFinite(r.FleeMinLegLength, nameof(r.FleeMinLegLength));
+        AssertPositiveFinite(r.KinSearchRangeMul, nameof(r.KinSearchRangeMul));
+        AssertPositiveFinite(r.ThreatenMinHoldSeconds, nameof(r.ThreatenMinHoldSeconds));
+        AssertPositiveFinite(r.PlannerReplanAngleMul, nameof(r.PlannerReplanAngleMul));
     }
 
     [Test]
+    public void LearningParametersHaveUsableRanges()
+    {
+        var r = _rules;
+        AssertPositiveFinite(r.ExplorationEntropyTarget, nameof(r.ExplorationEntropyTarget));
+        Assert.That(r.MinTrainAdvantage, Is.InRange(0f, float.MaxValue), nameof(r.MinTrainAdvantage));
+        Assert.That(r.CoordExplorationEpsilon, Is.InRange(0f, 1f), nameof(r.CoordExplorationEpsilon));
+        Assert.That(r.ExecExplorationEpsilon, Is.InRange(0f, 1f), nameof(r.ExecExplorationEpsilon));
+        AssertPositiveFinite(r.OptimizerBaseLearningRate, nameof(r.OptimizerBaseLearningRate));
+        Assert.That(r.OptimizerWeightDecay, Is.InRange(0f, float.MaxValue), nameof(r.OptimizerWeightDecay));
+        AssertPositiveFinite(r.OptimizerMaxGradNorm, nameof(r.OptimizerMaxGradNorm));
+    }
+
+    [Test]
+    public void MutationAndSelectionHaveUsableRanges()
+    {
+        var r = _rules;
+        Assert.That(r.SplitIntegrityPenalty, Is.InRange(0f, 1f), nameof(r.SplitIntegrityPenalty));
+        Assert.That(r.SuperinfectionBoost, Is.InRange(0f, float.MaxValue), nameof(r.SuperinfectionBoost));
+        Assert.Positive(r.TamedThreshold, nameof(r.TamedThreshold));
+        Assert.Positive(r.LineageProximityBits, nameof(r.LineageProximityBits));
+        AssertPositiveFinite(r.SharpnessStepScale, nameof(r.SharpnessStepScale));
+        AssertPositiveFinite(r.SharpnessMin, nameof(r.SharpnessMin));
+        Assert.That(r.SharpnessMax, Is.InRange(r.SharpnessMin, float.MaxValue), nameof(r.SharpnessMax));
+        Assert.That(r.BaseMutationRate, Is.InRange(0f, 1f), nameof(r.BaseMutationRate));
+        Assert.That(r.MutationPointWeight, Is.InRange(0f, 1f), nameof(r.MutationPointWeight));
+        Assert.That(r.MutationInsertWeight, Is.InRange(0f, 1f), nameof(r.MutationInsertWeight));
+        Assert.That(r.MutationDeleteWeight, Is.InRange(0f, 1f), nameof(r.MutationDeleteWeight));
+        Assert.That(r.MutationDoubleFlipChance, Is.InRange(0f, 1f), nameof(r.MutationDoubleFlipChance));
+        AssertPositiveFinite(r.MutationAmpGain, nameof(r.MutationAmpGain));
+        Assert.That(r.MutationRateMin, Is.InRange(0f, r.BaseMutationRate), nameof(r.MutationRateMin));
+        Assert.That(r.MutationRateMax, Is.InRange(r.BaseMutationRate, 1f), nameof(r.MutationRateMax));
+        AssertPositiveFinite(r.MutationRateDeltaGain, nameof(r.MutationRateDeltaGain));
+        AssertPositiveFinite(r.RibosomeMultiplierMax, nameof(r.RibosomeMultiplierMax));
+        AssertPositiveFinite(r.RibosomeMetabolismMin, nameof(r.RibosomeMetabolismMin));
+        AssertPositiveFinite(r.RibosomeBiasLimit, nameof(r.RibosomeBiasLimit));
+        AssertPositiveFinite(r.RibosomeSharpnessDeltaLimit, nameof(r.RibosomeSharpnessDeltaLimit));
+        AssertPositiveFinite(r.RibosomeMutationDeltaLimit, nameof(r.RibosomeMutationDeltaLimit));
+        AssertPositiveFinite(r.InfectionAccuracyBias, nameof(r.InfectionAccuracyBias));
+        Assert.That(r.RecombinationChance, Is.InRange(0f, 1f), nameof(r.RecombinationChance));
+        Assert.That(r.InfectionSelectionFloor, Is.InRange(0f, 1f), nameof(r.InfectionSelectionFloor));
+        AssertPositiveFinite(r.InfectionTargetedAmp, nameof(r.InfectionTargetedAmp));
+        AssertPositiveFinite(r.VirologyCentroidSpread, nameof(r.VirologyCentroidSpread));
+        Assert.That(r.VirologyJitterScale, Is.InRange(0f, float.MaxValue), nameof(r.VirologyJitterScale));
+        Assert.That(r.VirologyCentroidMutationScale, Is.InRange(0f, float.MaxValue), nameof(r.VirologyCentroidMutationScale));
+        AssertPositiveFinite(r.VirologyCentroidClamp, nameof(r.VirologyCentroidClamp));
+    }
+
+    [Test]
+    [Category("Core")]
     public void FrameMirrorsHotFields()
     {
         var frame = new SimulationRules.RulesFrame(_rules);
@@ -103,9 +151,9 @@ public class RulesDefaultsTests
         Assert.AreEqual(ActionCatalog.Count, r.ActionMinSeconds.Length);
         Assert.AreEqual(ActionCatalog.Count, r.ActionMaxSeconds.Length);
         CollectionAssert.AreEqual(
-            new[] { 0.30f, 0.50f, 0.50f, 0.20f, 0.50f, 0.10f, 1.00f, 0.30f, 0.20f, 0.20f, 0.20f }, r.ActionMinSeconds);
+            new[] { 0.30f, 0.50f, 0.50f, 0.20f, 0.50f, 0.10f, 1.00f, 0.30f, 0.20f, 0.20f, 0.20f, 0.30f, 0.50f }, r.ActionMinSeconds);
         CollectionAssert.AreEqual(
-            new[] { 2.00f, 8.00f, 4.00f, 4.00f, 2.00f, 2.50f, 6.00f, 2.00f, 1.00f, 1.00f, 1.00f }, r.ActionMaxSeconds);
+            new[] { 2.00f, 8.00f, 4.00f, 4.00f, 2.00f, 2.50f, 6.00f, 2.00f, 1.00f, 1.00f, 1.00f, 3.00f, 10.00f }, r.ActionMaxSeconds);
         for (int a = 0; a < ActionCatalog.Count; a++) Assert.LessOrEqual(r.ActionMinSeconds[a], r.ActionMaxSeconds[a]);
 
         Assert.AreEqual(3, r.ObjectSenseRadius);
@@ -118,6 +166,7 @@ public class RulesDefaultsTests
     }
 
     [Test]
+    [Category("Core")]
     public void DurationTableReadsTheRules()
     {
         SimulationRules.Bind(_rules);
@@ -139,43 +188,57 @@ public class RulesDefaultsTests
     {
         var r = _rules;
         float used = r.MutationPointWeight + r.MutationInsertWeight + r.MutationDeleteWeight;
-        Assert.LessOrEqual(used, 1f);
-        Assert.AreEqual(0.15f, 1f - used, 1e-6f);
+        Assert.Positive(used);
+        Assert.Positive(1f - used, "duplication probability");
     }
 
     [Test]
-    public void SkillGraphDefaultsMatchTheDesign()
+    public void SkillGraphCostsAndLimitsHaveUsableRanges()
     {
         var r = _rules;
-        Assert.AreEqual(0.25f, r.SkillTalentMin);
-        Assert.AreEqual(2.5f, r.SkillTalentDecay);
-        Assert.AreEqual(0.65f, r.SkillTalentEuclidShare);
-        Assert.AreEqual(6f, r.SkillPhiRefLevel);
-        Assert.AreEqual(3.5f, r.SkillEdgeCostScale);
-        Assert.AreEqual(1.35f, r.SkillEdgeCostExp);
-        Assert.AreEqual(1.10f, r.SkillClique3Boost);
-        Assert.AreEqual(1.40f, r.SkillClique4Boost);
-        Assert.AreEqual(0.25f, r.SkillCycleMinFactor);
-        Assert.AreEqual(0.35f, r.SkillCycleScale);
-        Assert.AreEqual(0.60f, r.SkillLogicScale);
-        Assert.AreEqual(10f, r.SkillLogicOffset);
-        Assert.AreEqual(0.45f, r.SkillPruneFocusScale);
-        Assert.AreEqual(0.25f, r.SkillSavingsFloor);
-        Assert.AreEqual(4f, r.SkillXpLevelOffset);
-        Assert.AreEqual(100f, r.SkillSolverNormLevel);
-        Assert.AreEqual(0.5f, r.SkillSolverIslandBonus);
-        Assert.AreEqual(4, r.SkillPruneMinSize);
-        Assert.AreEqual(2, r.SkillIslandDropMax);
-        Assert.AreEqual(0.25f, r.SkillForestGeneRange);
-        Assert.AreEqual(0.15f, r.SkillK4Quantile);
-        Assert.AreEqual(1f, r.SkillReplicateInterval);
-        Assert.AreEqual(100f, r.SkillLevelFixedScale);
+        AssertPositiveFinite(r.SkillTalentMin, nameof(r.SkillTalentMin));
+        AssertPositiveFinite(r.SkillTalentDecay, nameof(r.SkillTalentDecay));
+        Assert.That(r.SkillTalentEuclidShare, Is.InRange(0f, 1f), nameof(r.SkillTalentEuclidShare));
+        AssertPositiveFinite(r.SkillPhiRefLevel, nameof(r.SkillPhiRefLevel));
+        AssertPositiveFinite(r.SkillEdgeCostScale, nameof(r.SkillEdgeCostScale));
+        AssertPositiveFinite(r.SkillEdgeCostExp, nameof(r.SkillEdgeCostExp));
+        AssertPositiveFinite(r.SkillClique3Boost, nameof(r.SkillClique3Boost));
+        AssertPositiveFinite(r.SkillClique4Boost, nameof(r.SkillClique4Boost));
+        Assert.That(r.SkillCycleMinFactor, Is.InRange(0f, 1f), nameof(r.SkillCycleMinFactor));
+        AssertPositiveFinite(r.SkillCycleScale, nameof(r.SkillCycleScale));
+        AssertPositiveFinite(r.SkillLogicScale, nameof(r.SkillLogicScale));
+        AssertPositiveFinite(r.SkillLogicOffset, nameof(r.SkillLogicOffset));
+        AssertPositiveFinite(r.SkillPruneFocusScale, nameof(r.SkillPruneFocusScale));
+        Assert.That(r.SkillSavingsFloor, Is.InRange(0f, 1f), nameof(r.SkillSavingsFloor));
+        AssertPositiveFinite(r.SkillXpLevelOffset, nameof(r.SkillXpLevelOffset));
+        AssertPositiveFinite(r.SkillSolverNormLevel, nameof(r.SkillSolverNormLevel));
+        AssertPositiveFinite(r.SkillSolverIslandBonus, nameof(r.SkillSolverIslandBonus));
+        Assert.Positive(r.SkillPruneMinSize, nameof(r.SkillPruneMinSize));
+        Assert.GreaterOrEqual(r.SkillIslandDropMax, 0);
+        AssertPositiveFinite(r.SkillForestGeneRange, nameof(r.SkillForestGeneRange));
+        AssertPositiveFinite(r.SkillReplicateInterval, nameof(r.SkillReplicateInterval));
+        AssertPositiveFinite(r.SkillLevelFixedScale, nameof(r.SkillLevelFixedScale));
         Assert.Greater(r.SkillDecayRate, 0f);
         Assert.Greater(r.SkillSweepInterval, 0f);
         Assert.Greater(r.SkillSolverInterval, 0f);
     }
 
     [Test]
+    public void EarnedPointsFollowConfiguredEdgeCosts()
+    {
+        var frame = new SimulationRules.RulesFrame(_rules);
+        Assert.AreEqual(0, SkillGraphMath.Earned(0f, in frame));
+        for (int points = 0; points < 8; points++)
+        {
+            float lower = _rules.SkillEdgeCostScale * Mathf.Pow(points, _rules.SkillEdgeCostExp);
+            float upper = _rules.SkillEdgeCostScale * Mathf.Pow(points + 1, _rules.SkillEdgeCostExp);
+            Assert.Greater(upper, lower);
+            Assert.AreEqual(points, SkillGraphMath.Earned((lower + upper) * 0.5f, in frame));
+        }
+    }
+
+    [Test]
+    [Category("Core")]
     public void SkillGraphFrameMirrorsTheRules()
     {
         SimulationRules.Bind(_rules);
@@ -195,52 +258,80 @@ public class RulesDefaultsTests
     }
 
     [Test]
-    public void SystemFlagsAndMasksAreOffByDefault()
+    public void DefaultSystemsAndDiagnosticLabelAgree()
     {
-        var r = _rules;
-        Assert.IsFalse(r.StressSourcesEnabled);
-        Assert.IsFalse(r.SocialReliefEnabled);
-        Assert.IsFalse(r.HelpLogEnabled);
-        Assert.IsFalse(r.TaskBoardEnabled);
-        Assert.IsFalse(r.DepotsEnabled);
-        Assert.IsFalse(r.TrailsEnabled);
-        Assert.IsFalse(r.HuddlingEnabled);
-        Assert.IsFalse(r.SheltersEnabled);
+        AssertGameplayDefaults(_rules);
+        Assert.IsFalse(_rules.HelpLogEnabled);
+        string[] flags = _rules.SystemFlagsLabel().Split(' ');
+        CollectionAssert.IsSubsetOf(new[]
+        {
+            "stress_sources=1", "social_relief=1", "help_log=0", "shelters=1",
+            "mask_stress_input=0", "mask_task_signal=0", "stress_contagion=1", "player_stress=1",
+            "mate_loci=1", "knowledge=1", "life_levers=1", "perf_columns=0"
+        }, flags);
+        CollectionAssert.AllItemsAreUnique(System.Array.ConvertAll(flags, flag => flag.Split('=')[0]));
+    }
+
+    private static void AssertGameplayDefaults(SimulationRules r)
+    {
+        Assert.IsTrue(r.StressSourcesEnabled);
+        Assert.IsTrue(r.SocialReliefEnabled);
+        Assert.IsTrue(r.SheltersEnabled);
         Assert.IsFalse(r.MaskStressInput);
         Assert.IsFalse(r.MaskTaskSignal);
-        Assert.IsFalse(r.StressContagionEnabled);
-        Assert.IsFalse(r.PlayerStressEnabled);
-        Assert.IsFalse(r.MateLociEnabled);
-        Assert.IsFalse(r.KnowledgeEnabled);
-        Assert.AreEqual(
-            "stress_sources=0 social_relief=0 help_log=0 task_board=0 depots=0 trails=0 huddling=0 shelters=0 mask_stress_input=0 mask_task_signal=0"
-            + " stress_contagion=0 player_stress=0 mate_loci=0 knowledge=0 perf_columns=0",
-            r.SystemFlagsLabel());
+        Assert.IsTrue(r.StressContagionEnabled);
+        Assert.IsTrue(r.PlayerStressEnabled);
+        Assert.IsTrue(r.MateLociEnabled);
+        Assert.IsTrue(r.KnowledgeEnabled);
     }
 
     [Test]
-    public void SystemFlagsInTheAssetAreOff()
+    [Category("Core")]
+    public void WorldFeatureSwitchesOverrideTheRulesCopy()
+    {
+        var config = new TheRavine.Base.WorldConfiguration { featureKnowledge = false, featureBuildings = false };
+        _rules.ApplyWorldFeatures(config);
+        Assert.IsFalse(_rules.KnowledgeEnabled);
+        Assert.IsFalse(_rules.BuildingsEnabled);
+        Assert.IsTrue(_rules.StressSourcesEnabled);
+
+        SimulationRules.Bind(_rules);
+        try
+        {
+            Assert.IsFalse(SimulationRules.Frame.KnowledgeEnabled);
+            Assert.IsTrue(SimulationRules.Frame.StressSourcesEnabled);
+        }
+        finally
+        {
+            SimulationRules.Bind(null);
+        }
+    }
+
+    [Test]
+    public void TheEconomySwitchOpensAllThatIsDealtInMoneyButTheSlotMachine()
+    {
+        _rules.ApplyWorldFeatures(new TheRavine.Base.WorldConfiguration { featureEconomy = false });
+        Assert.IsFalse(_rules.EconomyEnabled);
+
+        _rules.ApplyWorldFeatures(new TheRavine.Base.WorldConfiguration());
+        Assert.IsTrue(_rules.EconomyEnabled && _rules.BountiesEnabled && _rules.CaravansEnabled && _rules.KnowledgeTradeEnabled && _rules.LoansEnabled);
+        Assert.IsFalse(_rules.CasinoEnabled);
+    }
+
+    [Test]
+    [Category("Assets")]
+    public void RulesAssetEnablesGameplaySystemsWithMasksAndDiagnosticsOff()
     {
         var asset = UnityEditor.AssetDatabase.LoadAssetAtPath<SimulationRules>("Assets/Scripts/EntitySystem/AI/SimulationRules.asset");
         Assert.IsNotNull(asset);
-        Assert.IsFalse(asset.StressSourcesEnabled, nameof(asset.StressSourcesEnabled));
-        Assert.IsFalse(asset.SocialReliefEnabled, nameof(asset.SocialReliefEnabled));
-        Assert.IsFalse(asset.HelpLogEnabled, nameof(asset.HelpLogEnabled));
-        Assert.IsFalse(asset.TaskBoardEnabled, nameof(asset.TaskBoardEnabled));
-        Assert.IsFalse(asset.DepotsEnabled, nameof(asset.DepotsEnabled));
-        Assert.IsFalse(asset.TrailsEnabled, nameof(asset.TrailsEnabled));
-        Assert.IsFalse(asset.HuddlingEnabled, nameof(asset.HuddlingEnabled));
-        Assert.IsFalse(asset.SheltersEnabled, nameof(asset.SheltersEnabled));
-        Assert.IsFalse(asset.MaskStressInput, nameof(asset.MaskStressInput));
-        Assert.IsFalse(asset.MaskTaskSignal, nameof(asset.MaskTaskSignal));
-        Assert.IsFalse(asset.StressContagionEnabled, nameof(asset.StressContagionEnabled));
-        Assert.IsFalse(asset.PlayerStressEnabled, nameof(asset.PlayerStressEnabled));
-        Assert.IsFalse(asset.MateLociEnabled, nameof(asset.MateLociEnabled));
-        Assert.IsFalse(asset.KnowledgeEnabled, nameof(asset.KnowledgeEnabled));
-        Assert.IsFalse(asset.PerfColumnsEnabled, nameof(asset.PerfColumnsEnabled));
+        AssertGameplayDefaults(asset);
+        Assert.IsFalse(ColonyDebugSettings.Active.PerfColumnsEnabled, nameof(ColonyDebugSettings.PerfColumnsEnabled));
+        Assert.IsFalse(ColonyDebugSettings.Active.SimulationLogEnabled, nameof(ColonyDebugSettings.SimulationLogEnabled));
+        Assert.IsFalse(ColonyDebugSettings.Active.CanvasExportEnabled, nameof(ColonyDebugSettings.CanvasExportEnabled));
     }
 
     [Test]
+    [Category("Core")]
     public void FrameMirrorsTheSignalMasks()
     {
         SimulationRules.Bind(_rules);

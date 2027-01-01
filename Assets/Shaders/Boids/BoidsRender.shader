@@ -18,53 +18,77 @@ Shader "TheRavine/Menu/BoidsRender"
     {
         Tags { "RenderType"="Opaque" "Queue"="Geometry" "RenderPipeline"="UniversalPipeline" }
 
+        Cull Off
+
+        HLSLINCLUDE
+        #pragma target 4.5
+        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+
+        struct Boid
+        {
+            float3 position;
+            float phase;
+            float3 velocity;
+            float bank;
+        };
+
+        StructuredBuffer<Boid> _Boids;
+        float3 _Center;
+        float _Tm;
+
+        CBUFFER_START(UnityPerMaterial)
+            float4 _ColorA;
+            float4 _ColorB;
+            float4 _FogColor;
+            float4 _SpeedRange;
+            float4 _FadeRange;
+            float _Rim;
+            float _Scale;
+            float _FlapSpeed;
+            float _FlapAmp;
+            float _BankGain;
+        CBUFFER_END
+
+        struct Attributes
+        {
+            float3 positionOS : POSITION;
+            float3 normalOS : NORMAL;
+            float2 uv : TEXCOORD0;
+        };
+
+        void BoidVertex(Attributes v, Boid b, out float3 positionWS, out float3 normalWS, out float speed)
+        {
+            speed = length(b.velocity);
+            float3 f = b.velocity / max(speed, 1e-4);
+            float3 refUp = abs(f.y) > 0.99 ? float3(1, 0, 0) : float3(0, 1, 0);
+            float3 r = normalize(cross(refUp, f));
+            float3 u = cross(f, r);
+
+            float sn, cs;
+            sincos(b.bank * _BankGain, sn, cs);
+            float3 r2 = r * cs + u * sn;
+            float3 u2 = cross(f, r2);
+
+            float flap = sin(_Tm * _FlapSpeed * (0.6 + speed * 0.12) + b.phase) * _FlapAmp * v.uv.x;
+            float3 local = v.positionOS * _Scale;
+            local.y += flap * _Scale;
+
+            positionWS = _Center + b.position + r2 * local.x + u2 * local.y + f * local.z;
+            normalWS = normalize(r2 * v.normalOS.x + u2 * v.normalOS.y + f * v.normalOS.z);
+        }
+        ENDHLSL
+
         Pass
         {
             Name "ForwardLit"
             Tags { "LightMode"="UniversalForward" }
-            Cull Off
             ZTest LEqual
             ZWrite On
 
             HLSLPROGRAM
-            #pragma target 4.5
             #pragma vertex vert
             #pragma fragment frag
-
-            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
-            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
-
-            struct Boid
-            {
-                float3 position;
-                float phase;
-                float3 velocity;
-                float bank;
-            };
-
-            StructuredBuffer<Boid> _Boids;
-            float3 _Center;
-            float _Tm;
-
-            CBUFFER_START(UnityPerMaterial)
-                float4 _ColorA;
-                float4 _ColorB;
-                float4 _FogColor;
-                float4 _SpeedRange;
-                float4 _FadeRange;
-                float _Rim;
-                float _Scale;
-                float _FlapSpeed;
-                float _FlapAmp;
-                float _BankGain;
-            CBUFFER_END
-
-            struct Attributes
-            {
-                float3 positionOS : POSITION;
-                float3 normalOS : NORMAL;
-                float2 uv : TEXCOORD0;
-            };
 
             struct Varyings
             {
@@ -81,26 +105,13 @@ Shader "TheRavine/Menu/BoidsRender"
             Varyings vert(Attributes v, uint id : SV_InstanceID)
             {
                 Boid b = _Boids[id];
-                float speed = length(b.velocity);
-                float3 f = b.velocity / max(speed, 1e-4);
-                float3 refUp = abs(f.y) > 0.99 ? float3(1, 0, 0) : float3(0, 1, 0);
-                float3 r = normalize(cross(refUp, f));
-                float3 u = cross(f, r);
-
-                float sn, cs;
-                sincos(b.bank * _BankGain, sn, cs);
-                float3 r2 = r * cs + u * sn;
-                float3 u2 = cross(f, r2);
-
-                float flap = sin(_Tm * _FlapSpeed * (0.6 + speed * 0.12) + b.phase) * _FlapAmp * v.uv.x;
-                float3 local = v.positionOS * _Scale;
-                local.y += flap * _Scale;
-
-                float3 world = _Center + b.position + r2 * local.x + u2 * local.y + f * local.z;
+                float3 positionWS, normalWS;
+                float speed;
+                BoidVertex(v, b, positionWS, normalWS, speed);
 
                 Varyings o;
-                o.positionCS = TransformWorldToHClip(world);
-                o.normalWS = normalize(r2 * v.normalOS.x + u2 * v.normalOS.y + f * v.normalOS.z);
+                o.positionCS = TransformWorldToHClip(positionWS);
+                o.normalWS = normalWS;
 
                 float t = saturate((speed - _SpeedRange.x) / max(_SpeedRange.y - _SpeedRange.x, 1e-3));
                 float h = BoidHash(asuint(b.phase));
@@ -130,45 +141,10 @@ Shader "TheRavine/Menu/BoidsRender"
 
             ZWrite On
             ColorMask R
-            Cull Off
 
             HLSLPROGRAM
-            #pragma target 4.5
             #pragma vertex vertDepth
             #pragma fragment fragDepth
-
-            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
-
-            struct Boid
-            {
-                float3 position;
-                float phase;
-                float3 velocity;
-                float bank;
-            };
-
-            StructuredBuffer<Boid> _Boids;
-            float3 _Center;
-            float _Tm;
-
-            CBUFFER_START(UnityPerMaterial)
-                float4 _ColorA;
-                float4 _ColorB;
-                float4 _FogColor;
-                float4 _SpeedRange;
-                float4 _FadeRange;
-                float _Rim;
-                float _Scale;
-                float _FlapSpeed;
-                float _FlapAmp;
-                float _BankGain;
-            CBUFFER_END
-
-            struct Attributes
-            {
-                float3 positionOS : POSITION;
-                float2 uv : TEXCOORD0;
-            };
 
             struct VaryingsDepth
             {
@@ -177,32 +153,56 @@ Shader "TheRavine/Menu/BoidsRender"
 
             VaryingsDepth vertDepth(Attributes v, uint id : SV_InstanceID)
             {
-                Boid b = _Boids[id];
-                float speed = length(b.velocity);
-                float3 f = b.velocity / max(speed, 1e-4);
-                float3 refUp = abs(f.y) > 0.99 ? float3(1, 0, 0) : float3(0, 1, 0);
-                float3 r = normalize(cross(refUp, f));
-                float3 u = cross(f, r);
-
-                float sn, cs;
-                sincos(b.bank * _BankGain, sn, cs);
-                float3 r2 = r * cs + u * sn;
-                float3 u2 = cross(f, r2);
-
-                float flap = sin(_Tm * _FlapSpeed * (0.6 + speed * 0.12) + b.phase) * _FlapAmp * v.uv.x;
-                float3 local = v.positionOS * _Scale;
-                local.y += flap * _Scale;
-
-                float3 world = _Center + b.position + r2 * local.x + u2 * local.y + f * local.z;
+                float3 positionWS, normalWS;
+                float speed;
+                BoidVertex(v, _Boids[id], positionWS, normalWS, speed);
 
                 VaryingsDepth o;
-                o.positionCS = TransformWorldToHClip(world);
+                o.positionCS = TransformWorldToHClip(positionWS);
                 return o;
             }
 
             half4 fragDepth(VaryingsDepth i) : SV_Target
             {
                 return 0;
+            }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "DepthNormals"
+            Tags { "LightMode" = "DepthNormals" }
+
+            ZWrite On
+
+            HLSLPROGRAM
+            #pragma vertex NormalsVert
+            #pragma fragment NormalsFrag
+            #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
+            #include "Assets/Shaders/Include/DepthNormals.hlsl"
+
+            struct NormalsVaryings
+            {
+                float4 positionCS : SV_POSITION;
+                float3 normalWS : TEXCOORD0;
+            };
+
+            NormalsVaryings NormalsVert(Attributes v, uint id : SV_InstanceID)
+            {
+                float3 positionWS, normalWS;
+                float speed;
+                BoidVertex(v, _Boids[id], positionWS, normalWS, speed);
+
+                NormalsVaryings o;
+                o.positionCS = TransformWorldToHClip(positionWS);
+                o.normalWS = normalWS;
+                return o;
+            }
+
+            half4 NormalsFrag(NormalsVaryings i, half facing : VFACE) : SV_Target
+            {
+                return EncodeDepthNormals(i.normalWS * (facing > 0 ? 1.0 : -1.0));
             }
             ENDHLSL
         }

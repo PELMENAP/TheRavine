@@ -6,6 +6,22 @@ namespace TheRavine.EntityControl
 {
     public partial class PlayerController
     {
+#if UNITY_EDITOR
+        public Camera LocalViewCamera => playerCamera;
+        public Light LocalHeldLight => heldLight;
+
+        public void CollectCaptureRoots(List<Transform> roots)
+        {
+            roots.Clear();
+            if (!IsSpawned || !IsOwner) return;
+            roots.Add(transform);
+            if (playerAnimator != null) roots.Add(playerAnimator.transform);
+            roots.Add(crosshair);
+            roots.Add(jumpIndicator);
+            roots.Add(staminaFill);
+            roots.Add(placementOutline?.VisualRoot);
+        }
+#endif
         private readonly CreatureTint bodyTint = new();
         private bool bodyTintBound;
 

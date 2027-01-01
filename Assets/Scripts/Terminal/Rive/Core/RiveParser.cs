@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
-using ZLinq;
 
 namespace TheRavine.Base
 {
@@ -11,6 +10,7 @@ namespace TheRavine.Base
         private List<Token> _tokens;
         private int _position;
         private int _depth;
+        private int _loopDepth;
 
         public const int MaxSourceLength = 65536;
         public const int MaxTokens = 16384;
@@ -34,7 +34,12 @@ namespace TheRavine.Base
             ["log"] = TokenType.Log,
             ["wait"] = TokenType.Wait,
             ["get"] = TokenType.Get,
-            ["send"] = TokenType.Send
+            ["send"] = TokenType.Send,
+            ["sense"] = TokenType.Sense,
+            ["elif"] = TokenType.Elif,
+            ["while"] = TokenType.While,
+            ["break"] = TokenType.Break,
+            ["continue"] = TokenType.Continue
         };
         
         public ProgramNode Parse(string fileName, string content)
@@ -42,6 +47,7 @@ namespace TheRavine.Base
             _tokens = null;
             _position = 0;
             _depth = 0;
+            _loopDepth = 0;
 
             if (content.Length > MaxSourceLength)
                 throw LogAndThrow($"Source is longer than {MaxSourceLength} characters", 0);
@@ -58,16 +64,19 @@ namespace TheRavine.Base
             }
             
             program.Statements = ParseStatements(TokenType.EOF);
+            if (!Check(TokenType.EOF))
+                throw LogAndThrow($"Unexpected '{Current().Value}' outside an if block");
             
             return program;
         }
         
         private List<string> PreprocessLines(string content)
         {
-            return content.Split('\n').AsValueEnumerable()
-                .Select(l => l.Trim())
-                .Where(l => !string.IsNullOrEmpty(l) && !l.StartsWith("&"))
-                .ToList();
+            var raw = content.Split('\n');
+            var lines = new List<string>(raw.Length);
+            for (int i = 0; i < raw.Length; i++)
+                lines.Add(raw[i].Trim());
+            return lines;
         }
         
         private List<Token> Tokenize(List<string> lines)
@@ -77,6 +86,9 @@ namespace TheRavine.Base
             for (int lineIndex = 0; lineIndex < lines.Count; lineIndex++)
             {
                 var line = lines[lineIndex];
+                if (line.Length == 0 || line[0] == '&') continue;
+
+                int lineNumber = lineIndex + 1;
                 int pos = 0;
                 
                 while (pos < line.Length)
@@ -89,7 +101,7 @@ namespace TheRavine.Base
                     
                     if (line[pos] == '>' && pos + 1 < line.Length && line[pos + 1] == '>')
                     {
-                        AddToken(tokens, TokenType.Return, ">>", lineIndex);
+                        AddToken(tokens, TokenType.Return, ">>", lineNumber);
                         pos += 2;
                         continue;
                     }
@@ -97,7 +109,7 @@ namespace TheRavine.Base
                     if (line[pos] == '~')
                     {
                         var cmdEnd = line.Length;
-                        AddToken(tokens, TokenType.TerminalCommand, line.Substring(pos, cmdEnd - pos), lineIndex);
+                        AddToken(tokens, TokenType.TerminalCommand, line.Substring(pos, cmdEnd - pos), lineNumber);
                         pos = cmdEnd;
                         continue;
                     }
@@ -108,13 +120,13 @@ namespace TheRavine.Base
                         if (twoChar == ">=" || twoChar == "<=" || twoChar == "==" || twoChar == "!=" ||
                                 twoChar == "&&" || twoChar == "||")
                         {
-                            AddToken(tokens, TokenType.Operator, twoChar, lineIndex);
+                            AddToken(tokens, TokenType.Operator, twoChar, lineNumber);
                             pos += 2;
                             continue;
                         }
                     }
                     
-                    if ("(){}=+-*/<>,[]:!".Contains(line[pos]))
+                    if ("(){}=+-*/%<>,[]:!".Contains(line[pos]))
                     {
                         var type = line[pos] switch
                         {
@@ -128,7 +140,7 @@ namespace TheRavine.Base
                             ',' => TokenType.Comma,
                             _ => TokenType.Operator
                         };
-                        AddToken(tokens, type, line[pos].ToString(), lineIndex);
+                        AddToken(tokens, type, line[pos].ToString(), lineNumber);
                         pos++;
                         continue;
                     }
@@ -138,7 +150,7 @@ namespace TheRavine.Base
                         int start = pos;
                         while (pos < line.Length && char.IsDigit(line[pos]))
                             pos++;
-                        AddToken(tokens, TokenType.Number, line.Substring(start, pos - start), lineIndex);
+                        AddToken(tokens, TokenType.Number, line.Substring(start, pos - start), lineNumber);
                         continue;
                     }
 
@@ -150,14 +162,14 @@ namespace TheRavine.Base
 
                         var word = line.Substring(start, pos - start);
                         var type = Keywords.TryGetValue(word, out var kwType) ? kwType : TokenType.Identifier;
-                        AddToken(tokens, type, word, lineIndex);
+                        AddToken(tokens, type, word, lineNumber);
                         continue;
                     }
                     
-                    throw LogAndThrow($"Unexpected character: {line[pos]}", lineIndex);
+                    throw LogAndThrow($"Unexpected character: {line[pos]}", lineNumber);
                 }
                 
-                AddToken(tokens, TokenType.NewLine, "\n", lineIndex);
+                AddToken(tokens, TokenType.NewLine, "\n", lineNumber);
             }
             
             tokens.Add(new Token(TokenType.EOF, "", lines.Count));
@@ -203,7 +215,7 @@ namespace TheRavine.Base
             var statements = new List<StatementNode>();
             SkipNewLines();
             
-            while (!Check(endToken) && !Check(TokenType.Else))
+            while (!Check(endToken) && !Check(TokenType.Else) && !Check(TokenType.Elif))
             {
                 statements.Add(ParseStatement());
                 SkipNewLines();
@@ -226,6 +238,12 @@ namespace TheRavine.Base
                 statement = ParseIf();
             else if (Match(TokenType.For))
                 statement = ParseFor();
+            else if (Match(TokenType.While))
+                statement = ParseWhile();
+            else if (Match(TokenType.Break))
+                statement = InsideLoop(new BreakNode(), "break");
+            else if (Match(TokenType.Continue))
+                statement = InsideLoop(new ContinueNode(), "continue");
             else if (Match(TokenType.Log))
                 statement = ParseLog();
             else if (Match(TokenType.Wait))
@@ -292,13 +310,25 @@ namespace TheRavine.Base
             var thenBlock = ParseStatements(TokenType.End);
             List<StatementNode> elseBlock = new();
             
-            if (Match(TokenType.Else))
+            if (Check(TokenType.Elif))
             {
-                SkipNewLines();
-                elseBlock = ParseStatements(TokenType.End);
+                EnterNesting();
+                var line = Advance().Line;
+                var nested = ParseIf();
+                nested.Line = line;
+                elseBlock.Add(nested);
+                _depth--;
             }
-            
-            Consume(TokenType.End, "Expected 'end' after if block");
+            else
+            {
+                if (Match(TokenType.Else))
+                {
+                    SkipNewLines();
+                    elseBlock = ParseStatements(TokenType.End);
+                }
+
+                Consume(TokenType.End, "Expected 'end' after if block");
+            }
             
             return new IfNode
             {
@@ -319,7 +349,7 @@ namespace TheRavine.Base
             var endExpr = ParseExpression();
             SkipNewLines();
             
-            var body = ParseStatements(TokenType.End);
+            var body = ParseLoopBody();
             Consume(TokenType.End, "Expected 'end' after for loop");
             
             return new ForLoopNode
@@ -331,18 +361,42 @@ namespace TheRavine.Base
             };
         }
 
+        private WhileNode ParseWhile()
+        {
+            var condition = ParseExpression();
+            SkipNewLines();
+
+            var body = ParseLoopBody();
+            Consume(TokenType.End, "Expected 'end' after while loop");
+
+            return new WhileNode { Condition = condition, Body = body };
+        }
+
+        private List<StatementNode> ParseLoopBody()
+        {
+            _loopDepth++;
+            var body = ParseStatements(TokenType.End);
+            _loopDepth--;
+            return body;
+        }
+
+        private StatementNode InsideLoop(StatementNode statement, string word)
+        {
+            if (_loopDepth == 0)
+                throw LogAndThrow($"'{word}' outside a loop", Previous().Line);
+
+            return statement;
+        }
+
         private LogNode ParseLog()
         {
             var exprStart = _position;
             var expr = ParseExpression();
 
-            var originalTokens = _tokens.AsValueEnumerable()
-                .Skip(exprStart)
-                .Take(_position - exprStart)
-                .Select(t => t.Value)
-                .ToList();
-
-            var originalExpr = string.Join("", originalTokens);
+            var sb = new System.Text.StringBuilder();
+            for (int i = exprStart; i < _position; i++)
+                sb.Append(_tokens[i].Value);
+            var originalExpr = sb.ToString();
 
             return new LogNode
             {
@@ -494,7 +548,7 @@ namespace TheRavine.Base
         {
             var expr = ParsePrimary();
             
-            while (Check(TokenType.Operator) && (Current().Value == "*" || Current().Value == "/"))
+            while (Check(TokenType.Operator) && (Current().Value == "*" || Current().Value == "/" || Current().Value == "%"))
             {
                 var op = Current().Value;
                 Advance();
@@ -504,7 +558,7 @@ namespace TheRavine.Base
                 {
                     Left = expr,
                     Right = right,
-                    Operator = op == "*" ? BinaryOperator.Multiply : BinaryOperator.Divide
+                    Operator = op == "*" ? BinaryOperator.Multiply : op == "/" ? BinaryOperator.Divide : BinaryOperator.Modulo
                 };
             }
             
@@ -576,6 +630,14 @@ namespace TheRavine.Base
                 };
             }
 
+            if (Match(TokenType.Sense))
+            {
+                Consume(TokenType.LeftParen, "Expected '(' after 'sense'");
+                var sensorName = Consume(TokenType.Identifier, "Expected sensor name").Value;
+                Consume(TokenType.RightParen, "Expected ')' after sensor name");
+                return new SenseNode { SensorName = sensorName };
+            }
+
             if (Match(TokenType.LeftParen))
             {
                 var expr = ParseExpression();
@@ -626,10 +688,13 @@ namespace TheRavine.Base
 
         private bool Match(params TokenType[] types)
         {
-            if (types.AsValueEnumerable().Any(Check))
+            for (int i = 0; i < types.Length; i++)
             {
-                Advance();
-                return true;
+                if (Check(types[i]))
+                {
+                    Advance();
+                    return true;
+                }
             }
             return false;
         }
@@ -699,7 +764,8 @@ namespace TheRavine.Base
         LeftParen, RightParen, LeftBrace, RightBrace,
         Equal, Comma, NewLine,
         Int, If, Else, For, To, End, Log, Return, TerminalCommand,
-        Wait, Get, Send,
+        Wait, Get, Send, Sense,
+        Elif, While, Break, Continue,
         EOF,
         LeftBracket, RightBracket
     }

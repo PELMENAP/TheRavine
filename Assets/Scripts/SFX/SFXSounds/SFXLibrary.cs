@@ -11,6 +11,7 @@ public class SFXLibrary : ScriptableObject
     [SerializeField] private SoundCueProfile[] cueProfiles;
     [SerializeField] private AudioClip clusterLoop;
     [SerializeField, Range(0f, 1f)] private float clusterVolume = 0.8f;
+    [SerializeField, HideInInspector] private int boundRevision;
     
     private Dictionary<SFXType, SFXCollection> collectionMap;
     private SoundCueTable cueTable;
@@ -19,6 +20,8 @@ public class SFXLibrary : ScriptableObject
     {
         BuildLookup();
     }
+
+    private void OnValidate() => cueTable = null;
 
     private void BuildLookup()
     {
@@ -44,6 +47,9 @@ public class SFXLibrary : ScriptableObject
         return collectionMap.GetValueOrDefault(type);
     }
 
+    // The set of imported clips that SoundBindingSetup has already offered to this library.
+    public int BoundRevision => boundRevision;
+
     public AudioClip ClusterLoop => clusterLoop;
 
     public float ClusterVolume => clusterVolume;
@@ -59,8 +65,15 @@ public class SFXLibrary : ScriptableObject
             case SoundCue.Footstep: type = SFXType.Footstep; return true;
             case SoundCue.Land: type = SFXType.Land; return true;
             case SoundCue.BodyImpact: type = SFXType.Impact; return true;
+            case SoundCue.Break:
             case SoundCue.Gather: type = SFXType.PickupItem; return true;
+            case SoundCue.Build:
             case SoundCue.PlaceBlock: type = SFXType.DropItem; return true;
+            case SoundCue.Attack:
+            case SoundCue.Damage:
+            case SoundCue.Burn:
+            case SoundCue.WindHit:
+            case SoundCue.LightningHit: type = SFXType.Impact; return true;
             default: type = default; return false;
         }
     }
@@ -94,6 +107,7 @@ public class SFXLibrary : ScriptableObject
         SoundCueProfile profile = table.ProfileOf(request.Cue);
         play.Cue = request.Cue;
         play.Radius = profile.Radius;
+        play.NearDistance = Mathf.Min(profile.NearDistance, profile.Radius * 0.9f);
         play.Raw = SoundSalience.Raw(profile.Priority, request.Intensity, choice.Gain);
 
         if (!choice.IsLegacy)
@@ -106,7 +120,7 @@ public class SFXLibrary : ScriptableObject
             float speed = request.SpeedOrNeutral;
             play.Clip = clip;
             play.Pitch = SoundModulation.Pitch(RavineRandom.RangeFloat(Mathf.Min(entry.PitchMin, entry.PitchMax), Mathf.Max(entry.PitchMin, entry.PitchMax)), entry, size, speed);
-            play.Volume = SoundModulation.Volume(entry.Gain, entry, profile, request.Intensity, size, speed);
+            play.Volume = request.VolumeScale * SoundModulation.Volume(entry.Gain, entry, profile, request.Intensity, size, speed);
             return true;
         }
 
@@ -118,7 +132,7 @@ public class SFXLibrary : ScriptableObject
         float shaped = profile.IntensityFloor + (1f - profile.IntensityFloor) * VoiceBudget.ClampScore(request.Intensity);
         play.Clip = legacy;
         play.Pitch = collection.GetRandomPitch();
-        play.Volume = Mathf.Clamp01(collection.GetRandomVolume() * shaped);
+        play.Volume = request.VolumeScale * Mathf.Clamp01(collection.GetRandomVolume() * shaped);
         return true;
     }
 }

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Unity.Mathematics;
 using Unity.Profiling;
 
@@ -11,39 +12,85 @@ public sealed class SkillGraphSolver
     private readonly float[] _meanTalent = new float[SkillAtlas.MaxCount];
     private readonly float[] _need = new float[(int)SkillNeed.Count];
     private readonly int[] _single = new int[1];
-    private float4 _weights;
     private ulong _openMask;
     private ulong _rootMask;
 
-    public int Step(ColonyState colony, SkillGraphStore store, SkillAtlas atlas, SimulationRules rules)
+    public int Step(ColonyState colony, IReadOnlyList<EntityModel> agents, SkillGraphStore store, SkillAtlas atlas, SimulationRules rules)
     {
+        using var scope = StepMarker.Auto();
         var topology = colony.SkillTopology;
-        if (topology == null || !topology.IsCreated) return 0;
-        FillNeeds(colony, in SimulationRules.Frame);
-        return Run(topology, colony.Index, colony.Members, colony.Pressure, store, atlas, rules);
+        if (topology == null || !topology.IsCreated || store.SkillCount != atlas.Count || topology.Count != atlas.Count) return 0;
+        ref readonly var f = ref SimulationRules.Frame;
+        FillNeeds(colony, in f);
+        Span<float> personal = stackalloc float[(int)SkillNeed.Count];
+        Span<float> total = stackalloc float[(int)SkillNeed.Count];
+        total.Clear();
+        var members = colony.Members;
+        if (members.IsEmpty) return 0;
+        // Validate the roster before charging any member, including during swap-back.
+        foreach (int index in members)
+            if ((uint)index >= (uint)agents.Count || (uint)index >= (uint)store.Capacity ||
+                !EntityManager.IsTickable(agents[index]) || agents[index].ManagerIndex != index) return 0;
+
+        foreach (int index in members)
+        {
+            var agent = agents[index];
+            agent.ReadSkillNeeds(personal);
+            for (int n = 0; n < total.Length; n++) total[n] += personal[n];
+            if (store.XpPool(index) >= f.SkillXpInvestStep)
+                Invest(index, personal, store, topology, atlas, rules, in f);
+        }
+
+        // All members see the same colony baseline. Only shared links use the mean personal demand.
+        for (int n = 0; n < total.Length; n++) _need[n] = math.lerp(_need[n], total[n] / members.Length, f.SkillPersonalShare);
+        return Run(topology, colony.Index, members, colony.Pressure, store, atlas, rules, true);
     }
+
+    private void Invest(int index, ReadOnlySpan<float> personal, SkillGraphStore store, SkillGraphTopology topology,
+        SkillAtlas atlas, SimulationRules rules, in SimulationRules.RulesFrame f)
+    {
+        float best = -1f;
+        int target = -1;
+        for (int v = 0; v < atlas.Count; v++)
+        {
+            if (!store.CanInvest(index, v, topology, in f)) continue;
+            int domain = (int)atlas.SkillAt(v).Need;
+            float need = math.lerp(_need[domain], personal[domain], f.SkillPersonalShare);
+            float score = Priority(need, store.Talent(index, v), store.Level(index, v), rules.SkillSolverNormLevel);
+            if (score > best) { best = score; target = v; }
+        }
+        if (target >= 0) store.Invest(index, target, SimulationClock.Time, topology, atlas, in f);
+    }
+
+    private static float Priority(float need, float talent, float level, float norm)
+        => (1f + need) * (1f + talent) / (1f + level / norm);
 
     public int StepSingle(SkillGraphTopology topology, int publishIndex, int storeIndex, SkillGraphStore store, SkillAtlas atlas, SimulationRules rules)
     {
         if (topology == null || !topology.IsCreated) return 0;
-        Array.Clear(_need, 0, _need.Length);
+        using var scope = StepMarker.Auto();
         _single[0] = storeIndex;
-        return Run(topology, publishIndex, new ReadOnlySpan<int>(_single), 0f, store, atlas, rules);
+        return Run(topology, publishIndex, new ReadOnlySpan<int>(_single), 0f, store, atlas, rules, false);
     }
 
     private int Run(SkillGraphTopology topology, int publishIndex, ReadOnlySpan<int> members, float pressure,
-        SkillGraphStore store, SkillAtlas atlas, SimulationRules rules)
+        SkillGraphStore store, SkillAtlas atlas, SimulationRules rules, bool colonyLinks)
     {
-        using var scope = StepMarker.Auto();
         if (topology.Count != atlas.Count || store.SkillCount != atlas.Count || members.Length == 0) return 0;
 
         ref readonly var f = ref SimulationRules.Frame;
         Accumulate(store, topology, members);
         topology.UpdatePhi(PhiOfMeans(atlas.Count, in f));
 
+        float4 preferences = colonyLinks ? default : math.max(store.PlasticityOf(members[0]), 0f);
         int changes = 0;
-        while (topology.Available(in f) > 0 && TryPickBuild(topology, atlas, rules, in f, out int u, out int v))
+        while (topology.Available(in f) > 0)
         {
+            int u, v;
+            bool found = colonyLinks
+                ? TryPickColonyLink(topology, atlas, rules, out u, out v)
+                : TryPickBuild(topology, atlas, rules, preferences, in f, out u, out v);
+            if (!found) break;
             MaterializeMembers(store, topology, members, in f);
             if (!topology.TryBuild(u, v)) break;
             Commit(publishIndex, store, topology, members);
@@ -72,9 +119,7 @@ public sealed class SkillGraphSolver
         var levels = store.Levels;
         var peaks = store.Peaks;
         var talents = store.Talents;
-        var plast = store.Plasticity;
         var roots = store.Roots;
-        float4 plastSum = default;
         _rootMask = 0ul;
         for (int i = 0; i < members.Length; i++)
         {
@@ -86,7 +131,6 @@ public sealed class SkillGraphSolver
                 _meanPeak[v] += peaks[baseIndex + v];
                 _meanTalent[v] += talents[baseIndex + v];
             }
-            plastSum += plast[index];
             _rootMask |= 1ul << roots[index];
         }
 
@@ -99,7 +143,6 @@ public sealed class SkillGraphSolver
             _meanTalent[v] *= inv;
             if (_meanPeak[v] >= 1f) _openMask |= 1ul << v;
         }
-        _weights = math.max(plastSum * inv, 0f);
     }
 
     private float PhiOfMeans(int n, in SimulationRules.RulesFrame f)
@@ -112,17 +155,53 @@ public sealed class SkillGraphSolver
     private void FillNeeds(ColonyState colony, in SimulationRules.RulesFrame f)
     {
         var stats = colony.Stats;
+        float hunger = math.saturate(math.max(stats.HungryShare, math.max(colony.HungerEma, colony.UnmetFood)));
+        float shortage = colony.EmaPrimed ? math.saturate(1f - colony.StorageEma) : math.saturate(colony.Scarcity);
+        float young = math.saturate(colony.JuvenileCount / (float)math.max(1, colony.MemberCount));
+        float pressure = math.saturate(colony.Pressure);
         _need[(int)SkillNeed.None] = 0f;
-        _need[(int)SkillNeed.Hunger] = math.saturate(stats.HungryShare);
-        _need[(int)SkillNeed.Danger] = math.saturate(colony.Pressure);
-        _need[(int)SkillNeed.Aggression] = math.saturate(stats.PlanShare(PlanKind.Hunt));
-        _need[(int)SkillNeed.Mobility] = math.saturate(stats.PlanShare(PlanKind.Migrate) + stats.PlanShare(PlanKind.Seek));
-        _need[(int)SkillNeed.Storage] = math.saturate(1f - colony.StorageEma);
-        _need[(int)SkillNeed.Care] = math.saturate(colony.JuvenileCount / (float)math.max(colony.MemberCount, 1));
-        _need[(int)SkillNeed.Breeding] = math.saturate(1f - colony.PopulationEma / math.max(f.ColonyPopulationNorm, 1f));
+        _need[(int)SkillNeed.Hunger] = hunger;
+        _need[(int)SkillNeed.Danger] = pressure;
+        _need[(int)SkillNeed.Aggression] = pressure;
+        _need[(int)SkillNeed.Mobility] = math.max(shortage, hunger);
+        _need[(int)SkillNeed.Storage] = shortage;
+        _need[(int)SkillNeed.Care] = young;
+        _need[(int)SkillNeed.Breeding] = math.saturate(1f - colony.MemberCount / math.max(f.ColonyPopulationNorm, 1f)) * (1f - hunger);
+        _need[(int)SkillNeed.Craft] = math.saturate((stats.CraftsScrap + stats.CraftsFlawed) / (float)math.max(1, stats.CraftAttempts));
+        _need[(int)SkillNeed.Industry] = colony.Sites != null && colony.Sites.Active > 0 ? 1f : shortage;
+        _need[(int)SkillNeed.Thermal] = math.saturate(colony.Cold + colony.UnmetFuel);
+        _need[(int)SkillNeed.Mind] = math.max(hunger, pressure);
+        _need[(int)SkillNeed.Social] = math.max(young, pressure);
     }
 
-    private bool TryPickBuild(SkillGraphTopology topology, SkillAtlas atlas, SimulationRules rules, in SimulationRules.RulesFrame f,
+    private bool TryPickColonyLink(SkillGraphTopology topology, SkillAtlas atlas, SimulationRules rules, out int from, out int to)
+    {
+        from = to = -1;
+        float best = -1f;
+        bool expands = false;
+        ulong open = _openMask & ~topology.PrunedMask;
+        for (int v = 0; v < atlas.Count; v++)
+        {
+            ulong active = topology.ActiveRow(v);
+            ulong candidates = open & atlas.PotentialRow(v) & ~active;
+            if (candidates == 0 || (topology.PrunedMask & (1ul << v)) != 0) continue;
+            // Prefer a new learning opportunity over a second route to an accessible skill.
+            bool unlocks = (open & ((1ul << v) | active)) == 0;
+            if (expands && !unlocks) continue;
+            float need = _need[(int)atlas.SkillAt(v).Need];
+            float score = Priority(need, _meanTalent[v], _meanLevel[v], rules.SkillSolverNormLevel);
+            if (expands == unlocks && score <= best) continue;
+            int u = math.tzcnt(candidates);
+            if (!topology.CanBuild(u, v)) continue;
+            expands = unlocks;
+            best = score;
+            from = u;
+            to = v;
+        }
+        return from >= 0;
+    }
+
+    private bool TryPickBuild(SkillGraphTopology topology, SkillAtlas atlas, SimulationRules rules, float4 preferences, in SimulationRules.RulesFrame f,
         out int bestU, out int bestV)
     {
         bestU = -1;
@@ -146,8 +225,7 @@ public sealed class SkillGraphSolver
                 float s = (SkillGraphMath.CliqueBoost(newClique, in f) - oldBoost) + (oldFactor - newFactor);
                 bool island = ((topology.IslandMask >> v) & 1ul) != 0ul;
                 float e = _meanLevel[v] < 1f ? _meanTalent[v] * (1f + rules.SkillSolverIslandBonus * (island ? 1f : 0f)) : 0f;
-                float c = _need[(int)atlas.SkillAt(v).Need];
-                float utility = _weights.x * h + _weights.y * s + _weights.z * e + _weights.w * c;
+                float utility = preferences.x * h + preferences.y * s + preferences.z * e;
                 if (utility <= best) continue;
                 best = utility;
                 bestU = u;

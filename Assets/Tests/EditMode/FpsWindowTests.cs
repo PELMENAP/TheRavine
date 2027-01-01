@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using TheRavine.Overlay;
 
+[Category("Performance")]
 public class FpsWindowTests
 {
     [Test]

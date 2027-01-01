@@ -1,12 +1,10 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.UI;
 using Unity.Mathematics;
 using Unity.Collections;
 using System.Buffers.Binary;
 using Unity.Netcode;
 using Cysharp.Threading.Tasks;
-using R3;
 
 using System;
 
@@ -17,7 +15,6 @@ using TheRavine.Generator;
 using TheRavine.ObjectControl;
 using TheRavine.ViewControl;
 using TheRavine.Inventory;
-using TMPro;
 
 namespace TheRavine.EntityControl
 {
@@ -45,6 +42,7 @@ namespace TheRavine.EntityControl
                     WorldState state = registry.GetCurrentState();
                     profile.Inventory = state.inventory ?? Array.Empty<SerializableInventorySlot>();
                     profile.Skills = state.playerSkills?.Clone();
+                    profile.Recipes = state.lineRecipes;
                     if (!state.playerPosition.IsNull())
                     {
                         profile.Position = state.playerPosition;
@@ -62,6 +60,8 @@ namespace TheRavine.EntityControl
                 {
                     if (!player.RestoreProfileBody(profile.Body)) return false;
                     if (!player.RestoreProfileSkills(profile.Skills)) return false;
+                    player.Chronicle.Restore(profile.Deeds, profile.Generation);
+                    player.RestoreLineRecipes(profile.Recipes);
                     if (profile.HasBody) player.RestoreProfileVitals(profile.Health, profile.Energy);
                 }
                 ProfileInventory = profile.Inventory;
@@ -251,11 +251,14 @@ namespace TheRavine.EntityControl
                             allowedCraftAmount = profile.Inventory[i].amount;
                         }
             }
+            RestoreOwed();
             if (playerEntity is PlayerEntity player && (!player.RestoreProfileBody(profile.Body) || !player.RestoreProfileSkills(profile.Skills)))
             {
                 NetworkManager.DisconnectClient(OwnerClientId);
                 return;
             }
+            Chronicle?.Restore(profile.Deeds, profile.Generation);
+            (playerEntity as PlayerEntity)?.RestoreLineRecipes(profile.Recipes);
             if (profile.HasBody)
             {
                 transform.position = profile.Position.ToVector3();
@@ -270,7 +273,7 @@ namespace TheRavine.EntityControl
             for (int i = 0; i < profile.Inventory.Length; i++)
             {
                 var slot = profile.Inventory[i];
-                ProfileInventorySlotClientRpc(i, slot.isEmpty, slot.amount, new FixedString512Bytes(slot.title), OwnerTarget());
+                ProfileInventorySlotClientRpc(i, slot.isEmpty, slot.amount, slot.flaw, slot.defect, new FixedString512Bytes(slot.title), OwnerTarget());
             }
         }
 
@@ -308,13 +311,14 @@ namespace TheRavine.EntityControl
         }
 
         [ClientRpc]
-        private void ProfileInventorySlotClientRpc(int index, bool empty, int amount, FixedString512Bytes title, ClientRpcParams rpcParams = default)
+        private void ProfileInventorySlotClientRpc(int index, bool empty, int amount, byte flaw, byte defect, FixedString512Bytes title,
+            ClientRpcParams rpcParams = default)
         {
             if (!IsOwner || IsServer || ProfileInventory == null || (uint)index >= (uint)ProfileInventory.Length ||
-                profileSlotsReceived[index] || amount < 0 || title.Length > PlayerProfileStore.MaxIdBytes ||
+                profileSlotsReceived[index] || amount < 0 || title.Length > PlayerProfileStore.MaxIdBytes || !ItemQuality.IsValid(flaw, defect) ||
                 (empty ? amount != 0 : amount == 0 || title.Length == 0)) return;
             profileSlotsReceived[index] = true;
-            ProfileInventory[index] = new SerializableInventorySlot { isEmpty = empty, amount = amount, title = title.ToString() };
+            ProfileInventory[index] = new SerializableInventorySlot { isEmpty = empty, amount = amount, title = title.ToString(), flaw = flaw, defect = defect };
             if (--profileSlotsRemaining == 0) ProfileInventoryReady = true;
         }
 
@@ -337,6 +341,13 @@ namespace TheRavine.EntityControl
                 profile.Skills = (playerEntity as PlayerEntity)?.CaptureProfileSkills();
                 profile.Body = (playerEntity as PlayerEntity)?.CaptureProfileBody();
             }
+            if (Chronicle != null)
+            {
+                profile.Deeds = Chronicle.Deeds;
+                profile.Generation = Chronicle.Generation;
+            }
+            if (playerEntity is PlayerEntity line) profile.Recipes = line.LineRecipes.Bits;
+            CaptureMoney();
             if (!IsOwner)
             {
                 profile.Inventory = ledger.Capture();

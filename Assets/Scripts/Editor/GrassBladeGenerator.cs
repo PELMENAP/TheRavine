@@ -3,7 +3,7 @@ using UnityEditor;
 
 public class GrassBladeGenerator
 {
-    [MenuItem("Window/Mesh Tools/Grass Blade")]
+    [MenuItem("Tools/TheRavine/Rendering/Grass Blade")]
     public static void CreateGrassBladeMesh()
     {
         Mesh mesh = GenerateGrassBlade(

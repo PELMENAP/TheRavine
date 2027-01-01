@@ -2,6 +2,7 @@ using NUnit.Framework;
 using UnityEngine;
 using TheRavine.ObjectControl;
 
+[Category("Core")]
 public class PoolScaleTests
 {
     private GameObject host;
@@ -23,6 +24,27 @@ public class PoolScaleTests
         manager.Dispose();
         Object.DestroyImmediate(host);
         Object.DestroyImmediate(prefab);
+    }
+
+    [Test]
+    public void ReleasingDuringGrowthCancelsBeforeReuse()
+    {
+        var motion = new ObjectViewMotion(new ObjectViewMotionSettings { budget = 1 }, null);
+        var pool = manager.Register(1, prefab);
+        var next = manager.Register(2, prefab);
+        pool.Released += motion.Cancel;
+        var item = pool.Get(Vector3.zero);
+        Assert.IsTrue(motion.Grow(item, 42, 1, next, Vector3.zero, Vector3.one * 2f));
+        motion.CancelView(43);
+        Assert.AreEqual(1, motion.ActiveCount);
+        pool.Release(item);
+        Assert.AreEqual(0, motion.ActiveCount);
+        var reused = pool.Get(Vector3.right);
+        Assert.AreSame(item, reused);
+        motion.CancelView(42);
+        Assert.IsTrue(reused.IsActive);
+        Assert.AreEqual(Vector3.right, reused.Transform.position);
+        Assert.AreEqual(reused.BaseScale, reused.Transform.localScale);
     }
 
     [Test]
@@ -58,6 +80,23 @@ public class PoolScaleTests
         pool.Release(b);
         Assert.IsFalse(pool.TryGetFirstActive(out _));
         Assert.AreEqual(0, pool.ActiveCount);
+    }
+
+    [Test]
+    public void DisposingPoolsRetiresActiveAndInactiveObjectsAndAllowsLateRelease()
+    {
+        var pool = manager.Register(1, prefab, 2);
+        var item = pool.Get(Vector3.one);
+        manager.Register(2, prefab).Move(item, Vector3.zero);
+        Assert.AreEqual(Vector3.one, item.Position);
+        manager.Dispose();
+        pool.Release(item);
+        Assert.IsFalse(item.IsActive);
+        Assert.IsFalse(pool.TryGetFirstActive(out _));
+        pool.Prewarm(1);
+        Assert.IsNull(pool.Get(Vector3.zero));
+        Assert.AreEqual(0, pool.InactiveCount);
+        Assert.AreEqual(0, host.transform.childCount);
     }
 
     [Test]

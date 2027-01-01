@@ -1,24 +1,49 @@
 using UnityEngine;
-using UnityEngine.UI;
-
-using TMPro;
+using UnityEngine.UIElements;
 
 public class UICasinoSlots : MonoBehaviour
 {
-    [SerializeField] private Image[] helpImages;
-    [SerializeField] private TextMeshProUGUI[] helpText;
-    public void FillTheHelp(CasinoSlotPref currentPref, int factor = 1)
+    private UiLayer layer;
+    private readonly Image[] helpImages = new Image[12];
+    private readonly Label[] helpText = new Label[12];
+
+    private void OnDisable()
     {
+        layer?.Dispose();
+        layer = null;
+    }
+
+    private void Build()
+    {
+        layer = new UiLayer("Overlay", 90);
+        var window = UiKit.Window(layer.Root, "payout");
+        var list = UiKit.Scroll(window);
+        for (int i = 0; i < helpImages.Length; i++)
+        {
+            var row = UiKit.Box(list, "ui-row");
+            helpImages[i] = UiKit.Add(row, new Image(), "payout-icon");
+            helpText[i] = UiKit.Text(row, "");
+        }
+        UiKit.PressKey(window, "window.close", () => UiKit.Show(layer.Root, false));
+    }
+
+    // pays are the rules' table; scale is the bet step times the payout factor of the level.
+    public void FillTheHelp(CasinoSlotPref currentPref, int[] pays, float scale)
+    {
+        if (layer == null) Build();
+        UiKit.Show(layer.Root, true);
         for(byte i = 0; i < 10; i++)
         {
             helpImages[i].sprite = currentPref.slotCells[i].sprite;
-            helpText[i].text = $"x2 - {currentPref.slotCells[i].costs[0] * factor} \n x3 - {currentPref.slotCells[i].costs[1] * factor} \n x4 - {currentPref.slotCells[i].costs[2] * factor} \n x5 - {currentPref.slotCells[i].costs[3] * factor}";
+            helpText[i].text = $"x2 - {Scaled(pays, i, 0, scale)} \n x3 - {Scaled(pays, i, 1, scale)} \n x4 - {Scaled(pays, i, 2, scale)} \n x5 - {Scaled(pays, i, 3, scale)}";
         }
 
         helpImages[10].sprite = currentPref.slotCells[10].sprite;
-        helpText[10].text = $"x2 - {currentPref.slotCells[10].costs[0]} bonus games \n x3 - {currentPref.slotCells[10].costs[1]} bonus games \n x4 - {currentPref.slotCells[10].costs[2]} bonus games \n x5 - {currentPref.slotCells[10].costs[3]} bonus games";
-        
+        helpText[10].text = Loc.Format("slot.bonus", pays[40], pays[41], pays[42], pays[43]);
+
         helpImages[11].sprite = currentPref.slotCells[11].sprite;
-        helpText[11].text = "can sabstitute others  \n x5 - " + 1000 * factor;
+        helpText[11].text = Loc.Get("slot.wild") + (int)(1000 * scale);
     }
+
+    private static int Scaled(int[] pays, int symbol, int column, float scale) => (int)(pays[symbol * 4 + column] * scale);
 }

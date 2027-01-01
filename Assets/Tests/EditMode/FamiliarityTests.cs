@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using UnityEngine;
 
+[Category("Core")]
 public class FamiliarityTests
 {
     private SimulationRules _rules;
@@ -61,6 +62,7 @@ public class FamiliarityTests
     }
 
     [Test]
+    [Category("Performance")]
     public void GrowthAllocatesNothing()
     {
         float f = 0f;

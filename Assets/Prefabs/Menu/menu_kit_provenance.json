@@ -1,0 +1,510 @@
+{
+    "kitVersion": "1.0.0",
+    "generatedUtcIso": "2026-12-30T16:11:46.5883049Z",
+    "entries": [
+        {
+            "assetPath": "Assets/Prefabs/Menu/MenuSeason_Spring.asset",
+            "role": "season_preset_Spring",
+            "seed": 0,
+            "handAuthored": false,
+            "generatorVersion": "1.0.0",
+            "sourceInput": "code_defaults"
+        },
+        {
+            "assetPath": "Assets/Prefabs/Menu/MenuSeason_Summer.asset",
+            "role": "season_preset_Summer",
+            "seed": 1,
+            "handAuthored": false,
+            "generatorVersion": "1.0.0",
+            "sourceInput": "code_defaults"
+        },
+        {
+            "assetPath": "Assets/Prefabs/Menu/MenuSeason_Autumn.asset",
+            "role": "season_preset_Autumn",
+            "seed": 2,
+            "handAuthored": false,
+            "generatorVersion": "1.0.0",
+            "sourceInput": "code_defaults"
+        },
+        {
+            "assetPath": "Assets/Prefabs/Menu/MenuSeason_Winter.asset",
+            "role": "season_preset_Winter",
+            "seed": 3,
+            "handAuthored": false,
+            "generatorVersion": "1.0.0",
+            "sourceInput": "code_defaults"
+        },
+        {
+            "assetPath": "Assets/Meshes/Menu/MenuBakedPlateQuad.mesh",
+            "role": "plate_quad",
+            "seed": 0,
+            "handAuthored": false,
+            "generatorVersion": "1.0.0",
+            "sourceInput": "procedural"
+        },
+        {
+            "assetPath": "Assets/Meshes/Menu/MenuWaterPatch.mesh",
+            "role": "water_patch",
+            "seed": 1,
+            "handAuthored": false,
+            "generatorVersion": "1.0.0",
+            "sourceInput": "procedural"
+        },
+        {
+            "assetPath": "Assets/Meshes/Menu/MenuShorelinePatch_LOD0.mesh",
+            "role": "shoreline_patch_lod0",
+            "seed": 11,
+            "handAuthored": false,
+            "generatorVersion": "1.0.0",
+            "sourceInput": "procedural"
+        },
+        {
+            "assetPath": "Assets/Meshes/Menu/MenuShorelinePatch_LOD1.mesh",
+            "role": "shoreline_patch_lod1",
+            "seed": 11,
+            "handAuthored": false,
+            "generatorVersion": "1.0.0",
+            "sourceInput": "procedural"
+        },
+        {
+            "assetPath": "Assets/Meshes/Menu/MenuShorelinePatch_LOD2.mesh",
+            "role": "shoreline_patch_lod2",
+            "seed": 11,
+            "handAuthored": false,
+            "generatorVersion": "1.0.0",
+            "sourceInput": "procedural"
+        },
+        {
+            "assetPath": "Assets/Prefabs/Menu/MenuShorelinePatch.prefab",
+            "role": "shoreline_patch",
+            "seed": 11,
+            "handAuthored": false,
+            "generatorVersion": "1.0.0",
+            "sourceInput": "procedural"
+        },
+        {
+            "assetPath": "Assets/Meshes/Menu/MenuErodedBank_LOD0.mesh",
+            "role": "eroded_bank_lod0",
+            "seed": 23,
+            "handAuthored": false,
+            "generatorVersion": "1.0.0",
+            "sourceInput": "procedural"
+        },
+        {
+            "assetPath": "Assets/Meshes/Menu/MenuErodedBank_LOD1.mesh",
+            "role": "eroded_bank_lod1",
+            "seed": 23,
+            "handAuthored": false,
+            "generatorVersion": "1.0.0",
+            "sourceInput": "procedural"
+        },
+        {
+            "assetPath": "Assets/Meshes/Menu/MenuErodedBank_LOD2.mesh",
+            "role": "eroded_bank_lod2",
+            "seed": 23,
+            "handAuthored": false,
+            "generatorVersion": "1.0.0",
+            "sourceInput": "procedural"
+        },
+        {
+            "assetPath": "Assets/Prefabs/Menu/MenuErodedBank.prefab",
+            "role": "eroded_bank",
+            "seed": 23,
+            "handAuthored": false,
+            "generatorVersion": "1.0.0",
+            "sourceInput": "procedural"
+        },
+        {
+            "assetPath": "Assets/Meshes/Menu/MenuExposedRoot_A_LOD0.mesh",
+            "role": "exposed_root_lod0",
+            "seed": 31,
+            "handAuthored": false,
+            "generatorVersion": "1.0.0",
+            "sourceInput": "procedural"
+        },
+        {
+            "assetPath": "Assets/Meshes/Menu/MenuExposedRoot_A_LOD1.mesh",
+            "role": "exposed_root_lod1",
+            "seed": 31,
+            "handAuthored": false,
+            "generatorVersion": "1.0.0",
+            "sourceInput": "procedural"
+        },
+        {
+            "assetPath": "Assets/Meshes/Menu/MenuExposedRoot_A_LOD2.mesh",
+            "role": "exposed_root_lod2",
+            "seed": 31,
+            "handAuthored": false,
+            "generatorVersion": "1.0.0",
+            "sourceInput": "procedural"
+        },
+        {
+            "assetPath": "Assets/Prefabs/Menu/MenuExposedRoot_A.prefab",
+            "role": "exposed_root",
+            "seed": 31,
+            "handAuthored": false,
+            "generatorVersion": "1.0.0",
+            "sourceInput": "procedural"
+        },
+        {
+            "assetPath": "Assets/Meshes/Menu/MenuExposedRoot_B_LOD0.mesh",
+            "role": "exposed_root_lod0",
+            "seed": 37,
+            "handAuthored": false,
+            "generatorVersion": "1.0.0",
+            "sourceInput": "procedural"
+        },
+        {
+            "assetPath": "Assets/Meshes/Menu/MenuExposedRoot_B_LOD1.mesh",
+            "role": "exposed_root_lod1",
+            "seed": 37,
+            "handAuthored": false,
+            "generatorVersion": "1.0.0",
+            "sourceInput": "procedural"
+        },
+        {
+            "assetPath": "Assets/Meshes/Menu/MenuExposedRoot_B_LOD2.mesh",
+            "role": "exposed_root_lod2",
+            "seed": 37,
+            "handAuthored": false,
+            "generatorVersion": "1.0.0",
+            "sourceInput": "procedural"
+        },
+        {
+            "assetPath": "Assets/Prefabs/Menu/MenuExposedRoot_B.prefab",
+            "role": "exposed_root",
+            "seed": 37,
+            "handAuthored": false,
+            "generatorVersion": "1.0.0",
+            "sourceInput": "procedural"
+        },
+        {
+            "assetPath": "Assets/Meshes/Menu/MenuStoneSlab_LOD0.mesh",
+            "role": "stone_slab_lod0",
+            "seed": 41,
+            "handAuthored": false,
+            "generatorVersion": "1.0.0",
+            "sourceInput": "procedural"
+        },
+        {
+            "assetPath": "Assets/Meshes/Menu/MenuStoneSlab_LOD1.mesh",
+            "role": "stone_slab_lod1",
+            "seed": 41,
+            "handAuthored": false,
+            "generatorVersion": "1.0.0",
+            "sourceInput": "procedural"
+        },
+        {
+            "assetPath": "Assets/Meshes/Menu/MenuStoneSlab_LOD2.mesh",
+            "role": "stone_slab_lod2",
+            "seed": 41,
+            "handAuthored": false,
+            "generatorVersion": "1.0.0",
+            "sourceInput": "procedural"
+        },
+        {
+            "assetPath": "Assets/Prefabs/Menu/MenuStoneSlab.prefab",
+            "role": "stone_slab",
+            "seed": 41,
+            "handAuthored": false,
+            "generatorVersion": "1.0.0",
+            "sourceInput": "procedural"
+        },
+        {
+            "assetPath": "Assets/Meshes/Menu/MenuStoneBoulder_LOD0.mesh",
+            "role": "stone_boulder_lod0",
+            "seed": 47,
+            "handAuthored": false,
+            "generatorVersion": "1.0.0",
+            "sourceInput": "procedural"
+        },
+        {
+            "assetPath": "Assets/Meshes/Menu/MenuStoneBoulder_LOD1.mesh",
+            "role": "stone_boulder_lod1",
+            "seed": 47,
+            "handAuthored": false,
+            "generatorVersion": "1.0.0",
+            "sourceInput": "procedural"
+        },
+        {
+            "assetPath": "Assets/Meshes/Menu/MenuStoneBoulder_LOD2.mesh",
+            "role": "stone_boulder_lod2",
+            "seed": 47,
+            "handAuthored": false,
+            "generatorVersion": "1.0.0",
+            "sourceInput": "procedural"
+        },
+        {
+            "assetPath": "Assets/Prefabs/Menu/MenuStoneBoulder.prefab",
+            "role": "stone_boulder",
+            "seed": 47,
+            "handAuthored": false,
+            "generatorVersion": "1.0.0",
+            "sourceInput": "procedural"
+        },
+        {
+            "assetPath": "Assets/Meshes/Menu/MenuStoneCobbles_LOD0.mesh",
+            "role": "stone_cobbles_lod0",
+            "seed": 53,
+            "handAuthored": false,
+            "generatorVersion": "1.0.0",
+            "sourceInput": "procedural"
+        },
+        {
+            "assetPath": "Assets/Meshes/Menu/MenuStoneCobbles_LOD1.mesh",
+            "role": "stone_cobbles_lod1",
+            "seed": 53,
+            "handAuthored": false,
+            "generatorVersion": "1.0.0",
+            "sourceInput": "procedural"
+        },
+        {
+            "assetPath": "Assets/Meshes/Menu/MenuStoneCobbles_LOD2.mesh",
+            "role": "stone_cobbles_lod2",
+            "seed": 53,
+            "handAuthored": false,
+            "generatorVersion": "1.0.0",
+            "sourceInput": "procedural"
+        },
+        {
+            "assetPath": "Assets/Prefabs/Menu/MenuStoneCobbles.prefab",
+            "role": "stone_cobbles",
+            "seed": 53,
+            "handAuthored": false,
+            "generatorVersion": "1.0.0",
+            "sourceInput": "procedural"
+        },
+        {
+            "assetPath": "Assets/Meshes/Menu/MenuMossCushion_LOD0.mesh",
+            "role": "moss_lod0",
+            "seed": 61,
+            "handAuthored": false,
+            "generatorVersion": "1.0.0",
+            "sourceInput": "procedural"
+        },
+        {
+            "assetPath": "Assets/Meshes/Menu/MenuMossCushion_LOD1.mesh",
+            "role": "moss_lod1",
+            "seed": 61,
+            "handAuthored": false,
+            "generatorVersion": "1.0.0",
+            "sourceInput": "procedural"
+        },
+        {
+            "assetPath": "Assets/Meshes/Menu/MenuMossCushion_LOD2.mesh",
+            "role": "moss_lod2",
+            "seed": 61,
+            "handAuthored": false,
+            "generatorVersion": "1.0.0",
+            "sourceInput": "procedural"
+        },
+        {
+            "assetPath": "Assets/Prefabs/Menu/MenuMossCushion.prefab",
+            "role": "moss",
+            "seed": 61,
+            "handAuthored": false,
+            "generatorVersion": "1.0.0",
+            "sourceInput": "procedural"
+        },
+        {
+            "assetPath": "Assets/Meshes/Menu/MenuGrassTussock_LOD0.mesh",
+            "role": "grass_lod0",
+            "seed": 71,
+            "handAuthored": false,
+            "generatorVersion": "1.0.0",
+            "sourceInput": "procedural"
+        },
+        {
+            "assetPath": "Assets/Meshes/Menu/MenuGrassTussock_LOD1.mesh",
+            "role": "grass_lod1",
+            "seed": 71,
+            "handAuthored": false,
+            "generatorVersion": "1.0.0",
+            "sourceInput": "procedural"
+        },
+        {
+            "assetPath": "Assets/Meshes/Menu/MenuGrassTussock_LOD2.mesh",
+            "role": "grass_lod2",
+            "seed": 71,
+            "handAuthored": false,
+            "generatorVersion": "1.0.0",
+            "sourceInput": "procedural"
+        },
+        {
+            "assetPath": "Assets/Prefabs/Menu/MenuGrassTussock.prefab",
+            "role": "grass",
+            "seed": 71,
+            "handAuthored": false,
+            "generatorVersion": "1.0.0",
+            "sourceInput": "procedural"
+        },
+        {
+            "assetPath": "Assets/Meshes/Menu/MenuReedCluster_LOD0.mesh",
+            "role": "reeds_lod0",
+            "seed": 79,
+            "handAuthored": false,
+            "generatorVersion": "1.0.0",
+            "sourceInput": "procedural"
+        },
+        {
+            "assetPath": "Assets/Meshes/Menu/MenuReedCluster_LOD1.mesh",
+            "role": "reeds_lod1",
+            "seed": 79,
+            "handAuthored": false,
+            "generatorVersion": "1.0.0",
+            "sourceInput": "procedural"
+        },
+        {
+            "assetPath": "Assets/Meshes/Menu/MenuReedCluster_LOD2.mesh",
+            "role": "reeds_lod2",
+            "seed": 79,
+            "handAuthored": false,
+            "generatorVersion": "1.0.0",
+            "sourceInput": "procedural"
+        },
+        {
+            "assetPath": "Assets/Prefabs/Menu/MenuReedCluster.prefab",
+            "role": "reeds",
+            "seed": 79,
+            "handAuthored": false,
+            "generatorVersion": "1.0.0",
+            "sourceInput": "procedural"
+        },
+        {
+            "assetPath": "Assets/Meshes/Menu/MenuShoreShrub_LOD0.mesh",
+            "role": "shrub_lod0",
+            "seed": 83,
+            "handAuthored": false,
+            "generatorVersion": "1.0.0",
+            "sourceInput": "procedural"
+        },
+        {
+            "assetPath": "Assets/Meshes/Menu/MenuShoreShrub_LOD1.mesh",
+            "role": "shrub_lod1",
+            "seed": 83,
+            "handAuthored": false,
+            "generatorVersion": "1.0.0",
+            "sourceInput": "procedural"
+        },
+        {
+            "assetPath": "Assets/Meshes/Menu/MenuShoreShrub_LOD2.mesh",
+            "role": "shrub_lod2",
+            "seed": 83,
+            "handAuthored": false,
+            "generatorVersion": "1.0.0",
+            "sourceInput": "procedural"
+        },
+        {
+            "assetPath": "Assets/Prefabs/Menu/MenuShoreShrub.prefab",
+            "role": "shrub",
+            "seed": 83,
+            "handAuthored": false,
+            "generatorVersion": "1.0.0",
+            "sourceInput": "procedural"
+        },
+        {
+            "assetPath": "Assets/Meshes/Menu/MenuFallenLeaves_LOD0.mesh",
+            "role": "fallen_leaves_lod0",
+            "seed": 97,
+            "handAuthored": false,
+            "generatorVersion": "1.0.0",
+            "sourceInput": "procedural"
+        },
+        {
+            "assetPath": "Assets/Meshes/Menu/MenuFallenLeaves_LOD1.mesh",
+            "role": "fallen_leaves_lod1",
+            "seed": 97,
+            "handAuthored": false,
+            "generatorVersion": "1.0.0",
+            "sourceInput": "procedural"
+        },
+        {
+            "assetPath": "Assets/Meshes/Menu/MenuFallenLeaves_LOD2.mesh",
+            "role": "fallen_leaves_lod2",
+            "seed": 97,
+            "handAuthored": false,
+            "generatorVersion": "1.0.0",
+            "sourceInput": "procedural"
+        },
+        {
+            "assetPath": "Assets/Prefabs/Menu/MenuFallenLeaves.prefab",
+            "role": "fallen_leaves",
+            "seed": 97,
+            "handAuthored": false,
+            "generatorVersion": "1.0.0",
+            "sourceInput": "procedural"
+        },
+        {
+            "assetPath": "Assets/Meshes/Menu/MenuSupportPole_Tall.mesh",
+            "role": "support_pole",
+            "seed": 101,
+            "handAuthored": false,
+            "generatorVersion": "1.0.0",
+            "sourceInput": "procedural"
+        },
+        {
+            "assetPath": "Assets/Prefabs/Menu/MenuSupportPole_Tall.prefab",
+            "role": "MenuSupportPole_Tall",
+            "seed": 0,
+            "handAuthored": false,
+            "generatorVersion": "1.0.0",
+            "sourceInput": "procedural"
+        },
+        {
+            "assetPath": "Assets/Meshes/Menu/MenuSupportPole_Short.mesh",
+            "role": "support_pole_short",
+            "seed": 103,
+            "handAuthored": false,
+            "generatorVersion": "1.0.0",
+            "sourceInput": "procedural"
+        },
+        {
+            "assetPath": "Assets/Prefabs/Menu/MenuSupportPole_Short.prefab",
+            "role": "MenuSupportPole_Short",
+            "seed": 0,
+            "handAuthored": false,
+            "generatorVersion": "1.0.0",
+            "sourceInput": "procedural"
+        },
+        {
+            "assetPath": "Assets/Meshes/Menu/MenuWheelSoilMound.mesh",
+            "role": "wheel_soil_mound",
+            "seed": 107,
+            "handAuthored": false,
+            "generatorVersion": "1.0.0",
+            "sourceInput": "procedural"
+        },
+        {
+            "assetPath": "Assets/Prefabs/Menu/MenuWheelSoilMound.prefab",
+            "role": "MenuWheelSoilMound",
+            "seed": 0,
+            "handAuthored": false,
+            "generatorVersion": "1.0.0",
+            "sourceInput": "procedural"
+        },
+        {
+            "assetPath": "Assets/Prefabs/Menu/MenuTrolleybus.prefab",
+            "role": "trolleybus_assembly",
+            "seed": 0,
+            "handAuthored": false,
+            "generatorVersion": "1.0.0",
+            "sourceInput": "Assets/Meshes/Trolleybus.fbx"
+        },
+        {
+            "assetPath": "Assets/Prefabs/Menu/MenuBakedPlate.prefab",
+            "role": "MenuBakedPlate",
+            "seed": 0,
+            "handAuthored": false,
+            "generatorVersion": "1.0.0",
+            "sourceInput": "procedural"
+        },
+        {
+            "assetPath": "Assets/Prefabs/Menu/MenuWaterPatch.prefab",
+            "role": "MenuWaterPatch",
+            "seed": 0,
+            "handAuthored": false,
+            "generatorVersion": "1.0.0",
+            "sourceInput": "procedural"
+        }
+    ]
+}

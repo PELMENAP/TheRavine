@@ -1,39 +1,55 @@
 using System;
-using TMPro;
+using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.UI;
+using UnityEngine.UIElements;
 
 namespace TheRavine.Extensions
 {
-    public class GestureEntryItem : MonoBehaviour
+    public sealed class GestureEntryItem : MonoBehaviour
     {
-        [SerializeField] private TextMeshProUGUI _nameText;
-        [SerializeField] private Button _deleteButton;
-
-        private int _index;
-        private Action<int> _onDelete;
-
-        public void Initialize(string gestureName, int index, Action<int> onDelete)
+        public sealed class Row
         {
-            _nameText.text = gestureName;
-            _index = index;
-            _onDelete = onDelete;
-            _deleteButton.onClick.AddListener(HandleDelete);
-        }
+            public readonly VisualElement Root;
+            private readonly GesturePreview preview;
+            private readonly Button select;
+            private readonly GestureRepository repository;
+            private readonly List<int> samples = new();
+            private int shown;
+            private string name;
 
-        public void UpdateIndex(int newIndex)
-        {
-            _index = newIndex;
-        }
+            public Row(VisualElement parent, GestureRepository repository, Action<string> selected)
+            {
+                this.repository = repository;
+                Root = UiKit.Box(parent, "gesture-row");
+                preview = UiKit.Add(Root, new GesturePreview(), "gesture-preview");
+                select = UiKit.Press(Root, "", () =>
+                {
+                    shown = (shown + 1) % samples.Count;
+                    Refresh();
+                    selected(name);
+                });
+                select.AddToClassList("ui-grow");
+                UiKit.Press(Root, "−", () => repository.RemoveAt(samples[shown]));
+            }
 
-        private void OnDestroy()
-        {
-            _deleteButton.onClick.RemoveListener(HandleDelete);
-        }
+            public void Bind(string gestureName)
+            {
+                int previous = samples.Count;
+                samples.Clear();
+                for (int i = 0; i < repository.Entries.Count; i++)
+                    if (repository.Entries[i].Name == gestureName) samples.Add(i);
+                if (name != gestureName) shown = 0;
+                else if (samples.Count > previous) shown = samples.Count - 1;
+                name = gestureName;
+                shown = Math.Min(shown, samples.Count - 1);
+                Refresh();
+            }
 
-        private void HandleDelete()
-        {
-            _onDelete?.Invoke(_index);
+            private void Refresh()
+            {
+                UiKit.Set(select, $"{name}  {shown + 1}/{samples.Count}");
+                preview.Show(repository.Entries[samples[shown]].Points);
+            }
         }
     }
 }

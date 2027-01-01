@@ -1,160 +1,48 @@
-using UnityEngine;
-using UnityEngine.UI;
-using TMPro;
 using System;
-using Cysharp.Threading.Tasks;
+using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace TheRavine.Base
 {
-    public class WorldItemUI : MonoBehaviour
+    public sealed class WorldItemUI : MonoBehaviour
     {
-        [Header("UI Components")]
-        [SerializeField] private TextMeshProUGUI worldNameText, lastSaveTimeText, cycleCountText;
-        [SerializeField] private Button enterWorldButton, deleteWorldButton, editSettingsButton;
-        [SerializeField] private Image worldIcon;
-        
-        [Header("Icons")]
-        [SerializeField] private Sprite defaultWorldIcon, currentWorldIcon;
+        public static void Read(WorldRegistry registry, string id, Action<WorldState, string> loaded)
+            => Read(registry, id, (state, _, meta) => loaded(state, meta));
 
-        private string worldName;
-        private Action onEnterWorld, onDeleteWorld, onEditSettings;
-        private RavineLogger logger;
-        private WorldRegistry worldRegistry;
-
-        public async void Initialize(
-            string worldName, 
-            Action onEnterWorld, 
-            Action onDeleteWorld, 
-            Action onEditSettings, 
-            RavineLogger logger, 
-            WorldRegistry worldRegistry)
+        public static string FormatMeta(WorldState state, WorldConfiguration config)
         {
-            this.logger = logger;
-            this.worldRegistry = worldRegistry;
-            this.worldName = worldName;
-            this.onEnterWorld = onEnterWorld;
-            this.onDeleteWorld = onDeleteWorld;
-            this.onEditSettings = onEditSettings;
-
-            SetupUI();
-            BindButtons();
-            await UpdateWorldInfoAsync();
+            string date = state.lastSaveTime > 0
+                ? DateTimeOffset.FromUnixTimeSeconds(state.lastSaveTime).ToLocalTime().ToString("dd.MM.yyyy HH:mm", System.Globalization.CultureInfo.InvariantCulture)
+                : Loc.Get("worlds.new_world");
+            string meta = state.lineGeneration > 0 ? Loc.Format("worlds.generation", date, state.lineGeneration) : date;
+            string cycles = Loc.Format("worlds.cycles", state.cycleCount);
+            return config != null
+                ? $"{meta}\n{cycles} · {Loc.Get("worlds.time_scale")} ×{config.timeScale:0.##}"
+                : $"{meta}\n{cycles}";
         }
 
-        public void Refresh()
+        public static async void Read(WorldRegistry registry, string id, Action<WorldState, WorldConfiguration, string> loaded)
         {
-            if (worldRegistry == null) return;
-            UpdateWorldInfoAsync().Forget();
-        }
-
-        private void SetupUI()
-        {
-            if (worldNameText != null)
-                worldNameText.text = worldName;
-            
-            if (cycleCountText != null)
-                UpdateCycleCount(0);
-        }
-
-        private void BindButtons()
-        {
-            enterWorldButton?.onClick.AddListener(() => onEnterWorld?.Invoke());
-            deleteWorldButton?.onClick.AddListener(() => onDeleteWorld?.Invoke());
-            editSettingsButton?.onClick.AddListener(() => onEditSettings?.Invoke());
-        }
-
-        private async UniTask UpdateWorldInfoAsync()
-        {
+            string meta = Loc.Get("worlds.data_unavailable");
+            WorldState valid = null;
+            WorldConfiguration validConfig = null;
             try
             {
-                if (!await worldRegistry.ExistsAsync(worldName))
+                if (!WorldRegistry.IsValidWorldName(id) || !await registry.ExistsAsync(id))
                 {
-                    SetErrorState("Данные недоступны");
                     return;
                 }
-
-                var (worldState, worldConfiguration) = await worldRegistry.LoadWorldDataAsync(worldName);
-                
-                UpdateWorldNameDisplay(worldConfiguration.worldName);
-                UpdateLastSaveTime(worldState.lastSaveTime);
-                UpdateCycleCount(worldState.cycleCount);
-                UpdateWorldIcon();
+                var (state, config) = await registry.LoadWorldDataAsync(id);
+                if (config == null || state == null) return;
+                meta = FormatMeta(state, config);
+                valid = state;
+                validConfig = config;
             }
-            catch (Exception ex)
+            catch (Exception) { meta = Loc.Get("worlds.load_error"); }
+            finally
             {
-                logger.LogWarning($"Не удалось загрузить информацию о мире {worldName}: {ex.Message}");
-                SetErrorState("Ошибка загрузки");
+                loaded(valid, validConfig, meta);
             }
-        }
-
-        private void UpdateWorldNameDisplay(string displayName)
-        {
-            if (worldNameText == null) return;
-            
-            bool isCurrent = worldRegistry.CurrentWorldName == worldName;
-            worldNameText.text = isCurrent ? $"{displayName} (Текущий)" : displayName;
-        }
-
-        private void UpdateLastSaveTime(long lastSaveTime)
-        {
-            if (lastSaveTimeText == null) return;
-
-            if (lastSaveTime > 0)
-            {
-                var saveTime = DateTimeOffset.FromUnixTimeSeconds(lastSaveTime);
-                lastSaveTimeText.text = FormatLastSaveTime(saveTime);
-            }
-            else
-            {
-                lastSaveTimeText.text = "Новый мир";
-            }
-        }
-
-        private void UpdateCycleCount(int cycleCount)
-        {
-            if (cycleCountText != null)
-            {
-                cycleCountText.text = $"Циклов: {cycleCount}";
-            }
-        }
-
-        private void UpdateWorldIcon()
-        {
-            if (worldIcon == null) return;
-
-            bool isCurrent = worldRegistry.CurrentWorldName == worldName;
-            Sprite icon = isCurrent && currentWorldIcon != null ? currentWorldIcon : defaultWorldIcon;
-            if (icon != null)
-                worldIcon.sprite = icon;
-        }
-
-        private string FormatLastSaveTime(DateTimeOffset saveTime)
-        {
-            var now = DateTimeOffset.Now;
-            var diff = now - saveTime;
-            
-            if (diff.TotalMinutes < 1) return "Только что";
-            if (diff.TotalHours < 1) return $"{(int)diff.TotalMinutes} мин назад";
-            if (diff.TotalDays < 1) return $"{(int)diff.TotalHours} ч назад";
-            if (diff.TotalDays < 30) return $"{(int)diff.TotalDays} дн назад";
-            
-            return saveTime.ToString("dd.MM.yyyy");
-        }
-
-        private void SetErrorState(string message)
-        {
-            if (lastSaveTimeText != null)
-                lastSaveTimeText.text = message;
-            
-            if (cycleCountText != null)
-                cycleCountText.text = "";
-        }
-
-        private void OnDestroy()
-        {
-            enterWorldButton?.onClick.RemoveAllListeners();
-            deleteWorldButton?.onClick.RemoveAllListeners();
-            editSettingsButton?.onClick.RemoveAllListeners();
         }
     }
 }

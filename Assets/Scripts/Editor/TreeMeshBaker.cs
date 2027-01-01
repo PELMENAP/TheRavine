@@ -19,7 +19,7 @@ public class TreeMeshBaker : EditorWindow
     private int _cellResolution = 256;
     private int _dilationPasses = 4;
 
-    [MenuItem("Tools/Tree Mesh Baker")]
+    [MenuItem("Tools/TheRavine/Rendering/Tree Mesh Baker")]
     private static void Open() => GetWindow<TreeMeshBaker>("Tree Mesh Baker");
 
     private void OnGUI()
@@ -144,9 +144,15 @@ public class TreeMeshBaker : EditorWindow
 
             TreeMeshBakerSettings settings = TreeMeshBakerSettings.instance;
 
-            _targetCollection.SetMaterials(
-                settings.FarMaterials,
-                settings.BillboardMaterial);
+            // Editor settings live in Library and can be empty on a fresh checkout.
+            var far = new Material[TreeMeshCollection.Submeshes];
+            for (int sub = 0; sub < far.Length; sub++)
+            {
+                Material configured = sub < settings.FarMaterials.Length ? settings.FarMaterials[sub] : null;
+                far[sub] = configured != null ? configured : _targetCollection.GetMaterial(1, sub);
+            }
+            _targetCollection.SetMaterials(far, settings.BillboardMaterial != null
+                ? settings.BillboardMaterial : _targetCollection.BillboardMaterial);
 
             _targetCollection.SetBakeResult(
                 variants,
@@ -158,12 +164,6 @@ public class TreeMeshBaker : EditorWindow
 
             _targetCollection.ApplyBillboardMaterial();
 
-            EditorUtility.SetDirty(_targetCollection);
-            AssetDatabase.SaveAssets();
-
-
-            _targetCollection.SetBakeResult(variants, lodCount, albedoAtlas, normalAtlas, _billboardPitch, _sides);
-            _targetCollection.ApplyBillboardMaterial();
             EditorUtility.SetDirty(_targetCollection);
             AssetDatabase.SaveAssets();
 

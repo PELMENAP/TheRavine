@@ -28,14 +28,41 @@ public static class CreatureCore
         => 1f + fever * r.FeverDrainMul;
 
     public static float SeasonFactor(bool winter, bool dormant, in SimulationRules.RulesFrame r)
-        => dormant ? r.HibernateDrainMul : winter ? r.WinterDrainMul : 1f;
+        => dormant ? r.HibernateDrainMul : winter ? math.lerp(1f, r.WinterDrainMul, WorldEntropy.Lerp(0.25f, 1f, WorldEntropy.Current)) : 1f;
+
+    public static float AmbientWarmth(MapGenerator map, ChunkFoodIndex foodIndex, float2 position, in SimulationRules.RulesFrame r, float coldResist = 1f)
+    {
+        float biomass = foodIndex != null ? foodIndex.BiomassAt(position) : 0f;
+        float canopy = r.WarmthBiomassRef > 0f ? math.saturate(biomass / r.WarmthBiomassRef) : 0f;
+        float bonus = canopy * r.WarmthBiomassBonus;
+        float alt = 0f;
+        if (map != null)
+        {
+            float ground = map.SampleHeightBilinear(position.x, position.y);
+            alt = math.max(0f, MapGenerator.AboveWater(map.Ravine, ground, position.y, r.WaterLevel));
+        }
+        float loss = math.min(alt * r.WarmthAltitudeDrop, r.WarmthAltitudeMaxLoss);
+        return bonus - loss * coldResist;
+    }
+
+    public static float AmbientDrainFactor(float ambientWarmth, in SimulationRules.RulesFrame r)
+        => r.WarmthAmbientDrainMul > 0f
+            ? math.clamp(1f - ambientWarmth * r.WarmthAmbientDrainMul, r.WarmthAmbientDrainMin, r.WarmthAmbientDrainMax)
+            : 1f;
+
+    public static float ReadWarmth(WarmthField warmth, MapGenerator map, ChunkFoodIndex foodIndex, float2 position, in SimulationRules.RulesFrame r)
+    {
+        float stored = warmth != null ? warmth.Read(warmth.Find(position)) : 0f;
+        return math.max(0f, stored + AmbientWarmth(map, foodIndex, position, in r));
+    }
 
     public static float EnvironmentDrainMul(float wellFed, bool exposedAtNight, float fever, bool winter,
-        in SimulationRules.RulesFrame r, bool dormant = false)
+        in SimulationRules.RulesFrame r, bool dormant = false, float ambientWarmth = 0f, float coldResist = 1f)
         => WellFedFactor(wellFed, in r)
          * NightFactor(exposedAtNight, in r)
          * FeverFactor(fever, in r)
-         * SeasonFactor(winter, dormant, in r);
+         * math.lerp(1f, SeasonFactor(winter, dormant, in r), dormant ? 1f : coldResist)
+         * AmbientDrainFactor(ambientWarmth, in r);
 
     public static bool Sheltered(MapGenerator map, float2 position, in SimulationRules.RulesFrame r)
         => r.SheltersEnabled && map != null
@@ -104,8 +131,90 @@ public static class CreatureCore
     public static float StressLearningScale(float effect, in SimulationRules.RulesFrame r)
         => math.max(r.StressLrFloor, 1f - r.StressLrMul * effect);
 
+    public static float CritterStrikePower(in EntityTuning tuning, in SimulationRules.RulesFrame r)
+        => tuning.AttackDamage * r.CritterStrikePower;
+
+    public static bool StrikeCritter(ChunkFoodIndex index, float2 from, in EntityTuning tuning,
+        in SimulationRules.RulesFrame r, out float energy, in HeldThing held = default)
+    {
+        energy = 0f;
+        var critters = index?.Critters;
+        return critters != null && critters.TryStrike(from, tuning.AttackRange, CritterStrikePower(in tuning, in r) * held.StrikeMul, out energy);
+    }
+
+    // The origin block passes to the gut or is freed here, never leaked.
+    public static float TakeSeed(ref SeedGut gut, ISeedSite site, int origin, float nutrition, in SimulationRules.RulesFrame r,
+        ref EnergyFlows flows)
+    {
+        if (origin < 0) return 0f;
+        float energy = nutrition * r.CellSeedShare;
+        if (gut.Held || site == null || !(energy > 0f) || !(r.CellSeedGutSeconds > 0f))
+        {
+            site?.FreeOrigin(origin);
+            return 0f;
+        }
+
+        gut = new SeedGut { Block = origin, Timer = r.CellSeedGutSeconds, Energy = energy };
+        flows.GutHold += energy;
+        return energy;
+    }
+
+    public static bool SeedDue(ref SeedGut gut, float dt)
+    {
+        if (!gut.Held) return false;
+        gut.Timer -= dt;
+        return gut.Timer <= 0f;
+    }
+
+    public static void DropSeed(ref SeedGut gut, float2 position, ISeedSite site, bool plant, ref EnergyFlows flows)
+    {
+        if (!gut.Held) return;
+        if (site != null)
+        {
+            if (!(plant && site.TryPlantSeed(position, gut.Block, gut.Energy)))
+            {
+                float stored = site.ReturnSeedToSoil(position, gut.Energy);
+                flows.SoilReturn += stored;
+                flows.GutRelease += stored;
+            }
+            site.FreeOrigin(gut.Block);
+        }
+        gut = SeedGut.Empty;
+    }
+
+    public static float StressHabitMul(float effect, float mul)
+        => 1f + mul * effect;
+
+    public static float StressHabitMul(float effect, in SimulationRules.RulesFrame r)
+        => StressHabitMul(effect, r.StressHabitMul);
+
+    // The force of a reflex, 0..1: the harder the stress, the harder it is to hold back.
+    public static float WillForce(float baseForce, float stressEffect, float stressForce)
+        => math.saturate(baseForce * (1f + stressForce * stressEffect));
+
+    public static float WillForce(float baseForce, float stressEffect, in SimulationRules.RulesFrame r)
+        => WillForce(baseForce, stressEffect, r.WillStressForce);
+
+    public static bool WillCanPay(float energy, in SimulationRules.RulesFrame r)
+        => energy > r.StarvationThreshold;
+
+    // The price of holding a reflex of the given force back for dt, the same for every body; never takes the energy under
+    // the starvation threshold. Returns the energy spent.
+    public static float PayWill(StatsComponent stats, float force, float dt, in SimulationRules.RulesFrame r, out float stress, float costMul = 1f)
+    {
+        stress = 0f;
+        force *= costMul;
+        if (!(force > 0f) || !(dt > 0f) || !WillCanPay(stats.En, in r)) return 0f;
+        float cost = math.min(r.WillEnergyPerSecond * force * dt, stats.En - r.StarvationThreshold);
+        stats.En -= cost;
+        stress = r.WillStressPerSecond * force * dt;
+        return cost;
+    }
+
     public static float StressAbandonChance(float effect, in SimulationRules.RulesFrame r)
         => r.StressAbandonChance * effect;
+
+    public static float ToxinCost(float dose, in SimulationRules.RulesFrame r) => math.max(dose, 0f) * r.CritterToxinCost;
 
     public static float ImmuneUpkeepMul(in GeneticParameters genes, SimulationRules r)
         => 1f + genes.ImmuneInvestment * r.ImmuneUpkeep;
@@ -123,6 +232,10 @@ public static class CreatureCore
     public static float SenescenceUpkeepMul(float senescence, in SimulationRules.RulesFrame r)
         => 1f + r.SenescenceUpkeep * senescence;
 
+    // A growing body is small: from juvenileUpkeepMul at birth to the full upkeep at juvenileTime.
+    public static float GrowthUpkeepMul(float age, in SimulationRules.RulesFrame r)
+        => math.lerp(r.JuvenileUpkeepMul, 1f, math.saturate(age / math.max(r.JuvenileTime, 1e-3f)));
+
     public static float SenescenceDigestMul(float senescence, in SimulationRules.RulesFrame r)
         => 1f - r.SenescenceDigestLoss * senescence;
 
@@ -134,6 +247,66 @@ public static class CreatureCore
         float g = genes.DietCarnivory;
         float diet = kind == FoodKind.Meat ? math.lerp(r.DietMeatFloor, 1f, g) : math.lerp(1f, r.DietPlantFloor, g);
         return diet * SenescenceDigestMul(senescence, in r);
+    }
+
+    // Eating, for an agent and a player body alike: the yield is lost first, then what the stomach has no room for.
+    public static float Ingest(DigestionComponent digestion, float raw, float yield, out float yieldLoss, out float overflow)
+    {
+        float gain = raw * yield;
+        float taken = digestion != null ? digestion.Ingest(gain) : 0f;
+        yieldLoss = raw - gain;
+        overflow = gain - taken;
+        return taken;
+    }
+
+    // A whole item that does not fit is refused instead of destroyed: more than the tolerated share of the gain would overflow.
+    public static bool FitsStomach(DigestionComponent digestion, float gain, in SimulationRules.RulesFrame r)
+    {
+        if (digestion == null) return false;
+        float room = math.max(0f, digestion.Capacity - digestion.Stomach);
+        return gain - room <= r.EatOverflowTolerance * gain;
+    }
+
+    public static bool RestBlockedByHunger(float energy, float maxEnergy, bool hungry, float hungerOn, float hungryRest)
+    {
+        if (!hungry) return false;
+        float deficit = math.saturate(1f - energy / math.max(maxEnergy * hungerOn, 1e-3f));
+        return deficit > hungryRest;
+    }
+
+    public static float NurseAura(NestState nest, bool atNest, in SimulationRules.RulesFrame r)
+        => atNest && nest != null ? 1f + r.NurseHealAura * math.min(nest.NursesAtNest, r.NurseHealAuraMax) : 1f;
+
+    // Resting would heal: there is something to heal and energy above the reserve to pay it with.
+    public static bool CanHeal(StatsComponent stats, in SimulationRules.RulesFrame r)
+        => stats.Hp < stats.MaxHealth && stats.En - r.StarvationThreshold - r.RestMinEnergyReserve > 0f;
+
+    // Heals while resting; returns the energy it cost.
+    public static float StepRestHeal(StatsComponent stats, float step, bool atNest, float healMul, float aura, in SimulationRules.RulesFrame r)
+    {
+        float rate = r.RestHealRate * (atNest ? r.NestRestHealMul : 1f) * healMul * aura;
+        return Heal(stats, rate * step, in r);
+    }
+
+    // Heals a well-fed body whether it rests or not; returns the energy it cost.
+    public static float StepPassiveHeal(StatsComponent stats, float wellFed, float dt, in SimulationRules.RulesFrame r)
+    {
+        if (dt <= 0f || !(wellFed >= r.WellFedHealMin)) return 0f;
+        return Heal(stats, r.WellFedHealRate * wellFed * dt, in r);
+    }
+
+    private static float Heal(StatsComponent stats, float wanted, in SimulationRules.RulesFrame r)
+    {
+        float hp     = stats.Hp;
+        float en     = stats.En;
+        float cost   = r.RestHealEnergyCost;
+        float spare  = math.max(0f, en - r.StarvationThreshold - r.RestMinEnergyReserve);
+        float budget = cost > 0f ? spare / cost : (spare > 0f ? float.MaxValue : 0f);
+        float heal   = math.min(math.min(wanted, stats.MaxHealth - hp), budget);
+        if (!(heal > 0f)) return 0f;
+        stats.Hp = hp + heal;
+        stats.En = math.max(0f, en - heal * cost);
+        return en - stats.En;
     }
 
     public static bool CheckAgeDeath(float age, float maxAge, StatsComponent stats, MortalityComponent mortality)
@@ -168,7 +341,6 @@ public static class CreatureCore
             joined = null;
             return false;
         }
-        residence.Reset();
         return true;
     }
 
@@ -209,15 +381,19 @@ public static class CreatureCore
         => Metabolize(stats, mortality, dt, movementEnergy, metabolismMultiplier, basalMul, in r,
             0f, out metabolismCredit, out _, out _, out _, out _, out _, out _);
 
-    public static float ReleaseFuel(WarmthField warmth, EnergyLedger ledger, float2 position, int amount, in SimulationRules.RulesFrame r)
+    public static float ReleaseFuel(WarmthField warmth, EnergyLedger ledger, float2 position, int amount, in SimulationRules.RulesFrame r, float yieldMul = 1f)
     {
-        float heat = amount * r.ObjectFuelHeatPerUnit;
+        float heat = amount * r.ObjectFuelHeatPerUnit * yieldMul;
         if (warmth == null || !(heat > 0f) || !math.isfinite(heat)) return 0f;
-        warmth.Add(warmth.Index(position), heat);
+        int cell = warmth.Index(position);
+        if (cell < 0) return 0f;
+        if (r.FuelBurnPerSecond > 0f) warmth.Store(cell, heat);
+        else warmth.AddFuel(cell, heat);
         if (ledger != null)
         {
+            ledger.Flows.FuelUnits += amount;
             ledger.Flows.FuelHeat += heat;
-            ledger.Flows.WarmthEmit += heat;
+            if (r.FuelBurnPerSecond <= 0f) ledger.Flows.WarmthEmit += heat;
         }
         return heat;
     }
@@ -235,9 +411,19 @@ public static class CreatureCore
         return heat;
     }
 
-    public static float DepositFuel(WarmthField warmth, EnergyLedger ledger, ColonyStats stats, float2 position, int amount, in SimulationRules.RulesFrame r)
+    // One heat step of a flame in the hands; true when it burnt out.
+    public static bool StepHeldFlame(WarmthField warmth, EnergyLedger ledger, float2 position, in HeldThing held, float dt, float roll,
+        in SimulationRules.RulesFrame r, float efficiency = 1f)
     {
-        float heat = ReleaseFuel(warmth, ledger, position, amount, in r);
+        if (!held.IsFlame) return false;
+        EmitHeld(warmth, ledger, position, held.FlameHeat(r.HeldFlameHeatPerSecond * efficiency), dt);
+        return held.FlameBreaks(dt / efficiency, roll);
+    }
+
+    public static float DepositFuel(WarmthField warmth, EnergyLedger ledger, ColonyStats stats, float2 position, int amount, in SimulationRules.RulesFrame r,
+        float yieldMul = 1f)
+    {
+        float heat = ReleaseFuel(warmth, ledger, position, amount, in r, yieldMul);
         if (heat > 0f && stats != null)
         {
             stats.RecordInteraction(ColonyStats.Interaction.ObjectsPlaced);
@@ -259,7 +445,7 @@ public static class CreatureCore
         float here = warm ? warmth.Read(cell) : 0f;
         Metabolize(stats, mortality, dt, movementEnergy, metabolismMultiplier, basalMul, in r, here,
             out metabolismCredit, out basalSpent, out moveSpent, out starvationReturned, out clampGain, out warmthDrawn, out warmthEmitted);
-        if (warm) warmth.Add(cell, warmthEmitted - warmthDrawn);
+        if (warm) warmth.Exchange(cell, warmthDrawn, warmthEmitted, metabolismMultiplier);
     }
 
     public static void Metabolize(StatsComponent stats, MortalityComponent mortality, float dt, float movementEnergy,

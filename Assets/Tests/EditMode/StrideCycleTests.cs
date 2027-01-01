@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using TheRavine.EntityControl;
 
+[Category("Core")]
 public class StrideCycleTests
 {
     private const float Stride = 2f;
@@ -115,6 +116,7 @@ public class StrideCycleTests
     }
 
     [Test]
+    [Category("Performance")]
     public void AdvanceDoesNotAllocate()
     {
         var cycle = new StrideCycle();

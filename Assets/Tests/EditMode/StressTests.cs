@@ -3,6 +3,7 @@ using Unity.Mathematics;
 using UnityEditor;
 using UnityEngine;
 
+[Category("Core")]
 public class StressTests
 {
     private SimulationRules _rules;
@@ -194,6 +195,7 @@ public class StressTests
     }
 
     [Test]
+    [Category("Performance")]
     public void StressMathDoesNotAllocate()
     {
         Bind(true);

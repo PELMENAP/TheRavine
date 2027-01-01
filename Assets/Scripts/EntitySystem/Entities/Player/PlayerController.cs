@@ -1,12 +1,10 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.UI;
 using Unity.Mathematics;
 using Unity.Collections;
 using System.Buffers.Binary;
 using Unity.Netcode;
 using Cysharp.Threading.Tasks;
-using R3;
 
 using System;
 
@@ -25,6 +23,7 @@ namespace TheRavine.EntityControl
     public partial class PlayerController : NetworkBehaviour, IBodyRequests
     {
         private const float SpawnHeightY = 200f;
+        private const float FallingVelocityThreshold = -0.05f;
         private const float JumpMaxChargeTime = 1f;
 
         [SerializeField] private int placeObjectDelay;
@@ -41,8 +40,8 @@ namespace TheRavine.EntityControl
         [SerializeField] private float moveRateMargin = 2f, moveBurst = 8f;
         [SerializeField] private float craftRate = 5f, craftBurst = 5f;
         [SerializeField] private float craftTimeTolerance = 0.9f;
+        [SerializeField, Min(0.05f)] private float surroundingsInterval = 0.25f;
         [SerializeField] private float skillCommandRate = 4f, skillCommandBurst = 6f;
-        [SerializeField] private float skillMoveXpDistance = 10f;
         [SerializeField] private float jumpChargeSlack = 0.2f;
         [SerializeField] private InputActionReference Movement, Raise, RightClick, Jump;
         [SerializeField] private Joystick joystick;
@@ -54,8 +53,6 @@ namespace TheRavine.EntityControl
         [SerializeField, Min(0f)] private float coyoteTime = 0.1f;
         [SerializeField] private AnimationCurve jumpForceCurve;
         [SerializeField] private Transform jumpIndicator;
-        [SerializeField] private float jumpIndicatorHeight = 1.5f, jumpIndicatorWidth = 0.15f;
-        [SerializeField] private float jumpIndicatorXOffset = 2f, jumpIndicatorYOffset = 2f;
 
         [Header("Sprint")]
         [SerializeField] private float sprintMultiplier = 1.6f;
@@ -69,7 +66,6 @@ namespace TheRavine.EntityControl
         [SerializeField] private float staminaDrainFraction = 0.2f, staminaRegenFraction = 0.15f;
         [SerializeField] private float staminaRecoveryDelay = 1f, energyPerStamina = 0.2f;
         [SerializeField] private Transform staminaFill;
-        [SerializeField] private float staminaIndicatorXOffset = 2f, staminaIndicatorYOffset = 2f;
 
         [SerializeField] private float characterHalfHeight = 1f;
         [SerializeField] private float bodyRadius = 0.4f;
@@ -84,10 +80,11 @@ namespace TheRavine.EntityControl
         private double speechReadyTime;
         private bool isAccurance;
         private bool isHolding;
-        private bool CanControl => IsSpawned && IsOwner && playerEntity is PlayerEntity player &&
-            !player.IsDisposed && player.ControlMode == PlayerControlMode.Active;
+        private bool CanControl => IsSpawned && IsOwner && PlayerUiInput.CanPlay(playerEntity as PlayerEntity);
         private long aimCell = AimSnap.NoCell;
         private int aimLevel;
+        private int aimRaise;
+        private bool aimManual;
         private object aimPlaceable;
         private ObjectInfo aimInfo;
         private ObjectSystem aimObjects;
@@ -111,9 +108,9 @@ namespace TheRavine.EntityControl
         private readonly JumpChargeDetector jumpCharge = new(maxChargeTime: JumpMaxChargeTime);
         private PlayerStamina stamina;
         private NetworkVariable<float> staminaRatio = new(1f);
+        internal float StaminaRatio => staminaRatio.Value;
         private IDisposable unsubscribe;
         private readonly ulong[] ownerTarget = new ulong[1];
-        private readonly CompositeDisposable settingsSubscriptions = new();
 
         private Vector2 intentDirection;
         private Vector2 brakeDirection;
@@ -133,12 +130,14 @@ namespace TheRavine.EntityControl
         private Vector3 spawnOrigin;
         [SerializeField] private float courtRate = 0.5f, courtBurst = 2f;
         private PlayerSkillGraph skillGraph;
-        private float moveXpDistance;
+        private Vector2 lastPracticePosition;
+        private bool hasPracticePosition;
         private double lastJumpTime;
         private double refuseLogTime;
         private int refusedEdits;
         private float vitalsTimer;
         private double craftReadyTime;
+        private double nextSurroundings;
         private MortalityComponent mortalityComponent;
         private EnergyComponent energyComponent;
         private float mirroredHealth = float.NaN, mirroredEnergy = float.NaN;
@@ -179,6 +178,11 @@ namespace TheRavine.EntityControl
         public bool ProfileInventoryReady { get; private set; }
         public SerializableInventorySlot[] ProfileInventory { get; private set; }
         public bool ProfileHasInventoryLayout { get; private set; }
+        private bool spawnHoldReleased;
+        public bool HasStartedFallingOrLanded =>
+            spawnHoldReleased &&
+            ((playerRigidbody != null && playerRigidbody.linearVelocity.y < FallingVelocityThreshold) ||
+             (terrainResolver != null && terrainResolver.IsGrounded));
 
         public override void OnNetworkSpawn()
         {
@@ -225,16 +229,20 @@ namespace TheRavine.EntityControl
                 playerCamera = playerEntity.GetEntityComponent<CameraComponent>()?.GetCamera();
                 BindWorldAudio();
 
-                ServiceLocator.GetService<GlobalSettingsController>().Settings
-                    .Select(s => s.controlType)
-                    .DistinctUntilChanged()
-                    .Subscribe(ApplyControlType)
-                    .AddTo(settingsSubscriptions);
+                if (_settingsSource != null) _settingsSource.Settings.Changed -= SettingsChanged;
+                _settingsSource = ServiceLocator.GetService<GlobalSettingsController>();
+                _settingsSource.Settings.Changed += SettingsChanged;
+                ApplyControlType(_settingsSource.Settings.CurrentValue.controlType);
 
                 unsubscribe = ServiceLocator.GetService<AutosaveCoordinator>().SubscribeBeforeSave(() =>
                 {
                     SavePlayerPosition(worldRegistry);
                     if (IsServer) (playerEntity as PlayerEntity)?.CaptureSkills(worldRegistry);
+                    if (IsServer && profileAuthenticated && Chronicle != null) worldRegistry.UpdateState(s =>
+                    {
+                        s.lineGeneration = Chronicle.Generation;
+                        s.lineRecipes = ((PlayerEntity)playerEntity).LineRecipes.Bits;
+                    });
                 });
             }
             if (IsServer)
@@ -301,6 +309,13 @@ namespace TheRavine.EntityControl
             if (currentController is PCController) ApplyControlType(controlType);
         }
 
+        private GlobalSettingsController _settingsSource;
+
+        private void SettingsChanged(TheRavine.Base.GlobalSettings settings)
+        {
+            if (settings.controlType != controlType) ApplyControlType(settings.controlType);
+        }
+
         private void ApplyControlType(ControlType type)
         {
             controlType = type;
@@ -312,6 +327,17 @@ namespace TheRavine.EntityControl
                 (currentController as IDisposable)?.Dispose();
             }
 
+            if (type == ControlType.Mobile && joystick == null)
+            {
+                joystick = FindAnyObjectByType<Joystick>(FindObjectsInactive.Include);
+                if (joystick == null)
+                {
+                    var host = new GameObject("Mobile controls");
+                    host.transform.SetParent(transform, false);
+                    joystick = host.AddComponent<Joystick>();
+                }
+            }
+
             currentController = type switch
             {
                 ControlType.Personal => new PCController(Movement, playerCamera, transform, aimComponent.CrosshairDistance),
@@ -319,7 +345,9 @@ namespace TheRavine.EntityControl
                 _ => null
             };
 
-            if (CanControl) currentController?.EnableView();
+            // The loading curtain can still own focus when the controller is bound.
+            if (IsSpawned && IsOwner && playerEntity is PlayerEntity player && !player.IsDisposed &&
+                player.ControlMode == PlayerControlMode.Active) currentController?.EnableView();
             else currentController?.DisableView();
         }
 
@@ -334,6 +362,7 @@ namespace TheRavine.EntityControl
         private async UniTaskVoid DelayedInit(WorldRegistry worldRegistry)
         {
             var spawningPlayer = playerEntity;
+            spawnHoldReleased = false;
             playerRigidbody.useGravity = false;
             terrainResolver.SetActive(false);
 
@@ -362,6 +391,7 @@ namespace TheRavine.EntityControl
             if (!IsSpawned || !ReferenceEquals(playerEntity, spawningPlayer) || spawningPlayer.IsDisposed) return;
             playerRigidbody.useGravity = true;
             terrainResolver.SetActive(true);
+            spawnHoldReleased = true;
         }
 
         private void GetPlayerComponents()
@@ -370,6 +400,8 @@ namespace TheRavine.EntityControl
 
             entityEventBus = playerEntity.GetEntityComponent<EventBusComponent>().EventBus;
             entityEventBus.Subscribe<ViewClick>(OnViewClick);
+            entityEventBus.Subscribe<ViewPress>(OnViewPress);
+            entityEventBus.Subscribe<ViewPressLost>(OnViewPressLost);
             movementComponent = playerEntity.GetEntityComponent<MovementComponent>();
             aimComponent = playerEntity.GetEntityComponent<AimComponent>();
             stats = playerEntity.GetEntityComponent<StatsComponent>();
@@ -389,8 +421,8 @@ namespace TheRavine.EntityControl
             for (int i = 0; i < texts.Length; i++)
                 ViewOrientedTransform.Attach(texts[i].gameObject, ViewOrientMode.Yaw);
 
-            if (jumpIndicator != null) ViewOrientedTransform.Attach(jumpIndicator.gameObject, ViewOrientMode.Yaw);
-            if (staminaFill != null) ViewOrientedTransform.Attach(staminaFill.gameObject, ViewOrientMode.Yaw);
+            if (jumpIndicator != null) jumpIndicator.gameObject.SetActive(false);
+            if (staminaFill != null) staminaFill.gameObject.SetActive(false);
         }
 
         internal void ProcessInput()
@@ -398,6 +430,7 @@ namespace TheRavine.EntityControl
             if (!CanControl || currentController == null) return;
             Move();
             Aim();
+            ConstructionPaintInput();
             TryJump();
         }
 
@@ -419,9 +452,11 @@ namespace TheRavine.EntityControl
         {
             isHolding = false;
             isAimMode = false;
-            jumpCharge.Cancel();
+            strikeClicks.Cancel();
+            waitingBlow.Clear();
+            EndCharge(-1f);
+            EndJumpCharge(-1f);
             forwardTap.Reset();
-            if (jumpIndicator != null) jumpIndicator.gameObject.SetActive(false);
             ResetAim();
             entityEventBus?.Invoke(playerEntity, new AimAddition { Position = Vector2.zero });
             if (playerAnimator != null) playerAnimator.Animate(movementDirection, 0);
@@ -431,10 +466,14 @@ namespace TheRavine.EntityControl
 
         private void ResetAim()
         {
+            StopMining();
             if (crosshair != null) crosshair.gameObject.SetActive(false);
             isAccurance = false;
             aimCell = AimSnap.NoCell;
             aimLevel = 0;
+            aimRaise = 0;
+            aimManual = false;
+            if (currentController is PCController pc) pc.ClearAimPlaneY();
             aimPlaceable = null;
             aimInfo = null;
             aimObjects = null;
@@ -444,13 +483,17 @@ namespace TheRavine.EntityControl
 
         public override void OnNetworkDespawn()
         {
+            ClearCodexSession();
+            StopBreathing();
             if (playerEntity is PlayerEntity player) player.SetControlMode(PlayerControlMode.Suspended);
             UnsubscribeHeld();
+            if (IsServer) CloseMarket();
             if (IsServer && profileSessions != null)
             {
                 try
                 {
-                    SaveProfile();
+                    if (!ServiceLocator.Services.TryGet(out WorldRegistry world) || world.CanWriteSession)
+                        SaveProfile();
                     profileSessions.Detach(OwnerClientId);
                 }
                 catch (Exception e) when (e is System.IO.IOException || e is UnauthorizedAccessException || e is ArgumentException || e is InvalidOperationException)
@@ -459,6 +502,7 @@ namespace TheRavine.EntityControl
                     RavineLog.Warning($"[PlayerController] Player profile save failed: {e.Message}");
                 }
             }
+            if (IsServer) LeaveEconomy();
             profileSaveSubscription?.Dispose();
             profileSaveSubscription = null;
             profileAuthenticated = false;
@@ -481,14 +525,20 @@ namespace TheRavine.EntityControl
             profileSessions?.CancelChallenge(profileChallenge);
             if (profileChallenge != null) Array.Clear(profileChallenge, 0, profileChallenge.Length);
             profileChallenge = null;
+            ReleaseBindings();
             base.OnNetworkDespawn();
         }
 
-        public void OnDisable()
+        public void OnDisable() => ReleaseBindings();
+
+        private void ReleaseBindings()
         {
+            StopBreathing();
             skillGraph?.BindCommandSender(null);
             Raise.action.performed -= AimRaise;
             entityEventBus?.Unsubscribe<ViewClick>(OnViewClick);
+            entityEventBus?.Unsubscribe<ViewPress>(OnViewPress);
+            entityEventBus?.Unsubscribe<ViewPressLost>(OnViewPressLost);
 
             RightClick.action.started -= OnActionStarted;
             RightClick.action.canceled -= OnActionCanceled;
@@ -499,10 +549,14 @@ namespace TheRavine.EntityControl
             if (cameraInput != null) cameraInput.WheelCaptured = false;
             placementOutline?.Dispose();
             placementOutline = null;
-            settingsSubscriptions.Dispose();
+            if (_settingsSource != null) _settingsSource.Settings.Changed -= SettingsChanged;
+            _settingsSource = null;
             currentController?.MeetEnds();
+            currentController = null;
             unsubscribe?.Dispose();
+            unsubscribe = null;
             profileSaveSubscription?.Dispose();
+            profileSaveSubscription = null;
         }
 
     }

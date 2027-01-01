@@ -1,9 +1,7 @@
-using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using Unity.Mathematics;
 using UnityEngine;
-using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.EnhancedTouch;
 using UnityEngine.InputSystem.Utilities;
@@ -21,8 +19,6 @@ namespace TheRavine.EntityControl
         private readonly EventBus _bus;
         private readonly GlobalSettingsController _settings;
         private readonly CancellationTokenSource _cts = new();
-        private readonly List<RaycastResult> _hits = new(8);
-        private PointerEventData _pointer;
 
         private float _scale;
         private float _yaw;
@@ -32,6 +28,7 @@ namespace TheRavine.EntityControl
 
         private ViewDragGesture _gesture;
         private int _touchId;
+        private double _pressTime;
 
         public float Scale => _scale;
         public float Yaw => _yaw;
@@ -62,7 +59,7 @@ namespace TheRavine.EntityControl
             _bus = bus;
             _settings = settings;
             _yaw = ViewOrientation.YawDegrees;
-            _pitch = SimulationRules.Active.CameraPitchInitial;
+            _pitch = SimulationRules.CameraSettings.CameraPitchInitial;
         }
 
         public void Start() => Run(_cts.Token).Forget();
@@ -82,6 +79,12 @@ namespace TheRavine.EntityControl
 
         private void Tick()
         {
+            if (!UiFocus.Free)
+            {
+                if (_gesture.IsTracking) End(true);
+                _wheelStep = 0;
+                return;
+            }
             TickWheel();
 
             if (_settings != null && _settings.GetCurrent().controlType == ControlType.Mobile)
@@ -103,8 +106,7 @@ namespace TheRavine.EntityControl
                 return;
             }
 
-            var rules = SimulationRules.Active;
-            _scale = math.clamp(_scale + math.sign(wheel) * rules.CameraScaleStep, rules.CameraScaleMin, rules.CameraScaleMax);
+            _scale = SimulationRules.CameraSettings.Scroll(_scale, math.sign(wheel));
             Publish();
         }
 
@@ -168,13 +170,20 @@ namespace TheRavine.EntityControl
         private void Begin(Vector2 position, int touchId)
         {
             _touchId = touchId;
-            _gesture.Begin(position, new float2(Screen.width, Screen.height), IsOverUi(position));
+            _pressTime = Time.unscaledTimeAsDouble;
+            _gesture.Begin(position, new float2(Screen.width, Screen.height), UiStyle.IsOverUi(position));
+            _bus.Invoke(null, new ViewPress { OverUi = _gesture.OverUi });
         }
 
         private void Move(Vector2 position)
         {
-            var rules = SimulationRules.Active;
-            if (!_gesture.Move(position, rules.CameraDragThresholdPixels, out float2 delta)) return;
+            var rules = SimulationRules.CameraSettings;
+            bool still = !_gesture.HasMoved;
+            bool held = Time.unscaledTimeAsDouble - _pressTime >= rules.CameraHoldSeconds;
+            float threshold = held ? rules.CameraHeldDragThresholdPixels : rules.CameraDragThresholdPixels;
+            bool turns = _gesture.Move(position, threshold, out float2 delta, held);
+            if (still && _gesture.HasMoved) _bus.Invoke(null, new ViewPressLost());
+            if (!turns) return;
 
             float yaw = _yaw;
             float pitch = _pitch;
@@ -193,19 +202,15 @@ namespace TheRavine.EntityControl
         private void End(bool canceled)
         {
             if (_gesture.End(canceled))
-                _bus.Invoke(null, new ViewClick());
+                _bus.Invoke(null, new ViewClick { Position = _gesture.Start, OverUi = _gesture.OverUi });
+            else if (canceled)
+                _bus.Invoke(null, new ViewPressLost());
         }
 
-        private bool IsOverUi(Vector2 position)
+        public void Turn(float degrees)
         {
-            EventSystem eventSystem = EventSystem.current;
-            if (eventSystem == null) return false;
-
-            _pointer ??= new PointerEventData(eventSystem);
-            _pointer.position = position;
-            _hits.Clear();
-            eventSystem.RaycastAll(_pointer, _hits);
-            return _hits.Count > 0;
+            _yaw = Mathf.Repeat(_yaw + degrees, 360f);
+            Publish();
         }
 
         private void Publish() => _bus.Invoke(null, new CameraPlace { scale = _scale, yaw = _yaw, pitch = _pitch });

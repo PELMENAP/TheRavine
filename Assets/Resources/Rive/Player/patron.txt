@@ -1,0 +1,8 @@
+& Покровитель закона: вкладывает лишнюю энергию тела в закон мира
+& Номер закона покажет ~codex list. Запуск: ~every 60000 patron 3 5
+(law, amount)
+int spare = 80
+
+if sense(energy) > spare
+~codex vote {law} {amount}
+end

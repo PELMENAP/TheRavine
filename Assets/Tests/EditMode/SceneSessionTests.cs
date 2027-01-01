@@ -4,6 +4,7 @@ using Cysharp.Threading.Tasks;
 using NUnit.Framework;
 using TheRavine.Base;
 
+[Category("Regression")]
 public class SceneSessionTests
 {
     private sealed class Service : ISetAble
@@ -59,6 +60,8 @@ public class SceneSessionTests
         var init = first.InitializeAsync(new[] { a }, new[] { b }, new[] { c });
         var failure = Assert.Throws<InvalidOperationException>(() => init.GetAwaiter().GetResult());
         StringAssert.Contains("World[0] Service", failure.Message);
+        Assert.AreEqual(1, a.Stops, "failed initialization rolls back before the caller retries");
+        Assert.AreEqual(1, b.Stops);
         first.ShutdownAsync().GetAwaiter().GetResult();
         Assert.AreEqual(1, a.Stops);
         Assert.AreEqual(1, b.Stops);
@@ -74,5 +77,23 @@ public class SceneSessionTests
         Assert.AreEqual(2, b.Starts);
         Assert.AreEqual(2, b.Stops);
         Assert.AreEqual(1, c.Stops);
+    }
+
+    [Test]
+    public void TenSessionsDoNotShareCancellationOrRestartStoppedServices()
+    {
+        var service = new Service();
+        var stage = new[] { service };
+        for (int i = 1; i <= 10; i++)
+        {
+            var session = new SceneSession();
+            Assert.IsTrue(session.InitializeAsync(stage, stage, stage).GetAwaiter().GetResult());
+            Assert.IsFalse(service.Token.IsCancellationRequested);
+            session.ShutdownAsync().GetAwaiter().GetResult();
+            Assert.IsTrue(service.Token.IsCancellationRequested);
+            Assert.IsFalse(session.InitializeAsync(stage, stage, stage).GetAwaiter().GetResult());
+            Assert.AreEqual(i, service.Starts);
+            Assert.AreEqual(i, service.Stops);
+        }
     }
 }

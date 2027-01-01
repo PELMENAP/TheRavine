@@ -13,6 +13,8 @@ public class BrainComponent : IComponent
         Context = ctx;
     }
 
+    public bool NullPolicy => _brain.NullPolicy;
+
     public bool Uses(SharedHierarchicalBrain brain) => ReferenceEquals(_brain, brain);
 
     public void ReplaceBrain(SharedHierarchicalBrain brain)
@@ -54,6 +56,11 @@ public class BrainComponent : IComponent
 
     public void CompleteDecision(in BrainDecision decision, float reward, float simTime, EntityCommandStatus status) =>
         _brain.CompleteDecision(in decision, reward, Context, simTime, status);
+
+    public int YieldToReflex(in BrainDecision decision) => _brain.YieldToReflex(in decision, Context);
+
+    public void CompleteYield(int coordDecisionId, float reward, float simTime) =>
+        _brain.CompleteYield(coordDecisionId, reward, Context, simTime);
 
     public SharedHierarchicalBrain.Goal CurrentGoal => Context.CurrentGoal;
 

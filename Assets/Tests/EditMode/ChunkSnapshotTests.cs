@@ -5,10 +5,9 @@ using NUnit.Framework;
 using TheRavine.Base;
 using TheRavine.Extensions;
 using TheRavine.Generator;
-using TheRavine.ObjectControl;
 using UnityEngine;
-using Unity.Collections;
 
+[Category("Regression")]
 public class ChunkSnapshotTests
 {
     private const int Seed = 42;
@@ -40,6 +39,54 @@ public class ChunkSnapshotTests
         Path.Combine(ChunkStore.DirectoryFor(_worldId), $"{Position2Int.GetX(key)}_{Position2Int.GetY(key)}.chunk");
 
     [Test]
+    public void FullHeightReplacementWithoutEditsInvalidatesRange()
+    {
+        Assert.AreEqual(0f, _restored.TerrainRange().x);
+        _source.HeightRaw[0] = -3f;
+        Assert.IsTrue(ChunkSnapshotCodec.TryApply(_restored, ChunkSnapshotCodec.Capture(_source)));
+        Assert.AreEqual(-3f, _restored.TerrainRange().x);
+    }
+
+    [Test]
+    public void SnapshotWithoutAppearanceFieldUsesTheDefaultSentinel()
+    {
+        var info = Info(21);
+        info.AppearanceId = 3;
+        Assert.IsTrue(_source.TryAddObject(10, in info));
+        byte[] current = ChunkSnapshotCodec.Capture(_source, includeHeights: false);
+        const int appearanceOffset = 5 + 4 + 4 + 4 + 12 + 4 + 4 + 4 + 3;
+        byte[] legacy = current[..appearanceOffset];
+        legacy[4] = 0;
+        Assert.IsTrue(ChunkSnapshotCodec.TryApply(_restored, legacy));
+        Assert.AreEqual(0, _restored.Objects[0].AppearanceId);
+        Assert.IsTrue(ChunkSnapshotCodec.TryApply(_restored, current));
+        Assert.AreEqual(3, _restored.Objects[0].AppearanceId);
+    }
+
+    [Test]
+    public void FailedPacketLeavesNoObjectsOrHeightEditsInTheNextDecode()
+    {
+        using var staged = new ChunkData();
+        Assert.IsTrue(_source.SetHeight(7, 9f));
+        Assert.IsTrue(_source.TryAddObject(12, Info(1)));
+        Assert.IsTrue(_restored.TryAddObject(20, Info(2)));
+        var bad = ChunkSnapshotCodec.Capture(_source, false);
+        Array.Resize(ref bad, bad.Length + 1);
+        Assert.IsFalse(ChunkSnapshotCodec.TryApply(_restored, bad, staged, out _));
+        Assert.IsTrue(_restored.TryGetObject(20, out _));
+        Assert.AreEqual(0f, _restored.HeightRaw[7]);
+        _source.ClearObjects();
+        _source.HeightEdits.Clear();
+        Assert.IsTrue(_source.TryAddObject(12, Info(3)));
+        var good = ChunkSnapshotCodec.Capture(_source, false);
+        Assert.IsTrue(ChunkSnapshotCodec.TryApply(_restored, good, staged, out bool changed));
+        Assert.IsFalse(changed);
+        Assert.AreEqual(0, _restored.HeightEdits.Count);
+        Assert.IsTrue(_restored.TryGetObject(12, out var placed));
+        Assert.AreEqual(3, placed.PrefabID);
+    }
+
+    [Test]
     public void RemoteSnapshotsNeverPersistOverLocalChunksDuringCheckpointUnloadOrShutdown()
     {
         long saved = Position2Int.Pack(3, 5), unsaved = Position2Int.Pack(4, 5);
@@ -50,10 +97,9 @@ public class ChunkSnapshotTests
         byte[] snapshot = ChunkSnapshotCodec.Capture(_source);
         var go = new GameObject("replica chunk persistence");
         var map = go.AddComponent<MapGenerator>();
-        var flags = BindingFlags.Instance | BindingFlags.NonPublic;
-        typeof(MapGenerator).GetField("chunkStore", flags).SetValue(map, _store);
-        typeof(MapGenerator).GetField("chunkGenerationSettings", flags).SetValue(map, new ChunkGenerationSettings { chunkPoolCapacity = 0 });
-        var chunks = (LongDictionary<ChunkData>)typeof(MapGenerator).GetField("mapData", flags).GetValue(map);
+        map.SetTestStore(_store);
+        map.SetTestSettings(new ChunkGenerationSettings { chunkPoolCapacity = 0 });
+        var chunks = map.TestChunks;
         chunks[saved] = new ChunkData();
         chunks[unsaved] = new ChunkData();
         try
@@ -61,7 +107,7 @@ public class ChunkSnapshotTests
             WorldAuthority.SetReplicaSession(true);
             Assert.IsTrue(map.ApplyChunkSnapshot(saved, snapshot));
             Assert.IsTrue(map.ApplyChunkSnapshot(unsaved, snapshot));
-            typeof(MapGenerator).GetMethod("SaveModifiedChunks", flags).Invoke(map, new object[] { true });
+            map.SaveModifiedChunks(true);
             map.UnloadChunk(saved);
             WorldAuthority.SetReplicaSession(false);
             map.BreakUp();
@@ -70,10 +116,16 @@ public class ChunkSnapshotTests
         }
         finally
         {
-            WorldAuthority.SetReplicaSession(false);
             if (chunks.TryRemove(unsaved, out var remaining)) remaining.Dispose();
-            UnityEngine.Object.DestroyImmediate(go);
+            DestroyMap(go, map);
+            WorldAuthority.SetReplicaSession(false);
         }
+    }
+
+    private static void DestroyMap(GameObject go, MapGenerator map)
+    {
+        typeof(MapGenerator).GetMethod("OnDestroy", BindingFlags.Instance | BindingFlags.NonPublic)?.Invoke(map, null);
+        UnityEngine.Object.DestroyImmediate(go);
     }
 
     [Test]
@@ -82,15 +134,14 @@ public class ChunkSnapshotTests
         long key = Position2Int.Pack(8, 9);
         var go = new GameObject("authoritative chunk checkpoint");
         var map = go.AddComponent<MapGenerator>();
-        var flags = BindingFlags.Instance | BindingFlags.NonPublic;
-        typeof(MapGenerator).GetField("chunkStore", flags).SetValue(map, _store);
-        var chunks = (LongDictionary<ChunkData>)typeof(MapGenerator).GetField("mapData", flags).GetValue(map);
+        map.SetTestStore(_store);
+        var chunks = map.TestChunks;
         chunks[key] = _source;
         try
         {
             WorldAuthority.SetReplicaSession(false);
             Assert.IsTrue(_source.TryAddObject(200, Info(2)));
-            typeof(MapGenerator).GetMethod("SaveModifiedChunks", flags).Invoke(map, new object[] { true });
+            map.SaveModifiedChunks(true);
             Assert.IsTrue(_store.TryRestore(key, _restored));
             Assert.IsTrue(_restored.TryGetObject(200, out var item));
             Assert.AreEqual(2, item.PrefabID);
@@ -127,13 +178,31 @@ public class ChunkSnapshotTests
     }
 
     [Test]
+    public void HeightEditsMergeOnceAndFullSnapshotsReplaceThem()
+    {
+        Assert.IsTrue(_restored.SetHeight(5, 15f));
+        for (int i = 0; i < 32; i++) Assert.IsTrue(_source.SetHeight(100 + i, 1f + i));
+        var delta = ChunkSnapshotCodec.Capture(_source, includeHeights: false);
+        Assert.IsTrue(ChunkSnapshotCodec.TryApply(_restored, delta, out bool changed));
+        Assert.IsTrue(changed);
+        Assert.AreEqual(15f, _restored.HeightRaw[5]);
+        Assert.AreEqual(33, _restored.HeightEdits.Count);
+        Assert.IsTrue(ChunkSnapshotCodec.TryApply(_restored, delta, out changed));
+        Assert.IsFalse(changed);
+
+        Assert.IsTrue(ChunkSnapshotCodec.TryApply(_restored, ChunkSnapshotCodec.Capture(_source)));
+        Assert.IsFalse(_restored.HeightEdits.ContainsKey(5));
+        Assert.AreEqual(32, _restored.HeightEdits.Count);
+        for (int i = 0; i < 32; i++) Assert.AreEqual(1f + i, _restored.HeightEdits[100 + i]);
+    }
+
+    [Test]
     public void WorldSnapshotRejectsOldRevisionAndSubscriptionBeforeChangingChunk()
     {
         long key = Position2Int.Pack(0, 0);
         var go = new GameObject("world snapshot test");
         var map = go.AddComponent<MapGenerator>();
-        var field = typeof(MapGenerator).GetField("mapData", BindingFlags.Instance | BindingFlags.NonPublic);
-        var chunks = (LongDictionary<ChunkData>)field.GetValue(map);
+        var chunks = map.TestChunks;
         try
         {
             Assert.IsTrue(_source.TryAddObject(200, Info(2)));
@@ -150,7 +219,7 @@ public class ChunkSnapshotTests
         finally
         {
             chunks.TryRemove(key, out _);
-            UnityEngine.Object.DestroyImmediate(go);
+            DestroyMap(go, map);
         }
     }
 
@@ -180,8 +249,8 @@ public class ChunkSnapshotTests
         var go = new GameObject("world snapshot queue test");
         var map = go.AddComponent<MapGenerator>();
         var flags = BindingFlags.Instance | BindingFlags.NonPublic;
-        var chunks = (LongDictionary<ChunkData>)typeof(MapGenerator).GetField("mapData", flags).GetValue(map);
-        typeof(ChunkData).GetProperty("DetailLevel").SetValue(_source, (byte)0);
+        var chunks = map.TestChunks;
+        _source.DetailLevel = 0;
         chunks[key] = _source;
         var subscriptions = new SnapshotSubscriptions(map);
         var stream = new WorldSnapshotStream(map, subscriptions);

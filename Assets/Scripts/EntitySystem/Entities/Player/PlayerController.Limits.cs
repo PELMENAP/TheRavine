@@ -1,12 +1,10 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.UI;
 using Unity.Mathematics;
 using Unity.Collections;
 using System.Buffers.Binary;
 using Unity.Netcode;
 using Cysharp.Threading.Tasks;
-using R3;
 
 using System;
 
@@ -17,7 +15,6 @@ using TheRavine.Generator;
 using TheRavine.ObjectControl;
 using TheRavine.ViewControl;
 using TheRavine.Inventory;
-using TMPro;
 
 namespace TheRavine.EntityControl
 {
@@ -82,7 +79,9 @@ namespace TheRavine.EntityControl
             NotReady,
             Place,
             PickUp,
-            Blueprint
+            Blueprint,
+            Build,
+            Mine
         }
 
         private bool Refuse(long position, EditRefusal reason, WorldEditResult edit = WorldEditResult.Refused, PlacementResult placement = PlacementResult.Ok)

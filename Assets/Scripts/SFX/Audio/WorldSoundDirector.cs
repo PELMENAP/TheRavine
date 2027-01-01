@@ -8,7 +8,7 @@ namespace TheRavine.SFX.Audio
         public static WorldSoundDirector Instance { get; private set; }
 
         [Header("Listener")]
-        [SerializeField, Min(1f)] private float maxHearingRadius = 40f;
+        [SerializeField, Min(1f)] private float maxHearingRadius = 120f;
         [SerializeField, Min(1f)] private float teleportDistance = 24f;
 
         [Header("Intake")]
@@ -18,7 +18,12 @@ namespace TheRavine.SFX.Audio
         [SerializeField, Min(0.5f)] private float cellSize = 2f;
         [SerializeField, Min(1)] private int rankedPerFrame = 8;
         [SerializeField, Min(16)] private int dedupeCapacity = 512;
-        [SerializeField] private SoundCue[] criticalCues = { SoundCue.BodyImpact, SoundCue.Gather, SoundCue.PlaceBlock };
+        [SerializeField] private SoundCue[] criticalCues =
+        {
+            SoundCue.BodyImpact, SoundCue.Gather, SoundCue.PlaceBlock,
+            SoundCue.Damage, SoundCue.Burn, SoundCue.WindHit, SoundCue.LightningHit,
+            SoundCue.Break, SoundCue.Build
+        };
 
         [Header("Diagnostics")]
         [SerializeField] private int accepted;
@@ -40,6 +45,8 @@ namespace TheRavine.SFX.Audio
 
         public bool HasListener => listener != null && listener.IsBound;
         public Vector3 ListenerPosition => listener.Position;
+        public bool HasListenerHeadOffset => listener != null && listener.HasHeadOffset;
+        public float ListenerHeadOffset => listener != null ? listener.HeadOffset : 0f;
         public float MaxHearingRadius => maxHearingRadius;
         public int RelocationEpoch => relocationEpoch;
         public int Accepted => accepted;
@@ -105,12 +112,16 @@ namespace TheRavine.SFX.Audio
             return result;
         }
 
-        public void BindBody(Transform body)
+        public void BindBody(Transform body, float headOffset = -1f)
         {
             if (body == null || listener == null) return;
-            if (listener.IsBound && listener.Body == body) return;
+            if (listener.IsBound && listener.Body == body)
+            {
+                listener.SetHeadOffset(headOffset);
+                return;
+            }
             ResetTransient();
-            listener.Bind(body);
+            listener.Bind(body, headOffset);
         }
 
         public void UnbindBody(Transform body)
@@ -125,8 +136,27 @@ namespace TheRavine.SFX.Audio
             ResetTransient();
         }
 
+        private readonly System.Collections.Generic.Dictionary<int, AudioHandle> breaths = new(16);
+
+        public void StopBreath(int source)
+        {
+            if (breaths.Remove(source, out var voice) && voice.IsValid && AudioService.Instance != null)
+                AudioService.Instance.Stop(voice);
+        }
+
+        public void Breathe(int source, Vector3 position, float gain, bool gasp)
+        {
+            if (gasp) StopBreath(source);
+            if (breaths.TryGetValue(source, out var voice) && voice.IsPlaying) return;
+            var request = SoundRequest.Create(SoundCue.Breath, position);
+            request.BreathSource = source;
+            request.BreathGain = Mathf.Clamp01(gain);
+            if (Submit(in request) == SubmitResult.Accepted) breaths[source] = default;
+        }
+
         public void ReleaseWorld()
         {
+            breaths.Clear();
             listener?.Unbind();
             ResetTransient();
             AudioService service = AudioService.Instance;

@@ -14,8 +14,19 @@ public class SurfaceMotor : MonoBehaviour, IEntityMotor, IVelocitySource
     private float _pathCost;
     private float _energy;
     private float _pendingEnergy;
+    internal float Penalty = 1f;
+    internal bool Running;
+    private float3 practiceSeconds;
+
+    internal float3 TakePractice()
+    {
+        float3 seconds = practiceSeconds;
+        practiceSeconds = default;
+        if (IsMoving) seconds += motion.TakePractice(MotionIndex);
+        return seconds;
+    }
     private bool  _arrived;
-    private bool  _blocked;
+    private bool  _blocked, _obstacle, _held;
 
     private float3 _detached;
 
@@ -23,7 +34,7 @@ public class SurfaceMotor : MonoBehaviour, IEntityMotor, IVelocitySource
     internal int Slot        = -1;
 
     public bool       IsMoving => MotionIndex >= 0;
-    public MoveResult LastMove => new(_distance, _pathCost, _energy, _arrived, _blocked);
+    public MoveResult LastMove => new(_distance, _pathCost, _energy, _arrived, _blocked, _obstacle, _held);
 
     public Vector3 Velocity
     {
@@ -64,7 +75,7 @@ public class SurfaceMotor : MonoBehaviour, IEntityMotor, IVelocitySource
         _pathCost = 0f;
         _energy   = 0f;
         _arrived  = false;
-        _blocked  = false;
+        _held = _blocked = _obstacle = false;
 
         if (motion == null || _tr == null || Slot < 0)
         {
@@ -89,6 +100,8 @@ public class SurfaceMotor : MonoBehaviour, IEntityMotor, IVelocitySource
             Deadline      = deadline,
             Speed         = speed,
             EnergyCost    = energyCostPerSec,
+            SlopePenalty = Penalty,
+            Running = Running ? (byte)1 : (byte)0,
             SpeedModifier = 1f,
             WaterSpeed    = 1f,
             WaterDrain    = 1f,
@@ -113,13 +126,21 @@ public class SurfaceMotor : MonoBehaviour, IEntityMotor, IVelocitySource
         if (IsMoving) motion.Stop(this);
     }
 
+    public void ApplyKnockback(float2 direction, float speed, float seconds)
+    {
+        if (motion != null && Slot >= 0) motion.ApplyKnockback(Slot, _tr, heightOffset, direction, speed, seconds);
+    }
+
     internal void OnMotionFinished(in MotionState s)
     {
         _distance       = s.Distance;
         _pathCost       = s.PathCost;
         _energy         = s.Energy;
         _arrived        = s.Arrived != 0;
+        _held           = s.Held != 0;
         _blocked        = s.Blocked != 0;
+        _obstacle       = _blocked && s.Stalled != 0;
         _pendingEnergy += s.Pending;
+        practiceSeconds += s.PracticeSeconds;
     }
 }

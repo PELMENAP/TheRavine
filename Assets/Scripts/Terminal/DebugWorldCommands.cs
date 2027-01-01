@@ -15,7 +15,7 @@ namespace TheRavine.Base
         {
             switch (error)
             {
-                case DebugArgError.NotNumber: return "Ожидалось целое число. Использование: " + usage;
+                case DebugArgError.NotNumber: return "Ожидалось число. Использование: " + usage;
                 case DebugArgError.OutOfRange: return "Значение вне допустимого диапазона. Использование: " + usage;
                 case DebugArgError.BadId: return "Недопустимый идентификатор предмета. Использование: " + usage;
                 case DebugArgError.TooMany: return "Слишком много аргументов. Использование: " + usage;

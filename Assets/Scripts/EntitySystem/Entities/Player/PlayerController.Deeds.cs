@@ -48,12 +48,17 @@ namespace TheRavine.EntityControl
             return true;
         }
 
-        private static bool ReserveStock(ReadOnlySpan<int> objectIds, ReadOnlySpan<int> counts) =>
-            !ServiceLocator.Services.TryGet(out IPlacementSource placement) || placement.TryReserveObjects(objectIds, counts);
+        private static bool ReserveStock(ReadOnlySpan<int> objectIds, ReadOnlySpan<int> counts, bool sound = false) =>
+            !ServiceLocator.Services.TryGet(out IPlacementSource placement) || placement.TryReserveObjects(objectIds, counts, sound);
 
         private void QueueDeposit()
         {
-            if (humanMind == null || !ServiceLocator.Services.TryGet(out IPlacementSource placement) || placement.ActivePlaceable == null) return;
+            if (humanMind == null || !ServiceLocator.Services.TryGet(out IPlacementSource placement)) return;
+            if (placement.ActivePlaceable == null)
+            {
+                entityEventBus?.Invoke(playerEntity, new NothingHeldEvent());
+                return;
+            }
             humanMind.QueueAct(CreatureAct.Deposit, 0L, placement.ActivePlaceableObjectId);
         }
 
@@ -61,24 +66,61 @@ namespace TheRavine.EntityControl
         private void DepositFuelRequestServerRpc(int objectId)
         {
             FuelDepositResult result = FuelDepositResult.NotReady;
+            ItemQuality quality = ItemQuality.Sound;
             if ((uint)objectId <= ushort.MaxValue && ProfileAuthorityReady && TryConsumeDeposit())
-                result = TryDepositFuel(objectId);
-            DepositFuelResultClientRpc(objectId, (byte)result, OwnerTarget());
+                result = TryDepositFuel(objectId, out quality);
+            DepositFuelResultClientRpc(objectId, (byte)result, quality.Flaw, quality.Defect, OwnerTarget());
         }
 
-        private FuelDepositResult TryDepositFuel(int objectId)
+        private FuelDepositResult TryDepositFuel(int objectId, out ItemQuality quality)
         {
+            quality = ItemQuality.Sound;
             if (playerEntity is not PlayerEntity player || player.IsDisposed || !player.IsActive.Value) return FuelDepositResult.Dead;
             if (!ServiceLocator.Services.TryGet(out ObjectSystem objects) || !ServiceLocator.Services.TryGet(out WarmthField warmth))
                 return FuelDepositResult.NotReady;
             ServiceLocator.Services.TryGet(out EnergyLedger energy);
 
             Vector3 self = transform.position;
-            FuelDepositResult result = PlayerFuelDeposit.Try(player.Body, new float2(self.x, self.z), objects.GetInfo(objectId),
-                UsesLedger ? ledger : null, warmth, energy, in SimulationRules.Frame, out _);
-            if (result == FuelDepositResult.Ok) skillGraph?.Award(EntityAction.Put, SimulationClock.Time);
+            float2 at = new float2(self.x, self.z);
+            ObjectInfo info = objects.GetInfo(objectId);
+            PlayerItemLedger stock = UsesLedger ? ledger : null;
+            WorldEconomy pays = moneyJoined ? economy : null;
+            bool food = PlayerFuelDeposit.IsStorable(info, in SimulationRules.Frame);
+            bool stone = ObjectSensor.IsStone(info);
+            // The fire takes any fuel; a store takes sound units only.
+            if (ServerStock is { } held && info?.InventoryItemInfo is IInventoryItemInfo item && held.TryWorst(item.id, out ItemQuality worst))
+            {
+                if (!stone && !food) quality = worst;
+                else if (held.CountOf(item.id, ItemQuality.Sound) < 1) return FuelDepositResult.Flawed;
+            }
+            bool starving = food && PlayerFuelDeposit.IsStarving(player.Body, in SimulationRules.Frame);
+            FuelDepositResult result = stone
+                ? PlayerFuelDeposit.TryStone(player.Body, at, info, stock, SimulationRules.Active, in SimulationRules.Frame, out _)
+                : food
+                ? PlayerFuelDeposit.TryFood(player.Body, at, info, stock, in SimulationRules.Frame, out _, pays, MoneyAccount)
+                : PlayerFuelDeposit.Try(player.Body, at, info, stock, warmth, energy, in SimulationRules.Frame, out _, pays, MoneyAccount, quality);
+            if (result == FuelDepositResult.Ok)
+            {
+                AwardPut(objectId, at);
+                player.Chronicle.Note(Deed.SharedWork);
+                if (starving) player.Chronicle.Note(Deed.FedTheStarving);
+            }
             else refusedEdits++;
             return result;
+        }
+
+        // The rule of every creature: a thing teaches when it is put, and only when it came far enough from where it was picked up.
+        private void AwardPut(int objectId, float2 at)
+        {
+            ref readonly var r = ref SimulationRules.Frame;
+            bool moved = false;
+            if (r.HandleEnabled && !handling.TryPut(objectId, at, r.HandleXpMinDistance, out moved)) return;
+            if (moved)
+            {
+                skillGraph?.Train(SkillEvent.Handle);
+                skillGraph?.Award(EntityAction.Take, SimulationClock.Time);
+            }
+            skillGraph?.Award(EntityAction.Put, SimulationClock.Time);
         }
 
         [ServerRpc]
@@ -106,9 +148,9 @@ namespace TheRavine.EntityControl
         }
 
         [ClientRpc]
-        private void DepositFuelResultClientRpc(int objectId, byte result, ClientRpcParams rpcParams = default)
+        private void DepositFuelResultClientRpc(int objectId, byte result, byte flaw, byte defect, ClientRpcParams rpcParams = default)
         {
-            entityEventBus?.Invoke(playerEntity, new DepositResultEvent { ObjectId = objectId, Result = result });
+            entityEventBus?.Invoke(playerEntity, new DepositResultEvent { ObjectId = objectId, Result = result, Flaw = flaw, Defect = defect });
         }
     }
 }

@@ -52,8 +52,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: EntitySystem::EntityManager
   entityPrefab: {fileID: 7498966713481436335, guid: e18f0c8a71530c704901be5cc7c9e200, type: 3}
   tuning:
-    MaxHealth: 200
-    MaxEnergy: 200
+    MaxHealth: 300
+    MaxEnergy: 300
     EnergyRegenRate: 1000
     MoveSpeed: 10
     RunSpeed: 20
@@ -82,6 +82,7 @@ MonoBehaviour:
   colonyOrigins:
   - {fileID: 1414807777015065501}
   - {fileID: 5206657449003180179}
+  scenario: {fileID: 0}
   maxFood: 1000
   lstmHidden: 32
   savedModelName: shared_brain
@@ -89,11 +90,20 @@ MonoBehaviour:
   _foodCount: 0
   _avgEntropy: 0
   rules: {fileID: 11400000, guid: cfa92a93c8192130ba2e500349f051a6, type: 2}
+  skillAtlas: {fileID: 0}
   speechAudio: 1
+  agentAudioStride: 1.6
   speechLabels: 1
+  snapshotStream: 1
+  snapshotInterval: 0.1
+  snapshotRadius: 320
+  snapshotAgentsPerTick: 256
+  puppetSmoothing: 12
   cullOutsideActiveChunks: 1
   cullChunkMargin: 0
   cullAxisMargin: 8
+  labelRadius: 48
+  labelHysteresis: 0.15
   showNestViews: 1
   nestViewPrefab: {fileID: 0}
   _transmissions: 0
@@ -133,7 +143,7 @@ MonoBehaviour:
   manager: {fileID: 1310266290786588079}
   probeOrigin: {fileID: 1414807777015065501}
   probeRadius: 30
-  recipe: 0417151712170f1117021717
+  recipe: 0417151712170f1117021717y
   validation: 
   lastResult: 
 --- !u!114 &-863795880643086887
@@ -161,6 +171,7 @@ MonoBehaviour:
   outOfRange: 0
   played: 0
   dropped: 0
+  cancelled: 0
   noListener: 0
 --- !u!114 &6314390251705389236
 MonoBehaviour:
@@ -175,6 +186,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: EntitySystem::SpeechLabelFeed
   lexicon: {fileID: 0}
+  font: {fileID: 0}
+  slots: 12
+  showSeconds: 3
+  visibleRadius: 40
+  maxChars: 48
+  labelHeight: 2.5
+  fontSize: 4
+  ink: {r: 0.639, g: 0.627, b: 0.58, a: 1}
 --- !u!1 &6314945778291234322
 GameObject:
   m_ObjectHideFlags: 0

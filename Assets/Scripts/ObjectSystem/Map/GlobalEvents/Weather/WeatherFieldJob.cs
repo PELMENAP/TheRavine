@@ -12,9 +12,6 @@ namespace TheRavine.Generator
         public float WetnessDry;
         public float WetnessDryHeat;
         public float WetnessDryWind;
-        public float PressurePerMoisture;
-        public float PressurePerCharge;
-        public float GustStrength;
         public float CloudSpread;
         public float CloudBase;
     }
@@ -31,11 +28,11 @@ namespace TheRavine.Generator
         public int Count;
 
         public NativeArray<float4> MapA;
-        public NativeArray<float4> MapB;
         public NativeArray<int2> Keys;
         public int Side;
         public int2 Origin;
         public float Texel;
+        public AirGrid Air;
         public float2 Wind;
         public float Heat;
         public float Dt;
@@ -58,8 +55,7 @@ namespace TheRavine.Generator
 
             float2 p = (new float2(kx, kz) + 0.5f) * Texel;
             float dryness = 1f - previous.w;
-            float rain = 0f, cloud = 0f, charge = 0f, pressure = 0f;
-            float2 gust = float2.zero;
+            float rain = 0f, cloud = 0f, charge = 0f;
 
             for (int i = 0; i < Count; i++)
             {
@@ -67,10 +63,8 @@ namespace TheRavine.Generator
                 if (envelope <= 0f) continue;
 
                 float radius = Radius[i];
-                float2 offset = p - Position[i];
-                float distance = math.length(offset);
-                float reach = radius * math.max(WeatherMath.GustReach, Rules.CloudSpread);
-                if (distance >= reach) continue;
+                float distance = math.distance(p, Position[i]);
+                if (distance >= radius * Rules.CloudSpread) continue;
 
                 float moisture = Moisture[i];
                 float cellCharge = Charge[i];
@@ -79,19 +73,15 @@ namespace TheRavine.Generator
                 charge += cellCharge * core;
                 cloud += WeatherMath.Falloff(distance, radius * Rules.CloudSpread) * envelope
                        * (Rules.CloudBase + (1f - Rules.CloudBase) * math.saturate(math.max(moisture, cellCharge)));
-                pressure += WeatherMath.Pressure(distance, radius,
-                    envelope * (Rules.PressurePerMoisture * moisture + Rules.PressurePerCharge * cellCharge));
-                gust += WeatherMath.GustFront(offset, radius, Rules.GustStrength * cellCharge * envelope);
             }
 
             rain = math.saturate(rain);
             cloud = math.saturate(cloud);
             charge = math.saturate(charge);
-            float wet = WeatherMath.WetnessStep(previous.w, rain, Heat, math.length(Wind + gust), Dt,
+            float wet = WeatherMath.WetnessStep(previous.w, rain, Heat, math.length(Wind + Air.At(p)), Dt,
                 Rules.WetnessGain, Rules.WetnessDry, Rules.WetnessDryHeat, Rules.WetnessDryWind);
 
             MapA[slot] = new float4(rain, cloud, charge, wet);
-            MapB[slot] = new float4(gust, pressure, 0f);
         }
 
         private static int Mod(int a, int n)

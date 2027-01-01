@@ -1,3 +1,6 @@
+using Unity.Mathematics;
+using UnityEngine;
+
 using TheRavine.EntityControl;
 
 namespace TheRavine.Inventory
@@ -6,17 +9,13 @@ namespace TheRavine.Inventory
     {
         private const double CheckInterval = 0.25;
 
-        private readonly HudMessage message;
-        private readonly float seconds;
         private readonly NestZoneCueSettings settings;
         private readonly BodyReading reading = new();
         private NestZoneCueState state;
         private double nextCheck;
 
-        public ColonyCuePresenter(HudMessage message, float seconds, in NestZoneCueSettings settings)
+        public ColonyCuePresenter(in NestZoneCueSettings settings)
         {
-            this.message = message;
-            this.seconds = seconds;
             this.settings = settings;
         }
 
@@ -25,14 +24,18 @@ namespace TheRavine.Inventory
             if (player == null || now < nextCheck) return;
             nextCheck = now + CheckInterval;
 
+            if (!player.IsDisposed)
+            {
+                Vector3 at = player.GetEntityComponent<TransformComponent>().GetEntityPosition();
+                LabelView.SetObserver(new float2(at.x, at.z));
+            }
             if (player.TryRead(reading) != BodyReadStatus.Ok) return;
 
             KinObserver.Set(reading.ColonyId);
-            bool busy = message == null || message.IsShowing;
-            if (!NestZoneCueRule.Evaluate(reading.NestDepth, reading.ColonyId, busy, now, ref state, in settings)) return;
+            if (!NestZoneCueRule.Evaluate(reading.NestDepth, reading.ColonyId, false, now, ref state, in settings)) return;
 
-            message.Show(HudText.NestEntered(reading.ColonyId), seconds);
-            UISoundSystem.Instance?.PlayClick();
+            EventJournal.Add(HudText.NestEntered(reading.ColonyId));
+            UISoundSystem.Instance?.PlayNotification();
         }
 
         public void Reset() => NestZoneCueRule.Reset(ref state);

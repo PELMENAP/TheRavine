@@ -1,7 +1,6 @@
 using System;
-using LitMotion;
 using UnityEngine;
-using UnityEngine.UI;
+using UnityEngine.UIElements;
 
 namespace TheRavine.Inventory
 {
@@ -10,63 +9,41 @@ namespace TheRavine.Inventory
         private const float Duration = 0.35f;
         private const float PeakAlpha = 0.22f;
 
-        private static readonly Color Tint = new(0.651f, 0.267f, 0.267f, 1f);
-
-        private readonly GameObject root;
-        private readonly CanvasGroup group;
+        private readonly VisualElement root;
         private readonly Action done;
-        private MotionHandle handle;
+        private TweenHandle handle;
 
-        public DamageFlash()
+        public DamageFlash(VisualElement parent)
         {
-            root = new GameObject("DamageFlash");
-            var canvas = root.AddComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.sortingOrder = 490;
-
-            group = root.AddComponent<CanvasGroup>();
-            group.alpha = 0f;
-            group.blocksRaycasts = false;
-            group.interactable = false;
-
-            var fill = new GameObject("Tint", typeof(RectTransform));
-            var rect = (RectTransform)fill.transform;
-            rect.SetParent(root.transform, false);
-            rect.anchorMin = Vector2.zero;
-            rect.anchorMax = Vector2.one;
-            rect.offsetMin = rect.offsetMax = Vector2.zero;
-
-            var image = fill.AddComponent<Image>();
-            image.color = Tint;
-            image.raycastTarget = false;
-
+            root = UiKit.Box(parent, "hud-damage");
+            root.pickingMode = PickingMode.Ignore;
             done = Hide;
-            root.SetActive(false);
+            UiKit.Show(root, false);
         }
 
         public void Show()
         {
             handle.TryCancel();
-            group.alpha = PeakAlpha;
-            root.SetActive(true);
-            handle = LMotion.Create(PeakAlpha, 0f, Duration)
-                .WithEase(Ease.OutQuad)
-                .WithScheduler(MotionScheduler.UpdateIgnoreTimeScale)
+            root.style.opacity = PeakAlpha;
+            UiKit.Show(root, true);
+            handle = RavineTween.Create(PeakAlpha, 0f, Duration)
+                .WithEase(TweenEase.OutQuad)
+                .IgnoreTimeScale()
                 .WithOnComplete(done)
-                .Bind(group, static (alpha, g) => g.alpha = alpha);
+                .Bind(root, static (alpha, g) => g.style.opacity = alpha);
         }
 
         private void Hide()
         {
             handle = default;
-            group.alpha = 0f;
-            root.SetActive(false);
+            root.style.opacity = 0f;
+            UiKit.Show(root, false);
         }
 
         public void Dispose()
         {
             handle.TryCancel();
-            if (root != null) UnityEngine.Object.Destroy(root);
+            root.RemoveFromHierarchy();
         }
     }
 }

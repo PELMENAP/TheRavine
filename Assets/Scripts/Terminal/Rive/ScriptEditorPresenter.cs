@@ -1,19 +1,115 @@
-using TMPro;
+using System;
+using System.Text;
+using UnityEngine.UIElements;
 using UnityEngine;
 using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
 
 namespace TheRavine.Base
 {
-    public class ScriptEditorPresenter : MonoBehaviour
+    public partial class ScriptEditorPresenter : MonoBehaviour
     {
-        [SerializeField] private TMP_InputField editorInputField;
-        [SerializeField] private TMP_Dropdown filesDropdown;
-        [SerializeField] private GameObject editorPanel;
+        private VisualElement editorPanel;
+        private ScrollView files;
+        private TextField editorInputField, nameInput;
+        public TextField Source => editorInputField;
+        private Label numbers, status;
+        private Button statusToggle;
+        private Action<bool> changed;
+        private bool active;
+        private int lineCount;
+
+        public void Build(VisualElement parent, Action<bool> onChanged)
+        {
+            changed = onChanged;
+            editorPanel = UiKit.Box(parent, "rive");
+            var toolbar = UiKit.Box(editorPanel, "ui-row");
+            nameInput = UiKit.Input(toolbar, 128);
+            UiKit.PressKey(toolbar, "editor.new", () => CreateNewFile(nameInput.value.Trim()).Forget());
+            UiKit.PressKey(toolbar, "editor.save", SaveCurrentFile);
+            UiKit.PressKey(toolbar, "editor.run", () => Run().Forget());
+            UiKit.PressKey(toolbar, "editor.delete", () =>
+            {
+                if (currentFileName.Length > 0) DeleteFile(currentFileName).Forget();
+            });
+
+            BuildTools(toolbar);
+            var body = UiKit.Box(editorPanel, "rive-body");
+            files = UiKit.Scroll(body);
+            files.AddToClassList("rive-files");
+            source = UiKit.Scroll(body, "rive-scroll", ScrollViewMode.VerticalAndHorizontal);
+            var code = UiKit.Box(source, "rive-code");
+            numbers = UiKit.Text(code, "", "rive-numbers");
+            editorInputField = UiKit.Input(code, RiveParser.MaxSourceLength, true);
+            editorInputField.AddToClassList("rive-source");
+            editorInputField.generateVisualContent += DrawLines;
+            editorInputField.RegisterValueChangedCallback(Edited);
+            editorPanel.RegisterCallback<KeyDownEvent>(Keys, TrickleDown.TrickleDown);
+            editorInputField.RegisterCallback<KeyUpEvent>(_ => Highlight());
+            editorInputField.RegisterCallback<PointerUpEvent>(_ => Highlight());
+            numbers.enableRichText = true;
+            var output = UiKit.Box(editorPanel, "ui-row");
+            UiKit.PressKey(output, "ui.output", () => ShowOutput(resultText));
+            UiKit.PressKey(output, "ui.errors", () => { ShowOutput(errorText); GoToError(); });
+            UiKit.PressKey(output, "ui.help", () => ShowOutput("Ctrl + S · Ctrl + Enter · Ctrl + F · Ctrl + Z / Y · Tab"));
+            statusToggle = UiKit.Press(output, "", () => SetStatusVisible(status.style.display.value == DisplayStyle.None));
+            status = UiKit.Text(editorPanel, "", "rive-status");
+            SetStatusVisible(true);
+            Loc.Watch(editorPanel, UpdateStatusToggle);
+            SetSource("", 0);
+            UiKit.Show(editorPanel, false);
+        }
+
+        private void SetStatusVisible(bool visible)
+        {
+            UiKit.Show(status, visible);
+            UpdateStatusToggle();
+        }
+
+        private void UpdateStatusToggle()
+        {
+            if (statusToggle == null || status == null) return;
+            bool visible = status.style.display.value != DisplayStyle.None;
+            UiKit.Set(statusToggle, Loc.Get(visible ? "editor.status_hide" : "editor.status_show"));
+            statusToggle.EnableInClassList("button--selected", visible);
+        }
+
+        private void NumberLines(string source)
+        {
+            int count = 1;
+            foreach (char c in source) if (c == '\n') count++;
+            if (count == lineCount) return;
+            lineCount = count;
+            var lines = new StringBuilder();
+            for (int i = 1; i < count; i++) lines.Append(i).Append('\n');
+            numbers.text = lines.Append(count).ToString();
+        }
+
+        private void Report(string message, bool error = true)
+        {
+            SetStatusVisible(true);
+            UiKit.Set(status, message, 512);
+            status.EnableInClassList("ui-note", error);
+        }
+
+        private async UniTask Run()
+        {
+            if (currentFileName.Length == 0) { Report(Loc.Get("editor.open")); return; }
+            int run = ++runId;
+            resultText = errorText = "";
+            string file = currentFileName;
+            string error = interpreter.LoadFile(file, editorInputField.value);
+            if (error != null) { errorText = error; Report(error); GoToError(); return; }
+            Report(Loc.Get("editor.running"), false);
+            var result = await ExecuteScriptAsync(file);
+            if (this == null || file != currentFileName || run != runId) return;
+            if (result.Success) resultText = Loc.Format("editor.result", result.ReturnValue);
+            else errorText = result.ErrorMessage;
+            Report(result.Success ? Loc.Format("editor.result", result.ReturnValue) : result.ErrorMessage, !result.Success);
+        }
 
         private RiveRuntime interpreter;
         private string currentFileName = "";
-        private CommandContext terminalContext;
         private ScriptFileManager scriptFileManager;
         private RavineLogger logger;
 
@@ -21,28 +117,26 @@ namespace TheRavine.Base
         {
             this.interpreter = interpreter;
             this.logger = logger;
-            terminalContext = context;
-
-            scriptFileManager = new ScriptFileManager(ServiceLocator.GetService<IAsyncPersistentStorage>());
-
-            editorPanel?.SetActive(false);
-
-            filesDropdown.onValueChanged.AddListener(index => OnDropdownValueChanged());
-
-            RefreshFilesList().Forget();
+            scriptFileManager = context.scriptFileManager;
         }
 
         public async UniTaskVoid CreateNewFile(string fileName)
         {
-            if (string.IsNullOrEmpty(fileName))
+            if (busy || Guard(() => CreateNewFile(fileName).Forget())) return;
+            await Perform(() => CreateNewFileCore(fileName));
+        }
+
+        private async UniTask CreateNewFileCore(string fileName)
+        {
+            if (string.IsNullOrWhiteSpace(fileName) || fileName.Length > 128)
             {
-                logger.LogWarning("Имя файла не может быть пустым");
+                Report(Loc.Get("editor.length"));
                 return;
             }
 
             if (RiveBuiltInFunctions.IsReserved(fileName))
             {
-                logger.LogWarning($"Имя '{fileName}' зарезервировано");
+                Report(Loc.Format("editor.reserved", fileName));
                 return;
             }
 
@@ -50,135 +144,150 @@ namespace TheRavine.Base
 
             if (isExist)
             {
-                logger.LogWarning($"Файл {fileName} уже существует");
+                Report(Loc.Format("editor.exists", fileName));
                 return;
             }
 
-            currentFileName = fileName;
-            editorInputField.text = "";
+            Replace(fileName, "", true);
+            Report(Loc.Get("editor.created") + fileName, false);
             RefreshFilesList().Forget();
-            
+
             logger.LogInfo($"Создан новый файл: {fileName}");
         }
 
         public async UniTaskVoid LoadFile(string fileName)
         {
+            if (busy || Guard(() => LoadFile(fileName).Forget())) return;
+            await Perform(() => LoadFileCore(fileName));
+        }
+
+        private async UniTask LoadFileCore(string fileName)
+        {
             if (RiveBuiltInFunctions.IsReserved(fileName))
             {
-                logger.LogWarning($"Нельзя редактировать зарезервированное имя '{fileName}'");
+                Report(Loc.Format("editor.edit", fileName));
                 return;
             }
 
             bool isExist = await scriptFileManager.ExistsAsync(fileName);
             if (!isExist)
             {
-                logger.LogWarning($"Файл {fileName} не найден");
-                currentFileName = fileName;
-                editorInputField.text = "";
+                Report(Loc.Format("editor.missing", fileName));
                 return;
             }
 
             var content = await scriptFileManager.LoadAsync(fileName);
-            currentFileName = fileName;
-            editorInputField.text = content ?? "";
-            interpreter.LoadFile(fileName, content);
+            if (content == null || content.Length > RiveParser.MaxSourceLength)
+            {
+                Report(Loc.Get("editor.unavailable"));
+                return;
+            }
+            Replace(fileName, content, false);
+            string error = interpreter.LoadFile(fileName, content);
+            Report(error ?? fileName, error != null);
             RefreshFilesList().Forget();
 
             logger.LogInfo($"Загружен файл: {fileName}");
         }
 
-        public void SaveCurrentFile()
+        public void SaveCurrentFile() => Save().Forget();
+
+        private UniTask Save() => Perform(SaveCore);
+
+        private async UniTask SaveCore()
         {
             if (string.IsNullOrEmpty(currentFileName))
             {
-                logger.LogWarning("Нет открытого файла для сохранения");
+                Report(Loc.Get("editor.no_file"));
                 return;
             }
 
             if (RiveBuiltInFunctions.IsReserved(currentFileName))
             {
-                logger.LogWarning($"Нельзя сохранить файл с зарезервированным именем '{currentFileName}'");
+                Report(Loc.Format("editor.cannot_save", currentFileName));
                 return;
             }
 
-            var content = editorInputField.text;
-            scriptFileManager.SaveAsync(currentFileName, content).Forget();
-            
-            interpreter.LoadFile(currentFileName, content);
-            RefreshFilesList().Forget();
-            logger.LogInfo($"Сохранен файл: {currentFileName}");
+            string content = editorInputField.value;
+            string file = currentFileName;
+            try
+            {
+                await scriptFileManager.SaveAsync(file, content);
+                if (this == null || file != currentFileName) return;
+                Saved(file, content);
+                string error = interpreter.LoadFile(file, content);
+                RefreshFilesList().Forget();
+                Report(error ?? Loc.Get("editor.saved") + file, error != null);
+            }
+            catch (Exception ex) { Report(ex.Message); }
         }
 
         public async UniTaskVoid DeleteFile(string fileName)
         {
+            if (busy || prompt != null) return;
+            Ask(fileName, () => Perform(() => DeleteFileCore(fileName)).Forget());
+            await UniTask.CompletedTask;
+        }
+
+        private async UniTask DeleteFileCore(string fileName)
+        {
             if (RiveBuiltInFunctions.IsReserved(fileName))
             {
-                logger.LogWarning($"Нельзя удалить зарезервированное имя '{fileName}'");
+                Report(Loc.Format("editor.cannot_delete", fileName));
                 return;
             }
 
             await scriptFileManager.DeleteAsync(fileName);
             interpreter.UnloadFile(fileName);
-            
+            interpreter.StopSchedule(fileName);
+            if (interpreter.RemoveHandlers(null, fileName) > 0)
+                await scriptFileManager.SaveHandlersAsync(interpreter.Handlers);
+
             if (currentFileName == fileName)
             {
-                currentFileName = "";
-                editorInputField.text = "";
+                Replace("", "", false);
             }
-            
+
             RefreshFilesList().Forget();
             logger.LogInfo($"Удален файл: {fileName}");
         }
 
         public void ClearEditor()
         {
-            editorInputField.text = "";
-            currentFileName = "";
+            if (Guard(ClearEditor)) return;
+            Replace("", "", false);
+            Report("", false);
         }
 
-        private static readonly string NoneName = "NONE";
         private async UniTaskVoid RefreshFilesList()
         {
-            if (filesDropdown == null) return;
-
-            filesDropdown.options.Clear();
-            var files = await scriptFileManager.ListIdsAsync();
-
-            filesDropdown.options.Add(new TMP_Dropdown.OptionData(NoneName));
-            for (int i = 0; i < files.Count; i++)
+            var names = await scriptFileManager.ListIdsAsync();
+            if (this == null) return;
+            files.Clear();
+            foreach (string file in names)
             {
-                filesDropdown.options.Add(new TMP_Dropdown.OptionData(files[i]));
-                if (currentFileName == files[i]) filesDropdown.value = i + 1;
-            }
-
-            filesDropdown.RefreshShownValue();
-        }
-
-        public void OnDropdownValueChanged()
-        {
-            if (filesDropdown.value >= 0 && filesDropdown.value < filesDropdown.options.Count)
-            {
-                var selectedFile = filesDropdown.options[filesDropdown.value].text;
-                LoadFile(selectedFile).Forget();
+                if (string.IsNullOrEmpty(file)) continue;
+                var button = UiKit.Press(files, UiKit.Limit(file, 128), () => LoadFile(file).Forget());
+                button.EnableInClassList("button--selected", currentFileName == file);
             }
         }
 
-        public void SetEditorActive(bool active)
+        public void SetEditorActive(bool visible)
         {
-            if (editorPanel != null)
+            if (active == visible || editorPanel == null) return;
+            if (!visible && CancelPrompt()) return;
+            if (!visible && Guard(() => SetEditorActive(false))) return;
+            active = visible;
+            UiKit.Show(editorPanel, active);
+            changed(active);
+            if (active)
             {
-                editorPanel.SetActive(active);
-                if (active && terminalContext != null)
-                {
-                    logger.LogInfo("Редактор скриптов активен");
-                }
+                RefreshFilesList().Forget();
+                AlwaysFocusedInput.Focus(editorInputField);
             }
         }
 
-        public bool IsEditorActive()
-        {
-            return editorPanel != null && editorPanel.activeSelf;
-        }
+        public bool IsEditorActive() => active;
 
         public async UniTask<RiveRuntime.ScriptResult> ExecuteScriptAsync(string fileName, params int[] args)
         {
@@ -194,34 +303,43 @@ namespace TheRavine.Base
                     return new RiveRuntime.ScriptResult
                     {
                         Success = false,
-                        ErrorMessage = $"Файл {fileName} не найден"
+                        ErrorMessage = Loc.Format("editor.missing", fileName)
                     };
                 }
             }
 
-            return await interpreter.ExecuteScriptAsync(fileName, args);
+            var values = new object[args.Length];
+            for (int i = 0; i < args.Length; i++) values[i] = args[i];
+            return await interpreter.ExecuteScriptAsync(fileName, values);
         }
 
+        // Handlers come last: "start" must find its script already loaded.
         public async UniTaskVoid LoadAllFilesToInterpreter()
         {
+            await scriptFileManager.InstallSamplesAsync();
+            RefreshFilesList().Forget();
             var files = await scriptFileManager.ListIdsAsync();
             foreach (var fileName in files)
             {
                 var content = await scriptFileManager.LoadAsync(fileName);
-                if (content != null)
+                if (content == null) continue;
+                if (RiveBuiltInFunctions.IsReserved(fileName))
                 {
-                    interpreter.LoadFile(fileName, content);
+                    Report(Loc.Format("editor.rename", fileName));
+                    continue;
                 }
+                interpreter.LoadFile(fileName, content);
             }
+            await scriptFileManager.LoadHandlersAsync(interpreter);
         }
 
         public string GetCurrentFileName() => currentFileName;
-        public string GetCurrentContent() => editorInputField.text;
+        public string GetCurrentContent() => editorInputField.value;
         public void LoadFileToInterpreter(string fileName, string content) => interpreter.LoadFile(fileName, content);
         public void UnloadFileFromInterpreter(string fileName) => interpreter.UnloadFile(fileName);
         public RiveRuntime.ProgramInfo GetFileInfo(string fileName) => interpreter.GetFileInfo(fileName);
         public IReadOnlyCollection<string> GetBuiltInFunctionNames() => interpreter.GetBuiltInFunctionNames();
-        
+
         public void PushInput(int value) => interpreter.PushInput(value);
         public int GetWaitingInputReaders() => interpreter.GetWaitingInputReaders();
         public void RegisterInteractor(IInteractor interactor) => interpreter.RegisterInteractor(interactor);

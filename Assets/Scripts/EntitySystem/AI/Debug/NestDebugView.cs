@@ -1,3 +1,4 @@
+#if UNITY_EDITOR
 using System.Text;
 using TMPro;
 using Unity.Mathematics;
@@ -10,6 +11,8 @@ public sealed class NestDebugView : MonoBehaviour
     [SerializeField] private TextMeshPro  label;
     [SerializeField] private LineRenderer ring;
     [SerializeField] private bool  showLabel       = true;
+    // Off, the label names the colony only: its state is read at its board.
+    [SerializeField] private bool  showDetails     = false;
     [SerializeField] private float refreshInterval = 0.5f;
     [SerializeField] private float labelHeight     = 14f;
     [SerializeField] private float groundOffset    = 0.5f;
@@ -63,12 +66,6 @@ public sealed class NestDebugView : MonoBehaviour
     [SerializeField] private float populationEma;
     [SerializeField] private float hungerEma;
 
-    private static readonly Color[] Palette =
-    {
-        new(0.30f, 0.65f, 1f), new(1f, 0.42f, 0.42f), new(0.42f, 1f, 0.54f), new(1f, 0.82f, 0.30f),
-        new(0.78f, 0.49f, 1f), new(0.30f, 1f, 0.94f), new(1f, 0.62f, 0.30f), new(1f, 0.42f, 0.84f),
-    };
-    private static readonly Color WildColor = new(0.75f, 0.5f, 0.25f);
     private static readonly string[] CasteShort = { "W", "So", "Sc", "N" };
     private static readonly string[] CauseShort = { "K", "S", "V", "T", "A", "B", "W", "L" };
 
@@ -84,7 +81,40 @@ public sealed class NestDebugView : MonoBehaviour
 
     public ColonyState Colony => _colony;
 
-    public static NestDebugView Create(Transform parent)
+    public sealed class Group : System.IDisposable
+    {
+        private readonly System.Collections.Generic.List<NestDebugView> views = new();
+        private Material material;
+
+        public void Add(EntityManager manager, NestDebugView prefab, ColonyState colony)
+        {
+            NestDebugView view;
+            if (prefab != null) view = Instantiate(prefab);
+            else
+            {
+                if (material == null)
+                    material = new Material(Shader.Find("Sprites/Default")) { hideFlags = HideFlags.DontSave };
+                view = Create(null, material);
+            }
+            views.Add(view);
+            view.Bind(colony, manager);
+        }
+
+        public void Dispose()
+        {
+            foreach (var view in views)
+            {
+                if (view == null) continue;
+                view.enabled = false;
+                Destroy(view.gameObject);
+            }
+            views.Clear();
+            if (material != null) Destroy(material);
+            material = null;
+        }
+    }
+
+    private static NestDebugView Create(Transform parent, Material material)
     {
         var go = new GameObject("Nest");
         go.transform.SetParent(parent, false);
@@ -95,7 +125,7 @@ public sealed class NestDebugView : MonoBehaviour
         view.label = labelGo.AddComponent<TextMeshPro>();
 
         view.ring = go.AddComponent<LineRenderer>();
-        view.ring.material = new Material(Shader.Find("Sprites/Default"));
+        view.ring.sharedMaterial = material;
         return view;
     }
 
@@ -107,7 +137,9 @@ public sealed class NestDebugView : MonoBehaviour
         isWild   = colony.IsWild;
         gameObject.name = isWild ? "Nest (wild)" : $"Nest C{colony.ColonyId}";
 
-        _ringColor = isWild ? WildColor : Palette[(colony.ColonyId - 1 & 0x7FFFFFFF) % Palette.Length];
+        // The pigment its creatures wear.
+        float3 pigment = ColonyPhenotype.Mineral(ColonyState.PhenotypeId(colony));
+        _ringColor = new Color(pigment.x, pigment.y, pigment.z, 1f);
         relocations = colony.Nest.Relocations;
         _relocationPulse = 0f;
 
@@ -117,7 +149,7 @@ public sealed class NestDebugView : MonoBehaviour
             label.fontSize           = fontSize;
             label.alignment          = TextAlignmentOptions.Center;
             label.textWrappingMode   = TextWrappingModes.NoWrap;
-            label.color              = Color.white;
+            label.color              = _ringColor;
             label.transform.localPosition = new Vector3(0f, labelHeight, 0f);
             ViewOrientedTransform.Attach(label.gameObject, ViewOrientMode.Full);
         }
@@ -155,7 +187,7 @@ public sealed class NestDebugView : MonoBehaviour
         var colony = _colony;
         var nest   = colony.Nest;
         var st     = colony.Stats;
-        var r      = SimulationRules.Active;
+        var r      = SimulationRules.Diagnostics;
 
         nestPosition = new Vector2(nest.Position.x, nest.Position.y);
         nestRadius   = nest.Radius;
@@ -218,8 +250,16 @@ public sealed class NestDebugView : MonoBehaviour
         ring.endWidth = width;
     }
 
+    [Header("Personal geography of living members")]
+    [SerializeField] private int rememberedRegions, spatialDiscoveries, emptyVisits, navigationFailures;
+    [SerializeField] private int routeSearches, routeExpansions, partialRoutes, pendingWaypoints;
+
+    [SerializeField] private int reservedRegions, confirmedTransitions, waitingForSearch, searching;
     private void SampleMembers(ColonyState colony)
     {
+        reservedRegions = confirmedTransitions = waitingForSearch = searching = 0;
+        rememberedRegions = spatialDiscoveries = emptyVisits = navigationFailures = 0;
+        routeSearches = routeExpansions = partialRoutes = pendingWaypoints = 0;
         System.Array.Clear(activePlans, 0, activePlans.Length);
         var members  = colony.Members;
         var entities = _manager.Entities;
@@ -234,6 +274,22 @@ public sealed class NestDebugView : MonoBehaviour
             var e = entities[idx];
             if (e == null || e.IsDisposed || e.IsDeathPending) continue;
 
+            var memory = e.Memory;
+            if (memory != null)
+            {
+                reservedRegions += memory.Reserved;
+                confirmedTransitions += memory.Connections;
+                if (memory.Queued) waitingForSearch++;
+                else if (memory.Searching) searching++;
+                rememberedRegions += memory.Count;
+                spatialDiscoveries += memory.Discoveries;
+                emptyVisits += memory.Misses;
+                navigationFailures += memory.FailedMoves;
+                routeSearches += memory.Searches;
+                routeExpansions += memory.Expansions;
+                partialRoutes += memory.PartialRoutes;
+                pendingWaypoints += memory.Waypoints;
+            }
             var kind = e.Plan.Kind;
             if (kind < PlanKind.Count) activePlans[(int)kind]++;
 
@@ -279,15 +335,20 @@ public sealed class NestDebugView : MonoBehaviour
         }
     }
 
-    private void WriteLabel(SimulationRules r)
+    private void WriteLabel(SimulationRules.DiagnosticInputs r)
     {
         if (label == null) return;
         var sb = _sb;
         sb.Clear();
 
-        sb.Append("<b>").Append(isWild ? "WILD" : "C");
-        if (!isWild) sb.AppendInt(colonyId);
-        sb.Append("</b>  ")
+        if (isWild) sb.Append("Wild nest");
+        else sb.Append("Colony ").Append(ColonyPhenotype.Code(colonyId));
+        if (!showDetails)
+        {
+            label.SetText(sb);
+            return;
+        }
+        sb.Append("  ")
           .AppendInt(alive).Append(" alive  +").AppendInt(born).Append(" -").AppendInt(died).Append('\n');
 
         if (!isWild)
@@ -368,3 +429,4 @@ public static class StringBuilderNumeric
 
     public static StringBuilder AppendPercent(this StringBuilder sb, float fraction) => sb.AppendFixed(fraction * 100f, 0);
 }
+#endif

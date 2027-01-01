@@ -1,31 +1,17 @@
 using System;
-using System.Collections.Generic;
-using System.Runtime.CompilerServices;
-using Unity.Collections;
-using Unity.Collections.LowLevel.Unsafe;
+using Unity.Mathematics;
 using UnityEngine;
-using UnityEngine.Events;
-
 using TheRavine.Extensions;
-using TheRavine.Base;
-using TheRavine.ObjectControl;
-using TheRavine.EntityControl;
-using TheRavine.Events;
-using TheRavine.ViewControl;
-using R3;
 
 namespace TheRavine.Generator
 {
-    using EndlessGenerators;
-    using TheRavine.Base;
-    using Unity.Mathematics;
-
     public partial class MapGenerator
     {
         private void MoveWindow(long center)
         {
             windowCenter = center;
             hasWindow = true;
+            InvalidateTerrainHorizon();
 
             int streamedBefore = streamedChunks;
             EnsureRegion(center, chunkScale, 0, FrameBudget.Unlimited);

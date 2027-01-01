@@ -11,7 +11,9 @@ public class EntityBrainContext : System.IDisposable
     public PlanKind CurrentPlan = PlanKind.Count;
     public PlanHint PlanHints;
     public int   ExecMask;
+    public int   ExecAgainst;
     public bool  ExecForced;
+    public bool  ExecFrontier;
     public bool  SkipExec;
     public float GoalBonus;
     public float ColonyStorage;
@@ -20,6 +22,9 @@ public class EntityBrainContext : System.IDisposable
     public int   NoveltyIndex = -1;
     public bool  TrainOff;
     public Unity.Mathematics.float2 CoordAux;
+    // The decision of this tick answers a reflex, and the will it was given with.
+    public bool  ReflexAsked;
+    public float Will;
     public readonly float[] PlanProbs = new float[SharedHierarchicalBrain.PlanCount];
 
     public void SetTemperatureScale(float scale)
@@ -72,7 +77,17 @@ public class EntityBrainContext : System.IDisposable
     public int   DecodeTarget;
     public float DecodeTime;
     public float DecodeDoneTime;
+    // The bias over plans: CoordBias = CoordOwn + HintWeight * CoordAdvice (PlanBias).
+    public readonly float[] CoordOwn;
+    public readonly float[] CoordAdvice;
     public readonly float[] CoordBias;
+    // The gene Obedience of the agent; 1 while the rule obedienceGeneEnabled is off.
+    public float HintMul = 1f;
+
+    public float HintWeight(in SimulationRules.RulesFrame r) => r.HintWeight * HintMul;
+
+    public void ExpressObedience(in SimulationRules.RulesFrame r)
+        => HintMul = r.ObedienceGeneEnabled ? CoordMLP.Params.Obedience : GeneticParameters.NeutralObedience;
 
     public EntityBrainContext(
         int inputSize,
@@ -97,7 +112,9 @@ public class EntityBrainContext : System.IDisposable
             ExecCombined[i] = new float[combined];
         }
 
-        CoordBias = new float[SharedHierarchicalBrain.PlanCount];
+        CoordOwn    = new float[SharedHierarchicalBrain.PlanCount];
+        CoordAdvice = new float[SharedHierarchicalBrain.PlanCount];
+        CoordBias   = new float[SharedHierarchicalBrain.PlanCount];
     }
 
     public void ResetMemory() => Reservoir.Reset();

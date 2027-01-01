@@ -93,7 +93,7 @@ Material:
     - _Blend: 0
     - _BlendModePreserveSpecular: 1
     - _BumpScale: 1
-    - _CameraDepthDarkening: 0.3
+    - _CameraDepthDarkening: 0.2
     - _CausticDepth: 30
     - _CausticFadeRange: 60
     - _CausticFadeStart: 40
@@ -112,7 +112,7 @@ Material:
     - _DstBlend: 0
     - _DstBlendAlpha: 0
     - _EnvironmentReflections: 1
-    - _FogDensity: 0.02
+    - _FogDensity: 0.01
     - _GlossMapScale: 0
     - _Glossiness: 0
     - _GlossyReflections: 0

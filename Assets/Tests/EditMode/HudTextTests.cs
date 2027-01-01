@@ -1,18 +1,19 @@
 using NUnit.Framework;
 using TheRavine.Inventory;
 
-public class HudTextTests
+[Category("Core")]
+public class HudTextTests : RussianUiTests
 {
     [Test]
     public void HeirFoundContinuesAsDescendant()
     {
-        Assert.AreEqual("You died (starvation). You continue as a descendant.", HudText.Succession(true, (byte)DeathCause.Starved));
+        Assert.AreEqual("Вы погибли (голод). Вы продолжаете род в теле потомка", HudText.Succession(true, (byte)DeathCause.Starved));
     }
 
     [Test]
     public void NoHeirStartsElsewhere()
     {
-        Assert.AreEqual("You died (fire). A new body begins elsewhere.", HudText.Succession(false, (byte)DeathCause.Burn));
+        Assert.AreEqual("Вы погибли (пожар). Род прервался. Новая жизнь начнётся в другом месте.", HudText.Succession(false, (byte)DeathCause.Burn));
     }
 
     [Test]
@@ -31,6 +32,6 @@ public class HudTextTests
     public void UnknownCauseByteReadsAsUnknown()
     {
         Assert.AreEqual(HudText.UnknownCause, HudText.CauseName(200));
-        Assert.AreEqual("You died (unknown cause). A new body begins elsewhere.", HudText.Succession(false, 255));
+        Assert.AreEqual("Вы погибли (причина неизвестна). Род прервался. Новая жизнь начнётся в другом месте.", HudText.Succession(false, 255));
     }
 }

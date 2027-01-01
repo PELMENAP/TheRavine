@@ -1,56 +1,24 @@
 using System;
-using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.UI;
+using UnityEngine.UIElements;
 using UnityEngine.Rendering.Universal;
 using Cysharp.Threading.Tasks;
-using R3;
 
 namespace TheRavine.Base
 {
-    public enum MenuSection
-    {
-        Menu,
-        Settings,
-        Multiplayer,
-        Loading
-    }
-    [Serializable]
-    public struct MenuSectionData
-    {
-        public MenuSection sectionType;
-        public GameObject sectionObject;
-        public Button[] activationButton;
-
-        public MenuSectionData(MenuSection type, GameObject obj, Button[] btn)
-        {
-            sectionType = type;
-            sectionObject = obj;
-            activationButton = btn;
-        }
-    }
-
     public class MenuMainScript : MonoBehaviour
     {
-        [Header("Menu Sections")]
-        [SerializeField] private MenuSectionData[] menuSections;
-
         [Header("Camera")]
         [SerializeField] private UniversalAdditionalCameraData cameraData;
 
         [Header("Scene Loading")]
-        [SerializeField] private int gameSceneIndex = 2;
-        [SerializeField] private int testSceneIndex = 2;
+        [SerializeField] private int gameSceneIndex = 1;
 
-        [Header("Buttons")]
-        [SerializeField] private Button quitGameButton;
-        [SerializeField] private Button testStartGameButton;
+        [Header("Entrance")]
+        [SerializeField] private Sprite titleLogo;
 
-        private readonly ReactiveProperty<MenuSection> currentSection = new(MenuSection.Menu);
-        private readonly CompositeDisposable disposables = new();
-
-        private readonly Dictionary<MenuSection, MenuSectionData> sectionLookup = new();
-
+        private UiLayer layer;
+        private NetworkUIController controller;
         private SceneLaunchService sceneLaunch;
 
         private static bool commandLineChecked;
@@ -58,12 +26,15 @@ namespace TheRavine.Base
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetCommandLine() => commandLineChecked = false;
 
-        private void Start()
+        private void Start() => StartMenuAsync().Forget();
+
+        private async UniTaskVoid StartMenuAsync()
         {
-            // The multiplayer panel can be inactive. Resolve the command once, before menu navigation or the fader.
-            if (!commandLineChecked)
+            bool firstVisit = !commandLineChecked;
+            if (firstVisit)
             {
                 commandLineChecked = true;
+                Debug.Log($"TheRavine {Application.version} build {Application.buildGUID} Unity {Application.unityVersion} {Application.platform} development={Debug.isDebugBuild}");
                 var request = DedicatedLaunchArgs.Read(Environment.GetCommandLineArgs(), out string world, out string error);
                 if (request != DedicatedLaunchRequest.None)
                 {
@@ -73,9 +44,12 @@ namespace TheRavine.Base
                 }
             }
             if (!GraphicsDeviceAvailability.HasDevice) return;
+            await SceneLoader.WhenIdle;
+            if (this == null) return;
+            TheRavine.ViewControl.ViewOrientation.Set(0f, 0f);
             InitializeSceneLauncher();
-            InitializeComponents();
-            SetupSectionSystem();
+            if (!await ServiceLocator.GetService<GlobalSettingsController>().WhenReady() || this == null) return;
+            BuildMenu(firstVisit);
             StartInitialization();
         }
 
@@ -92,7 +66,6 @@ namespace TheRavine.Base
                     return;
                 }
                 token.ThrowIfCancellationRequested();
-                // The menu is destroyed by the successful scene switch. Its token only covers world selection.
                 var connection = new NetworkConnectionManager(sceneIndex);
                 if (!await connection.StartServerAsync()) ReportServerFailure($"Failed to start server for '{world}'.");
             }
@@ -110,7 +83,6 @@ namespace TheRavine.Base
         {
             sceneLaunch = new SceneLaunchService(
                 gameSceneIndex,
-                testSceneIndex,
                 NetworkConnectionManager.LaunchLocalAsync,
                 cameraData,
                 FaderOnTransit.Instance.GetFaderCamera()
@@ -119,70 +91,91 @@ namespace TheRavine.Base
             ServiceLocator.Register(sceneLaunch);
         }
 
-        private void InitializeComponents()
+        private void BuildMenu(bool firstVisit)
         {
-            foreach (var section in menuSections)
-                sectionLookup[section.sectionType] = section;
-
-            testStartGameButton?.onClick.AddListener(() =>
+            layer = new UiLayer("Menu", 80);
+            var entranceLayer = UiKit.Box(layer.Root, "menu-entrance-layer");
+            entranceLayer.pickingMode = PickingMode.Ignore;
+            UiKit.Emblem(entranceLayer, "menu-ribbon", SlavicMotifs.DrawGrowth).AddToClassList("menu-ribbon--left");
+            UiKit.Emblem(entranceLayer, "menu-ribbon", SlavicMotifs.DrawGrowth).AddToClassList("menu-ribbon--right");
+            var entrance = UiKit.Box(entranceLayer, "menu-entrance");
+            var crest = UiKit.Box(entrance, "menu-crest");
+            if (titleLogo != null)
+                UiKit.Add(crest, new Image { sprite = titleLogo, scaleMode = ScaleMode.ScaleToFit, pickingMode = PickingMode.Ignore }, "menu-logo");
+            else UiKit.Emblem(crest, "menu-logo", RavineMark.Draw);
+            UiKit.Text(crest, "THE RAVINE", "menu-entrance-title");
+            var entranceActions = UiKit.Box(entrance, "menu-entrance-actions");
+            var backdrop = UiKit.Box(layer.Root, "window-backdrop");
+            var menu = UiKit.Window(backdrop, "menu");
+            void ShowEntrance(bool visible)
             {
-                if (sceneLaunch.CanLaunch)
-                    sceneLaunch.LaunchTest().Forget();
+                UiKit.Show(entranceLayer, visible);
+                UiKit.Show(backdrop, !visible);
+            }
+
+            void Enter(bool showMenu)
+            {
+                if (sceneLaunch.CanLaunch) ShowEntrance(!showMenu);
+            }
+
+            ShowEntrance(firstVisit);
+            UiKit.Text(menu, $"THE RAVINE  {Application.version}", "menu-title");
+            var nav = UiKit.Box(menu, "ui-row");
+            var worlds = UiKit.Box(menu, "menu-page");
+            var settings = UiKit.Box(menu, "menu-page");
+            var network = UiKit.Box(menu, "menu-page");
+
+            Button worldsTab = null, settingsTab = null, networkTab = null;
+            worldsTab = UiKit.PressKey(nav, "menu.worlds", () => Select(worlds));
+            settingsTab = UiKit.PressKey(nav, "menu.settings", () => Select(settings));
+            networkTab = UiKit.PressKey(nav, "menu.network", () => Select(network));
+
+            void Select(VisualElement page)
+            {
+                if (!sceneLaunch.CanLaunch) return;
+                worldsTab.EnableInClassList("button--selected", page == worlds);
+                settingsTab.EnableInClassList("button--selected", page == settings);
+                networkTab.EnableInClassList("button--selected", page == network);
+                UiKit.Show(worlds, page == worlds);
+                UiKit.Show(settings, page == settings);
+                UiKit.Show(network, page == network);
+            }
+            UiKit.Box(nav, "ui-grow");
+            UiKit.PressKey(nav, "menu.back", () => Enter(false));
+            void ShowWorlds()
+            {
+                Select(worlds);
+                ShowEntrance(false);
+            }
+            if (!TryGetComponent(out WorldManagerUI worldManager)) worldManager = gameObject.AddComponent<WorldManagerUI>();
+            var resume = UiKit.Press(entranceActions, "", () =>
+            {
+                if (sceneLaunch.CanLaunch) worldManager.Continue(ShowWorlds);
             });
-
-            quitGameButton.onClick.AddListener(QuitGame);
-        }
-
-        private void SetupSectionSystem()
-        {
-            currentSection
-                .Subscribe(OnSectionChanged)
-                .AddTo(disposables);
-
-            foreach (var section in menuSections)
-            {
-                if (section.activationButton == null) continue;
-
-                var type = section.sectionType;
-
-                for(int i = 0; i < section.activationButton.Length; i++)
-                {   
-                    section.activationButton[i].onClick.AddListener(() =>
-                    {
-                        if (sceneLaunch.CanLaunch)
-                            SwitchToSection(type);
-                    });
-                }
-            }
-        }
-
-        private void OnSectionChanged(MenuSection newSection)
-        {
-            foreach (var section in menuSections)
-                section.sectionObject?.SetActive(false);
-
-            if (sectionLookup.TryGetValue(newSection, out var d))
-            {
-                d.sectionObject?.SetActive(true);
-                d.sectionObject?.transform.SetAsLastSibling();
-            }
+            UiKit.MarkAction(resume);
+            resume.AddToClassList("menu-resume");
+            var resumeStack = UiKit.Box(resume, "menu-resume__stack");
+            resumeStack.pickingMode = PickingMode.Ignore;
+            UiKit.TextKey(resumeStack, "menu.continue", "menu-resume__action");
+            UiKit.Text(resumeStack, "", "menu-resume__world");
+            var play = UiKit.Press(entranceActions, Loc.Get("menu.play"), () => Enter(true));
+            UiKit.MarkAction(play);
+            UiKit.PressKey(entranceLayer, "menu.quit", QuitGame).AddToClassList("menu-exit");
+            worldManager.Build(worlds, nav, entranceLayer, resume, play);
+            var settingsUi = GetComponentInChildren<SettingsUI>(true);
+            if (settingsUi == null) settingsUi = gameObject.AddComponent<SettingsUI>();
+            settingsUi.Build(settings);
+            controller = GetComponentInChildren<NetworkUIController>(true);
+            if (controller == null) controller = FindAnyObjectByType<NetworkUIController>(FindObjectsInactive.Include);
+            if (controller != null) controller.Build(network, nav, gameSceneIndex);
+            else UiKit.TextKey(network, "menu.network_unavailable");
+            Select(worlds);
         }
 
         private void StartInitialization()
         {
             AddCameraToStack(FaderOnTransit.Instance.GetFaderCamera());
-            FaderOnTransit.Instance.FadeOut(() =>
-            {
-                SwitchToSection(MenuSection.Menu);
-            });
-
-            SwitchToSection(MenuSection.Menu);
-        }
-
-        private void SwitchToSection(MenuSection s)
-        {
-            if (sceneLaunch.CanLaunch)
-                currentSection.Value = s;
+            FaderOnTransit.Instance.FadeOut(null);
         }
 
         private void AddCameraToStack(Camera cam)
@@ -205,8 +198,8 @@ namespace TheRavine.Base
         private void OnDestroy()
         {
             ServiceLocator.Services.Unregister(sceneLaunch);
-            disposables.Dispose();
-            currentSection.Dispose();
+            if (controller != null) controller.Release();
+            layer?.Dispose();
         }
     }
 

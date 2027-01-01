@@ -14,7 +14,7 @@ public static class ItemLoreImporter
     private const string IndexTarget = TargetFolder + "/meta/index.json";
     private const string IndexFile = "index.json";
     private const string GroupSubfolder = "groups";
-    private const string MenuRoot = "Tools/Ravine/Items/";
+    private const string MenuRoot = "Tools/TheRavine/Validation/";
     private const int CoverageCache = 4096;
 
     private enum Kind
@@ -46,7 +46,7 @@ public static class ItemLoreImporter
         }
     }
 
-    [MenuItem(MenuRoot + "Import Item Lore")]
+    [MenuItem("Tools/TheRavine/Setup/Import Item Lore")]
     public static void Import()
     {
         string folder = PickFolder("Lore folder to import: items, groups/ and index.json");

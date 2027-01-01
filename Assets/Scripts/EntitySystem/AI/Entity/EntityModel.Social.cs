@@ -31,11 +31,36 @@ public partial class EntityModel
         return ColonyTaskBoard.TryPost(colony, kind, at, _warmth, ref _nextTaskPost, SimulationClock.TimeD, in r);
     }
 
-    public float CompleteTask(TaskKind kind)
+    // Food taken from a caravan in reach, by the law of a nest raid.
+    public float BiteCaravan()
+    {
+        if (_economy == null) return 0f;
+        var colony = Colony;
+        return _economy.Caravans.Bite(Position2D, colony != null ? colony.ColonyId : -1, EntityId, SimulationRules.Frame.NestRaidPortion);
+    }
+
+    // The need a delivery answers, read before the delivery changes it; 0 while no bounty could pay.
+    public float BountyNeed(TaskKind kind)
+    {
+        var colony = Colony;
+        if (_economy == null || _economy.Bounties.Count == 0 || colony == null || colony.IsWild) return 0f;
+        ref readonly var r = ref SimulationRules.Frame;
+        ColonyTaskBoard.ReadNeed(colony, _warmth, Position2D, in r, out float warmth, out float storage);
+        return ColonyTaskBoard.Need(kind, warmth, storage, in r);
+    }
+
+    // The brain reward of a finished delivery of so much energy: for the task mark and for the bounty that paid it.
+    public float CompleteTask(TaskKind kind, float delivered, float need)
     {
         var colony = Colony;
         if (colony == null || colony.IsWild) return 0f;
-        return colony.Tasks.Complete(kind, Position2D, SimulationClock.TimeD, in SimulationRules.Frame);
+        float reward = colony.Tasks.Complete(kind, Position2D, SimulationClock.TimeD, in SimulationRules.Frame);
+        if (need > 0f)
+        {
+            long pay = _economy.Bounties.Pay(colony.ColonyId, kind, EntityId, delivered, need, SimulationClock.TimeD);
+            if (pay > 0) reward += _economy.Bounties.Reward(pay);
+        }
+        return reward;
     }
 
     public void ShareMemoryWithColony()
@@ -76,6 +101,18 @@ public partial class EntityModel
         return best;
     }
 
+    // The home store as a goal from anywhere: the portion rule and the juvenile reserve of ComputeNestFood, without standing in the nest.
+    // Whether a juvenile is near cannot be known from afar without a scan, so a store under the reserve counts only while the colony has no juveniles.
+    private bool ComputeStoredFood(NestState nest, in SimulationRules.RulesFrame r)
+    {
+        if (nest == null || IsWild) return false;
+        float storage = nest.Storage;
+        if (storage < r.NestEatPortion * r.NestFoodMinPortionFraction) return false;
+        if (storage >= r.NestJuvenileReserve || IsJuvenile || Caste == Caste.Nurse) return true;
+        var colony = Colony;
+        return colony == null || colony.JuvenileCount == 0;
+    }
+
     private bool ComputeNestFood(NestState nest, in SimulationRules.RulesFrame r)
     {
         if (nest == null || !IsAtNest) return false;
@@ -93,6 +130,13 @@ public partial class EntityModel
         if (attacker != null)
         {
             source = attacker.Position2D;
+            return true;
+        }
+
+        var striker = RecentStriker;
+        if (striker != null)
+        {
+            source = PlaceOf(striker);
             return true;
         }
 
@@ -124,36 +168,48 @@ public partial class EntityModel
     private bool ThreateningStranger(out float2 source)
     {
         var foreign = ValidForeign;
-        bool foreignFirst = foreign != null && (!_playerValid || _nearestForeignDistance <= _playerDistance);
-        bool calm = _familiarity > SimulationRules.Frame.FamiliarityCalm;
-        if (foreignFirst && !calm)
+        float calm = SimulationRules.Frame.FamiliarityCalm;
+        bool foreignScares = foreign != null && _foreignFamiliarity <= calm;
+        bool playerScares  = _playerValid && _playerFamiliarity <= calm;
+        if (foreignScares && (!playerScares || _nearestForeignDistance <= _playerDistance))
         {
             source = foreign.Position2D;
             return true;
         }
-        if (_playerValid && (foreignFirst || !calm))
+        if (playerScares)
         {
             source = _playerPos;
-            return true;
-        }
-        if (foreign != null && !foreignFirst)
-        {
-            source = foreign.Position2D;
             return true;
         }
         source = default;
         return false;
     }
 
+    // The colony whose players are neither prey nor a threat, by the law of PlayerFight.IsPrey.
+    private ColonyState KinSpared
+        => Colony == null || Colony.IsWild || (SimulationRules.Frame.FrenzyTargetsOwnColony && IsFrenzied) ? null : Colony;
+
+    private float MeetStranger(StatsComponent stranger, float distance, float detect, double now, float dt, in SimulationRules.RulesFrame r)
+        => _strangers.Meet(stranger, now, dt, FamiliarityMath.Pace(distance, detect, r.FamiliarityNearMul) * Practice.FamiliarityRate, in r);
+
+    // A stranger known well enough is no prey for a sated civil creature; hunger and a blow end the truce.
+    private bool InTruce(float familiarity)
+    {
+        ref readonly var r = ref SimulationRules.Frame;
+        return r.FamiliarityTruce && familiarity > r.FamiliarityCalm && !IsWild && !IsHungry && !IsFrenzied;
+    }
+
     public void NoteGift(StatsComponent giver)
     {
         if (giver == null || !ReferenceEquals(giver, _harmKey)) return;
-        _familiarity = FamiliarityMath.Gift(_familiarity, SimulationRules.Frame.FamiliarityGift);
+        _familiarity = _strangers.Gift(giver, SimulationClock.TimeD, in SimulationRules.Frame);
     }
 
     public void BreakFamiliarity(StatsComponent harmer)
     {
-        if (harmer != null && ReferenceEquals(harmer, _harmKey)) _familiarity = 0f;
+        if (harmer == null) return;
+        _strangers.Break(harmer, SimulationClock.TimeD, in SimulationRules.Frame, Practice.FamiliarityRate);
+        if (ReferenceEquals(harmer, _harmKey)) _familiarity = 0f;
     }
 
     private void NotifyKinOfHarm(StatsComponent harmer)
@@ -287,6 +343,13 @@ public static class FamiliarityMath
 {
     public static float Grow(float value, float dt, float tau)
         => value + (1f - value) * (1f - math.exp(-math.max(dt, 0f) / math.max(tau, 1e-3f)));
+
+    // A stranger at arm's length is learned nearMul times as fast as one at the edge of sight.
+    public static float Pace(float distance, float sight, float nearMul)
+        => math.lerp(math.max(nearMul, 1f), 1f, math.saturate(distance / math.max(sight, 1e-3f)));
+
+    public static float Fade(float value, float seconds, float tau)
+        => seconds > 0f ? value * math.exp(-seconds / math.max(tau, 1e-3f)) : value;
 
     public static float Gift(float value, float gift) => math.saturate(value + gift);
 }

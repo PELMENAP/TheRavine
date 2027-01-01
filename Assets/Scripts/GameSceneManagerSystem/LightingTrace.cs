@@ -5,9 +5,6 @@ using TheRavine.Base;
 using TheRavine.Generator;
 using UnityEngine;
 
-// Per-frame CSV for the stage D sector and streaming runs: sector index, active terrain blocks, built blocks,
-// frame time, camera pose and daylight. Diagnostic only: it formats text every frame, so allocation and frame
-// measurements are taken with the trace off.
 internal sealed class LightingTrace
 {
     private readonly StringBuilder line = new(160);

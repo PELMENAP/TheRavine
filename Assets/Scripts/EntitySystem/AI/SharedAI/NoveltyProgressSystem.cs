@@ -1,20 +1,19 @@
 using System;
-using Unity.Collections;
 using Unity.Mathematics;
 
-public sealed class NoveltyProgressSystem : IDisposable
+public sealed class NoveltyProgressSystem : IAgentSoaTable, IDisposable
 {
     private readonly int _capacity;
-    private NativeArray<float> _fast;
-    private NativeArray<float> _slow;
-    private NativeArray<byte>  _primed;
+    private readonly NativeColumn<float> _fast;
+    private readonly NativeColumn<float> _slow;
+    private readonly NativeColumn<byte>  _primed;
 
     public NoveltyProgressSystem(int capacity)
     {
         _capacity = math.max(capacity, 1);
-        _fast   = new NativeArray<float>(_capacity, Allocator.Persistent);
-        _slow   = new NativeArray<float>(_capacity, Allocator.Persistent);
-        _primed = new NativeArray<byte>(_capacity, Allocator.Persistent);
+        _fast   = new NativeColumn<float>(_capacity);
+        _slow   = new NativeColumn<float>(_capacity);
+        _primed = new NativeColumn<byte>(_capacity);
     }
 
     public void Reset(int index)
@@ -49,20 +48,15 @@ public sealed class NoveltyProgressSystem : IDisposable
 
     public void RemoveSwapBack(int index, int last)
     {
-        if ((uint)index >= (uint)_capacity || (uint)last >= (uint)_capacity) return;
-        if (index != last)
-        {
-            _fast[index]   = _fast[last];
-            _slow[index]   = _slow[last];
-            _primed[index] = _primed[last];
-        }
-        Reset(last);
+        _fast.RemoveSwapBack(index, last);
+        _slow.RemoveSwapBack(index, last);
+        _primed.RemoveSwapBack(index, last);
     }
 
     public void Dispose()
     {
-        if (_fast.IsCreated)   _fast.Dispose();
-        if (_slow.IsCreated)   _slow.Dispose();
-        if (_primed.IsCreated) _primed.Dispose();
+        _fast.Dispose();
+        _slow.Dispose();
+        _primed.Dispose();
     }
 }

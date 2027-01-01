@@ -4,7 +4,9 @@ using Unity.Mathematics;
 using UnityEngine;
 using TheRavine.EntitySystem.Biosphere;
 using TheRavine.Extensions;
+using TheRavine.ViewControl;
 
+[Category("Core")]
 public class CellViewTests
 {
     private SimulationRules _rules;
@@ -13,7 +15,8 @@ public class CellViewTests
     private BiosphereParams _p;
     private ChunkBiosphere _chunk;
     private CellLook _look;
-    private ChunkBiosphere[] _chunks;
+    private LongDictionary<ChunkBiosphere> _chunks;
+    private CellInstances _instances;
 
     [SetUp]
     public void SetUp()
@@ -24,12 +27,55 @@ public class CellViewTests
         _view = _table.View;
         _chunk = new ChunkBiosphere(Position2Int.Pack(1, 2), in _p, in _view);
         _look = CellLook.Build(_rules);
-        _chunks = new[] { _chunk };
+        _chunks = new LongDictionary<ChunkBiosphere> { [_chunk.Key] = _chunk };
+        _instances = new CellInstances();
+    }
+
+    [Test]
+    [Category("Performance")]
+    public void RotationRebuildsOnlyWhenTheSelectedChunksChange()
+    {
+        Place(0, Cell(10, 5), 0, 0, _look.EnergyMax, 7f);
+        _chunk.HeightRange = new float2(7f);
+        float3 eye = new(149f, 7f, 200f);
+        float3 up = new(0, 1, 0), right = new(1, 0, 0), forward = new(0, 0, 1);
+        var front = TheRavine.Base.Frustum6.FromPerspective(eye, forward, right, up, 70, 1, 1, 500);
+        var back = TheRavine.Base.Frustum6.FromPerspective(eye, -forward, -right, up, 70, 1, 1, 500);
+        Assert.IsTrue(_instances.Refresh(_chunks, 149f, 267f, _look, front, false));
+        Assert.AreEqual(1, _instances.Total);
+        Assert.IsFalse(_instances.Refresh(_chunks, 149f, 267f, _look, front, true));
+        Assert.IsTrue(_instances.Refresh(_chunks, 149f, 267f, _look, back, true));
+        Assert.AreEqual(0, _instances.Total);
+        Assert.IsTrue(_instances.Refresh(_chunks, 149f, 267f, _look, front, true));
+        Assert.AreEqual(1, _instances.Total);
+        AllocationAssert.Zero(() => _instances.Refresh(_chunks, 149f, 267f, _look, front, true), 32, "cell view");
+    }
+
+    [Test]
+    public void LifeViewsAndSeedingUseTheLocalPivotWithoutACameraTag()
+    {
+        bool hadPivot = ViewOrientation.HasPivot;
+        Vector3 previous = ViewOrientation.Pivot;
+        try
+        {
+            var focus = new Vector3(135f, 12f, -70f);
+            ViewOrientation.SetPivot(focus);
+            Assert.IsTrue(CameraComponent.TryGetViewPoint(out var center));
+            Assert.IsTrue(CameraComponent.TryGetViewPoint(out var seed, raycast: true));
+            Assert.AreEqual(focus, center);
+            Assert.AreEqual(focus, seed);
+        }
+        finally
+        {
+            if (hadPivot) ViewOrientation.SetPivot(previous);
+            else ViewOrientation.ClearPivot();
+        }
     }
 
     [TearDown]
     public void TearDown()
     {
+        _instances?.Dispose();
         _chunk.Dispose();
         _table.Dispose();
         Object.DestroyImmediate(_rules);
@@ -54,16 +100,35 @@ public class CellViewTests
     private static int Cell(int lx, int lz) => lz * CellTickJob.ChunkSide + lx;
 
     [Test]
+    public void FreshInstancesAreNotBuiltAndEveryCountIsZero()
+    {
+        Assert.IsFalse(_instances.Built);
+        foreach (int g in new[] { -1, 0, 1, _look.Groups - 1, _look.Groups, 1000 })
+            Assert.AreEqual(0, _instances.CountOf(g), $"group {g}");
+    }
+
+    [Test]
+    public void RebuildMarksTheInstancesBuiltAndCountsTheChunk()
+    {
+        Place(0, Cell(10, 5), 0, 0, _look.EnergyMax, 7f);
+
+        _instances.Rebuild(_chunks, 149f, 267f, _look);
+
+        Assert.IsTrue(_instances.Built);
+        Assert.AreEqual(1, _instances.CountOf(0));
+        Assert.AreEqual(0, _instances.CountOf(_look.Groups + 3));
+    }
+
+    [Test]
     public void InstanceSitsOnTheCellCentreAtTheTerrainHeight()
     {
         Place(0, Cell(10, 5), 0, 0, _look.EnergyMax, 7f);
-        var instances = new CellInstances();
 
-        instances.Rebuild(_chunks, 1, 149f, 267f, _look);
+        _instances.Rebuild(_chunks, 149f, 267f, _look);
 
-        Assert.AreEqual(1, instances.Total);
-        Assert.AreEqual(1, instances.Counts[0]);
-        Vector3 at = instances.Matrices[0][0].GetPosition();
+        Assert.AreEqual(1, _instances.Total);
+        Assert.AreEqual(1, _instances.Counts[0]);
+        float4 at = _instances.GetInstance(0, 0);
         Assert.AreEqual(128f + 10.5f * 2f, at.x, 1e-3f);
         Assert.AreEqual(256f + 5.5f * 2f, at.z, 1e-3f);
         Assert.AreEqual(7f + _look.CellSize * 0.5f, at.y, 1e-3f);
@@ -76,17 +141,16 @@ public class CellViewTests
         Place(0, Cell(1, 1), 0, 0, 5f, 0f);
         Place(1, Cell(2, 1), 1, 2, 5f, 0f);
         Place(2, Cell(3, 1), 3, 1, 5f, 0f);
-        var instances = new CellInstances();
 
-        instances.Rebuild(_chunks, 1, 140f, 260f, _look);
+        _instances.Rebuild(_chunks, 140f, 260f, _look);
 
-        Assert.AreEqual(3, instances.Total);
-        Assert.AreEqual(_look.Groups, instances.Counts.Length);
-        Assert.AreEqual(1, instances.Counts[0 * types + 0]);
-        Assert.AreEqual(1, instances.Counts[1 * types + 2]);
-        Assert.AreEqual(1, instances.Counts[3 * types + 1]);
+        Assert.AreEqual(3, _instances.Total);
+        Assert.AreEqual(_look.Groups, _instances.Counts.Length);
+        Assert.AreEqual(1, _instances.Counts[0 * types + 0]);
+        Assert.AreEqual(1, _instances.Counts[1 * types + 2]);
+        Assert.AreEqual(1, _instances.Counts[3 * types + 1]);
         int sum = 0;
-        for (int g = 0; g < instances.Counts.Length; g++) sum += instances.Counts[g];
+        for (int g = 0; g < _instances.Counts.Length; g++) sum += _instances.Counts[g];
         Assert.AreEqual(3, sum);
     }
 
@@ -95,28 +159,98 @@ public class CellViewTests
     {
         Place(0, Cell(2, 2), 0, 0, 5f, 0f);
         Place(1, Cell(60, 60), 0, 0, 5f, 0f);
-        var instances = new CellInstances();
 
         _look.Radius = 30f;
-        instances.Rebuild(_chunks, 1, 132f, 260f, _look);
-        Assert.AreEqual(1, instances.Total);
+        _instances.Rebuild(_chunks, 132f, 260f, _look);
+        Assert.AreEqual(1, _instances.Total);
 
-        instances.Rebuild(_chunks, 1, 5000f, 5000f, _look);
-        Assert.AreEqual(0, instances.Total);
+        _instances.Rebuild(_chunks, 5000f, 5000f, _look);
+        Assert.AreEqual(0, _instances.Total);
+    }
+
+    [Test]
+    public void NegativeBoundaryIncludesBothSidesAndUnloadingClearsTheCache()
+    {
+        using var left = new ChunkBiosphere(Position2Int.Pack(-2, -1), in _p, in _view);
+        using var right = new ChunkBiosphere(Position2Int.Pack(-1, -1), in _p, in _view);
+        foreach (var chunk in new[] { left, right })
+        {
+            _chunks[chunk.Key] = chunk;
+            var positions = chunk.Pos;
+            var counts = chunk.Counters;
+            positions[0] = Cell(chunk == left ? 63 : 0, 63);
+            counts[CellTally.Count] = 1;
+        }
+        _look.Radius = 1f;
+        _instances.Rebuild(_chunks, -128f, -1f, _look);
+        Assert.AreEqual(2, _instances.Total);
+        _chunks.Remove(left.Key);
+        _instances.Rebuild(_chunks, -128f, -1f, _look);
+        Assert.AreEqual(-127f, _instances.GetInstance(0, 0).x);
+        _chunks.Remove(right.Key);
+        _instances.Rebuild(_chunks, -128f, -1f, _look);
+        Assert.IsTrue(_instances.Built);
+        Assert.AreEqual(0, _instances.Total);
+        Assert.AreEqual(0, _instances.CountOf(0));
+    }
+
+    [Test]
+    public void DistantPopulationsDoNotGrowTheDefaultCandidateRange()
+    {
+        Place(0, Cell(0, 0), 0, 0, 1f, 0f);
+        _instances.Rebuild(_chunks, 192f, 320f, _look);
+        int capacity = _instances.CandidateCapacity;
+        Assert.AreEqual(9, capacity);
+        using var distant = new ChunkBiosphere(Position2Int.Pack(20, 2), in _p, in _view);
+        distant.Counters[CellTally.Count] = 1;
+        _chunks[distant.Key] = distant;
+        _instances.Rebuild(_chunks, 192f, 320f, _look);
+        Assert.AreEqual(capacity, _instances.CandidateCapacity);
+        Assert.AreEqual(1, _instances.Total);
+        _instances.Rebuild(_chunks, 20 * 128f, 257f, _look);
+        Assert.AreEqual(1, _instances.Total);
+    }
+
+    [Test]
+    public void VisibleCellsMatchBruteForceAsTheCameraMoves()
+    {
+        var random = new System.Random(101);
+        for (int i = 0; i < _chunk.Capacity; i++) Place(i, random.Next(CellTickJob.ChunkCells), 0, 0, 1f, 0f);
+        foreach (float radius in new[] { 0f, 20f, 120f, 260f })
+        {
+            _look.Radius = radius;
+            for (int step = 0; step < 20; step++)
+            {
+                float x = random.Next(-128, 384);
+                float z = random.Next(128, 512);
+                _instances.Rebuild(_chunks, x, z, _look);
+                int expected = 0;
+                for (int i = 0; i < _chunk.CellCount; i++)
+                {
+                    int pos = _chunk.Pos[i];
+                    float wx = 129f + (pos % CellTickJob.ChunkSide) * 2f;
+                    float wz = 257f + (pos / CellTickJob.ChunkSide) * 2f;
+                    if (math.distancesq(new float2(wx, wz), new float2(x, z)) > radius * radius) continue;
+                    float4 instance = _instances.GetInstance(0, expected++);
+                    Assert.AreEqual(wx, instance.x);
+                    Assert.AreEqual(wz, instance.z);
+                }
+                Assert.AreEqual(expected, _instances.Total);
+            }
+        }
     }
 
     [Test]
     public void TheInstanceCapStopsTheBuildConsistently()
     {
         for (int i = 0; i < 5; i++) Place(i, Cell(i, 0), 0, 0, 5f, 0f);
-        var instances = new CellInstances();
 
         _look.MaxInstances = 3;
-        instances.Rebuild(_chunks, 1, 140f, 256f, _look);
+        _instances.Rebuild(_chunks, 140f, 256f, _look);
 
-        Assert.AreEqual(3, instances.Total);
+        Assert.AreEqual(3, _instances.Total);
         int sum = 0;
-        for (int g = 0; g < instances.Counts.Length; g++) sum += instances.Counts[g];
+        for (int g = 0; g < _instances.Counts.Length; g++) sum += _instances.Counts[g];
         Assert.AreEqual(3, sum);
     }
 
@@ -126,14 +260,13 @@ public class CellViewTests
         Place(0, Cell(1, 1), 0, 0, _look.EnergyMax, 0f);
         Place(1, Cell(2, 1), 0, 0, 0.01f, 0f);
         Place(2, Cell(3, 1), 0, 2, _look.EnergyMax, 0f);
-        var instances = new CellInstances();
 
-        instances.Rebuild(_chunks, 1, 140f, 260f, _look);
+        _instances.Rebuild(_chunks, 140f, 260f, _look);
 
         int types = _look.TypeCount;
-        float full = instances.Matrices[0 * types + 0][0].lossyScale.x;
-        float low = instances.Matrices[0 * types + 0][1].lossyScale.x;
-        float fruit = instances.Matrices[0 * types + 2][0].lossyScale.x;
+        float full = _instances.GetInstance(0 * types + 0, 0).w;
+        float low = _instances.GetInstance(0 * types + 0, 1).w;
+        float fruit = _instances.GetInstance(0 * types + 2, 0).w;
         Assert.Less(low, full);
         Assert.AreEqual(_look.CellSize * _look.EnergyScaleMin, low, _look.CellSize * 0.05f);
         Assert.Greater(fruit, full);
@@ -160,11 +293,54 @@ public class CellViewTests
     }
 
     [Test]
+    [Category("Performance")]
     public void RebuildAllocatesNothingAfterWarmUp()
     {
         for (int i = 0; i < 8; i++) Place(i, Cell(i, 3), i % 4, i % 3, 5f, 1f);
-        var instances = new CellInstances();
 
-        AllocationAssert.Zero(() => instances.Rebuild(_chunks, 1, 140f, 260f, _look), 32, "CellInstances.Rebuild");
+        AllocationAssert.Zero(() => _instances.Rebuild(_chunks, 140f, 260f, _look), 32, "CellInstances.Rebuild");
+    }
+
+    [Test]
+    public void CellRendererRespectsBuiltAndPendingGuardsInHeadlessMode()
+    {
+        using var system = new BiosphereSystem(_rules);
+        var view = CellRenderer.Create(system, _look);
+        try
+        {
+            var lateUpdate = typeof(CellRenderer).GetMethod("LateUpdate", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            var draw = typeof(CellRenderer).GetMethod("Draw", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            var pendingField = typeof(BiosphereSystem).GetField("_pending", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            var instancesField = typeof(CellRenderer).GetField("_instances", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            var instances = (CellInstances)instancesField.GetValue(view);
+
+            Assert.IsFalse(instances.Built);
+            Assert.DoesNotThrow(() => draw.Invoke(view, null));
+
+            bool hadPivot = ViewOrientation.HasPivot;
+            Vector3 previous = ViewOrientation.Pivot;
+            try
+            {
+                ViewOrientation.SetPivot(Vector3.zero);
+                pendingField.SetValue(system, true);
+                lateUpdate.Invoke(view, null);
+                Assert.IsFalse(instances.Built, "LateUpdate skips rebuild while IsPending");
+
+                pendingField.SetValue(system, false);
+                lateUpdate.Invoke(view, null);
+                Assert.IsTrue(instances.Built, "LateUpdate rebuilds once pending clears");
+            }
+            finally
+            {
+                pendingField.SetValue(system, false);
+                if (hadPivot) ViewOrientation.SetPivot(previous);
+                else ViewOrientation.ClearPivot();
+            }
+        }
+        finally
+        {
+            typeof(CellRenderer).GetMethod("OnDestroy", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.Invoke(view, null);
+            Object.DestroyImmediate(view.gameObject);
+        }
     }
 }

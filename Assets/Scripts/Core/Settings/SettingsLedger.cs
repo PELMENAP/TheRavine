@@ -5,7 +5,6 @@ using Cysharp.Threading.Tasks;
 
 namespace TheRavine.Base
 {
-    // Keep the accepted selection and early edits across controller replacement, including delayed slider writes.
     public sealed class SettingsLedger
     {
         private readonly UniTaskCompletionSource<GlobalSettings> _initial = new();
@@ -28,7 +27,7 @@ namespace TheRavine.Base
         public GlobalSettings Latest() => _accepted?.Clone();
 
         // A controller can be replaced while storage is still decrypting the profile.
-        // Keep the read and pending edits here. Only a live controller consumes them and starts a write.
+        // The ledger keeps the read and pending edits; only a live controller consumes them.
         internal UniTask<GlobalSettings> ReadOnceAsync(GlobalSettingsRepository repository, RavineLogger logger)
         {
             if (!_readStarted)
@@ -85,7 +84,6 @@ namespace TheRavine.Base
             return true;
         }
 
-        // The snapshot is never modified after it is recorded, so a write that runs later reads what was accepted.
         public GlobalSettings AcceptedSnapshot => _accepted;
 
         public long Record(GlobalSettings settings)

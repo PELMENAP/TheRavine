@@ -28,13 +28,21 @@ namespace TheRavine.Base
                 lifetime.Token.ThrowIfCancellationRequested();
                 return true;
             }
+            catch
+            {
+                // A concurrent shutdown may already be awaiting this stage.
+                initialized.TrySetResult();
+                await ShutdownAsync();
+                throw;
+            }
             finally
             {
                 initialized.TrySetResult();
             }
         }
 
-        // Unity serializes these lists as MonoBehaviour arrays. Record even a partially started service for cleanup.
+        // Unity serializes these lists as MonoBehaviour arrays.
+        // Record a service even when its start failed partway, so teardown reaches it.
         private async UniTask StartStageAsync(string stage, object[] services)
         {
             var token = lifetime.Token;

@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using LitMotion;
 using UnityEngine;
 using TheRavine.ObjectControl;
 
@@ -16,6 +15,8 @@ public sealed class ObjectViewMotionSettings
 
 public interface IObjectViewMotionHost
 {
+    void OnPopFinished(long viewKey, int cell);
+    void OnShrinkFinished(PooledObject obj);
     void OnGrowthFinished(long viewKey, int cell, PooledObject grown, PoolManager.Pool next, Vector3 nextPosition);
 }
 
@@ -30,7 +31,7 @@ public sealed class ObjectViewMotion
         internal readonly Action Complete;
         internal ObjectViewMotion Owner;
         internal int Index;
-        internal MotionHandle Handle;
+        internal TweenHandle Handle;
         internal Kind Kind;
         internal PooledObject Object;
         internal long ViewKey;
@@ -51,7 +52,7 @@ public sealed class ObjectViewMotion
 
         internal void Apply(float t)
         {
-            if (Object == null || Object.Transform == null) return;
+            if (Object == null || !Object.IsActive || Object.Transform == null) return;
             Object.Transform.localScale = Vector3.LerpUnclamped(From, To, t);
         }
     }
@@ -88,7 +89,7 @@ public sealed class ObjectViewMotion
         return false;
     }
 
-    public bool PopIn(PooledObject obj, long viewKey)
+    public bool PopIn(PooledObject obj, long viewKey, int cell)
     {
         if (obj == null || byObject.ContainsKey(obj)) return false;
         Slot slot = Acquire(obj);
@@ -96,9 +97,10 @@ public sealed class ObjectViewMotion
 
         slot.Kind = Kind.Pop;
         slot.ViewKey = viewKey;
+        slot.Cell = cell;
         slot.From = obj.BaseScale * HiddenScale;
         slot.To = obj.BaseScale;
-        Start(slot, settings.popDuration, Ease.OutBack);
+        Start(slot, settings.popDuration, TweenEase.OutBack);
         return true;
     }
 
@@ -113,7 +115,7 @@ public sealed class ObjectViewMotion
         slot.From = obj.Transform.localScale;
         slot.To = obj.BaseScale * HiddenScale;
         slot.NextPool = null;
-        Start(slot, settings.shrinkDuration, Ease.InQuad);
+        Start(slot, settings.shrinkDuration, TweenEase.InQuad);
         return true;
     }
 
@@ -130,7 +132,7 @@ public sealed class ObjectViewMotion
         slot.To = Vector3.Scale(from.BaseScale, ObjectGrowthMath.ApplyFraction(ratio, settings.growthFraction));
         slot.NextPool = next;
         slot.NextPosition = nextPosition;
-        Start(slot, settings.growthDuration, Ease.OutQuad);
+        Start(slot, settings.growthDuration, TweenEase.OutQuad);
         return true;
     }
 
@@ -173,9 +175,9 @@ public sealed class ObjectViewMotion
         return slot;
     }
 
-    private static void Start(Slot slot, float duration, Ease ease)
+    private static void Start(Slot slot, float duration, TweenEase ease)
     {
-        slot.Handle = LMotion.Create(0f, 1f, duration)
+        slot.Handle = RavineTween.Create(0f, 1f, duration)
             .WithEase(ease)
             .WithImmediateBind()
             .WithOnComplete(slot.Complete)
@@ -194,12 +196,15 @@ public sealed class ObjectViewMotion
         Vector3 nextPosition = slot.NextPosition;
         Release(slot);
 
+        if (!obj.IsActive) return;
         if (obj.Transform != null) obj.Transform.localScale = obj.BaseScale;
 
         if (kind == Kind.Shrink)
-            obj.Owner.Release(obj);
+            FinishShrink(obj);
         else if (kind == Kind.Grow)
             host.OnGrowthFinished(viewKey, cell, obj, next, nextPosition);
+        else if (kind == Kind.Pop)
+            host.OnPopFinished(viewKey, cell);
     }
 
     private void Abort(Slot slot)
@@ -211,7 +216,13 @@ public sealed class ObjectViewMotion
 
         if (obj == null) return;
         if (obj.Transform != null) obj.Transform.localScale = obj.BaseScale;
-        if (kind == Kind.Shrink) obj.Owner.Release(obj);
+        if (kind == Kind.Shrink && obj.IsActive) FinishShrink(obj);
+    }
+
+    private void FinishShrink(PooledObject obj)
+    {
+        host.OnShrinkFinished(obj);
+        obj.Owner.Release(obj);
     }
 
     private void Release(Slot slot)

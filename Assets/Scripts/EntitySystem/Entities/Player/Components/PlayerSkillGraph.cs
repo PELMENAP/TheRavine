@@ -11,10 +11,11 @@ namespace TheRavine.EntityControl
         Restore = 2,
         ToggleAuto = 3,
         Sync = 4,
+        Invest = 5,
         Count,
     }
 
-    public sealed class PlayerSkillGraph : IComponent, ISkillGraphSource, ISkillGraphCommands
+    public sealed class PlayerSkillGraph : IComponent, ISkillPractice, ISkillGraphSource, ISkillGraphCommands
     {
         public const int Slot = 0;
         public const int GeneCount = 6;
@@ -29,6 +30,8 @@ namespace TheRavine.EntityControl
         private SkillModifiers _modifiers = SkillModifiers.Neutral;
         private bool _modifiersChanged;
         private bool _auto;
+        private LessonBook _lessons;
+        private int _account;
         private int _stateVersion;
         private int _sentTopologyVersion;
         private float _lastSweep;
@@ -38,6 +41,7 @@ namespace TheRavine.EntityControl
         private SkillLevelsPacket _levelsPacket;
         private ushort[] _sentLevels;
         private ushort[] _sentPeaks;
+        private ushort _sentPool;
         private byte _sentRoot = byte.MaxValue;
         private Func<SkillCommandOp, int, int, bool> _sender;
 
@@ -134,10 +138,26 @@ namespace TheRavine.EntityControl
             }
         }
 
+        // The lessons of the world, where this graph's owner is the student of this account.
+        public void LearnFrom(LessonBook lessons, int account)
+        {
+            _lessons = lessons;
+            _account = account;
+        }
+
+        public float Level(int skill) => _topology != null && (uint)skill < (uint)_atlas.Count ? _store.Level(Slot, skill) : 0f;
+        public bool CanLearn(int skill) => _topology != null && _store.CanLearn(Slot, skill, _topology);
+
+        public SkillPractice Travel;
+        public void PracticeAction(EntityAction action) => Award(action, SimulationClock.Time);
+        public void Train(SkillEvent ev) => Award((EntityAction)ev, SimulationClock.Time);
+
         public void Award(EntityAction action, float now)
         {
             if (!_authority) return;
             SkillGraphXp.Award(_store, Slot, (int)action, now, _topology, _atlas, in SimulationRules.Frame);
+            LessonXp.Apply(_lessons, _account, _store, Slot, (int)action, now, _topology, _atlas, in SimulationRules.Frame);
+            RefreshPhi();
         }
 
         public void Refresh()
@@ -162,6 +182,8 @@ namespace TheRavine.EntityControl
         }
 
         public void BindCommandSender(Func<SkillCommandOp, int, int, bool> sender) => _sender = sender;
+
+        public bool Invest(int skill) => Send(SkillCommandOp.Invest, skill, 0);
 
         public bool Build(int u, int v) => Send(SkillCommandOp.Build, u, v);
 
@@ -192,6 +214,7 @@ namespace TheRavine.EntityControl
         {
             if ((uint)op >= (uint)SkillCommandOp.Count) return false;
             if (op == SkillCommandOp.ToggleAuto || op == SkillCommandOp.Sync) return true;
+            if (op == SkillCommandOp.Invest) return v == 0 && _store.CanInvest(Slot, u, _topology, in SimulationRules.Frame);
             if ((uint)u >= (uint)_atlas.Count || (uint)v >= (uint)_atlas.Count || u == v) return false;
             switch (op)
             {
@@ -212,6 +235,10 @@ namespace TheRavine.EntityControl
             if (!_authority || !CanExecute(op, u, v)) return false;
             switch (op)
             {
+                case SkillCommandOp.Invest:
+                    if (!_store.Invest(Slot, u, now, _topology, _atlas, in SimulationRules.Frame)) return false;
+                    RefreshPhi();
+                    return true;
                 case SkillCommandOp.ToggleAuto:
                     _auto = !_auto;
                     _nextSolve = 0f;
@@ -255,7 +282,9 @@ namespace TheRavine.EntityControl
             _nextReplicate = now + SimulationRules.Active.SkillReplicateInterval;
             _levelsPacket.Capture(_store, Slot, _stateVersion, SimulationRules.Active.SkillLevelFixedScale);
 
-            bool changed = _levelsPacket.Root != _sentRoot;
+            _levelsPacket.PhiPeak = _topology.PhiPeak;
+            bool changed = _levelsPacket.Root != _sentRoot || _sentPool != _levelsPacket.Pool;
+            _sentPool = _levelsPacket.Pool;
             for (int v = 0; v < _sentLevels.Length; v++)
             {
                 changed |= _sentLevels[v] != _levelsPacket.Levels[v] || _sentPeaks[v] != _levelsPacket.Peaks[v];
@@ -307,9 +336,13 @@ namespace TheRavine.EntityControl
         public bool ApplyLevels(in SkillLevelsPacket packet, float now)
         {
             if (_authority || !packet.IsWellFormed(_atlas.Count) || packet.Version != _stateVersion) return false;
+            float pool = packet.Pool / SkillLevelsPacket.PoolScale;
+            if (pool > SimulationRules.Frame.SkillXpPoolCap) return false;
+            _store.SetPool(Slot, pool, in SimulationRules.Frame);
             float scale = SimulationRules.Active.SkillLevelFixedScale;
             for (int v = 0; v < packet.Levels.Length; v++)
                 _store.SetReplicated(Slot, v, SkillLevelsPacket.Dequantize(packet.Levels[v], scale), SkillLevelsPacket.Dequantize(packet.Peaks[v], scale), now);
+            _topology.UpdatePhi(packet.PhiPeak);
             _store.MarkDirty(Slot);
             return true;
         }
@@ -319,6 +352,7 @@ namespace TheRavine.EntityControl
             int n = _atlas.Count;
             _store.Materialize(Slot, now, _topology, in SimulationRules.Frame);
             save.skillCount = n;
+            save.xpPool = _store.XpPool(Slot);
             save.genes = new[] { _genes.SkillOriginX, _genes.SkillOriginY, _genes.PlastHebb, _genes.PlastStruct, _genes.PlastExplore, _genes.PlastNeed };
             var forest = _topology.ForestGenes;
             save.forest = new[] { forest.x, forest.y, forest.z, forest.w };
@@ -346,7 +380,7 @@ namespace TheRavine.EntityControl
             if (save.genes == null || save.genes.Length != GeneCount || save.forest == null || save.forest.Length != ForestCount) return false;
             if (save.levels == null || save.levels.Length != n || save.peaks == null || save.peaks.Length != n) return false;
             if (save.active == null || save.active.Length != n || save.bridges == null || save.bridges.Length > SkillGraphTopology.MaxPrunedBridges) return false;
-            if (!math.isfinite(save.phiPeak)) return false;
+            if (!math.isfinite(save.xpPool) || save.xpPool < 0f || !math.isfinite(save.phiPeak)) return false;
             for (int i = 0; i < GeneCount; i++)
             {
                 var (min, max, _) = GeneticParameters.ParameterRanges[GeneticParameters.IdxSkillOriginX + i];
@@ -364,7 +398,8 @@ namespace TheRavine.EntityControl
         private bool TryRestore(PlayerSkillSave save, ref GeneticParameters genes)
         {
             int n = _atlas.Count;
-            if (!IsWellFormed(save, n)) return false;
+            bool legacy = n == SkillAtlasBuilder.DefaultCount && IsWellFormed(save, 18);
+            if (!legacy && !IsWellFormed(save, n)) return false;
 
             var packet = SkillTopologyPacket.Allocate(n);
             packet.Version = 1;
@@ -375,10 +410,11 @@ namespace TheRavine.EntityControl
             packet.PrunedMask = save.prunedMask;
             packet.BridgeCount = (byte)save.bridges.Length;
             for (int i = 0; i < save.bridges.Length; i++) packet.Bridges[i] = save.bridges[i];
-            for (int v = 0; v < n; v++) packet.Rows[v] = save.active[v];
+            for (int v = 0; v < save.skillCount; v++) packet.Rows[v] = save.active[v];
+            if (!legacy) packet.FitTo(_atlas);
 
             var topology = SkillGraphTopology.Create(_atlas, new float4(save.forest[0], save.forest[1], save.forest[2], save.forest[3]));
-            if (!topology.TryApplyState(in packet, false))
+            if (!legacy && !topology.TryApplyState(in packet, false))
             {
                 topology.Dispose();
                 return false;
@@ -394,8 +430,10 @@ namespace TheRavine.EntityControl
             _topology = topology;
             _auto = save.autoMode;
             Attach();
+            _store.SetPool(Slot, save.xpPool, in SimulationRules.Frame);
             float now = SimulationClock.Time;
-            for (int v = 0; v < n; v++) _store.SetReplicated(Slot, v, save.levels[v], save.peaks[v], now);
+            for (int v = 0; v < (legacy ? 16 : n); v++) _store.SetReplicated(Slot, v, save.levels[v], save.peaks[v], now);
+            if (legacy) RefreshPhi();
             _store.MarkDirty(Slot);
             return true;
         }

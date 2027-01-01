@@ -7,12 +7,23 @@ using TheRavine.EntityControl;
 using TheRavine.EntityControl.Virology;
 using TheRavine.ViewControl;
 
-using R3;
 
 public class EntityView : AEntityView
 {
+#if UNITY_EDITOR
+    [SerializeField] private TheRavine.EntitySystem.AI.Perception.SpatialMemory.Layers spatialLayers;
+
+    private void OnDrawGizmosSelected()
+    {
+        if (spatialLayers == 0 || UnityEditor.Selection.activeGameObject != gameObject) return;
+        if (ViewModel is EntityViewModel vm && vm.Entity is EntityModel model && !model.IsDisposed)
+            model.Memory?.Draw(spatialLayers, transform.position);
+    }
+#endif
     [SerializeField] private TextMeshPro label;
     [SerializeField] private float stressVisibleThreshold = 0.05f;
+    [SerializeField, Min(0f)] private float nameRadius = 10f;
+    [SerializeField, Range(0f, 1f)] private float hurtBelow = 0.35f;
     public GameObject LabelObject => label.gameObject;
 
     private static readonly string[] ActionNames = System.Enum.GetNames(typeof(EntityAction));
@@ -30,12 +41,13 @@ public class EntityView : AEntityView
     private const string StressHex   = "#D080FF";
     private const string CarryHex    = "#E0C080";
     private const string NeutralInkHex = "#A3A094";
+    private const string SignalHex = "#D0925C";
 
     private static readonly string[] CasteHex  = { "#D9D9D9", "#FF5A5A", "#5AD1FF", "#FFB3E6" };
     private static readonly string[] CasteName = { "Worker", "Soldier", "Scout", "Nurse" };
 
     private static readonly string[] PlanHex =
-        { "#8FE36B", "#E3C46B", "#6BB5E3", "#E36B6B", "#9A9AE3", "#FF8C42", "#E36BC8", "#6BE3D2", "#B5E36B" };
+        { "#8FE36B", "#E3C46B", "#6BB5E3", "#E36B6B", "#9A9AE3", "#FF8C42", "#E36BC8", "#6BE3D2", "#B5E36B", "#D8B48A" };
     private const string WildHex = "#C08040";
 
     private static readonly string[] SourceHex = { "#FFFFFF", "#FFE04D", "#66E0FF" };
@@ -51,16 +63,51 @@ public class EntityView : AEntityView
         public int  Colony, Kind, Leader, Plan, Source, Action;
         public int  Hp, HpBucket, En, EnBucket, Carry, Flags, Stress, Kin;
         public int  Speech, Viral, ViralTamed, ViralSign, ViralMagnitude;
+        public int  Full, Near, State;
 
         public bool Equals(LabelKey o)
             => Colony == o.Colony && Kind == o.Kind && Leader == o.Leader && Plan == o.Plan && Source == o.Source
             && Action == o.Action && Hp == o.Hp && HpBucket == o.HpBucket && En == o.En && EnBucket == o.EnBucket
             && Carry == o.Carry && Flags == o.Flags && Stress == o.Stress && Kin == o.Kin && Speech == o.Speech && Viral == o.Viral
-            && ViralTamed == o.ViralTamed && ViralSign == o.ViralSign && ViralMagnitude == o.ViralMagnitude;
+            && ViralTamed == o.ViralTamed && ViralSign == o.ViralSign && ViralMagnitude == o.ViralMagnitude
+            && Full == o.Full && Near == o.Near && State == o.State;
     }
 
     private LabelKey _key;
     private bool     _hasKey;
+
+    // Only what the short label shows, so that nothing else rewrites it.
+    private LabelKey ShortKeyOf(EntityModel model)
+    {
+        var stats = model.Stats;
+        var virology = model.Virology;
+        bool sick = virology != null && virology.TryGetViralSummary(out float net, out _, out bool tamed) && !tamed && net < 0f;
+        var state = LabelView.StateOf((model.InstinctLatches & InstinctBits.Panic) != 0, stats.Hp / stats.MaxHealth, hurtBelow, model.IsHungry, sick);
+        var key = new LabelKey { State = (int)state };
+        if (!LabelView.IsNear(model.Position2D, nameRadius, _hasKey && _key.Near == 1)) return key;
+
+        key.Near   = 1;
+        key.Colony = model.Colony != null ? model.Colony.ColonyId : 0;
+        key.Kind   = model.IsWild ? 1 : model.IsJuvenile ? 2 : 3 + (int)model.Caste;
+        key.Kin    = KinObserver.IsKin(ColonyState.PhenotypeId(model.Colony)) ? 1 : 0;
+        key.Leader = model.IsLeader ? 1 : 0;
+        return key;
+    }
+
+    private void WriteShort(EntityModel model, in LabelKey key)
+    {
+        var sb = _sb;
+        if (key.Near == 1)
+        {
+            Open(sb, key.Kin == 1 ? ColonyPhenotype.Hex(ColonyState.PhenotypeId(model.Colony)) : NeutralInkHex);
+            sb.Append(model.IsWild ? "Wild" : model.IsLeader ? "Leader" : model.IsJuvenile ? "Young" : CasteName[(int)model.Caste]);
+            if (model.Colony != null && !model.IsWild) sb.Append(" C").Append(ColonyPhenotype.Code(model.Colony.ColonyId));
+            sb.Close();
+        }
+        if (key.State == (int)LabelState.None) return;
+        if (key.Near == 1) sb.Append('\n');
+        Open(sb, SignalHex).Append(LabelView.Text((LabelState)key.State)).Close();
+    }
 
     private LabelKey KeyOf(EntityModel model)
     {
@@ -72,6 +119,7 @@ public class EntityView : AEntityView
 
         var key = new LabelKey
         {
+            Full     = 1,
             Colony   = model.Colony != null ? model.Colony.ColonyId : 0,
             Kind     = model.IsWild ? 1 : model.IsJuvenile ? 2 : 3 + (int)model.Caste,
             Kin      = KinObserver.IsKin(ColonyState.PhenotypeId(model.Colony)) ? 1 : 0,
@@ -119,7 +167,17 @@ public class EntityView : AEntityView
         ViewOrientedTransform.Attach(label.gameObject, ViewOrientMode.Full);
         _tint.Bind(CollectBodyRenderers());
 
-        Bind(model.OnUpdate.Subscribe(_ => Render(model)));
+        _bound = model;
+        model.OnUpdate += RefreshLabel;
+    }
+
+    private EntityModel _bound;
+    private void RefreshLabel() => Render(_bound);
+
+    protected override void Unbind()
+    {
+        if (_bound != null) _bound.OnUpdate -= RefreshLabel;
+        _bound = null;
     }
 
     private Renderer[] CollectBodyRenderers()
@@ -133,18 +191,27 @@ public class EntityView : AEntityView
 
     private void Render(EntityModel model)
     {
-        _tint.Apply(ColonyState.PhenotypeId(model.Colony), model.AgeFraction);
+        int phenotypeId = ColonyState.PhenotypeId(model.Colony);
+        _tint.Apply(phenotypeId, model.AgeFraction);
 
         if (!label.gameObject.activeInHierarchy) return;
 
-        var key = KeyOf(model);
+        bool full = LabelView.Full || KinObserver.IsKin(phenotypeId);
+        var key = full ? KeyOf(model) : ShortKeyOf(model);
         if (_hasKey && key.Equals(_key)) return;
         _key    = key;
         _hasKey = true;
 
         var sb = _sb;
         sb.Clear();
+        if (full) WriteFull(model, in key);
+        else WriteShort(model, in key);
+        label.SetText(sb);
+    }
 
+    private void WriteFull(EntityModel model, in LabelKey key)
+    {
+        var sb = _sb;
         var colony = model.Colony;
         if (colony != null)
             Open(sb, key.Kin == 1 ? ColonyPhenotype.Hex(ColonyState.PhenotypeId(colony)) : NeutralInkHex).Append('C').Append(ColonyPhenotype.Code(colony.ColonyId)).Close();
@@ -205,8 +272,6 @@ public class EntityView : AEntityView
                 .Append(net >= 0f ? '+' : '-').Append((int)math.abs(net * 10f) / 10).Append('.')
                 .Append((int)math.abs(net * 10f) % 10).Close();
         }
-
-        label.SetText(sb);
     }
 
     private static void Flag(StringBuilder sb, ref int flags, string hex, string text)

@@ -3,6 +3,7 @@ using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
 
+[Category("Core")]
 public class SpeechMeaningTests
 {
     private const int Colony = 3;
@@ -174,6 +175,7 @@ public class SpeechMeaningTests
     }
 
     [Test]
+    [Category("Performance")]
     public void RecordingOnTheTickPathAllocatesNothing()
     {
         var said = Said(5, Danger | Food);

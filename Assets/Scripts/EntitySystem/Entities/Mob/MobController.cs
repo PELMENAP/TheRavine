@@ -18,7 +18,7 @@ namespace TheRavine.EntityControl
         private const float AtlasMargin = (ObstacleQuery.MaxCellReach + 1) * MapGenerator.BuildScale;
 
         private RavineLogger logger;
-        public int GetEntityCount() => mobEntities.Length;
+        public int GetEntityCount() => mobEntities.IsCreated ? mobEntities.Length : 0;
         private NativeList<IntPtr> mobEntities;
         private MovementComponent[] mobMovement = Array.Empty<MovementComponent>();
         private List<GCHandle> gcHandles;
@@ -31,6 +31,7 @@ namespace TheRavine.EntityControl
         private float2[] atlasPoints = Array.Empty<float2>();
         private Dictionary<AEntity, int> mobIndex;
         private int updateFrame;
+        private MotionSystem cachedMotion;
         private bool motionMissingReported;
 
         private MoveMobsJob moveMobsJob;
@@ -38,7 +39,9 @@ namespace TheRavine.EntityControl
 
         public UniTask SetUpAsync(CancellationToken token)
         {
-            ServiceLocator.Register(this);
+            token.ThrowIfCancellationRequested();
+            if (mobEntities.IsCreated) return UniTask.CompletedTask;
+            if (!ServiceLocator.Register(this)) throw new InvalidOperationException("Duplicate MobController");
             
             logger = ServiceLocator.GetService<RavineLogger>();
             logger.LogInfo("MobController service is available now");
@@ -65,9 +68,14 @@ namespace TheRavine.EntityControl
             }
             if (!mobEntities.IsCreated) return;
 
+            if (mobEntity.IsDisposed || mobIndex.ContainsKey(mobEntity)) return;
+            var transformComponent = mobEntity.GetEntityComponent<TransformComponent>();
+            if (transformComponent?.GetEntityTransform() == null) return;
+
             try
             {
-                GCHandle handle = GCHandle.Alloc(mobEntity, GCHandleType.Pinned);
+                var body = BodyOf(mobEntity);
+                GCHandle handle = GCHandle.Alloc(mobEntity);
                 gcHandles.Add(handle);
                 mobIndex[mobEntity] = mobEntities.Length;
                 int slot = mobEntities.Length;
@@ -80,15 +88,8 @@ namespace TheRavine.EntityControl
                 mobIntervals.Add(1);
                 mobAccumulated.Add(0f);
 
-                var transformComponent = mobEntity.GetEntityComponent<TransformComponent>();
-                mobBodies.Add(BodyOf(mobEntity));
+                mobBodies.Add(body);
                 mobPositions.Add(PositionOf(transformComponent));
-
-                if (transformComponent == null)
-                {
-                    logger.LogError("TransformComponent is missing in mob entity!");
-                    return;
-                }
 
                 transformAccessArray.Add(transformComponent.GetEntityTransform());
                 ReallocateVelocities();
@@ -113,8 +114,8 @@ namespace TheRavine.EntityControl
                 try
                 {
                     GCHandle handle = GCHandle.FromIntPtr(mobEntities[i]);
-                    handle.Free();
                     gcHandles.Remove(handle);
+                    handle.Free();
 
                     int last = mobEntities.Length - 1;
                     mobIndex.Remove(mobEntity);
@@ -144,7 +145,7 @@ namespace TheRavine.EntityControl
 
         public void SetMobInterval(AEntity mobEntity, int interval)
         {
-            if (mobEntity != null && mobIndex.TryGetValue(mobEntity, out int i))
+            if (mobEntities.IsCreated && mobEntity != null && mobIndex.TryGetValue(mobEntity, out int i))
                 mobIntervals[i] = math.max(interval, 1);
         }
 
@@ -170,7 +171,8 @@ namespace TheRavine.EntityControl
                 velocities[i] = movement != null ? movement.GetEntityVelocity() * accumulated : float2.zero;
             }
 
-            if (!ServiceLocator.Services.TryGet(out MotionSystem motion) || !motion.IsAlive)
+            if ((cachedMotion == null || !cachedMotion.IsAlive) &&
+                (!ServiceLocator.Services.TryGet(out cachedMotion) || !cachedMotion.IsAlive))
             {
                 if (!motionMissingReported)
                 {
@@ -189,8 +191,8 @@ namespace TheRavine.EntityControl
                 Velocities = velocities,
                 Bodies = mobBodies.AsArray(),
                 Positions = mobPositions.AsArray(),
-                Atlas = motion.PrepareAtlas(atlasPoints, count, AtlasMargin),
-                Obstacles = motion.Obstacles,
+                Atlas = cachedMotion.PrepareAtlas(atlasPoints, count, AtlasMargin),
+                Obstacles = cachedMotion.Obstacles,
                 DeltaTime = 1f,
                 StepUp = SimulationRules.Frame.AgentStepUp
             };
@@ -210,6 +212,8 @@ namespace TheRavine.EntityControl
         {
             try
             {
+                ServiceLocator.Services.Unregister(this);
+                cachedMotion = null;
                 moveJobHandle.Complete();
                 moveJobHandle = default;
                 if (gcHandles != null)

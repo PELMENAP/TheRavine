@@ -12,7 +12,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.x"
+      - name: Test contributor tools and report context size
+        run: |
+          python3 -B -m unittest discover -s tools -p 'test_context.py'
+          python3 tools/docmap.py measure AGENTS.md docs/map/ai.md docs/map/player-net.md
       - name: Paths and names in the documentation exist in the code
         run: python3 tools/docmap.py check
       - name: RulesFrame is generated from the marked fields
         run: python3 tools/rulesframe.py check
+      - name: Opaque shaders have the depth passes of the prepass
+        run: python3 tools/verify.py shaders

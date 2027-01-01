@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using TheRavine.Base;
 
+[Category("Core")]
 public class ReflectionPlanTests
 {
     private static ReflectionCapabilities Caps(bool camera = true, bool baseCamera = true, bool perspective = true,
@@ -97,7 +98,6 @@ public class ReflectionPlanTests
         var selection = new ReflectionSelection();
         selection.Set(ReflectionChoice.Half, ReflectionSurfaces.Transparent, Caps(water: WaterSource.NoMap));
         string before = selection.Describe();
-        // Capabilities change, but nobody has refreshed the selection yet: the status keeps describing what is applied.
         Assert.AreEqual(before, selection.Describe());
         selection.Refresh(Caps());
         Assert.AreNotEqual(before, selection.Describe());
@@ -240,7 +240,6 @@ public class ReflectionPlanTests
     public void OnlyTheTagsOfTheUrpDepthNormalPassAreAccepted(string lightMode, bool accepted) =>
         Assert.AreEqual(accepted, WaterEligibility.AcceptsLightMode(lightMode));
 
-    // ClientGraphics sorts the LightMode tags of the water shader with Classify, so this is the production decision.
     [TestCase("DepthNormals", WaterEligibility.Tag.DepthNormals)]
     [TestCase("DepthNormalsOnly", WaterEligibility.Tag.DepthNormalsOnly)]
     [TestCase("UniversalForward", WaterEligibility.Tag.None)]
@@ -281,7 +280,6 @@ public class ReflectionPlanTests
         selection.Set(ReflectionChoice.Half, ReflectionSurfaces.Transparent, Caps(water: WaterEligibility.Evaluate(Facts())));
         Assert.IsTrue(selection.Plan.Transparent);
 
-        // Same camera, material and shader: only the mutable pass state changes.
         Assert.IsTrue(selection.Refresh(Caps(water: WaterEligibility.Evaluate(Facts(passEnabled: false)))));
         Assert.IsTrue(selection.Plan.Active);
         Assert.IsFalse(selection.Plan.Transparent);
@@ -320,5 +318,18 @@ public class ReflectionPlanTests
             Assert.IsFalse(plan.Transparent);
             Assert.AreEqual(reason, plan.Fallback);
         }
+    }
+
+    [Test]
+    public void RendererReplacementRestoresTheRequestedSurfaces()
+    {
+        var selection = new ReflectionSelection();
+        selection.Set(ReflectionChoice.Full, ReflectionSurfaces.Transparent, Caps());
+        Assert.IsTrue(selection.Refresh(Caps(renderer: false)));
+        Assert.IsFalse(selection.Plan.Active);
+        Assert.IsTrue(selection.Refresh(Caps()));
+        Assert.IsTrue(selection.Plan.Transparent);
+        Assert.AreEqual(ReflectionChoice.Full, selection.Plan.Resolution);
+        Assert.IsFalse(selection.Refresh(Caps()));
     }
 }

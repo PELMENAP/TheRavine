@@ -16,7 +16,7 @@ namespace TheRavine.Base
     {
         public const int TokenBytes = 32;
         private const int Magic = 0x46505256;
-        private const int Version = 5;
+        private const int Version = 10;
         public const int MaxGenes = 256;
         private const float MaxGeneMagnitude = 1e6f;
         private const int MaxSkills = 64;
@@ -24,8 +24,9 @@ namespace TheRavine.Base
         private const int SkillForest = 4;
         private const int MaxSkillBridges = 15;
         public const int MaxSlots = 256;
+        public const int MaxReturns = 64;
         public const int MaxIdBytes = 256;
-        private const long MaxFileBytes = 2048L + MaxSlots * (MaxIdBytes + 13L) + MaxGenes * 4L + 64L;
+        private const long MaxFileBytes = 2048L + MaxSlots * (MaxIdBytes + 15L) + MaxGenes * 4L + MaxReturns * 8L + 72L;
         private static readonly UTF8Encoding TextEncoding = new(false, true);
         private string _directory;
 
@@ -99,10 +100,18 @@ namespace TheRavine.Base
             return hmac.ComputeHash(challenge);
         }
 
+        internal string StagingDirectory { get; set; }
+
         public void Save(PlayerProfileData profile)
         {
             if (!Valid(profile)) throw new ArgumentException("Invalid player profile", nameof(profile));
-            AtomicFile.Write(PathOf(profile.Id), stream =>
+            string path = PathOf(profile.Id);
+            if (StagingDirectory != null)
+            {
+                Directory.CreateDirectory(StagingDirectory);
+                path = Path.Combine(StagingDirectory, Path.GetFileName(path));
+            }
+            AtomicFile.Write(path, stream =>
             {
                 using var writer = new BinaryWriter(stream, TextEncoding, true);
                 writer.Write(Magic);
@@ -124,10 +133,24 @@ namespace TheRavine.Base
                     writer.Write(title.Length);
                     writer.Write(title);
                     writer.Write(slot.maxStack);
+                    writer.Write(slot.flaw);
+                    writer.Write(slot.defect);
                 }
                 WriteSkills(writer, profile.Skills);
                 writer.Write(profile.HasInventoryLayout);
                 WriteBody(writer, profile.Body);
+                writer.Write(profile.Money);
+                writer.Write(profile.MoneyRound);
+                int returns = profile.ReturnGoods?.Length ?? 0;
+                writer.Write(returns);
+                for (int i = 0; i < returns; i++)
+                {
+                    writer.Write(profile.ReturnGoods[i]);
+                    writer.Write(profile.ReturnCounts[i]);
+                }
+                writer.Write(profile.Deeds);
+                writer.Write(profile.Generation);
+                writer.Write(profile.Recipes);
             });
         }
 
@@ -166,11 +189,40 @@ namespace TheRavine.Base
                     if (length < 0 || length > MaxIdBytes || length > reader.BaseStream.Length - reader.BaseStream.Position) return false;
                     string title = TextEncoding.GetString(reader.ReadBytes(length));
                     int maxStack = version >= 3 ? reader.ReadInt32() : 0;
-                    loaded.Inventory[i] = new SerializableInventorySlot { isEmpty = empty, title = title, amount = amount, maxStack = maxStack };
+                    byte flaw = version >= 8 ? reader.ReadByte() : (byte)0;
+                    byte defect = version >= 8 ? reader.ReadByte() : (byte)0;
+                    loaded.Inventory[i] = new SerializableInventorySlot
+                    {
+                        isEmpty = empty, title = title, amount = amount, maxStack = maxStack, flaw = flaw, defect = defect
+                    };
                 }
-                if (version >= 2 && !TryReadSkills(reader, out loaded.Skills)) return false;
+                if (version >= 2 && !TryReadSkills(reader, version, out loaded.Skills)) return false;
                 if (version >= 4) loaded.HasInventoryLayout = reader.ReadBoolean();
                 if (version >= 5 && !TryReadBody(reader, out loaded.Body)) return false;
+                loaded.MoneyRound = 0;
+                if (version >= 6)
+                {
+                    loaded.Money = reader.ReadInt64();
+                    loaded.MoneyRound = reader.ReadInt64();
+                    int returns = reader.ReadInt32();
+                    if (returns < 0 || returns > MaxReturns || reader.BaseStream.Length - reader.BaseStream.Position < returns * 8L) return false;
+                    if (returns > 0)
+                    {
+                        loaded.ReturnGoods = new int[returns];
+                        loaded.ReturnCounts = new int[returns];
+                        for (int i = 0; i < returns; i++)
+                        {
+                            loaded.ReturnGoods[i] = reader.ReadInt32();
+                            loaded.ReturnCounts[i] = reader.ReadInt32();
+                        }
+                    }
+                }
+                if (version >= 7)
+                {
+                    loaded.Deeds = reader.ReadUInt32();
+                    loaded.Generation = reader.ReadInt32();
+                }
+                if (version >= 9) loaded.Recipes = reader.ReadUInt64();
                 if (reader.BaseStream.Position != reader.BaseStream.Length || !Valid(loaded)) return false;
                 profile = loaded;
                 return true;
@@ -244,9 +296,10 @@ namespace TheRavine.Base
             writer.Write(skills.phiPeak);
             writer.Write(skills.spentEdgePoints);
             writer.Write(skills.autoMode);
+            writer.Write(skills.xpPool);
         }
 
-        private static bool TryReadSkills(BinaryReader reader, out PlayerSkillSave skills)
+        private static bool TryReadSkills(BinaryReader reader, int version, out PlayerSkillSave skills)
         {
             skills = null;
             if (!reader.ReadBoolean()) return true;
@@ -269,12 +322,13 @@ namespace TheRavine.Base
             value.islandMask = reader.ReadUInt64();
             value.prunedMask = reader.ReadUInt64();
             int bridges = reader.ReadInt32();
-            if (bridges < 0 || bridges > MaxSkillBridges || reader.BaseStream.Length - reader.BaseStream.Position < bridges * 2L + 6L) return false;
+            if (bridges < 0 || bridges > MaxSkillBridges || reader.BaseStream.Length - reader.BaseStream.Position < bridges * 2L + (version >= 10 ? 10L : 6L)) return false;
             value.bridges = new ushort[bridges];
             for (int i = 0; i < bridges; i++) value.bridges[i] = reader.ReadUInt16();
             value.phiPeak = reader.ReadSingle();
             value.spentEdgePoints = reader.ReadByte();
             value.autoMode = reader.ReadBoolean();
+            if (version >= 10) value.xpPool = reader.ReadSingle();
             if (!ValidSkills(value)) return false;
             skills = value;
             return true;
@@ -283,6 +337,7 @@ namespace TheRavine.Base
         private static bool ValidSkills(PlayerSkillSave skills)
         {
             if (skills == null) return true;
+            if (!math.isfinite(skills.xpPool) || skills.xpPool < 0f) return false;
             int count = skills.skillCount;
             if (count < 0 || count > MaxSkills || skills.genes == null || skills.genes.Length != SkillGenes ||
                 skills.forest == null || skills.forest.Length != SkillForest || skills.levels == null || skills.levels.Length != count ||
@@ -292,6 +347,15 @@ namespace TheRavine.Base
             foreach (float value in skills.forest) if (!math.isfinite(value)) return false;
             foreach (float value in skills.levels) if (!math.isfinite(value) || value < 0f) return false;
             foreach (float value in skills.peaks) if (!math.isfinite(value) || value < 0f) return false;
+            return true;
+        }
+
+        private static bool ValidReturns(int[] goods, int[] counts)
+        {
+            if (goods == null || counts == null) return goods == null && counts == null;
+            if (goods.Length != counts.Length || goods.Length > MaxReturns) return false;
+            for (int i = 0; i < goods.Length; i++)
+                if (goods[i] < 0 || counts[i] <= 0) return false;
             return true;
         }
 
@@ -309,14 +373,16 @@ namespace TheRavine.Base
                 profile.Inventory == null || profile.Inventory.Length > MaxSlots ||
                 !math.isfinite(profile.Position.x) || !math.isfinite(profile.Position.y) || !math.isfinite(profile.Position.z) ||
                 !math.isfinite(profile.Health) || !math.isfinite(profile.Energy) || profile.Health < 0f || profile.Energy < 0f ||
-                !ValidSkills(profile.Skills) || !ValidBody(profile.Body)) return false;
+                !ValidSkills(profile.Skills) || !ValidBody(profile.Body) || profile.Money < 0 || profile.MoneyRound < -1 || profile.Generation < 1 ||
+                !ValidReturns(profile.ReturnGoods, profile.ReturnCounts)) return false;
             try
             {
                 foreach (SerializableInventorySlot slot in profile.Inventory)
                 {
                     if (slot == null || slot.title == null || slot.amount < 0 || slot.maxStack < 0 ||
                         (slot.maxStack > 0 && slot.amount > slot.maxStack) || TextEncoding.GetByteCount(slot.title) > MaxIdBytes ||
-                        (slot.isEmpty ? slot.amount != 0 : slot.amount == 0 || slot.title.Length == 0)) return false;
+                        !ItemQuality.IsValid(slot.flaw, slot.defect) ||
+                        (slot.isEmpty ? slot.amount != 0 || slot.flaw != 0 : slot.amount == 0 || slot.title.Length == 0)) return false;
                 }
                 return true;
             }

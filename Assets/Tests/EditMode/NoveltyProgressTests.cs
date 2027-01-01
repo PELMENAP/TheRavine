@@ -1,5 +1,6 @@
 using NUnit.Framework;
 
+[Category("Balance")]
 public class NoveltyProgressTests
 {
     private const float Fast = 0.2f;

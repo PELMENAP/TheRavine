@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using NUnit.Framework;
 using TheRavine.Base;
 
+[Category("Core")]
 public class LightingModeTests
 {
     private static LightingCapabilities Caps(bool headless = false, bool nullDevice = false, bool urp = true, bool compute = true,
@@ -80,8 +81,18 @@ public class LightingModeTests
         Assert.AreEqual(LightingMode.SurfaceCache, status.Requested);
         Assert.AreEqual(reason, status.Fallback);
     }
+
+    [Test]
+    public void ReplacingTheCameraCanRestoreTheRequestedLighting()
+    {
+        var blocked = LightingResolver.Resolve(LightingMode.SurfaceCache, Caps(camera: false));
+        var restored = LightingResolver.Resolve(blocked.Requested, Caps());
+        Assert.AreEqual(LightingMode.SurfaceCache, restored.Effective);
+        Assert.AreEqual(LightingFallback.None, restored.Fallback);
+    }
 }
 
+[Category("Core")]
 public class RuntimeProbeSetTests
 {
     private static long Key(int x, int z) => ((long)x << 32) | (uint)z;
@@ -177,7 +188,6 @@ public class RuntimeProbeSetTests
     {
         var set = new RuntimeProbeSet(2, 1);
         LoadSquare(set, -10, 10);
-        // Standing on a chunk boundary flips the focus chunk every frame. Both sides are registered once, then nothing changes.
         for (int i = 0; i < 2; i++)
         {
             set.SetFocus(i, 0);
@@ -257,12 +267,12 @@ public class RuntimeProbeSetTests
     }
 }
 
+[Category("Core")]
 public class ProbeDaylightTests
 {
     [Test]
     public void NightProbesAreDark()
     {
-        // The sun travels upwards at night: it is below the horizon.
         var night = ProbeDaylight.From(1f, 1f, 1f, 0f, 1f, 0f, 1f, 1f, 1f, 0.35f, 0.12f);
         Assert.AreEqual(0f, night.SkyR);
         Assert.AreEqual(0f, night.SunG);

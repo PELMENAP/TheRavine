@@ -1,6 +1,6 @@
 # Player — local rules
 
-Map: `docs/map/player-net.md`. Before changing an RPC: `docs/SECURITY.md`; the RPC registry is its section 14.
+Map: `docs/map/player-net.md`. The RPC registry is `docs/SECURITY.md` section 14.
 
 - Order in a handler: rate budget, cheap argument checks (`math.isfinite`, range, length), then lookups, then the effect.
 - The server integrates movement in `FixedUpdate` with its own clock; nothing is integrated per incoming call.

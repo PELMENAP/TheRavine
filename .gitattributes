@@ -1,0 +1,5 @@
+Assets/Resources/Localization/*.txt whitespace=-blank-at-eol
+
+# Preserve upstream license text byte for byte.
+docs/licenses/SourceCodePro-OFL.txt -text whitespace=cr-at-eol
+docs/licenses/CC-BY-SA-4.0.txt -text whitespace=-blank-at-eof

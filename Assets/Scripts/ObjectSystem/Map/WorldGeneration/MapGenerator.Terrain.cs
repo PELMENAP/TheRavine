@@ -1,43 +1,47 @@
-using System;
-using System.Collections.Generic;
 using System.Runtime.CompilerServices;
-using Unity.Collections;
-using Unity.Collections.LowLevel.Unsafe;
-using UnityEngine;
-using UnityEngine.Events;
-
+using Unity.Mathematics;
 using TheRavine.Extensions;
-using TheRavine.Base;
-using TheRavine.ObjectControl;
-using TheRavine.EntityControl;
-using TheRavine.Events;
-using TheRavine.ViewControl;
-using R3;
 
 namespace TheRavine.Generator
 {
-    using EndlessGenerators;
-    using TheRavine.Base;
-    using Unity.Mathematics;
-
     public partial class MapGenerator
     {
         public const float MaxWalkableSlope = 70f;
 
         public void BindWaterLevel(float level) => WaterLevel = level;
 
-        public float WaterSurfaceY(float z) => waterOffset.y + Ravine.Elevation(z);
+        public float WaterSurfaceY(float z) => waterOffset.y + Ravine.WaterBase(z);
+
+        public bool RippleAreaDry(float x, float z, float size) =>
+            endless != null && endless.Length > 1 && endless[1] is EndlessGenerators.EndlessLiquids water
+            && water.WindowDry(x, z, size);
+
+        // A whole chunk on either side also covers displaced vertices and coarse border interpolation.
+        public bool TerrainAbove(float x, float z, float size, float crest)
+        {
+            int x0 = (int)math.floor((x - TerrainScale) * InvChunkSize);
+            int z0 = (int)math.floor((z - TerrainScale) * InvChunkSize);
+            int x1 = (int)math.floor((x + size + TerrainScale) * InvChunkSize);
+            int z1 = (int)math.floor((z + size + TerrainScale) * InvChunkSize);
+            for (int cz = z0; cz <= z1; cz++)
+            for (int cx = x0; cx <= x1; cx++)
+            {
+                if (!mapData.TryGetValue(Position2Int.Pack(cx, cz), out ChunkData data) ||
+                    !(data.TerrainRange().x > crest)) return false;
+            }
+            return true;
+        }
 
         public bool TryGetWaterSurface(float x, float z, out float surface)
         {
             surface = WaterSurfaceY(z);
-            return endless != null && Settings.endlessFlag[1] && !RavineProfile.IsWall(Ravine.Blend(z))
+            return endless != null && Settings.endlessFlag[1]
                 && TrySampleHeightBilinear(x, z, out float ground) && ground < surface;
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float AboveWater(in RavineProfile ravine, float height, float z, float waterLevel)
-            => height - ravine.Elevation(z) - waterLevel;
+            => height - ravine.WaterBase(z) - waterLevel;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float WaterModifier(float aboveWater, float inWaterMul)
@@ -209,6 +213,7 @@ namespace TheRavine.Generator
         {
             if (!cd.SetHeight(idx, height)) return false;
 
+            InvalidateTerrainHorizon();
             MarkChunkDirty(chunk);
             if (endless != null)
             {
@@ -216,6 +221,64 @@ namespace TheRavine.Generator
                     endless[i]?.OnTerrainChanged(chunk);
             }
             return true;
+        }
+
+        // Conservative opaque-terrain sampler for horizon occlusion.
+        // Uses minimum height across the rendered LOD cell footprint so coarse terrain never over-occludes.
+        public struct ConservativeTerrainSampler : TheRavine.Base.ITerrainHeightSampler
+        {
+            private readonly MapGenerator map;
+            private long cachedKey;
+            private ChunkData cachedChunk;
+
+            public ConservativeTerrainSampler(MapGenerator map)
+            {
+                this.map = map;
+                cachedKey = long.MinValue;
+                cachedChunk = null;
+            }
+
+            public bool TrySampleOpaqueHeight(float worldX, float worldZ, out float minConservativeHeight)
+            {
+                minConservativeHeight = 0f;
+                if (map == null) return false;
+
+                // Adjacent arc samples are at most one terrain cell apart. Cover half
+                // a cell on each side so every point between them has a lower bound.
+                int cx = (int)math.round(worldX * InvTerrainScale);
+                int cz = (int)math.round(worldZ * InvTerrainScale);
+                float minH = float.PositiveInfinity;
+                for (int z = cz - 1; z <= cz + 1; z++)
+                for (int x = cx - 1; x <= cx + 1; x++)
+                {
+                    // A coarse mesh can interpolate from vertices beyond this footprint.
+                    if (!TryReadCell(x, z, out float height, out int lod) || lod != 0) return false;
+                    minH = math.min(minH, height);
+                }
+
+                minConservativeHeight = minH;
+                return math.isfinite(minH);
+            }
+
+            private bool TryReadCell(int cellX, int cellZ, out float height, out int detailLevel)
+            {
+                long key = CellToChunkTerrain(cellX, cellZ);
+                if (key != cachedKey)
+                {
+                    if (!map.mapData.TryGetValue(key, out ChunkData cd) || cd.DetailLevel == ChunkData.NotGenerated)
+                    {
+                        height = 0f;
+                        detailLevel = ChunkData.NotGenerated;
+                        return false;
+                    }
+                    cachedKey = key;
+                    cachedChunk = cd;
+                }
+
+                height = cachedChunk.HeightRaw[CellToLocalIdxTerrain(cellX, cellZ)];
+                detailLevel = cachedChunk.DetailLevel;
+                return true;
+            }
         }
     }
 }

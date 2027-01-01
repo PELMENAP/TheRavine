@@ -8,20 +8,20 @@ Read `docs/SECURITY.md` before changing an RPC. Its section 14 is the RPC regist
 
 ## Entry points
 
-Connections use protocol version 7; the world snapshot carries build-cell object indices. World baselines are queued once per chunk subscription token; accepted edits queue fresh state.
+Protocol 17 world snapshots carry build-cell object indices and appearance IDs. One baseline is queued per chunk subscription token; accepted edits queue fresh state.
 
 | Type | File | Role |
 |---|---|---|
 | `AgentSnapshotStream` | `Assets/Scripts/EntitySystem/AI/Population/AgentSnapshotStream.cs` | Server: agents by area of interest to every remote client |
-| `PlayerController` | `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | Partials: Movement, Edits, Deeds, Held, Eating, Inventory, Skills, Profile, Limits, Life |
+| `PlayerController` | `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | Movement, Combat, Edits, Deeds, Held, Eating, Rest, Inventory, Skills, Profile, Life, Money, Market, Board |
 | `PlayerModelView` | `Assets/Scripts/EntitySystem/Entities/Player/PlayerModelView.cs` | Player view model; `OnNetworkSpawn` initialisation; camera request |
 | `PlayerEntity` | `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | Player entity; metabolism on the authority; `ApplyServerVitals` on clients; `TryRead` fills `BodyReading` |
 | `PlayerItemLedger` | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerItemLedger.cs` | Server-side item ledger of a remote player |
-| `PlayerBody` | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerBody.cs` | `IBreeder` of the player: genes, age, lineage ids, colony, court window; `CreatureCore` rules |
+| `PlayerBody` | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerBody.cs` | `IBreeder` of the player: genes, age, lineage ids, colony, court window, `Tuning`; `CreatureCore` rules |
 | `PlayerBlueprint` | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerBlueprint.cs` | Pure server path of a blueprint request: budget per cell, reach, `TryPlaceBlueprint`, ledger |
 | `CourtGate` | `Assets/Scripts/EntitySystem/Entities/Player/Components/CourtGate.cs` | `CourtResult` codes and the pure order of court refusals; `PlayerEntity.TryCourt` builds its inputs |
-| `PlayerFuelDeposit` | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerFuelDeposit.cs` | Pure fuel-deposit check; `HeldFlame` and `PlayerEating` (eat request, stomach) beside it |
-| `PlayerBodyGenes` | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerBodyGenes.cs` | New body genes, validated restore from the profile, `PlayerBodySave` capture |
+| `PlayerFuelDeposit` | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerFuelDeposit.cs` | Pure fuel-deposit check; `HeldFlame` and `PlayerEating` beside it; `docs/map/player-needs.md` |
+| `PlayerBodyGenes` | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerBodyGenes.cs` | New body genes, validated restore from the profile (64 genes suffice), `PlayerBodySave` capture |
 | `HumanMind` | `Assets/Scripts/EntitySystem/Entities/Player/Mind/HumanMind.cs` | `ICreatureMind` over an `IController`; `ScriptedMind`; `DecisionExecutor` runs it on `IBodyRequests` |
 | `RateBudget` | `Assets/Scripts/Core/Utilities/RateBudget.cs` | GCRA rate limit per player and per client stream |
 | `JumpChargeLimit` | `Assets/Scripts/EntitySystem/Entities/Player/Components/JumpChargeLimit.cs` | Caps a jump charge by server time; `StrideCycle`, `DamageTrigger` beside it: owner feedback |
@@ -52,31 +52,31 @@ Connections use protocol version 7; the world snapshot carries build-cell object
 
 1. Architecture: host = server + client (listen server), Netcode for GameObjects.
    `GameStateMachine` supplies admission limits for every launch. Offline and test launches request a host. Failed admission returns to menu with replica status held through teardown.
-2. A client sends intent only: direction, charge, cell, recipe index. The server computes the result.
+2. A client sends intent only: direction, charge, cell, craft mix. The server computes the result.
 3. `MoveServerRpc` stores the validated intent; the server integrates stamina, acceleration and velocity in `FixedUpdate`.
 4. Intent older than `intentTimeout` counts as zero; state is broadcast every `sendInterval`, skipped when unchanged.
 5. `StopMoveServerRpc` clears the intent; speed decays at the server `Deceleration`.
 6. `JumpServerRpc(charge)`: force from `baseJumpForce` and `jumpForceCurve`; the charge is capped by `JumpChargeLimit`.
 7. Place and pick-up: `editRate` / `editBurst` budget, then shared `WorldEdits` reach, stock, level and occupancy checks.
-8. A remote player's placement is debited from `PlayerItemLedger`; pick-ups and `CraftRequestServerRpc` credit it.
+8. A remote player's placement is debited from `PlayerItemLedger`; pick-ups credit it, a craft does both (`docs/map/craft.md`).
    Layout submissions are checked against the server's slot schema, item catalogue and ledger totals.
 9. Fuel deposit (`PlayerController.Deeds.cs`, key `H`, act `CreatureAct.Deposit` with the active hotbar item id): `depositRate` / `depositBurst` budget, then `PlayerFuelDeposit.Try`;
    the same `CreatureCore.DepositFuel` as `PutCommand` makes the heat, the ledger flows and the colony interactions; the host skips the stock check (`UsesLedger`).
-   The owner gets `DepositResultEvent` through `DepositFuelResultClientRpc`; the UI inventory reserves before the send and consumes on Ok.
+   Non-toxic food goes to the nest storage (`PlayerFuelDeposit.TryFood`, completes `BringFood`). The owner gets `DepositResultEvent`; the UI reserves before the send, consumes on Ok.
    Blueprint (`PlayerController.Blueprints.cs`, key `B` at the aim cell, `CreatureAct.Blueprint`): `PlaceBlueprintRequestServerRpc`, one `editRate` unit per cell; `PlaceBlueprintResultEvent`.
    Task mark (keys `T` fuel, `Y` food, act `CreatureAct.Mark`): `markRate` / `markBurst`, kind in range, then `PlayerBody.TryPostTask` (`ColonyTaskBoard.TryPost`); result `MarkResultEvent`.
 10. Returning players receive a one-use challenge on a preflight connection and prove their profile secret during connection approval.
 11. The server restores the verified profile's position, vitals and inventory; new players receive a profile after admission.
-12. Health and energy are published by the server (`ApplyServerVitals`); so is the held flame (`netHeldObject`, `SetHeldServerRpc`, `HeldFlame.Validate`).
+12. Health and energy are published by the server (`ApplyServerVitals`); so is the thing in the hands (`netHeldObject`, `netHeldFlame`, `SetHeldServerRpc`, `HeldFlame.Validate`).
 13. Refusals are counted; one summary line per `refuseLogInterval`, no formatting per refusal.
 
 ## Body and lineage
 
 1. `PlayerEntity` owns one `PlayerBody` component; a new profile gets `GeneticParameters.Default.GetMutatedGeneticParameters()`, and `PlayerSkillGraph.Create` receives those genes.
 2. On the authority `TickMetabolism` ages the body on `SimulationClock` through `CreatureCore`; past `MaxAge` the body dies with `DeathCause.Age`.
-   Metabolism runs through `CreatureCore.StepWarmth` as for agents: the body draws from and emits into the cached `WarmthField`.
-   `night && !atNest` sets the exposed drain (`PlayerBody.StepAtNest`).
-   The warmth amounts are not booked in `EnergyLedger`: the player body has no ledger path.
+   Metabolism runs through `CreatureCore.StepWarmth` as for agents (cached `WarmthField`); `night && !atNest` sets the exposed drain (`PlayerBody.StepAtNest`).
+   Warmth is not in `EnergyLedger` (no player ledger path). Hunger latches as for agents (`PlayerBody.StepHunger`); `WellFed` also grows at `wellFedActiveFill` fill.
+   Budget, eating, healing as an agent: `EntityTuning.Express`, `CreatureCore.Ingest`, `StepPassiveHeal`; rest (`Z`, `CreatureAct.Rest`, `PlayerRest`) digests slowly, heals by `StepRestHeal`.
 3. Staying at a nest for `colonyJoinSeconds` joins the colony (`CreatureCore.StepResidence`, as `EntityModel.StepColonyJoin`).
    Presence, food, sickness, hazard and harm marks go through `ColonyMarks`; `PlayerBody.MarkFood` finds the nearest food within `DetectionRadius` through `ChunkFoodIndex` as the agent tick does.
    The trail is not marked: an agent deposits it in `PutCommand` on a delivery, and a body carries nothing.
@@ -89,7 +89,7 @@ Connections use protocol version 7; the world snapshot carries build-cell object
    Without an heir the body gets new genes and no colony at the world spawn point.
 8. `PlayerController.ChangeBody` drops the inventory as world objects (`MapGenerator.TryPlaceSnapped`) and moves the body.
    The owner is told by `BodyChangedClientRpc` (heir found, cause; the host owner too) and `ProfilePositionClientRpc`; without an heir the skill graph is new.
-9. Profile version 5 stores `PlayerBodySave` (genes, age, loci, body id, parent, mate, colony id); versions 1 to 4 still load without a body.
+9. Profile version 5 and later store `PlayerBodySave` (genes, age, loci, body id, parent, mate, colony id); versions 1 to 4 still load without a body.
 
 ## Skill graph
 
@@ -98,12 +98,12 @@ Connections use protocol version 7; the world snapshot carries build-cell object
 - `PlayerEntity.UpdateEntityCycle` runs `PlayerSkillGraph.Tick` (decay sweep, solver in auto mode) and re-applies `SkillModifiers` to maximum health and energy.
 - `PlayerStress` (authority, `playerStressEnabled`): the same `CreatureCore` stress rates as agents, contagion from `EntitySpatialGrid.CountAlarmed`; raises basal drain.
 - `PlayerController.StepServerMovement` multiplies speed by the `Speed` and `RunSpeed` modifiers; reach compensation uses the same scale.
-- XP: movement distance (`skillMoveXpDistance`) gives `MoveTo`, a placement `Put`, a pick-up `Take`, speech `Signal`.
+- `SkillPractice` awards movement XP every `skillMoveXpSeconds` of movement. Running and difficult terrain have separate clocks. `Invest` spends stored XP through the same level calculation.
 - Commands: `PlayerController.RequestSkillCommand`; the host applies them directly through `PlayerSkillGraph.TryExecute`, a client sends `SkillGraphCommandServerRpc`.
 - Save: `WorldState.playerSkills` (`PlayerSkillSave`), written by `PlayerEntity.CaptureSkills` before autosave for the host player only.
 
 ## Player tick
-
+- `PlayerUiInput` switches local control to `PlayerControlMode.Dialogue` while typing so direct keyboard reads stop along with the gameplay actions.
 - `TerrainPhysicsResolver.Resolve` first pushes the body out of object shapes (`MapGenerator.ResolveObstacles`, swept from the previous resolved position), then resolves the ground.
 - Terrain contact samples the same triangle split as the near terrain mesh. The resolver checks intervening positions
   before resolving vertical contact. An uphill crossing into a steep face or into terrain above the allowed step or airborne trajectory clips horizontal movement.
@@ -122,13 +122,13 @@ Connections use protocol version 7; the world snapshot carries build-cell object
 
 ## Camera
 
-- One camera per owner, requested through `PlayerModelView.RequestCameraServerRpc`; a repeated request is ignored.
+- `PlayerModelView.RequestCameraServerRpc` spawns one camera visible to its owner. The host disables remote cameras and listeners.
 - `CameraComponent` exists only for the local player and is the only writer of `ViewOrientation`:
   yaw, pitch and distance, a rigid orbit around a smoothed pivot (player plus `AimAddition`), never below the terrain.
-- The mouse wheel changes only the camera distance (`CameraInputController`); `WheelCaptured` and `ConsumeWheelStep` serve the aim level.
+- The mouse wheel changes only the camera distance (`CameraInputController`); `WheelCaptured` and `ConsumeWheelStep` serve the aim level (`docs/map/aim.md`).
 - Dragging the left button (on mobile a single touch that did not start on the joystick) inside the central square of 0.9 of the short screen side turns the view; a press over UI is not a drag.
   The rules are in `ViewDragGesture` and are tested.
-- A press that stays within `CameraDragThresholdPixels` is a click: `ViewClick` on release triggers `PlayerController.AimPlace`; a drag suppresses it.
+- A press that stays within `CameraDragThresholdPixels` is a click: `ViewClick` on release places at a raised aim, otherwise ends a held blow (`docs/map/combat.md`); a drag suppresses it.
 - Tuning is in `SimulationRules`: `CameraYawDegreesPerSide`, `CameraPitchDegreesPerSide`, `CameraPitchMin`, `CameraPitchMax`, `CameraDistanceMax`, `CameraDistanceMin`,
   `CameraTerrainClearance`, `CameraPivotHeight` (height of the look-at point above the player), `CameraInvertDragYaw`, `CameraInvertDragPitch`.
 - Movement goes to the server as a world vector (`ViewOrientation.ToWorld` on the client); the server does not know the view.

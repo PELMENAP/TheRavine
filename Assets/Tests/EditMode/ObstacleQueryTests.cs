@@ -5,6 +5,7 @@ using UnityEngine;
 using TheRavine.Extensions;
 using TheRavine.Generator;
 
+[Category("Core")]
 public class ObstacleQueryTests
 {
     private const int TreeId = 1;
@@ -185,6 +186,7 @@ public class ObstacleQueryTests
     }
 
     [Test]
+    [Category("Performance")]
     public void ResolveDoesNotAllocate()
     {
         Place(10, 10, TreeId);
@@ -348,6 +350,7 @@ public class ObstacleQueryTests
     }
 
     [Test]
+    [Category("Performance")]
     public void SweepDoesNotAllocate()
     {
         Place(10, 10, TreeId);

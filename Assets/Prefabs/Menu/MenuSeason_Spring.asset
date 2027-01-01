@@ -1,0 +1,57 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a6dd2921d9f42e448895eca6908f40b4, type: 3}
+  m_Name: MenuSeason_Spring
+  m_EditorClassIdentifier: Core::TheRavine.Base.MenuSeasonPreset
+  season: 0
+  label: Spring
+  lighting:
+    sunColor: {r: 0.98, g: 0.96, b: 0.91, a: 1}
+    sunIntensity: 1.45
+    sunEuler: {x: 24, y: -38, z: 0}
+    ambientSky: {r: 0.56, g: 0.67, b: 0.78, a: 1}
+    ambientEquator: {r: 0.46, g: 0.5, b: 0.48, a: 1}
+    ambientGround: {r: 0.24, g: 0.25, b: 0.21, a: 1}
+    fogEnabled: 1
+    fogColor: {r: 0.68, g: 0.76, b: 0.8, a: 1}
+    fogDensity: 0.0042
+    nightBlend: 0
+    skyExposure: 1.05
+    skyTint: {r: 0.56, g: 0.69, b: 0.86, a: 1}
+    skyTintUpward: {r: 0.24, g: 0.44, b: 0.76, a: 1}
+    skyFogColor: {r: 0.75, g: 0.82, b: 0.86, a: 1}
+  foliagePrimary: {r: 0.46, g: 0.58, b: 0.24, a: 1}
+  foliageSecondary: {r: 0.64, g: 0.7, b: 0.34, a: 1}
+  grassTint: {r: 0.44, g: 0.56, b: 0.26, a: 1}
+  groundTint: {r: 0.44, g: 0.4, b: 0.34, a: 1}
+  leafDensity: 0.58
+  frostAmount: 0.14
+  wetnessAmount: 0.68
+  fallenLeavesAmount: 0.22
+  waterShallow: {r: 0.28, g: 0.43, b: 0.46, a: 1}
+  waterDeep: {r: 0.08, g: 0.18, b: 0.26, a: 1}
+  waterIceAmount: 0.08
+  waterRippleScale: 0.32
+  waterReflectionStrength: 0.8
+  windDirection: {x: 0.82, y: 0.57}
+  windStrength: 0.42
+  windPulse: 0.65
+  particleColor: {r: 0.92, g: 0.94, b: 0.8, a: 0.38}
+  particleDensity: 0.2
+  particleFallSpeed: 0.25
+  birdColorNear: {r: 0.2, g: 0.23, b: 0.27, a: 1}
+  birdColorFar: {r: 0.5, g: 0.58, b: 0.66, a: 1}
+  birdCountScale: 1
+  birdSpeedScale: 1.05
+  plateTint: {r: 0.96, g: 1, b: 1.02, a: 1}
+  plateExposure: 1.02
+  plateSaturation: 0.94

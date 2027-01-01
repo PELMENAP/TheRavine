@@ -2,6 +2,7 @@ using System;
 using NUnit.Framework;
 using Unity.Mathematics;
 
+[Category("Core")]
 public class CodexMathTests
 {
     private const int K = (int)VarianceAxis.Count;
@@ -159,6 +160,7 @@ public class CodexMathTests
     }
 
     [Test]
+    [Category("Performance")]
     public void AggregateDoesNotAllocate()
     {
         var laws = new[] { Law(1, 10f, (VarianceAxis.Metabolism, 0.2f)), Law(2, 5f, (VarianceAxis.FoodGrowth, -0.1f)) };

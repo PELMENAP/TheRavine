@@ -17,7 +17,9 @@ namespace TheRavine.EntityControl
     {
         private const int DropRing = 25;
 
-        private void BindWorldAudio() => WorldSoundDirector.Instance?.BindBody(transform);
+        private float HeadOffset => characterHalfHeight;
+
+        private void BindWorldAudio() => WorldSoundDirector.Instance?.BindBody(transform, HeadOffset);
 
         private void UnbindWorldAudio() => WorldSoundDirector.Instance?.UnbindBody(transform);
 
@@ -84,6 +86,7 @@ namespace TheRavine.EntityControl
                 target = new Vector3(point.x, SpawnHeightY, point.y);
             }
 
+            lunging = false;
             Relocate(target);
             ClearHeld();
 
@@ -91,10 +94,25 @@ namespace TheRavine.EntityControl
             BodyChangedClientRpc(heir, (byte)cause, OwnerTarget());
         }
 
-        public bool TeleportTo(float x, float z)
+        // Without a height the body stands on the ground; over an unloaded chunk it arrives above the highest possible
+        // terrain of the place and waits there for the chunk.
+        public bool TeleportTo(float x, float z, float? y = null)
         {
-            if (!IsServer || !math.isfinite(x) || !math.isfinite(z)) return false;
-            Relocate(new Vector3(x, SpawnHeightY, z));
+            if (!IsServer || !math.isfinite(x) || !math.isfinite(z) || (y.HasValue && !math.isfinite(y.Value))) return false;
+
+            float floor = float.NegativeInfinity;
+            float arrival = SpawnHeightY;
+            if (map != null)
+            {
+                if (map.TrySampleHeightBilinear(x, z, out float ground))
+                {
+                    floor = ground + characterHalfHeight;
+                    arrival = floor;
+                }
+                else arrival = map.Ravine.Surface(x, z) + map.ReliefHeight + characterHalfHeight;
+            }
+
+            Relocate(new Vector3(x, math.max(y ?? arrival, floor), z));
             return true;
         }
 
@@ -121,6 +139,9 @@ namespace TheRavine.EntityControl
             CancelInput();
             NotifyAudioRelocated();
             if (!IsServer && ServiceLocator.Services.TryGet(out IInventoryDrain drain)) drain.DrainAll();
+            UiFocus.RequestDismiss();
+            if (UiFocus.Free && playerEntity is PlayerEntity player && !player.IsDisposed && player.ControlMode != PlayerControlMode.Active)
+                player.SetControlMode(PlayerControlMode.Active);
             entityEventBus?.Invoke(playerEntity, new BodyChangedEvent { Heir = heir, Cause = cause });
         }
 
@@ -155,11 +176,17 @@ namespace TheRavine.EntityControl
                 if (item == null || !objects.TryGetIdByPrefab(item.prefab, out int objectId)) continue;
                 ObjectInfo info = objects.GetInfo(objectId);
                 if (info == null) continue;
+                // The world keeps no quality: each flawed unit falls whole or in pieces.
+                var quality = new ItemQuality(slot.flaw, slot.defect);
+                int whole = 0;
+                for (int unit = 0; unit < slot.amount; unit++)
+                    if (CraftLaw.Settle(quality, Roll())) whole++;
+                if (whole == 0) continue;
                 while (next < DropRing)
                 {
                     long cell = Position2Int.Pack(cx + next % 5 - 2, cz + next / 5 - 2);
                     next++;
-                    if (map.TryPlaceSnapped(cell, info, slot.amount, 0) == PlacementResult.Ok) break;
+                    if (map.TryPlaceSnapped(cell, info, whole, 0) == PlacementResult.Ok) break;
                 }
             }
         }

@@ -2,10 +2,6 @@ using System;
 
 namespace TheRavine.Base
 {
-    // Approximate daylight for a probe group. The runtime layer converts it to spherical harmonics with
-    // SphericalHarmonicsL2.AddAmbientLight and AddDirectionalLight: a sky/ground ambient pair plus one sun lobe.
-    // Sources: the sun Light driven by DayCycle (colour, intensity, direction) and the biome tint of the chunk.
-    // It is not a solved indirect bounce: no occlusion, no interreflection, no indoor shadowing.
     public readonly struct ProbeDaylight : IEquatable<ProbeDaylight>
     {
         public readonly float SkyR, SkyG, SkyB;
@@ -22,9 +18,7 @@ namespace TheRavine.Base
             SunDirX = sunDirX; SunDirY = sunDirY; SunDirZ = sunDirZ;
         }
 
-        // sun*: linear colour times intensity of the sun light, sunDir: direction the light travels.
-        // tint*: linear biome ground tint. Sky ambient is a fraction of the sun, the ground bounce is that
-        // fraction times the biome tint, both fade with the sun height so night probes go dark.
+        // sunDir is the direction the light travels, not the direction towards the sun.
         public static ProbeDaylight From(float sunR, float sunG, float sunB, float sunDirX, float sunDirY, float sunDirZ,
             float tintR, float tintG, float tintB, float skyFraction, float groundFraction)
         {
@@ -41,7 +35,6 @@ namespace TheRavine.Base
                 sunDirX, sunDirY, sunDirZ);
         }
 
-        // Coefficients are rewritten only when the quantized value changes, so slow daylight drift costs nothing per frame.
         public bool SameAs(in ProbeDaylight other, float step) =>
             Close(SkyR, other.SkyR, step) && Close(SkyG, other.SkyG, step) && Close(SkyB, other.SkyB, step) &&
             Close(GroundR, other.GroundR, step) && Close(GroundG, other.GroundG, step) && Close(GroundB, other.GroundB, step) &&

@@ -10,7 +10,45 @@ public sealed partial class SimulationRules : ScriptableObject
     private static RulesFrame _frame;
     public static ref readonly RulesFrame Frame => ref _frame;
 
-    public static void CaptureFrame() => _frame = new RulesFrame(Active);
+    [System.NonSerialized] private bool frameDirty;
+
+    public static void CaptureFrame()
+    {
+        var rules = Active;
+        _frame = new RulesFrame(rules);
+        rules.frameDirty = false;
+    }
+
+    internal void PublishFrame(bool openingWindow)
+    {
+        if (ReferenceEquals(this, _active) && (openingWindow || frameDirty)) CaptureFrame();
+    }
+
+    public static DiagnosticInputs Diagnostics => new(Active);
+
+    public readonly struct DiagnosticInputs
+    {
+        private readonly SimulationRules rules;
+        internal DiagnosticInputs(SimulationRules rules) => this.rules = rules;
+        public string Name => rules.name;
+        public string SystemFlagsLabel() => rules.SystemFlagsLabel();
+        public bool GradientConflictEnabled => rules.GradientConflictEnabled;
+        public bool BuildingsEnabled => rules.BuildingsEnabled;
+        public System.ReadOnlySpan<string> BiosphereElements => rules.BiosphereElements;
+        public System.ReadOnlySpan<CritterSpeciesRule> CritterSpecies => rules.CritterSpecies;
+        public int QuorumSize => rules.QuorumSize;
+        public float CodexMinColonyStore => rules.CodexMinColonyStore;
+        public float StressHighThreshold => rules.StressHighThreshold;
+        public float HelpBalanceTau => rules.HelpBalanceTau;
+        public float CoverageExploredThreshold => rules.CoverageExploredThreshold;
+        public int EconomyGoodCount => rules.EconomyGoodCount;
+        public EconomyGood GoodAt(int index) => rules.GoodAt(index);
+        public bool BountiesEnabled => rules.BountiesEnabled;
+        public bool KnowledgeTradeEnabled => rules.KnowledgeTradeEnabled;
+        public bool CaravansEnabled => rules.CaravansEnabled;
+        public bool LoansEnabled => rules.LoansEnabled;
+        public bool PeddlersEnabled => rules.PeddlersEnabled;
+    }
 
     public static void Bind(SimulationRules rules)
     {
@@ -20,6 +58,7 @@ public sealed partial class SimulationRules : ScriptableObject
             _frame = default;
             return;
         }
+        rules.UpgradeSkillDefaults();
         CaptureFrame();
     }
 
@@ -39,11 +78,14 @@ public sealed partial class SimulationRules : ScriptableObject
         return target;
     }
 
+    // One row per caste. The row is as wide as the asset was written: a plan added later has no column there and gets the neutral 1.
     private float[] FillCasteAffinityLog()
     {
         var t = CasteAffinityLogBuf;
-        for (int i = 0; i < t.Length; i++)
-            t[i] = math.log(math.max(casteAffinity != null && i < casteAffinity.Length ? casteAffinity[i] : 1f, 1e-3f));
+        int width = casteAffinity != null ? casteAffinity.Length / (int)Caste.Count : 0;
+        for (int c = 0; c < (int)Caste.Count; c++)
+        for (int p = 0; p < PlanCatalog.Count; p++)
+            t[c * PlanCatalog.Count + p] = math.log(math.max(p < width ? casteAffinity[c * width + p] : 1f, 1e-3f));
         return t;
     }
 
@@ -75,12 +117,21 @@ public sealed partial class SimulationRules : ScriptableObject
         return mask;
     }
 
-    private FixedList128Bytes<float3> BuildBoidPlanMul()
+    private FixedList512Bytes<float3> BuildBoidPlanMul()
     {
-        var list = new FixedList128Bytes<float3>();
+        var list = new FixedList512Bytes<float3>();
         for (int p = 0; p <= PlanCatalog.Count; p++)
             list.Add(planBoidMul != null && p < planBoidMul.Length ? (float3)planBoidMul[p] : new float3(1f));
         return list;
+    }
+
+    // Force of the reflex with bit b of InstinctBits: column b / 4, row b % 4 (InstinctBits.Slot).
+    private float4x4 BuildWillForce()
+    {
+        var table = float4x4.zero;
+        int count = willForce != null ? math.min(willForce.Length, InstinctBits.Count) : 0;
+        for (int b = 0; b < count; b++) table[b >> 2][b & 3] = math.saturate(willForce[b]);
+        return table;
     }
     public float ColonyChannelTau(int channel)
         => colonyChannelTau != null && (uint)channel < (uint)colonyChannelTau.Length
@@ -126,11 +177,18 @@ public sealed partial class SimulationRules : ScriptableObject
 
     private void OnValidate()
     {
+        frameDirty = true;
+        skillInputScale = skillInputScale >= 0f ? math.min(skillInputScale, 10f) : 0f;
         if (!(minLearningRate >= LearningRateFloor)) minLearningRate = LearningRateFloor;
         if (!(lrDecayPerSecond >= 0f)) lrDecayPerSecond = 0f;
         if (!(agentTickInterval >= MinAgentTickInterval)) agentTickInterval = MinAgentTickInterval;
         if (!(optimizerBaseLearningRate >= LearningRateFloor)) optimizerBaseLearningRate = LearningRateFloor;
         if (!(optimizerWeightDecay >= 0f)) optimizerWeightDecay = 0f;
+        plasticityUtilityDecay = plasticityUtilityDecay >= 0f ? math.min(plasticityUtilityDecay, 1f) : 0f;
+        if (!(plasticityDormantRatio >= 0f)) plasticityDormantRatio = 0f;
+        if (plasticityMaturity < 0) plasticityMaturity = 0;
+        if (plasticityCheckInterval < 1) plasticityCheckInterval = 1;
+        plasticityRecycleShare = plasticityRecycleShare >= 0f ? math.min(plasticityRecycleShare, 1f) : 0f;
         if (maxRing < 1) maxRing = 1;
         if (!(slopeMaxDeg > 0f)) slopeMaxDeg = 1f;
         if (!(relSpan > 0f)) relSpan = 1f;
@@ -147,6 +205,9 @@ public sealed partial class SimulationRules : ScriptableObject
         familiarityGift = familiarityGift >= 0f ? math.min(familiarityGift, 1f) : 0f;
         familiarityCalm = familiarityCalm >= 0f ? math.min(familiarityCalm, 1f) : 0f;
         if (!(familiarityHuntMul >= 0f)) familiarityHuntMul = 0f;
+        if (!(familiarityNearMul >= 1f)) familiarityNearMul = 1f;
+        if (!(familiarityForgetTau > 0f)) familiarityForgetTau = 1e-3f;
+        if (!(familiarityGrudge >= 0f)) familiarityGrudge = 0f;
         if (!(curiosityEnergyGain >= 0f)) curiosityEnergyGain = 0f;
         curiosityEnergyFloor = curiosityEnergyFloor >= 0f ? math.min(curiosityEnergyFloor, 0.99f) : 0f;
         if (!(curiosityRarityWeight >= 0f)) curiosityRarityWeight = 0f;
@@ -171,7 +232,6 @@ public sealed partial class SimulationRules : ScriptableObject
         if (!(compactionPerSecond >= 0f)) compactionPerSecond = 0f;
         if (!(compactionHalfLife > 0f)) compactionHalfLife = 1f;
         if (!(compactionSpeedMul > 0f)) compactionSpeedMul = 1f;
-        compactionFertilityLoss = compactionFertilityLoss >= 0f ? math.min(compactionFertilityLoss, 1f) : 0f;
         if (!(compactionBodyEnergy > 0f)) compactionBodyEnergy = 1f;
         if (!(compactionReferenceSpeed > 0f)) compactionReferenceSpeed = 1f;
         basalEmitFraction  = basalEmitFraction >= 0f ? math.min(basalEmitFraction, 1f) : 0f;
@@ -188,7 +248,14 @@ public sealed partial class SimulationRules : ScriptableObject
         if (!(taskWarmthLow > 0f)) taskWarmthLow = 1f;
         if (!(taskStorageLow > 0f)) taskStorageLow = 1f;
         if (!(warmthDecayPerSecond >= 0f)) warmthDecayPerSecond = 0f;
-        if (!(simulationLogIntervalSeconds >= 1f)) simulationLogIntervalSeconds = 1f;
+        if (!(warmthBiomassBonus >= 0f)) warmthBiomassBonus = 0f;
+        if (!(warmthBiomassRef > 0f)) warmthBiomassRef = 1f;
+        if (!(warmthAltitudeDrop >= 0f)) warmthAltitudeDrop = 0f;
+        if (!(warmthAltitudeMaxLoss >= 0f)) warmthAltitudeMaxLoss = 0f;
+        if (!(warmthAmbientDrainMul >= 0f)) warmthAmbientDrainMul = 0f;
+        if (!(warmthAmbientDrainMin > 0f)) warmthAmbientDrainMin = 0.1f;
+        if (!(warmthAmbientDrainMax >= warmthAmbientDrainMin)) warmthAmbientDrainMax = warmthAmbientDrainMin;
+
         if (!(ltcTauMin > 0f)) ltcTauMin = DelayedPerceptron.TauEpsilon;
         if (!(ltcTauMax >= ltcTauMin)) ltcTauMax = float.MaxValue;
         if (!(nurseLeashRate >= 0f)) nurseLeashRate = 0f;
@@ -202,16 +269,33 @@ public sealed partial class SimulationRules : ScriptableObject
         if (!(agentEditBurst >= 0f)) agentEditBurst = 0f;
         if (agentEditsPerFrame < 0) agentEditsPerFrame = 0;
         if (!(heldObjectSpeedMul > 0f)) heldObjectSpeedMul = 1f;
+        if (!(handleMaxWeight >= 0f)) handleMaxWeight = 0f;
+        if (!(objectWeightPerCell >= 0f)) objectWeightPerCell = 0f;
+        if (!(objectWeightPerStone >= 0f)) objectWeightPerStone = 0f;
+        if (!(objectWeightNorm > 0f)) objectWeightNorm = 1f;
+        if (!(objectRevisitSeconds >= 0f)) objectRevisitSeconds = 0f;
+        if (!(handleXpMinDistance >= 0f)) handleXpMinDistance = 0f;
         if (!(heldFlameHeatPerSecond >= 0f)) heldFlameHeatPerSecond = 0f;
         if (!(dangerDirectionMinMass >= 0f)) dangerDirectionMinMass = 0f;
+        linkedCrossoverFraction = linkedCrossoverFraction >= 0f ? (linkedCrossoverFraction <= 1f ? linkedCrossoverFraction : 1f) : 0f;
         ValidateSkills();
         ValidateCodex();
         ValidateSystems();
         ValidateSocial();
         ValidateCulture();
         ValidateBiosphere();
+        ValidateCritters();
         ValidateLineage();
+        ValidateChronicle();
+        ValidateCombat();
+        ValidateCraft();
+        ValidateMining();
         ValidateKnowledge();
+        ValidateBuildings();
+        ValidateSpatial();
+        ValidateEconomy();
+        ValidateShadowMarket();
+        ValidateTransit();
     }
 
     private static SimulationRules _active;

@@ -4,6 +4,7 @@ using Unity.Mathematics;
 
 using TheRavine.EntityControl;
 
+[Category("Core")]
 public class CourtResultTests
 {
     private SimulationRules _rules;
@@ -85,7 +86,7 @@ public class CourtResultTests
         stats.En = energy;
         stats.Hp = 100f;
         var body = new PlayerBody();
-        var genes = GeneticParameters.Default;
+        var genes = GeneticParameters.Neutral;
         body.Configure(in genes, 0f, 0u, stats, new MortalityComponent(stats), null, SimulationRules.Active);
         body.SetColony(colony);
         return body;
@@ -93,7 +94,7 @@ public class CourtResultTests
 
     private static ColonyPopulation NewPopulation(ColonyRegistry registry, int capacity)
         => new(null, null, default, 4, capacity, 1f, new List<EntityModel>(), registry, null, null, null,
-            null, null, null, null, null, null, null, null, null, null, false);
+            null, null, null, null, null, null, null, null, null, false);
 
     [Test]
     public void AQueuedCourtReportsTheCapacityFailureTheBirthRuleProduced()

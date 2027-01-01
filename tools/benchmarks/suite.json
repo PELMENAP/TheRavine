@@ -1,0 +1,95 @@
+{
+  "schema": 1,
+  "scene": "Assets/Scenes/TestScene/FreeScene.unity",
+  "fps": 30,
+  "populations": [
+    {"id": "p200", "agents": 200, "stress": false},
+    {"id": "p2000", "agents": 2000, "stress": false},
+    {"id": "p5000", "agents": 5000, "stress": true},
+    {"id": "p10000", "agents": 10000, "stress": true}
+  ],
+  "defaults": {
+    "warmup_s": 120,
+    "measure_s": 300,
+    "replicates": 3,
+    "wall_s": 7200,
+    "set": ["rules.perfColumnsEnabled=true"]
+  },
+  "workloads": [
+    {
+      "id": "normal",
+      "group": "headless",
+      "about": "Scene defaults with perf columns on: the reference workload"
+    },
+    {
+      "id": "diag_off",
+      "group": "headless",
+      "set": ["rules.perfColumnsEnabled=false"],
+      "about": "Same as normal without perf recorders and scheduling counters; compare throughput, not timing columns"
+    },
+    {
+      "id": "density",
+      "group": "headless",
+      "set": ["manager.spawnRadius=15"],
+      "about": "Founders packed into a small radius: many neighbours per spatial query"
+    },
+    {
+      "id": "urgent_sparse",
+      "group": "headless",
+      "set": ["manager.spawnRadius=15", "rules.predatorCount=40"],
+      "about": "Dense crowd with many predators: startles promote agents from outside the tick window, so batches are sparse in ManagerIndex"
+    },
+    {
+      "id": "mass_death",
+      "group": "headless",
+      "set": ["manager.maxFood=0"],
+      "about": "No food: starvation deaths and replacement by reseed; read born, died and population_capped, not only timing"
+    },
+    {
+      "id": "colonies4",
+      "group": "headless",
+      "set": ["scenario.colonyCount=4"],
+      "about": "Four colonies, founders per colony from the population"
+    },
+    {
+      "id": "colonies12",
+      "group": "headless",
+      "set": ["scenario.colonyCount=12"],
+      "about": "Twelve colonies"
+    },
+    {
+      "id": "nest_fields_active",
+      "group": "headless",
+      "warmup_s": 0,
+      "measure_s": 300,
+      "about": "Measured from the start: colony fields are being laid down and nests relocate"
+    },
+    {
+      "id": "nest_fields_settled",
+      "group": "headless",
+      "warmup_s": 900,
+      "measure_s": 300,
+      "about": "Measured after a long warm-up: colony fields have saturated and nests have settled"
+    },
+    {
+      "id": "labels_visible",
+      "group": "headless",
+      "set": ["manager.speechLabels=true"],
+      "about": "Speech labels enabled (their feed runs even without a window)"
+    },
+    {
+      "id": "labels_hidden",
+      "group": "headless",
+      "set": ["manager.speechLabels=false"],
+      "about": "Speech labels disabled"
+    },
+    {
+      "id": "render_scales",
+      "group": "rendered",
+      "warmup_s": 30,
+      "measure_s": 40,
+      "replicates": 3,
+      "about": "Needs a display and a GPU. Runs the dashboard comparison of render scale 1.0 and 0.5 and writes frame timing percentiles for both; supporting evidence of GPU limitation, not proof"
+    }
+  ]
+}

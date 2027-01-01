@@ -5,16 +5,62 @@ using TheRavine.EntityControl.Virology;
 public sealed partial class SimulationRules
 {
     [SerializeField, FrameField] private float restHealRate = 5f;
-    [SerializeField, FrameField] private float[] actionMinSeconds = { 0.30f, 0.50f, 0.50f, 0.20f, 0.50f, 0.10f, 1.00f, 0.30f, 0.20f, 0.20f, 0.20f };
-    [SerializeField, FrameField] private float[] actionMaxSeconds = { 2.00f, 8.00f, 4.00f, 4.00f, 2.00f, 2.50f, 6.00f, 2.00f, 1.00f, 1.00f, 1.00f };
+    [SerializeField, FrameField] private float[] actionMinSeconds = { 0.30f, 0.50f, 0.50f, 0.20f, 0.50f, 0.10f, 1.00f, 0.30f, 0.20f, 0.20f, 0.20f, 0.30f, 0.50f };
+    [SerializeField, FrameField] private float[] actionMaxSeconds = { 2.00f, 8.00f, 4.00f, 4.00f, 2.00f, 2.50f, 6.00f, 2.00f, 1.00f, 1.00f, 1.00f, 3.00f, 10.00f };
     [SerializeField] private int objectSenseRadius = 3;
+    [SerializeField, FrameField] private bool wildBirths;
+    [SerializeField, FrameField] private bool birdEcology;
+    [SerializeField, FrameField] private bool birdDispersal;
+    [SerializeField, FrameField, Min(1)] private int birdCapacity = 128;
+    [SerializeField, FrameField, Min(0)] private int birdFounders = 8;
+    [SerializeField, FrameField, Min(0f)] private float birdStart = 12f;
+    [SerializeField, FrameField, Min(0f)] private float birdFlightSpeed = 4f;
+    [SerializeField, FrameField, Min(0f)] private float birdFlightCost = 0.02f;
+    [SerializeField, FrameField, Min(0f)] private float birdBasal = 0.05f;
+    [SerializeField, FrameField, Min(0f)] private float birdStrikePower = 1f;
+    [SerializeField, FrameField, Min(0f)] private float birdStrikeReach = 1f;
+    [SerializeField, FrameField, Min(0f)] private float birdForageRadius = 32f;
+    [SerializeField, FrameField, Min(0f)] private float birdNestCost = 4f;
+    [SerializeField, FrameField, Min(0f)] private float birdMaturity = 60f;
+    [SerializeField, FrameField, Min(0f)] private float birdLifespan = 600f;
+    [SerializeField, FrameField, Range(0f, 1f)] private float birdMutation = 0.1f;
+    [SerializeField, FrameField, Min(0f)] private float mealForecastSeconds;
+    [SerializeField, FrameField, Min(0f)] private float fuelBurnPerSecond;
+    [SerializeField, FrameField, Min(0f)] private float fuelDeliverySeconds = 30f;
     [SerializeField, Min(0f)] private float objectFuelHeatPerUnit = 8f;
     [SerializeField, FrameField] private float objectReach = 1.5f;
     [SerializeField, FrameField] private float agentEditRate = 2f;
     [SerializeField, FrameField] private float agentEditBurst = 2f;
     [SerializeField, FrameField] private int agentEditsPerFrame = 4;
     [SerializeField, FrameField] private float heldObjectSpeedMul = 0.6f;
+    [Header("Handling things")]
+    [Tooltip("Any creature sees any thing a body can lift, takes it and puts it anywhere. Off: things are fuel, stone and building material of the nest.")]
+    [SerializeField, FrameField] private bool handleEnabled = true;
+    [Tooltip("Heaviest thing one body lifts, times the carry modifier of its caste.")]
+    [SerializeField, FrameField] private float handleMaxWeight = 4f;
+    [SerializeField, FrameField] private float objectWeightPerCell = 1f;
+    [Tooltip("Weight of a rock one world unit wide, on top of its cells; grows with the cube of the width.")]
+    [SerializeField, FrameField] private float objectWeightPerStone = 0.25f;
+    [Tooltip("Weight at which heldObjectSpeedMul applies as written: speed is heldObjectSpeedMul ^ (weight / norm).")]
+    [SerializeField, FrameField] private float objectWeightNorm = 1f;
+    [Tooltip("For how long a creature overlooks the cell where it last put a thing itself.")]
+    [SerializeField, FrameField] private float objectRevisitSeconds = 60f;
+    [Tooltip("Taking and putting teach only when the thing was moved at least this far, in world units.")]
+    [SerializeField, FrameField] private float handleXpMinDistance = 20f;
     [SerializeField, FrameField] private float heldFlameHeatPerSecond = 0.5f;
+    [Header("Will")]
+    [Tooltip("The brain is asked before a reflex takes the body over and may hold it back for a price. Off: a reflex is obeyed at once.")]
+    [SerializeField, FrameField] private bool willEnabled = true;
+    [Tooltip("Force of a reflex, 0..1, by the bit of InstinctBits: hungry, panic, night, carry, tether, eat, leash, seek, sick, troph, recruit, nursery, feeding, threat, startle, pack.")]
+    [SerializeField] private float[] willForce = { 0f, 0.7f, 0.25f, 0.4f, 0.25f, 0.4f, 0.25f, 0.4f, 0.4f, 0.2f, 0.2f, 0.25f, 0f, 0f, 0f, 0.25f };
+    [Tooltip("How much stress adds to the force of every reflex: force times 1 + this times the stress effect.")]
+    [SerializeField, FrameField] private float willStressForce = 0.3f;
+    [Tooltip("Energy per second of holding back a reflex of force 1.")]
+    [SerializeField, FrameField, Min(0f)] private float willEnergyPerSecond = 1.5f;
+    [Tooltip("Stress per second of holding back a reflex of force 1.")]
+    [SerializeField, FrameField, Min(0f)] private float willStressPerSecond = 0.03f;
+    [Tooltip("Seconds for which the answer to one reflex stands before the brain is asked about it again.")]
+    [SerializeField, FrameField, Min(0f)] private float willContestCooldown = 2f;
     [SerializeField, FrameField] private float dangerDirectionMinMass = 0.25f;
     [SerializeField] private int fireSenseRadius = 12;
     [SerializeField, FrameField] private float fireStress = 0.6f;
@@ -26,7 +72,7 @@ public sealed partial class SimulationRules
     [SerializeField, FrameField] private float outnumberedNorm = 3f;
     [SerializeField] private float startupDelaySeconds = 3f;
     [SerializeField] private float tickLoopWarmupSeconds = 3f;
-    [SerializeField] private float agentTickInterval = 1f;
+    [SerializeField, FrameField] private float agentTickInterval = 1f;
     [SerializeField, FrameField] private float cycleFallbackDt = 1f / 60f;
     [SerializeField] private float childSpawnOffset = 2f;
     [SerializeField] private float childSpawnLift = 5f;
@@ -58,6 +104,7 @@ public sealed partial class SimulationRules
     [SerializeField, FrameField] private float stressDiscountMul = 0.5f;
     [SerializeField, FrameField] private float stressLrMul = 0.5f;
     [SerializeField, FrameField] private float stressLrFloor = 0.3f;
+    [SerializeField, FrameField] private float stressHabitMul = 0f;
     [SerializeField, FrameField] private float stressAbandonChance = 0.1f;
     [SerializeField, FrameField] private float stressNestRecoveryMul = 3f;
     [SerializeField, FrameField] private float stressPerceptionNoise = 0.5f;
@@ -68,6 +115,14 @@ public sealed partial class SimulationRules
     [SerializeField, FrameField] private float familiarityGift = 0.5f;
     [SerializeField, FrameField] private float familiarityCalm = 0.6f;
     [SerializeField, FrameField] private float familiarityHuntMul = 1f;
+    [Tooltip("How many times faster a stranger is learned at arm's length than at the edge of sight.")]
+    [SerializeField, FrameField] private float familiarityNearMul = 3f;
+    [Tooltip("Seconds in which the familiarity of a stranger out of sight falls e times.")]
+    [SerializeField, FrameField] private float familiarityForgetTau = 600f;
+    [Tooltip("Seconds after a blow in which the struck creature and its kin near do not get used to the one that struck.")]
+    [SerializeField, FrameField] private float familiarityGrudge = 60f;
+    [Tooltip("A sated civil creature does not hunt a stranger whose familiarity is above familiarityCalm.")]
+    [SerializeField, FrameField] private bool familiarityTruce = true;
     [SerializeField, FrameField] private float packRadius = 25f;
     [SerializeField, FrameField] private float packRate = 0.6f;
     [SerializeField, FrameField] private float packBoidSeparation = 1f;
@@ -81,6 +136,8 @@ public sealed partial class SimulationRules
     [SerializeField, FrameField] private int restMaxSteps = 3;
     [SerializeField, FrameField] private float panicHpRelease = 0.15f;
     [SerializeField, FrameField] private float panicDangerRelease = 0.6f;
+    [Tooltip("Share of stress that counts as danger for the panic latch. At 1 a stressed colony never leaves panic and never fights; at 0 only real danger and low health start it.")]
+    [SerializeField, FrameField, Range(0f, 1f)] private float panicStressWeight = 0.4f;
     [SerializeField, FrameField] private float threatMinDanger = 0.1f;
     [SerializeField, FrameField] private float statsEmaAlpha = 0.1f;
     [SerializeField, FrameField] private float fearInvertStrength = 1.5f;
@@ -93,6 +150,7 @@ public sealed partial class SimulationRules
     [SerializeField, FrameField] private float restMinEnergyReserve = 5f;
     [SerializeField, FrameField] private float baseMaxAge = 1200f;
     [SerializeField] private float baseMaxHealth = 200f;
+    [SerializeField] private float baseMaxEnergy = 300f;
     [SerializeField, FrameField] private float senescenceOnset = 0.7f;
     [SerializeField, FrameField] private float senescenceUpkeep = 1.5f;
     [SerializeField, FrameField] private float groomAmount = 0.2f;
@@ -121,7 +179,6 @@ public sealed partial class SimulationRules
     [SerializeField] private float speechMeaningKeep = 0.8f;
     [SerializeField, FrameField] private float synergyWindow = 6f;
     [SerializeField, FrameField] private float warnWindow = 4f;
-    [SerializeField, FrameField] private float warnDangerThreshold = 0.5f;
     [SerializeField, FrameField] private float speechRadius = 12f;
     [SerializeField, FrameField] private float skipWeakHpFraction = 0.3f;
     [SerializeField, FrameField] private int skipCrowdCount = 3;
@@ -176,6 +233,10 @@ public sealed partial class SimulationRules
     public float FamiliarityGift => familiarityGift;
     public float FamiliarityCalm => familiarityCalm;
     public float FamiliarityHuntMul => familiarityHuntMul;
+    public float FamiliarityNearMul => familiarityNearMul;
+    public float FamiliarityForgetTau => familiarityForgetTau;
+    public float FamiliarityGrudge => familiarityGrudge;
+    public bool FamiliarityTruce => familiarityTruce;
     public float PackRadius => packRadius;
     public float PackRate => packRate;
     public float PackBoidSeparation => packBoidSeparation;
@@ -189,6 +250,7 @@ public sealed partial class SimulationRules
     public int RestMaxSteps => restMaxSteps;
     public float PanicHpRelease => panicHpRelease;
     public float PanicDangerRelease => panicDangerRelease;
+    public float PanicStressWeight => panicStressWeight;
     public float ThreatMinDanger => threatMinDanger;
     public float StatsEmaAlpha => statsEmaAlpha;
     public float FearInvertStrength => fearInvertStrength;
@@ -201,6 +263,7 @@ public sealed partial class SimulationRules
     public float RestMinEnergyReserve => restMinEnergyReserve;
     public float BaseMaxAge => baseMaxAge;
     public float BaseMaxHealth => baseMaxHealth;
+    public float BaseMaxEnergy => baseMaxEnergy;
     public float SenescenceOnset => senescenceOnset;
     public float SenescenceUpkeep => senescenceUpkeep;
     public float GroomAmount => groomAmount;
@@ -212,7 +275,6 @@ public sealed partial class SimulationRules
     public int RestSocialMax => restSocialMax;
     public float SynergyWindow => synergyWindow;
     public float WarnWindow => warnWindow;
-    public float WarnDangerThreshold => warnDangerThreshold;
     public float SpeechRadius => speechRadius;
     public int SpeechLoudness => speechLoudness;
     public float SpeechMinRadiusFraction => speechMinRadiusFraction;
@@ -246,7 +308,19 @@ public sealed partial class SimulationRules
     public float AgentEditBurst => agentEditBurst;
     public int AgentEditsPerFrame => agentEditsPerFrame;
     public float HeldObjectSpeedMul => heldObjectSpeedMul;
+    public bool HandleEnabled => handleEnabled;
+    public float HandleMaxWeight => handleMaxWeight;
+    public float ObjectWeightPerCell => objectWeightPerCell;
+    public float ObjectWeightPerStone => objectWeightPerStone;
+    public float ObjectWeightNorm => objectWeightNorm;
+    public float ObjectRevisitSeconds => objectRevisitSeconds;
+    public float HandleXpMinDistance => handleXpMinDistance;
     public float HeldFlameHeatPerSecond => heldFlameHeatPerSecond;
+    public bool WillEnabled => willEnabled;
+    public float WillStressForce => willStressForce;
+    public float WillEnergyPerSecond => willEnergyPerSecond;
+    public float WillStressPerSecond => willStressPerSecond;
+    public float WillContestCooldown => willContestCooldown;
     public float DangerDirectionMinMass => dangerDirectionMinMass;
     public int FireSenseRadius => fireSenseRadius;
     public float FireStress => fireStress;

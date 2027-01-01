@@ -36,7 +36,7 @@ namespace TheRavine.EntityControl.Virology
 
             UnityEngine.Debug.LogWarning(
                 "[StrainComposer] Предвычисленная таблица кодонов не привязана или не совпадает с прототипом, " +
-                "запущена сборка 65536 кодонов в рантайме. Пересоберите ассет: Tools/Ravine/Rebuild Strain Codon Table");
+                "запущена сборка 65536 кодонов в рантайме. Пересоберите ассет: Tools/TheRavine/Setup/Rebuild Strain Codon Table");
 
             BuildBruteForce(_variants, _variantCount, _bestAmp);
             _built = true;

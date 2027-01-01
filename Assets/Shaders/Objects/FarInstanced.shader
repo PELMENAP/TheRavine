@@ -76,6 +76,7 @@ Shader "The Ravine/Objects/FarInstanced"
             #pragma multi_compile _ _ADDITIONAL_LIGHTS
             #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
+            #pragma multi_compile_fragment _ _SCREEN_SPACE_IRRADIANCE
             #pragma multi_compile_fog
 
             struct Varyings
@@ -186,6 +187,45 @@ Shader "The Ravine/Objects/FarInstanced"
             {
                 clip(SampleAlpha(input.uv) - _Cutoff);
                 return input.positionCS.z;
+            }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "DepthNormals"
+            Tags { "LightMode" = "DepthNormals" }
+
+            ZWrite On
+
+            HLSLPROGRAM
+            #pragma vertex NormalsVert
+            #pragma fragment NormalsFrag
+            #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
+            #include "Assets/Shaders/Include/DepthNormals.hlsl"
+
+            struct NormalsVaryings
+            {
+                float4 positionCS : SV_POSITION;
+                float3 normalWS : TEXCOORD0;
+                float2 uv : TEXCOORD1;
+            };
+
+            NormalsVaryings NormalsVert(Attributes input)
+            {
+                NormalsVaryings output;
+                float3 positionWS, normalWS;
+                FarVertex(input, positionWS, normalWS);
+                output.positionCS = TransformWorldToHClip(positionWS);
+                output.normalWS = normalWS;
+                output.uv = TRANSFORM_TEX(input.uv, _BaseMap);
+                return output;
+            }
+
+            half4 NormalsFrag(NormalsVaryings input, half facing : VFACE) : SV_Target
+            {
+                clip(SampleAlpha(input.uv) - _Cutoff);
+                return EncodeDepthNormals(input.normalWS * (facing > 0 ? 1.0 : -1.0));
             }
             ENDHLSL
         }

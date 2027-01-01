@@ -48,6 +48,8 @@ A data structure is defined by how it is traversed, not by how it is thought abo
 - Neural networks: weights in one contiguous buffer per layer, no per-neuron objects; batch many agents' ForwardPass into one job.
 - Group by key with a counting sort (e.g. agents by grid cell) instead of a hash map of lists.
 - A hash lookup is paid per query, not per sample: resolve the chunk or bucket once and index into it for the neighbouring cells.
+- For consecutive samples in one chunk, keep the last key and lookup result (including a miss) within the pass. Measure key changes per sample before sorting. Preserve write order when later samples read earlier updates.
+- For a sparse grid rebuilt each batch, `AgentSnapshotStream.IndexPositions` uses epoch tags and linear probing. It reserves at least two slots per possible entry, compares both coordinates on collisions and clears tags on epoch wrap. Test colliding keys, negative coordinates and a smaller second batch.
 
 ## 4. Do Not Recompute What Did Not Change
 
@@ -59,6 +61,9 @@ The world changes locally. Recomputation must be just as local.
 - Rarely changing data is computed rarely: heavy decisions are spread across frames (time-slicing); some agents think this frame, others the next.
 - Hysteresis on state switches (two thresholds instead of one) so agents do not thrash between states every frame.
 - A lookup structure rebuilt every frame from the same inputs (index of loaded chunks, atlas of heights) is rebuilt only when a key enters or leaves it.
+- Deduplicate chunk touches over the current consumers. A persistent atlas can contain older entries. Test moving from A to B while the atlas stays valid and check that A can expire after the idle interval.
+- When merging passes, keep separate conditions for reads and writes. A stationary creature can skip adding compaction and still need the current ground speed. Compare moving, stopping and restarting after the ground changes.
+- A cached camera must still be the active main camera. Test a handoff with the previous camera disabled and still alive.
 - A view (label, mesh, material property) is rewritten only when its state key changed: pack what the view shows into an integer key and compare before building.
 
 ---
@@ -71,8 +76,10 @@ Before writing a structure, check this table. A second spatial index or a second
 |---|---|---|
 | Neighbours of an agent within a radius | `EntitySpatialGrid`: counting-sort buckets, epoch dedupe; `Survey` (reference), `FindNearest`, `FindInRadius`; the tick uses `SurveySystem` | `EntitySystem/AI/Perception/` |
 | Nearest food, food per chunk | `ChunkFoodIndex`: 64-bit row masks, `math.tzcnt` | `EntitySystem/AI/Perception/ChunkFoodIndex.cs` |
-| Per-agent Burst computation | `InstinctSystem`, `UtilityPriorSystem` as the template: `Write(index, in input)`, `Schedule(lo, hi)`, `Output(index)`, `RemoveSwapBack` | `EntitySystem/AI/Instinct/`, `EntitySystem/AI/Utility/` |
+| Per-agent Burst computation | `InstinctSystem`, `UtilityPriorSystem` as the template: `Write(index, in input)`, `Schedule(ActiveRowList)` (only the rows written this batch; a range over `lo..hi` also runs the inactive rows between and rewrites their state), `Output(index)`, `RemoveSwapBack` | `EntitySystem/AI/Instinct/`, `EntitySystem/AI/Utility/` |
 | Flocking | `BoidSystem`: bucket job + parallel job over 9 cells | `EntitySystem/AI/Flock/BoidSystem.cs` |
+| Points of a mobile tier on the terrain lattice (critters) | Bucket = 8×8 food block of `CritterWorld` (counting sort in `CritterGridJob`, no hash); birds keep `PointGrid`; do not add another grid | `EntitySystem/AI/Critters/CritterJobs.cs`, `EntitySystem/AI/Flock/PointGrid.cs` |
+| One job over many chunks with their own arrays (biosphere) | `ChunkSlot` table: raw pointers of one chunk plus per-tick scalars, `BiosphereStepJob : IJobParallelFor` writes only its own slot; one schedule call per tick | `EntitySystem/AI/Biosphere/ChunkSlot.cs` |
 | Batched inference and training | `SharedHierarchicalBrain.EnqueueDecision` / `RunDecisions`, `PerceptronBatch`, `NeuralJobs` | `EntitySystem/AI/SharedAI/` |
 | Per-agent float buffers | `ContextSlabs`, `FloatSlabPool` | `EntitySystem/AI/SharedAI/` |
 | Colony fields (food, danger, trail, territory) | `NestState` with `ColonyFieldView`: `Mark`, `MarkPair`, `FieldAt`, decay job | `EntitySystem/AI/Nest/NestState.cs` |
@@ -89,27 +96,27 @@ Before writing a structure, check this table. A second spatial index or a second
 
 ## 6. SoA Registry
 
-Every per-agent array is indexed by `EntityModel.ManagerIndex` and sized from the capacity `maxPopulation + PredatorCount`. Removal is swap-back in one place, `ColonyPopulation.RemoveEntitySwapBack`, which today synchronizes:
+Every persistent per-agent array is indexed by `EntityModel.ManagerIndex` and sized from the capacity `maxPopulation + PredatorCount`. The map is [docs/map/agent-storage.md](map/agent-storage.md).
 
-- `InstinctSystem`
-- `SurveySystem` (batch-local inputs and outputs indexed by offset in the tick batch; reads neighbour data by grid slot)
-- `BoidSystem`
-- `UtilityPriorSystem`
-- `CasteThresholdSystem`
-- `SkillGraphStore` (levels, peaks, last-used, talent, root, dirty flag, colony index, plasticity; per-colony cycle factors are published by colony index and are not swapped)
-- `MotionSystem` (`Positions` by ManagerIndex, slot map to the motion list; `Transform` is written only by `MotionApplyJob`)
-- `SpeechBus` (inbox, mute flag, colony, entity id, fitness, experiment arm)
-- `NoveltyProgressSystem` (fast and slow error EMA, primed flag; used by the brain only in the `ProgressNovelty` arm, reset at spawn)
-- `HelpLog` (only while `helpLogEnabled`; `helpLogSize` entries per agent, reset at spawn)
-- `KnowledgeSystem` (only while `knowledgeEnabled`; observation ring, pending sample, best and taught expressions, timers, reset at spawn)
-- `BehaviourDescriptorLog` (only while `behaviourDescriptorsEnabled`; counters by action and goal, distance, last position, utterances, strikes, foods)
-- `BehaviourMotifLog` (only while `motifTopK` is above 0; last two actions with their context buckets, a 32-slot motif hash per agent)
-- colony membership (`ColonyState.RemoveMember`, `RemapMember`)
-- `EntitySpatialGrid` (marked stale, rebuilt at the next tick window; colony index, alive flag, alarm flag, HP fraction and cell in an SoA next to positions; `EntityModel.GridSlot` is set at `Rebuild`)
+Contract:
+
+- `AgentRows` is the only code that assigns `ManagerIndex` or changes the entity list (`Append`, `Remove`). Invariant: `entities[model.ManagerIndex] == model`. `RowOf` checks it in constant time; there is no search fallback.
+  A removal whose index does not point at the model is refused and counted (`Violations`); it never removes another row.
+- A table that follows removal implements `IAgentSoaTable` (`RemoveSwapBack(int index, int last)`: row `last` moves into `index`, then `last` is reset) and is registered in `AgentRows.BuildRegistry`.
+  `AgentSoaRegistry` is built once, outside the tick; it throws on a null, a repeated or a late registration. A table that is null (an optional one whose rule is off) is skipped and never allocated.
+  The removal loop walks an array and calls the tables in registration order; a table never reads another table. Interface dispatch stays on the managed side, jobs take the native arrays.
+- Registered: `InstinctSystem`, `BoidSystem`, `UtilityPriorSystem`, `CasteThresholdSystem`, `SkillGraphStore`, `SpeechBus`; optional `AgentExperimentLogs` (`behaviourDescriptorsEnabled`, `motifTopK`), `NoveltyProgressSystem`, `HelpLog` (`helpLogEnabled`), `KnowledgeSystem` (`knowledgeEnabled`).
+- Not registered: `SurveySystem` (batch-local, `BatchIdx`), `MotionSystem` (mover ownership map, moved by `AgentRows.Remove` before the list swaps), colony membership (`RemoveMember`, `RemapMember`),
+  `EntitySpatialGrid` (marked stale; `GridSlot` is a snapshot slot, rebuilt at the next tick window), per-colony state, `CritterStore`.
+- Plain columns use `NativeColumn<T>`: one owner, explicit reset value (not always default), `EnsureCapacity` by doubling outside a job, `Array` for jobs. Block storage, rings and lattices stay as they are.
+- Ownership: whoever allocates a table disposes it once (`EntityManager`; `AgentExperimentLogs` owns its two logs); the registry and `AgentRows` own nothing.
+- Index domains: `AgentIdx` is a persistent row, `BatchIdx` a slot in one batch, `GridSlot` a slot of the grid snapshot; none converts to another.
+
+Adding a table: implement `IAgentSoaTable`, add it to `BuildRegistry`, write its spawn reset in `ColonyPopulation.RegisterEntity`, extend `AgentRowsLifecycleTests`.
+`AgentSoaRegistryTests` fails for a type with `RemoveSwapBack(int, int)` that is not an `IAgentSoaTable` and for a table type that `BuildRegistry` does not take.
 
 Rules:
 
-- A new per-agent SoA system exposes `RemoveSwapBack(int index, int last)`, is called from `RemoveEntitySwapBack`, is added to this list and to `SoaSwapBackTests`.
 - An index into a per-agent array is never cached across a tick window: it changes on any removal.
 - Capacity grows by doubling and only outside a job; a job never resizes.
 
@@ -117,7 +124,9 @@ Rules:
 
 - Burst attributes follow the existing jobs: `[BurstCompile(FloatPrecision.Low, FloatMode.Fast)]` for steering and instincts, `FloatPrecision.Standard` where positions accumulate.
 - Schedule everything for the batch, combine the handles, call `Complete` once. `Complete` inside a per-agent loop is a defect.
+- For independent gradient buffers, follow `SharedBrainPool.ApplyPendingGradients`. Schedule each brain's apply jobs, combine their handles, then run diagnostics and bookkeeping after completion. Compare empty, mixed and full batches with the serial path.
 - A job that outlives the method stores its handle, and every reader completes it first (as `SharedHierarchicalBrain.CompletePending`).
+  The life systems do the same (`BiosphereSystem`, `CritterSystem`, rule `lifeJobsDeferred`): a view may skip a rebuild while the tick is open instead of completing it.
 - Allocators: `Persistent` for system buffers sized from capacity; `TempJob` only for scratch disposed in the same method; nothing is allocated per tick.
 - A parallel job writes only its own index. Shared accumulators are per-thread slots summed after the job (as the gradient accumulators of `DelayedPerceptron`).
 - Reading neighbours that the same job writes requires double buffering: read the previous state, write the next.
@@ -145,9 +154,10 @@ Menu, editor tools, loading, one-off UI actions, debug dashboards that are off b
 - Stress test: random inputs, compare the Burst version against the managed version.
 - A dedicated benchmark scenario with worst-case load; regressions are seen in measurements, not by eye.
 - Hand-check the edge cases: empty input, a single element, values exactly on thresholds, boundaries of the domain.
-- Tests that already guard the hot path live in `Assets/Tests/EditMode`: `AllocationAssert.Zero` (zero GC bytes over N calls), `BrainAllocationTests`, `SoaSwapBackTests`, `TickWindowBudgetTests`. New hot code gets an allocation test through `AllocationAssert.Zero`; a new SoA system gets a swap-back test.
+- Tests that already guard the hot path live in `Assets/Tests/EditMode`: `AllocationAssert.Zero` (zero GC bytes over N calls), `BrainAllocationTests`, `SoaSwapBackTests`, `AgentRowsLifecycleTests`, `NativeColumnTests`, `TickWindowBudgetTests`. New hot code gets an allocation test through `AllocationAssert.Zero`; a new SoA system gets a swap-back test and a row in `AgentRowsLifecycleTests`.
 - Measurement is the `ProfilerMarker` of the changed system, before and after, at the configured ceiling. Both numbers, the scene and the population go into the commit message.
-- The benchmark scenario and regression thresholds are not fixed in the repository, and the Performance Testing package is not installed. Until they are, the measurement above is manual and mandatory; an optimization without numbers is a refactoring.
+- The benchmark suite, the run and comparison tools and the regression policy are in [BENCHMARKS.md](BENCHMARKS.md). Baselines are measured on the contributor's hardware and are not stored; thresholds in `tools/benchmarks/budgets.json` are policy, not measurements.
+- A session without Unity cannot take the measurement: the report says so and claims no gain. An optimization without numbers is a refactoring.
 
 ---
 

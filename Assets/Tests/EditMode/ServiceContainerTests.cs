@@ -8,6 +8,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 
+[Category("Regression")]
 public class ServiceContainerTests
 {
     private sealed class Probe : IDisposable
@@ -18,6 +19,99 @@ public class ServiceContainerTests
         {
             IsDisposed = true;
             DisposeCount++;
+        }
+    }
+
+    [Test]
+    public void PartialRegistrationRollsBackOnlyTheAcquiredServices()
+    {
+        var services = new ServiceContainer();
+        var existing = new Probe();
+        Assert.IsTrue(services.Register(existing));
+        Assert.Throws<InvalidOperationException>(() =>
+        {
+            using var scope = new ServiceContainer.RegistrationScope(services);
+            scope.Register(new EnergyLedger());
+            scope.Register(new Probe());
+        });
+        Assert.IsFalse(services.TryGet(out EnergyLedger _));
+        Assert.AreSame(existing, services.Get<Probe>());
+        Assert.IsFalse(existing.IsDisposed);
+        services.Clear();
+        Assert.AreEqual(1, existing.DisposeCount);
+    }
+
+    [Test]
+    public void StaleScopeCannotWithdrawAReplacementOrAReenteredSession()
+    {
+        var services = new ServiceContainer();
+        var first = new ServiceContainer.RegistrationScope(services);
+        first.Register(new EnergyLedger());
+        var replacement = new EnergyLedger();
+        services.Replace(replacement);
+        first.Dispose();
+        Assert.AreSame(replacement, services.Get<EnergyLedger>());
+        services.ClearSession();
+        var stale = new ServiceContainer.RegistrationScope(services);
+        stale.Register(replacement);
+        services.ClearSession();
+        var current = new ServiceContainer.RegistrationScope(services);
+        current.Register(replacement);
+        stale.Dispose();
+        first.Dispose();
+        Assert.AreSame(replacement, services.Get<EnergyLedger>());
+        current.Dispose();
+        current.Dispose();
+        Assert.IsFalse(services.TryGet(out EnergyLedger _));
+    }
+
+    [Test]
+    public void OldSimulationCannotReleaseTheNewWorldRulesAndBuffers()
+    {
+        const BindingFlags fields = BindingFlags.Instance | BindingFlags.NonPublic;
+        var rules = ScriptableObject.CreateInstance<SimulationRules>();
+        var first = new GameObject("old simulation");
+        var second = new GameObject("new simulation");
+        first.SetActive(false);
+        second.SetActive(false);
+        var a = first.AddComponent<EntityManager>();
+        var b = second.AddComponent<EntityManager>();
+        void Open(EntityManager manager)
+        {
+            typeof(EntityManager).GetField("rules", fields).SetValue(manager, rules);
+            typeof(EntityManager).GetField("speechAudio", fields).SetValue(manager, false);
+            typeof(EntityManager).GetField("speechLabels", fields).SetValue(manager, false);
+            typeof(EntityManager).GetField("maxPopulation", fields).SetValue(manager, 8);
+            typeof(EntityManager).GetMethod("Awake", fields).Invoke(manager, null);
+        }
+
+        try
+        {
+            Open(a);
+            var active = SimulationRules.Active;
+            Assert.AreNotSame(rules, active);
+            LogAssert.Expect(LogType.Error, new Regex("Another simulation already owns this world"));
+            Open(b);
+            Assert.AreSame(active, SimulationRules.Active);
+            Assert.AreSame(a.Codex, ServiceLocator.GetService<WorldCodexService>());
+            a.ReleaseServices();
+            Assert.IsFalse(SimulationRules.IsBound);
+            Open(b);
+            var current = SimulationRules.Active;
+            var buffer = ContextSlabs.Get(8);
+            a.ReleaseServices();
+            typeof(EntityManager).GetMethod("OnDestroy", fields).Invoke(a, null);
+            Assert.AreSame(current, SimulationRules.Active);
+            Assert.AreSame(buffer, ContextSlabs.Get(8));
+            Assert.AreSame(b.Codex, ServiceLocator.GetService<WorldCodexService>());
+        }
+        finally
+        {
+            a.ReleaseServices();
+            b.ReleaseServices();
+            UnityEngine.Object.DestroyImmediate(first);
+            UnityEngine.Object.DestroyImmediate(second);
+            UnityEngine.Object.DestroyImmediate(rules);
         }
     }
 
@@ -181,6 +275,57 @@ public class ServiceContainerTests
     }
 
     [Test]
+    [Category("Performance")]
+    public void LocatorSlotsTrackLifetimeAndStayIsolatedFromOtherContainers()
+    {
+        var services = ServiceLocator.Services;
+        var local = new ServiceContainer();
+        var first = new Probe();
+        var replacement = new Probe();
+        var session = new Probe();
+        Assert.IsEmpty(services.GetRegisteredServices());
+        try
+        {
+            Assert.IsTrue(ServiceLocator.Register(first, application: true));
+            Assert.IsFalse(services.Register(replacement));
+            Assert.AreSame(first, ServiceLocator.GetService<Probe>());
+            Assert.AreSame(first, ServiceLocator.Replace(replacement));
+            Assert.IsFalse(services.Unregister(first));
+            Assert.IsTrue(local.Register(first));
+            Assert.AreSame(first, local.Get<Probe>());
+            Assert.AreSame(replacement, services.Get<Probe>());
+            Assert.IsFalse(local.TryGet<IDisposable>(out _));
+            local.Clear();
+            Assert.AreSame(replacement, services.Get<Probe>());
+            Assert.IsTrue(services.Register<IDisposable>(session));
+            Assert.IsTrue(services.Unregister<IDisposable>(session));
+            Assert.IsFalse(services.TryGet<IDisposable>(out _));
+            Assert.IsTrue(services.Register<IDisposable>(session));
+            Assert.AreSame(session, services.Get<IDisposable>());
+            Assert.IsTrue(services.Register<object>(replacement));
+            AllocationAssert.Zero(() =>
+            {
+                services.Get<Probe>();
+                services.TryGet<IDisposable>(out _);
+            }, 1024, "Service lookup");
+            services.ClearSession();
+            Assert.IsFalse(services.TryGet<IDisposable>(out _));
+            Assert.IsFalse(services.TryGet<object>(out _));
+            Assert.IsFalse(replacement.IsDisposed);
+            Assert.AreSame(replacement, services.Get<Probe>());
+            Assert.AreEqual(1, session.DisposeCount);
+            services.Clear();
+            Assert.IsFalse(services.TryGet<Probe>(out _));
+            Assert.Throws<InvalidOperationException>(() => services.Get<Probe>());
+            Assert.AreEqual(1, replacement.DisposeCount);
+        }
+        finally
+        {
+            services.Clear();
+        }
+    }
+
+    [Test]
     public void LocatorLogsRefusal()
     {
         var first = new Probe();
@@ -197,6 +342,7 @@ public class ServiceContainerTests
     }
 }
 
+[Category("Core")]
 public class MobPrefabTests
 {
     private static void Configure(EntityInfo info, GameObject prefab, float radius, float height, float offset)
@@ -207,6 +353,44 @@ public class MobPrefabTests
         settings.FindProperty("_bodyHeight").floatValue = height;
         settings.FindProperty("_groundOffset").floatValue = offset;
         settings.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    [Test]
+    public void DuplicateMobAndMissingTransformDoNotChangeNativeRowCount()
+    {
+        var host = new GameObject("mob registry");
+        var info = ScriptableObject.CreateInstance<EntityInfo>();
+        var controller = host.AddComponent<MobController>();
+        using var logger = new RavineLogger(null, "mob-registry-test.log");
+        using var mob = new MobEntity(info, null);
+        var rules = TestRules.Bind();
+        try
+        {
+            Assert.IsTrue(ServiceLocator.Services.Register(logger));
+            controller.SetUpAsync(default).GetAwaiter().GetResult();
+            mob.SetUp();
+            mob.SetUp();
+            var roam = host.AddComponent<RoamMoveController>();
+            roam.Dispose();
+            roam.Dispose();
+            controller.AddMobToUpdate(mob);
+            Assert.AreEqual(0, controller.GetEntityCount());
+            mob.AddComponentToEntity(new TransformComponent(host.transform, host.transform));
+            controller.AddMobToUpdate(mob);
+            controller.AddMobToUpdate(mob);
+            Assert.AreEqual(1, controller.GetEntityCount());
+            controller.RemoveMobFromUpdate(mob);
+            controller.BreakUp();
+            Assert.AreEqual(0, controller.GetEntityCount());
+            Assert.IsFalse(ServiceLocator.Services.TryGet(out MobController _));
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(host);
+            UnityEngine.Object.DestroyImmediate(info);
+            ServiceLocator.Services.Unregister(logger);
+            TestRules.Release(rules);
+        }
     }
 
     [Test]

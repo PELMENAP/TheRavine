@@ -1,4 +1,4 @@
-#if UNITY_EDITOR || UNITY_ASSERTIONS || UNITY_ENABLE_CHECKS
+#if UNITY_EDITOR
 using System;
 using System.Collections.Generic;
 

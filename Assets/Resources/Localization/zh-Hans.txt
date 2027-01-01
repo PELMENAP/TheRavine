@@ -1,0 +1,1192 @@
+body.accepted	已接纳
+body.age	年龄
+body.already_courting	已在求偶
+body.birth	，出生——
+body.birth_2	出生
+body.birth_failed	生育失败
+body.body_dead	身体已死亡
+body.body_readings	身体状态
+body.body_unavailable	身体不可用
+body.body_unavailable_death	身体不可用 · 死亡
+body.body_unavailable_loading	身体不可用 · 加载中
+body.body_unavailable_other_player	身体不可用 · 其他玩家
+body.cannot_court_yet	暂时无法求偶
+body.cell_warmth	地块温暖
+body.cold	寒冷
+body.colony	聚落
+body.colony_full	聚落已满
+body.colony_vacancy	聚落空位
+body.courtship	求偶
+body.courtship_already_underway	求偶已在进行
+body.courtship_time	求偶时间
+body.drain_multiplier	消耗倍率
+body.energy	精力
+body.energy_and_health_for_birth	生育所需精力和生命
+body.energy_and_hunger_threshold	精力与饥饿阈值
+body.enough_energy	精力充足
+body.extra_losses	额外损耗 
+body.find_a_mate	——寻找伴侣
+body.find_a_nest_or_shelter_for	找个巢穴或遮蔽处过夜
+body.fullness	饱食度
+body.fullness_factor	饱食系数
+body.fullness_threshold	，饱食度阈值 
+body.health	生命
+body.heat_drains_energy	炎热消耗精力
+body.heat_effect	炎热影响
+body.hide_calculation	隐藏计算
+body.hunger	饥饿
+body.in_civic_colony	处于公民聚落
+body.incompatible_pair	配对不兼容
+body.last_attempt	上次尝试——
+body.local_warmth	此处温暖
+body.low_energy_or_health	精力或生命不足
+body.near_nest	巢穴附近
+body.night_cold_effect	夜寒影响
+body.nights_away_from_the_nest_cost	夜里离开巢穴会消耗精力
+body.no	否
+body.no_attempts	尚无尝试
+body.no_civic_colony	没有公民聚落
+body.no_extra_losses	无额外损耗
+body.no_room	没有空间
+body.no_vacancies	没有空位
+body.no_willing_mate	没有愿意的伴侣
+body.none	无
+body.none_yet	暂无
+body.not_in_a_colony	未加入聚落
+body.not_viable	无法存活
+body.nutrition	营养
+body.of	 / 
+body.offspring_reserve	幼崽储备
+body.parent_reserve	亲代储备
+body.ready_to_court	可以求偶
+body.reserve_after_birth	生育后剩余储备
+body.s	 秒
+body.season_effect	季节影响
+body.seconds_near_nest	巢穴附近停留秒数
+body.show_calculation	显示计算
+body.stay_near_the_nest_to_join	在巢穴附近停留即可加入聚落 · 
+body.stress	压力
+body.time_to_eat_energy	该吃东西了。精力 
+body.too_little_energy_or_health_for	精力或生命太低，无法生育
+body.too_little_strength_would_remain_after	生育后剩余体力过少
+body.under_cover	有遮蔽
+body.unknown_code	未知代码
+body.waiting	等待中
+body.walking_speed	步行速度
+body.warm_here_even_at_night	这里夜里也暖和
+body.warmth	温暖
+body.winter_costs_more_energy	冬天消耗更多精力
+body.yes	是
+chronicle.bring_food_to_the_nest_when	在补给不足时把食物带回巢穴
+chronicle.bring_fuel_food_or_stone_a	带来燃料、食物或石头。温暖饱足的聚落能熬过冬天，劳作也有助于你找到伴侣。
+chronicle.chronicle	编年史 · 
+chronicle.court_near_a_nest_with_room	在有空位的巢穴旁求偶。活着的后代能延续血脉。
+chronicle.court_near_the_nest_while_healthy	趁健康强壮时在巢穴旁求偶。只有后代能延续血脉。
+chronicle.death_now_would_end_the_line	现在死去，血脉就此断绝。技能、金钱、聚落和编年史都将失去。
+chronicle.death_of_old_age	寿终正寝
+chronicle.deeds	事迹
+chronicle.feeding_the_hungry	救济饥民
+chronicle.first_hunt	首次狩猎
+chronicle.first_offspring	第一个后代
+chronicle.first_wall	第一堵墙
+chronicle.first_winter	第一个冬天
+chronicle.generation_deeds_of	第 {0} 代   事迹 {1}/{2}
+chronicle.giving_to_the_nest	向巢穴奉献
+chronicle.inheritance	传承
+chronicle.joining_a_colony	加入聚落
+chronicle.kill_a_small_creature_nearby_meat	杀死附近的小型生物。寸草不生时，肉能让你活下去。
+chronicle.lineage	血脉
+chronicle.live_a_full_life_and_leave	活满一生并留下后代
+chronicle.live_on_in_an_offspring_s	死后在后代体内继续生活
+chronicle.living_offspring	在世后代——
+chronicle.long_journey	远行
+chronicle.on_death_you_move_to_the	{0}。死亡后你将转入最近的后代身体，距离 {1} 米。
+chronicle.on_the_brink	生死边缘
+chronicle.pass_life_on_for_several_generations	让生命连续传承数代
+chronicle.pay_the_colony_to_support_oppose	向聚落付款，以支持、反对或提出法律。法律对所有人生效。
+chronicle.place_a_colony_building_block_walls	放置一块聚落建筑方块。墙能保护储备免遭劫掠，也能让睡眠者免受寒冷。
+chronicle.reading_chronicle	正在阅读编年史
+chronicle.recover_from_illness_the_body_remembers	从疾病中康复。身体会记住这份磨难。
+chronicle.recover_from_near_death	从濒死中恢复
+chronicle.recovery	康复
+chronicle.shaping_a_law	左右法律
+chronicle.stay_near_the_nest_until_accepted	在巢穴附近停留，直到被接纳。它能让你夜里保暖、帮助恢复，并分享食物。
+chronicle.survive_winter_it_chills_everyone_sleeping	熬过冬天。露宿者都会受冻。
+chronicle.travel_far_from_the_nest_and	远离巢穴后返回
+chronicle.unbroken_line	血脉不绝
+chronicle.you_inherit_the_offspring_s_skills	你将继承后代的技能和聚落。金钱和编年史仍归你。物品留在你死去的地方。
+colony.approach_your_colony_board	请靠近你聚落的公告板
+colony.board_unavailable	公告板不可用
+colony.body_dead	这具身体已死亡
+colony.bring_food	运送食物
+colony.bring_fuel	运送燃料
+colony.build	建造
+colony.buildings	建筑
+colony.cells	格 
+colony.cells_left	  剩余格数 {0}
+colony.colony	聚落 
+colony.complete	  已完工
+colony.construction	建造工程  
+colony.danger	，危险 {0}%
+colony.danger_2	危险  
+colony.diamond_task_square_building_circle_food	菱形——任务   方形——建筑   圆形——食物   叉号——危险   箭头——你
+colony.energy	  精力 {0}
+colony.food	食物  
+colony.help_colony	帮助聚落
+colony.known_places	已知地点
+colony.m	 米 
+colony.m_wide	 米宽
+colony.no_construction_yet	暂无建造工程
+colony.no_material	没有材料
+colony.no_reports_yet	暂无情报
+colony.no_tasks_yet	暂无任务
+colony.paid	  已支付
+colony.remaining_s	  剩余 {0}%，{1} 秒
+colony.residents	居民 {0}
+colony.stores_of_target_hunger_alarm	   储备 {0}（目标的 {1}%）   饥饿 {2}%   警戒 {3}%
+colony.tasks	任务
+colony.young	（幼崽 {0}）
+craft.bioactivity	生物活性
+craft.cohesion	凝聚力
+craft.conditions	条件
+craft.conductivity	导性
+craft.forecast	预测
+craft.frost	霜冻
+craft.hardness	硬度
+craft.hearth	炉火
+craft.hide_ingredients	隐藏材料
+craft.mass	质量
+craft.recovered_of	回收 {0}/{1}
+craft.result	结果
+craft.show_ingredients	显示材料
+editor.cannot_delete	无法删除保留名称“{0}”
+editor.cannot_save	无法以保留名称“{0}”保存
+editor.created	新文件  
+editor.delete	删除
+editor.edit	无法编辑保留名称“{0}”
+editor.exists	文件 {0} 已存在
+editor.length	文件名长度须为 1–128 个字符
+editor.missing	找不到文件 {0}
+editor.new	新建
+editor.no_file	没有可保存的已打开文件
+editor.open	打开或创建文件
+editor.rename	脚本“{0}”现在是保留名称。请用其他名称保存。
+editor.reserved	名称“{0}”已保留
+editor.result	结果  {0}
+editor.run	运行
+editor.running	运行中…
+editor.save	保存
+editor.saved	已保存  
+editor.unavailable	文件不可用或过长
+events.h	 小时 
+events.min	 分钟
+events.newest_first	最新优先
+events.no_events_yet	暂无事件
+fight.block	格挡
+fight.dodge	闪避
+fight.next	下一步 · 
+fight.strike	攻击
+gestures.added	手势“{0}” · 样本 {1}/{2}
+gestures.another	绘制并添加另一个样本
+gestures.choose	选择一个手势并输入未使用的名称
+gestures.command	命令 {0}（{1:F2}）
+gestures.draw	绘制手势
+gestures.draw_first	请先绘制手势
+gestures.empty	手势库为空
+gestures.failed	手势过小、名称超过 {0} 个字符或手势库已满
+gestures.full	已有 {0} 个样本，请先删除一个
+gestures.name	请先绘制手势并命名
+gestures.nearest	无匹配，最接近的手势 {0}（{1:F2}）
+gestures.recognize	识别
+gestures.redraw	重新绘制
+gestures.rename	重命名所选
+gestures.renamed	名称已更改
+gestures.save	保存样本
+gestures.small	手势过小
+gestures.title	手势
+guide.a_slot_machine_made_of_stone	一台用石头、树枝和树脂做成的老虎机
+guide.actions_train_the_body_s_skills	行动会锻炼身体的技能
+guide.after_death_you_live_on_in	死后你将在后代体内继续生活
+guide.ahead	前方
+guide.ahead_left	左前方
+guide.ahead_right	右前方
+guide.approach_and_stay_there	。走过去并待在那里
+guide.at_the_board_in_the_nest	在巢穴中央的公告板处按 
+guide.at_the_marker	，在标记处
+guide.bag_right_click	——背包，右键点击“
+guide.behind	后方
+guide.behind_left	左后方
+guide.behind_right	右后方
+guide.block_half_the_damage	——格挡一半伤害，
+guide.blocking_halves_damage_dodging_can_avoid	格挡使伤害减半。闪避可能完全躲开，也可能让伤害加重。
+guide.blocks	方块
+guide.body_skills	——身体技能
+guide.bring	请带来“
+guide.bring_it_to_the_nest	把它带回巢穴，
+guide.brushwood	枯枝
+guide.colony_food_is_low	聚落食物不足
+guide.court_nearby_colony_members_to_have	——向附近的聚落成员求偶以繁育后代
+guide.dash_release_at_the_peak_for	——冲刺。在蓄力顶点松开可打出重击
+guide.dodge_at_the_risk_of_a	——闪避，但可能挨得更重
+guide.eat_here	——就地食用
+guide.find	寻找
+guide.food	食物
+guide.food_2	食物
+guide.food_at	食物位于
+guide.fuel_at	燃料位于
+guide.give_held_item_to_nest	——将手持物品交给巢穴
+guide.go_to_the_marker	前往标记处，
+guide.in_the_bottom_row_and_select	”放到底部一排，并用 1–9 选中
+guide.item	物品
+guide.items_on_the_ground_can_be	地上的物品可以拾取
+guide.left	左侧
+guide.lineage_deeds_and_consequences_of_death	——血脉事迹与死亡后果
+guide.look_for	寻找“
+guide.nest_at	巢穴位于
+guide.open_exchange	——打开交易所
+guide.pick_up	——拾取
+guide.pick_up_a_nearby_item	——拾取附近物品
+guide.place_block	——放置方块
+guide.play_against_the_colony_or_treasury	——与聚落或金库对赌。总的来说，输多赢少。
+guide.put	将“
+guide.rest_and_heal_ideally_in_your	——休息疗伤，最好在自己的巢穴里
+guide.right	右侧
+guide.stand_nearby	站在旁边，
+guide.stay_at_the_nest_for_another	请在巢穴再停留 
+guide.strike	——攻击，
+guide.tap_to_strike_double_tap_to	轻点攻击，双击冲刺。按住并在顶点松开，力量更强。
+guide.the_board_shows_colony_needs	公告板显示聚落的需求
+guide.the_chronicle_records_your_lineage_s	编年史记录你血脉的事迹
+guide.the_colony_is_building_shelter	聚落正在建造遮蔽处
+guide.the_colony_is_getting_used_to	聚落正在适应你
+guide.the_nest_needs_fuel_for_warmth	巢穴需要燃料取暖
+guide.then_press	”，然后按 
+guide.then_use	”，然后选“使用”
+guide.trade_here_away_from_colonies	远离聚落时可在此交易
+guide.under_trees	”（在树下），
+guide.walk_hold_the_left_mouse_button	——行走，按住鼠标左键拖动可环顾四周
+guide.you_are_hungry	你饿了
+guide.you_are_under_attack	你正遭到攻击
+guide.you_are_wounded	你受伤了
+guide.you_can_defend_against_a_strike	你可以抵御攻击
+guide.you_can_join_a_colony_of	你可以加入由其他生物组成的聚落
+guide.you_control_this_body	你控制着这具身体
+hints.adjust_display	调整界面显示
+hints.all_keys	全部按键
+hints.bag	背包
+hints.block_half_the_damage	格挡一半伤害
+hints.body	身体
+hints.body_2	身体
+hints.body_readings	——身体状态
+hints.build_or_repair_in_colony	在聚落中建造或修理
+hints.colony	聚落
+hints.colony_board_near_nest	巢穴旁的聚落公告板
+hints.combat	战斗
+hints.console_key	`
+hints.court	求偶
+hints.dash_strike_hold_second_click	冲刺攻击，按住第二次点击
+hints.dodge_risk_more_damage	闪避，可能伤得更重
+hints.eat	吃手中、附近或捕猎
+hints.event_log	事件日志
+hints.exchange	交易所
+hints.give_nest_fuel_food_or_stone	交给巢穴燃料、食物或石头
+hints.inventory	物品栏
+hints.jump_hold_to_gain_speed	跳跃，按住可蓄速
+hints.left_ctrl	左 Ctrl
+hints.lineage_chronicle	血脉编年史
+hints.lmb	左键
+hints.lmb_twice	左键两次
+hints.mark_fuel_or_food	标记燃料或食物
+hints.move	移动
+hints.nearby_slot_machine	附近的老虎机
+hints.pause	暂停
+hints.pick	拾起
+hints.pick_up	拾取
+hints.place	放置
+hints.place_blueprint	放置蓝图
+hints.place_or_take_at_crosshair	在准星处放置或拿取
+hints.q_lmb	Q + 左键
+hints.rest_until_you_move	休息直到移动
+hints.rmb_hold_lmb	按住右键 + 左键
+hints.run	奔跑
+hints.say	说话
+hints.shift_lmb	Shift + 左键
+hints.skills	技能
+hints.space	空格
+hints.strike_hold_until_peak	攻击，按住至顶点
+hints.terminal	终端
+hints.windows	窗口
+hints.world	世界
+hints.wound	伤口
+inventory.area_not_loaded	区域未加载
+inventory.armour	护甲
+inventory.artifacts	神器
+inventory.at_least_two_units_required	至少需要两个单位
+inventory.ate_a_plant	吃了一株植物
+inventory.ate_meat	吃了肉
+inventory.backpack	背囊
+inventory.birth_failed	生育失败——
+inventory.block_above	上面压着方块
+inventory.block_placed	方块已放置
+inventory.block_repaired	方块已修复
+inventory.blocked_above	上方受阻
+inventory.blunt_edge	刃口钝
+inventory.body_readings	——身体状态，
+inventory.brittle	易碎
+inventory.broken	{0}——损坏
+inventory.burns_poorly	不易燃烧
+inventory.burnt	{0}——烧尽
+inventory.cannot_build_here	此处无法建造
+inventory.cannot_build_yet	暂时无法建造
+inventory.cannot_court	无法求偶——
+inventory.cannot_craft_yet	暂时无法制作
+inventory.cannot_eat_now	现在不能进食
+inventory.cannot_give_an_item_yet	暂时无法交出物品
+inventory.cannot_mark_food_here	无法在此标记食物
+inventory.cannot_mark_fuel_here	无法在此标记燃料
+inventory.cannot_pick_up	无法拾取
+inventory.cannot_place	无法放置
+inventory.chunk_boundary	区域边界
+inventory.close	关闭
+inventory.construction_unavailable	建造不可用
+inventory.craft	制作
+inventory.crafting_disabled_in_this_world	此世界已禁用制作
+inventory.crafting_unavailable	制作不可用
+inventory.crumbles	易崩解
+inventory.dismantle	拆解
+inventory.dismantled	{0} · 已拆解 · {1}
+inventory.excess_conductivity	导性过高
+inventory.expected_ntarget	{0} · 预计 {1}%\n目标 ·
+inventory.feet	脚部
+inventory.fire	火灾
+inventory.flawed_parts_fell_apart	有瑕疵的部件散架了
+inventory.food_from_another_nest	别的巢穴的食物
+inventory.food_from_your_nest	自己巢穴的食物
+inventory.food_reserved_for_young	食物留给幼崽
+inventory.food_task_marked	食物任务已标记
+inventory.free_a_slot	请腾出一个格子
+inventory.fuel_task_marked	燃料任务已标记
+inventory.give_the_nest_fuel_food_or	——交给巢穴燃料、食物或石头
+inventory.given_to_nest	已交给巢穴
+inventory.head	头部
+inventory.heavy	沉重
+inventory.hunger	饥饿
+inventory.hunger_prevents_rest	饥饿使你无法休息
+inventory.illness	疾病
+inventory.inedible	不可食用
+inventory.inert	惰性
+inventory.inspect	查看
+inventory.insufficient_materials	材料不足
+inventory.inventory	物品栏
+inventory.item_fell_apart	物品散架了
+inventory.item_was_not_crafted	物品并非制作所得
+inventory.killed	被杀
+inventory.legs	腿部
+inventory.lightning	雷击
+inventory.lmb_inspect_rmb_actions	左键 · 查看    右键 · 操作
+inventory.low_conductivity	导性低
+inventory.match	匹配 {0}% · {1}
+inventory.maturity	成熟度
+inventory.near_the_age_limit	接近寿命上限
+inventory.nest_accepts_fuel_safe_food_and	巢穴接收燃料、安全的食物和石头
+inventory.nest_colony	巢穴 · 聚落 
+inventory.nest_not_accepting_items_yet	巢穴暂不接收物品
+inventory.nest_only_stores_flawless_items	巢穴只储存无瑕疵的物品
+inventory.nest_stores_empty	巢穴储备已空
+inventory.nest_too_far_away	巢穴太远
+inventory.nights_are_cold_outside_the_nest	巢穴外的夜晚很冷。
+inventory.no_building_material	没有建筑材料
+inventory.no_building_site	没有建造工地
+inventory.no_colony_to_build_for	没有可为之建造的聚落
+inventory.no_food_nearby	附近没有食物
+inventory.no_hearth_or_frost_here	此处既无炉火也无霜冻
+inventory.no_items	没有物品
+inventory.no_room_here	这里没有空间
+inventory.not_hungry	不饿
+inventory.nothing_here	这里什么也没有
+inventory.nothing_left	什么也没剩下
+inventory.nothing_to_give	没有可交出的东西
+inventory.object_too_large	物体过大
+inventory.offspring_born	后代出生了
+inventory.old_age	衰老
+inventory.old_age_2	衰老
+inventory.only_poisonous_food_here	这里只有有毒的食物
+inventory.outside_world	世界之外
+inventory.overheats	过热
+inventory.permission_denied	权限不足
+inventory.pockets	口袋
+inventory.poisoning	中毒
+inventory.previous_attempt_still_in_progress	上一次尝试仍在进行
+inventory.prey_escaped	猎物逃走了
+inventory.returned	回收 {0}
+inventory.scrap	废料
+inventory.select_fuel_food_or_stone_in	请在底部一排选择燃料、食物或石头
+inventory.someone_else_s_item	他人的物品
+inventory.space_occupied	位置已占用
+inventory.split	拆分
+inventory.stay_in_the_nest_to_join	留在巢穴中以加入聚落
+inventory.stone_hammer_required	需要石锤
+inventory.successful_hunt	狩猎成功
+inventory.take	拿取
+inventory.tangles	易缠结
+inventory.the_line_ended_a_new_life	血脉断绝。新的生命将在别处开始。
+inventory.too_light	过轻
+inventory.too_little_energy_to_build	精力不足，无法建造
+inventory.too_little_energy_to_craft	精力不足，无法制作
+inventory.too_little_material	材料太少
+inventory.too_many_build_requests	建造请求过多
+inventory.toxic	有毒
+inventory.unequip	卸下
+inventory.unknown_cause	原因不明
+inventory.unknown_object	未知物体
+inventory.unknown_result	未知结果
+inventory.unusable_item	无法使用的物品
+inventory.use	使用
+inventory.used	已用  {0} / {1}
+inventory.wind	大风
+inventory.wrong_height	高度不对
+inventory.you_died	你死了 (
+inventory.you_live_on_in_an_offspring	你在后代体内继续生活
+market.already_known	已经知晓
+market.already_known_2	已经知晓
+market.approach_a_trading_post_to_trade	请靠近交易点进行交易
+market.at	{0}，位于（{1}，{2}）
+market.balance	余额 
+market.balance_returns_to_the_client_in	{0} 秒后余款退还委托人
+market.balance_returns_to_the_student_in	{0} 秒后余款退还学员
+market.body_dead	身体已死亡
+market.borrowing_second_instalment_after_growth_or	，借入 {0}–{1}。第二期款在聚落增长后支付，否则退还。聚落覆灭则债务作废。
+market.bought_at	已购 #{0}：{1}，位于（{2}，{3}），
+market.bounties	悬赏
+market.bounty	悬赏
+market.buy	购买
+market.buy_2	购买 
+market.buy_lesson	购买课程
+market.buy_order	买单
+market.buy_report	购买情报
+market.buy_report_2	购买情报
+market.buyer	买家
+market.cancel_bounty	取消悬赏
+market.cannot_trade_with_yourself	不能和自己交易
+market.cannot_trade_with_yourself_2	不能和自己交易
+market.caravan	商队 #{0} {1} → {2}：{3} {4}，
+market.caravan_2	商队
+market.caravan_raid	商队遇袭
+market.caravans	商队
+market.check_the_report_on_site_within	请在 {0} 秒内到现场核实情报
+market.coins	金币
+market.coins_2	，{0} 金币
+market.colony	聚落 
+market.colony_2	聚落 {0} → {1} · {2} {3}
+market.colony_3	聚落 {0}
+market.colony_debt	{0} → 聚落 {1} · 债务 {2}
+market.colony_not_found	找不到聚落
+market.colony_per_energy_unit	聚落 {0} · {1}，每单位精力 {2}
+market.colony_per_energy_unit_2	#{0} 聚落 {1}：{2}，每单位精力 {3}，
+market.colony_risk	聚落 {0} · 风险 {1}
+market.colony_risk_rate	聚落 {0}：风险 {1}，利率 {2}，
+market.colony_sells	聚落 {0} 出售 {1} {2}
+market.colony_sells_up_to_for_coins	聚落 {0} 出售 {1}，最多 {2}，价格 {3} 金币，
+market.creature	生物 
+market.creature_2	生物 {0}
+market.dangerous_place	危险地点
+market.dangerous_place_2	危险地点
+market.deal	交易
+market.deal_not_found	找不到交易
+market.deals_disabled_in_this_world	此世界已禁用交易
+market.deals_disabled_in_this_world_2	此世界已禁用交易
+market.deals_unavailable	交易不可用
+market.deals_unavailable_2	交易不可用
+market.debt_second_instalment_rate_n	债务 {0}，第二期款 {1}，利率 {2}。\n
+market.demand	需求
+market.done	完成
+market.due_in_s	{0} 秒后到期
+market.empty	空
+market.exchange_unavailable	交易所不可用
+market.fee	，手续费 
+market.food_source	食物来源
+market.food_source_2	食物来源
+market.fuel	燃料
+market.goods	货物
+market.guard_contribution	护卫出资
+market.guards_guard_fund_coins_held	护卫 {0}，护卫基金 {1} 金币，托管 {2}，（{3}，{4}）
+market.guards_guard_fund_held_n	护卫 {0}，护卫基金 {1}，托管 {2}。\n
+market.hire_guards	雇佣护卫
+market.insufficient_funds	资金不足
+market.insufficient_funds_2	资金不足
+market.insufficient_goods	货物不足
+market.invalid_price	价格无效
+market.invalid_terms	条款无效
+market.invalid_terms_2	条款无效
+market.invalid_volume	数量无效
+market.inventory_full	物品栏已满
+market.item_not_traded	此物品不可交易
+market.lend	放贷
+market.lesson	课程
+market.lesson_in_skill	技能课程 {0} · {1}
+market.lesson_with_skill_to_level_coins	课程 #{0}，导师 {1}：技能 {2} 至 {3} 级，{4} 金币，
+market.lessons_and_news	课程与消息
+market.lessons_given	，已授课 {0}
+market.loan	借款
+market.loan_colony_debt_rate	借款 #{0}：{1} → 聚落 {2}，债务 {3}，利率 {4}，
+market.loans	借款
+market.loans_repaid_overdue	已还借款 {0}，逾期 {1}
+market.lost_cargo_is_refunded	丢失的货物会退款
+market.lot_not_found	找不到货品批次
+market.mine	（我的）
+market.more_common_than_usual_worldwide	全世界比往常更常见
+market.ncaravan_returning	\n商队返程中
+market.nif_the_colony_dies_only_its	\n若聚落覆灭，只退还其剩余资金
+market.no_caravans_or_surplus	没有商队或余货
+market.no_lessons_or_news	没有课程或消息
+market.no_loans_needed_now	目前无人需要借款
+market.no_loans_or_borrowers	没有借款或借款人
+market.no_open_bounties	没有进行中的悬赏
+market.no_open_deals	没有进行中的交易
+market.no_such_colony	没有这个聚落
+market.no_such_deal	没有这笔交易
+market.no_trades_yet	尚无成交
+market.nobody_yet	暂时无人
+market.not_borrowing_now	，目前不借款
+market.nothing_to_give	没有可交出的东西
+market.offer_lesson	开设课程
+market.open_deals	进行中的交易
+market.order_cancelled	订单已取消
+market.order_caravan	订派商队
+market.order_expired	订单已过期
+market.order_filled	订单已成交
+market.order_queued	订单已排队
+market.outside_trading_area	在交易区域之外
+market.outstanding_debt_is_lost_if_the	，若聚落覆灭，未还债务作废
+market.overdue	，已逾期
+market.pay_per_energy_unit_delivered_remaining	每送达一单位精力支付 {0}，剩余 {1}。\n
+market.player	玩家
+market.practice_is_required_to_advance_if	需要练习才能进步。任一方离开，余款退还学员。
+market.price	价格
+market.price_for_nlosses_and_raids_are	价格 {0}，数量 {1}。\n运输途中可能损耗或遇袭。\n
+market.price_seller_trust_nreports_may_be	价格 {0}。卖家信誉 {1}。\n情报可能不实或过时。\n
+market.price_up_to_level_held_n	价格 {0}，最高 {1} 级，托管 {2}。\n
+market.price_up_to_level_nlessons_given	价格 {0}，最高 {1} 级。\n已授课 {2}。\n
+market.raid	劫掠
+market.rarer_than_usual_worldwide	全世界比往常更稀少
+market.rate_risk_n	利率 {0}，风险 {1}。\n
+market.refund_of_if_nobody_on_your	若你方无人到现场证实情报，退还 {0}
+market.refund_s	退款 {0}，{1} 秒
+market.refunded_if_unconfirmed	未经证实则退还 {0}{1}
+market.remaining_s_balance_returns_to_client	剩余 {0}，{1} 秒，余款退还委托人{2}
+market.remove_bounty	撤销悬赏
+market.repaid_overdue_n	已还 {0}，逾期 {1}。\n
+market.returning	，返程中
+market.second_instalment_due_in_s	第二期款 {0}，{1} 秒后到期
+market.select_a_deal_to_see_its	选择一笔交易查看条款
+market.sell	出售
+market.sell_2	出售 
+market.sell_order	卖单
+market.sell_report	出售情报
+market.seller_trust_coins	#{0} 卖家 {1}（信誉 {2}）：{3}，{4} 金币，
+market.seller_trust_held_n	卖家信誉 {0}，托管 {1}。\n
+market.skill	技能 {0} · {1}，{2}
+market.someone_else_s_deal	他人的交易
+market.someone_else_s_deal_2	他人的交易
+market.stomach_full	胃已饱
+market.stomach_full_2	胃已饱
+market.stone	石头
+market.supply	供应
+market.teacher_skill_to_level_coins	导师 {0}：技能 {1} 至 {2} 级，{3} 金币
+market.terms_unmet	未满足条款
+market.terms_unmet_2	未满足条款
+market.the_entire_treasury_covers_arrears	全部金库用于抵偿欠款
+market.the_second_instalment_is_paid_only	仅当聚落增长时支付第二期款，否则退还。\n若聚落覆灭，未还债务作废。
+market.the_seller_is_paid_for_deliveries	卖家按送达量收款。余款退还付款人。
+market.to_pay	应付 
+market.to_receive	应收 
+market.too_far_away	距离太远
+market.too_far_away_2	距离太远
+market.too_many_deals	交易过多
+market.too_many_lots_of_this_item	该物品的挂单批次过多
+market.too_many_open_deals	进行中的交易过多
+market.too_many_requests	请求过多
+market.too_many_requests_2	请求过多
+market.treasury	金库
+market.trust_held_s	信誉 {0}，托管 {1}，{2} 秒
+market.undelivered_goods_refunded	未送达的货物会退款
+market.unknown_order_type	未知订单类型
+market.unused_funds_return_to_student	，未用款项退还学员{0}
+market.usual_worldwide_supply	全世界供应量正常
+market.vault	库房
+market.view_only_body_dead	仅可查看，身体已死亡
+market.view_only_exchange_unavailable	仅可查看，交易所不可用
+market.volume	数量
+market.volume_2	数量
+market.withdraw	撤回
+market.withdraw_lesson	撤回课程
+market.you_have_no_deals	你没有任何交易
+market.your_deals	你的交易
+market.your_order	你的订单
+market.your_orders	你的订单
+menu.back	返回
+menu.cancel	取消
+menu.check_the_ip_address	请检查 IP 地址
+menu.confirm	确认
+menu.connect	连接
+menu.connecting	连接中…
+menu.connection_cancelled	连接已取消
+menu.continue	继续
+menu.could_not_connect	无法连接
+menu.create	创建
+menu.disconnect	断开连接
+menu.enter_a_world_name_from_the	请输入列表中的世界名称
+menu.host	主机
+menu.my_address	我的地址
+menu.network	网络
+menu.network_transport_unavailable	网络传输不可用
+menu.network_unavailable	网络不可用
+menu.play	开始游戏
+menu.quit	退出
+menu.saved_world_to_launch	要启动的已存世界
+menu.server	服务器
+menu.server_address	服务器地址
+menu.server_started	服务器已启动
+menu.settings	设置
+menu.test	测试
+menu.worlds	世界
+pause.could_not_save_world	无法保存世界
+pause.main_menu	主菜单
+pause.paused	已暂停
+pause.save	保存
+pause.world_saved	世界已保存
+settings.display_and_controls	显示与操控
+settings.effects	特效
+settings.frame_rate	帧率
+settings.fullscreen	全屏
+settings.graphics	画面
+settings.grass	草地
+settings.grass_density	草地密度
+settings.grass_shadows	草地阴影
+settings.high	高
+settings.language	语言
+settings.low	低
+settings.master_volume	主音量
+settings.medium	中
+settings.music	音乐
+settings.off	关
+settings.on	开
+settings.particles	粒子
+settings.quality	画质
+settings.resolution	分辨率
+settings.restore_defaults	恢复默认
+settings.shadows	阴影
+settings.size	{0} × {1}
+settings.sound	声音
+settings.touch_controls	触屏操控
+settings.ultra	极高
+settings.unlimited	无限制
+settings.vertical_sync	垂直同步
+skills.effect_buildefficiency	建造效率
+skills.effect_chargerate	蓄力速度
+skills.effect_coldresist	寒冷损耗
+skills.effect_craftcost	制作精力消耗
+skills.effect_craftmatch	制作匹配度
+skills.effect_dashreach	突进速度
+skills.effect_dodgechance	闪避几率
+skills.effect_familiarityrate	熟悉度增长
+skills.effect_flameefficiency	火焰效率
+skills.effect_gatheryield	采集产量
+skills.effect_guardcost	格挡精力消耗
+skills.effect_handleweight	可搬运重量
+skills.effect_hazardresist	天气伤害
+skills.effect_knockbacktaken	受到的击退
+skills.effect_lessongain	课程经验
+skills.effect_minespeed	开采速度
+skills.effect_salvagechance	回收几率
+skills.effect_slopepenalty	地形减速
+skills.effect_spatialmemory	路线记忆
+skills.effect_stressgain	压力增长
+skills.effect_toolwear	工具磨损
+skills.effect_willcost	意志消耗
+skills.event_charge	蓄力攻击
+skills.event_cold	经受寒冬
+skills.event_dash	突进
+skills.event_dodge	闪避
+skills.event_flame	携带火种
+skills.event_gather	采集木材
+skills.event_guard	格挡
+skills.event_handle	搬动物体
+skills.event_hazard	熬过险境
+skills.event_impact	承受打击
+skills.event_lesson	付费课程
+skills.event_mine	加工石料
+skills.event_route	熟悉路线
+skills.event_salvage	拆解回收
+skills.event_social	邂逅
+skills.event_sprint	疾跑
+skills.event_stress	应对压力
+skills.event_terrain	崎岖地形
+skills.event_tool	使用工具
+skills.event_will	抑制反射
+skills.invest	投入经验
+skills.invest_change	效果变化
+skills.name_acclimation	环境适应
+skills.name_aptitude	悟性
+skills.name_artisanry	匠艺
+skills.name_composure	沉着
+skills.name_diplomacy	交际
+skills.name_footwork	步法
+skills.name_grip	握力
+skills.name_hearthkeeping	守火
+skills.name_lunge	突进
+skills.name_masonry	砌筑
+skills.name_parry	招架
+skills.name_poise	定力
+skills.name_salvaging	回收
+skills.name_steadiness	稳健
+skills.name_stonecutting	石工
+skills.name_surefoot	稳足
+skills.name_thrift	节俭
+skills.name_toolcare	工具养护
+skills.name_wayfinding	寻路
+skills.name_weatherproof	耐候
+skills.name_willpower	意志
+skills.name_woodcraft	林艺
+skills.pool	储存经验
+skills.pool_low	获取更多经验后再投入
+skills.already_in_graph	已在图中
+skills.attack	攻击
+skills.auto_links_off	自动连接：关
+skills.auto_links_on	自动连接：开
+skills.available_links	可用连接 · 
+skills.branch_pruned	分支已修剪
+skills.branch_pruned_here	此处分支已修剪
+skills.call	呼唤
+skills.cannot_prune_the_first_skill_s	无法修剪首个技能的分支
+skills.care	照料
+skills.carrying_capacity	负重上限
+skills.construction	建造
+skills.cost	 (花费 
+skills.crafting	制作
+skills.create_link_cost	建立连接 (花费 
+skills.damage_taken	受到的伤害
+skills.decay_in_cycles	环内衰减 ×
+skills.detection_radius	侦测半径
+skills.digestion	消化
+skills.eating_speed	进食速度
+skills.endurance	耐力
+skills.energy_capacity	精力上限
+skills.feeding	进食
+skills.fertility	繁殖力
+skills.fit_graph	适应窗口
+skills.floor	，下限 
+skills.focus	  专注 ×
+skills.food_transfer	食物传递
+skills.frozen	，已冻结
+skills.group_bonus	群体加成
+skills.group_growth	群体成长 ×
+skills.hauling	搬运
+skills.healing_at_rest	休息时恢复
+skills.health_capacity	生命上限
+skills.idle	闲置
+skills.inactive	 · 未生效
+skills.learn_via	学习途径 
+skills.learned	已习得
+skills.level	等级 
+skills.link_required	需要连接
+skills.link_to_learn_a_neighbouring_skill	建立连接以学习相邻技能
+skills.link_to_learned_skill_required	需要与已习得技能相连
+skills.linked_grows_with_practice	已连接，随练习成长
+skills.menace	威慑
+skills.movement	移动
+skills.moving_nest	迁移巢穴
+skills.neighbours	  相邻 ×
+skills.new_link	新连接 · 
+skills.nnext_level	\n下一级 
+skills.no_direct_effect_yet	暂无直接效果
+skills.no_link_to_a_learned_skill	未与任何已习得技能相连
+skills.no_links_the_bar_shows_progress	没有可用连接。进度条显示距下一个的进度。
+skills.no_training_actions	没有训练行为
+skills.offspring_care	照料后代
+skills.one_skill_must_already_be_learned	其中一个技能必须已习得
+skills.peak	峰值 
+skills.pickup	拾取
+skills.placement	放置
+skills.prune	修剪
+skills.prune_branch_skills_freeze_until_restored	修剪分支？技能将冻结直到恢复
+skills.prune_for_free	免费修剪
+skills.reproduction_cost	繁殖消耗
+skills.reserves	储备
+skills.rest	休息
+skills.rest_2	休息
+skills.restore_branch_cost	恢复分支 (花费 
+skills.restore_branch_via	恢复分支途径 
+skills.running_speed	奔跑速度
+skills.scent	嗅觉
+skills.select_a_skill_or_link_to	选择技能或连接以执行操作。拖动平移，滚轮缩放。
+skills.skills_in_cycles_fade_slower_and	处于环中的技能衰退更慢，成长可能更快
+skills.storage	储存
+skills.storage_efficiency	储存效率
+skills.strike_cooldown	攻击冷却
+skills.strike_power	攻击力量
+skills.talent	天赋 
+skills.tempo	节奏
+skills.this_is_the_branch_s_only	这是该分支唯一的连接。修剪会冻结其中的技能，并加快别处的成长。
+skills.toughness	韧性
+skills.training	训练 · 
+skills.transfer	传递
+skills.unknown_action	未知行为
+skills.vitality	生命力
+skills.walking	步行
+skills.walking_energy_cost	步行精力消耗
+skills.windows	窗口
+slot.anywhere	 任意位置 · 
+slot.average_return_per_coins	每 100 金币平均返还 · 
+slot.balance	余额
+slot.bank	奖池
+slot.bet	下注
+slot.bet_2	，下注 
+slot.bet_limit	下注上限
+slot.bet_limit_2	下注上限 
+slot.bet_rejected	下注被拒绝
+slot.bonus	x2 - 奖励局数：{0}\nx3 - 奖励局数：{1}\nx4 - 奖励局数：{2}\nx5 - 奖励局数：{3}
+slot.coins_per_line	每线金币
+slot.free_spin	免费旋转 
+slot.free_spins	次免费旋转 · 
+slot.insufficient_bank_funds	奖池资金不足
+slot.lines	线数
+slot.machine_busy	机器占用中
+slot.machine_did_not_respond	机器没有响应
+slot.machine_too_far_away	机器太远
+slot.machine_unavailable	机器不可用
+slot.machines_disabled_in_this_world	此世界已禁用老虎机
+slot.no_machine_nearby	附近没有机器
+slot.no_win	未中奖
+slot.payouts_per_row	每排赔付
+slot.replaces_any_prize_symbol	可替代任意中奖图案
+slot.spin	旋转
+slot.treasury	金库
+slot.wild	可替代其他图案\nx5 - 
+slot.winnings	赢得 
+terminal.submit	提交
+terminal.title	终端
+view.block_readiness	格挡就绪
+view.chronicle	编年史
+view.colony_needs	聚落需求
+view.craft_calculation	制作计算
+view.damage_and_speech	伤害与话语
+view.deed_sound	事迹音效
+view.dodge_readiness	闪避就绪
+view.events	事件
+view.everywhere	处处
+view.hidden_elements_can_be_restored_at	隐藏的元素可随时恢复
+view.hunger_cold_wounds	饥饿、寒冷、伤势
+view.jump_charge	跳跃蓄力
+view.large	大
+view.mining_time	开采时间
+view.music_when_thriving	兴旺时播放音乐
+view.near_body	身体附近
+view.normal	标准
+view.on_screen	屏幕上
+view.radio	电台
+view.reset_all	全部重置
+view.slot_machine	老虎机
+view.small	小
+view.sound	声音
+view.sprint_stamina	疾跑耐力
+view.strike_lines	攻击轨迹
+view.strike_readiness	攻击就绪
+window.close	关闭
+window.view	视图
+worlds.apply_speed_and_population	应用速度和数量
+worlds.autosave	自动保存
+worlds.buildings	建筑
+worlds.colony_knowledge	聚落知识
+worlds.colony_splitting	聚落分裂
+worlds.continue_n	继续\n
+worlds.could_not_create_world	无法创建世界
+worlds.could_not_delete_world	无法删除世界
+worlds.could_not_enter_world	无法进入世界
+worlds.could_not_load_world	无法加载世界
+worlds.could_not_save_or_close_world	无法保存或关闭世界
+worlds.count.few	个世界
+worlds.count.many	个世界
+worlds.count.one	个世界
+worlds.count.other	个世界
+worlds.creature_limit	生物上限
+worlds.current	（当前）
+worlds.data_unavailable	数据不可用
+worlds.delete	删除
+worlds.delete_world	删除世界
+worlds.delete_world_and_its_saves	删除世界“{0}”及其存档？
+worlds.difficulty	难度
+worlds.disabled	已禁用
+worlds.easy	简单
+worlds.economy	经济
+worlds.edit	编辑
+worlds.enter	进入
+worlds.enter_a_world_name_without_reserved	请输入不含保留字符的世界名称
+worlds.enter_numbers_for_speed_and_population	请为速度和数量输入数字
+worlds.extreme	极限
+worlds.generation	{0}   第 {1} 代
+worlds.hard	困难
+worlds.limit	{0}
+worlds.load_error	加载错误
+worlds.loading	加载中…
+worlds.mating_loci	相容性基因
+worlds.menu	菜单
+worlds.min	5 分钟
+worlds.min_2	2 分钟
+worlds.min_3	1 分钟
+worlds.name_changed	名称已更改
+worlds.name_taken_or_world_unavailable	名称已被占用或世界不可用
+worlds.new_world	新世界
+worlds.no_saved_worlds_yet	暂无已存世界
+worlds.normal	普通
+worlds.periodic_genotype_overwrite	定期基因选择
+worlds.player_stress	玩家压力
+worlds.remove_invalid_characters_from_the_world	请删除世界名称中的无效字符
+worlds.rename	重命名
+worlds.rivers	河流
+worlds.s	30 秒
+worlds.s_2	15 秒
+worlds.save_and_return	保存并返回
+worlds.save_changed_select_world_again	存档已变更，请重新选择世界
+worlds.settings_applied	设置已应用
+worlds.shelters	遮蔽处
+worlds.social_relief	社交减压
+worlds.speed	{0:F2}
+worlds.stress_contagion	压力传染
+worlds.stress_sources	压力来源
+worlds.structures	结构
+worlds.time_scale	时间流速
+worlds.train_transplant_guests	训练新来者
+worlds.wait_for_loading_to_finish	请等待加载完成
+worlds.world_name	世界名称
+worlds.world_name_already_taken	世界名称已被占用
+
+market.status.0	按基准价计的产出
+market.status.1	成年劳动者
+market.status.2	人均产出
+market.status.3	生者成交额
+market.status.4	成交额 / 货币
+market.status.5	债务 / 货币
+market.status.6	食物可用天数
+market.status.7	燃料可用天数
+market.status.8	影子成交额
+market.status.9	不含影子的库房成交额
+market.status.10	价格指数（基期 100）
+market.status.11	成交货物种类
+market.status.summary	周期 {0} 秒，已结束 {1}，窗口 {2}，一篮子 {3}。预热成交 {4}，成交额 {5}。商队 {6}。
+market.status.basis	产出按基准价计算食物和石头。指数要求每种货物都有生者成交。一天 = {0} 秒。窗口变化按从旧到新排列。
+market.status.server	报告可在世界服务器上查看
+market.status.stable	无持续信号
+market.status.boom	繁荣：产出与生产率增长
+market.status.cool	降温：产出增长放缓
+market.status.recession	衰退：产出连续两次下降
+market.status.up	通货膨胀：篮中多数货物涨价
+market.status.down	通货紧缩：篮中多数货物降价
+market.status.short	数据不足。需要 {0} 个周期
+market.status.threshold	阈值 {0:P1}。价格信号要求两次比较中多数货物达标。
+market.status.debt	债务压力达到或超过 {0:F2}
+market.status.spread	{0} 价差 {1}
+market.status.lack	#{0} 最近一次远期短缺——食物 {1:F1}，燃料 {2:F1}
+hint.irony.0	任何问题都能解决……只要你跑得够快
+hint.irony.1	输得漂亮也是一种战略
+hint.irony.2	如果一切都按计划进行，那你肯定漏看了什么
+hint.irony.3	当你久久凝视贴图的深渊，深渊也开始为你加载 LOD。
+hint.irony.4	英雄主义，就是躲在掩体后面等血条回满的艺术。
+hint.philosophy.0	你没有迷路。你只是走丢了
+hint.philosophy.1	不要追逐名利，要追逐人气和财富
+hint.philosophy.2	巧合不过是你还没弄懂的规律
+hint.philosophy.3	“杀不死我们的，使我们更强大。”顺便还给点升级经验。
+hint.mechanics.0	如果首领把头卡在墙里了，请表示一下同情
+hint.mechanics.1	我们的 NPC 采用最前沿的液态 AI 架构。如果它们乱哄哄地转圈跑，可能是神经网络……有点漏了。
+hint.mechanics.2	你的背包违反了拓扑学和欧几里得几何的一切已知定律
+hint.mechanics.3	快速旅行节省时间，却剥夺了你在路上迷路的宝贵机会
+hint.meta.0	按 Alt + F4 进行优化。出门摸摸草，寻求灵魂的开悟
+hint.meta.1	只要熬夜熬得够久，你也能开发出 The Ravine
+hint.meta.2	有时候，最好的版本就是那个更新的版本
+hint.meta.3	别忘了存档。否则 C# 垃圾回收器清掉的可不只是无主对象，还有你最近三小时的完美流程。
+hint.meta.4	如果你看到了这段文字，说明我们大吹特吹的资源预加载算法又失灵了
+hint.meta.5	本游戏制作过程中没有动物受到伤害，只坏了几个键盘
+hint.meta.6	我们本想在这里放一句莎士比亚，后来觉得 bug 笑话更接地气
+hint.meta.7	我们使用最前沿的 AI 架构。所以如果首领赢了，那不是脚本——只是你有点菜。科学认证。
+hint.irony.5	没有巢穴的夜晚，不过是一堂免费的观星课，一直上到冻伤为止。
+hint.irony.6	你不是穷——你只是在防止经济过热。
+hint.irony.7	聚落挨饿不是危机，是一项激励计划。
+hint.irony.8	姿势优美地摔进峡谷并不会让你落得轻些，但编年史会欣赏的。
+hint.philosophy.4	真正的不朽，是后代继承了你的债务和挨冻的习惯。
+hint.philosophy.5	法律对所有人一视同仁。只是勒某些人勒得松一点。
+hint.philosophy.6	当你们还在争论公平时，冬天正悄悄打磨它的论据。
+hint.philosophy.7	土地骗不了：你给它什么，它就呼吸什么。
+hint.mechanics.4	你也可以和影子做交易——只是别奇怪它不关心你的难处。
+hint.mechanics.5	同一根木头不会暖你两回，不过一堆好火很快就能招来邻居。
+hint.mechanics.6	老虎机记得你的财富，比你自己记得还久。
+hint.mechanics.7	如果周围所有人突然朝同一个方向跑，也许不该怪风。
+hint.meta.8	这里没有脚本。一切出岔子的事，都是自己长出来的。
+hint.meta.9	世界与你一同成长——所以别指望它会自己累倒。
+hint.meta.10	每当你以为自己懂了经济，某处就又诞生了一支商队。
+hint.meta.11	模拟世界可不会等你把那句深刻的话写完。
+
+hud.minimal	极简
+hud.standard	标准
+hud.detailed	详细
+hud.custom	自定义
+hud.apply	应用
+hud.motion	减弱动态效果
+ui.find	搜索
+ui.details	详情
+ui.discard	放弃更改
+ui.help	帮助
+ui.errors	错误
+ui.output	输出
+ui.ring	环色——天赋 · 弧——等级进度
+ui.reference	参考
+ui.last	最近成交
+ui.limit	单价上限
+ui.stock	库存
+ui.pending	等待回复
+ui.liquidity	此限价下
+ui.age	报价时长（秒）
+ui.buckets	区间
+worlds.cycles	周期 {0}
+worlds.seed	种子 {0}
+worlds.entropy	熵 {0}
+worlds.no_preview	无预览数据
+worlds.features_none	标准地形
+hints.market	市场
+item.Toadstool	毒蝇伞
+item.Porchini	牛肝菌
+item.Saffron	松乳菇
+item.SolidBlock	石块
+market.time_span	时间跨度 {0}
+editor.status_show	显示输出
+editor.status_hide	隐藏输出
+editor.console_show	显示控制台
+editor.console_hide	隐藏控制台
+skills.manage_links	管理连接
+laws.Accepted	已接受。
+laws.BadRequest	无效请求。
+laws.Busy	忙碌中，请稍后再试。
+laws.Dead	死亡状态下不可用。
+laws.NoColony	你尚未加入聚落。
+laws.NoMoney	钱币不足。
+laws.NotReady	尚未就绪。
+laws.OfferTooLow	出价过低。
+laws.Refused	已拒绝。
+laws.StorageTooLow	聚落能量不足。
+laws.accepted	已接受。
+laws.acceptedId	第 {0} 号法令已通过。
+laws.add	添加规则
+laws.asked	索价：{0}
+laws.axis.Aggression	攻击性
+laws.axis.Exploration	探索欲
+laws.axis.FoodGrowth	食物生长
+laws.axis.FoodValue	营养价值
+laws.axis.Juvenile	幼体成长
+laws.axis.LearningRate	学习速率
+laws.axis.Metabolism	新陈代谢
+laws.axis.Mutation	变异
+laws.axis.Pheromone	信息素
+laws.axis.SeasonAmplitude	季节起伏
+laws.axis.SeasonPeriod	季节时长
+laws.axis.Starvation	饥饿
+laws.axis.Toxicity	毒性
+laws.axis.VirusSpread	病毒传播
+laws.back	返回
+laws.balance	{0} → {1}
+laws.base	基准 ×1
+laws.budget	预算：{0} / {1}
+laws.changed	仅看已变更
+laws.changedCost	费用已变动，请重新确认。
+laws.colony	聚落 {0}
+laws.confirm	确认
+laws.contributors	影响来源
+laws.creature	生灵 #{0}
+laws.delete	丢弃
+laws.discard	丢弃未保存的草案？
+laws.down	降低 {0}
+laws.draft	新法令
+laws.empty	尚无生效法令。
+laws.energy	能量：{0}
+laws.error.BadAxis	未知规则。
+laws.error.BadValue	无效数值。
+laws.error.CodexFull	法典已满。
+laws.error.DeltaTooLarge	改动幅度过大。
+laws.error.EmptyLaw	法令未作任何修改。
+laws.error.EnergyTooSmall	投入能量过少。
+laws.error.Inadmissible	法令不被允许。
+laws.error.InsufficientEnergy	能量不足。
+laws.error.NoPurse	未找到能量来源。
+laws.error.NoSuchLaw	未找到该法令。
+laws.error.None	无错误。
+laws.error.NotAuthority	仅服务器可修改法令。
+laws.error.OutOfBounds	超出允许范围。
+laws.error.TooManyAxes	单条法令涉及过多规则。
+laws.expired	第 {0} 号法令已失效。
+laws.external	外界 {0}
+laws.fee	提议费用：{0} 能量
+laws.find	查找规则
+laws.heading	生息法典
+laws.help.Aggression	敌意与攻击倾向。
+laws.help.Exploration	尝试新行为与探索新区域的动力。
+laws.help.FoodGrowth	植物与食物的再生速度。
+laws.help.FoodValue	进食获得的能量。
+laws.help.Juvenile	幼体成长与维持比例。
+laws.help.LearningRate	生灵神经网络的适应速度。
+laws.help.Metabolism	生物体的基础能量消耗。
+laws.help.Mutation	后代的基因变异频率。
+laws.help.Pheromone	巢穴与路径信息素的持续强度。
+laws.help.SeasonAmplitude	冬夏温差强度。
+laws.help.SeasonPeriod	完整季节循环的时长。
+laws.help.Starvation	能量耗尽时的饥饿伤害。
+laws.help.Toxicity	有毒食物造成的伤害。
+laws.help.VirusSpread	病原体在生物间传播的几率。
+laws.how	计算方式
+laws.identity	第 {0} 号法令 · {1}
+laws.key	法典按键：{0}
+laws.loading	正在加载法典…
+laws.math	惯性 {0} · 衰减 {1} · 淘汰 {2}
+laws.measured	实测
+laws.minimum	最低投入：{0}
+laws.money	钱币：{0}
+laws.more	 另有 {0} 项
+laws.nearest	打开第 {0} 号法令
+laws.noInfluence	尚无法令影响此规则。
+laws.noMatches	无匹配项。
+laws.now	当前：{0}
+laws.offer	出价钱币
+laws.oppose	反对
+laws.opposition	反对度：{0}
+laws.pending	等待服务器响应…
+laws.personal	亲自
+laws.pick	选择规则
+laws.player	玩家 {0}
+laws.prior	先验
+laws.propose	提议
+laws.pulls	当前法令与反对力量对此规则的牵引。
+laws.range	允许范围：{0} .. {1}
+laws.remove	移除
+laws.request	 · 请求 Δ={0} (×{1})
+laws.reset	重置
+laws.resume	继续草案
+laws.review	花费 {1} 能量用于 {0}？
+laws.reviewAxis	规则 {0}
+laws.reviewLaw	第 {0} 号法令
+laws.reviewVia	向 {2} 出价 {1} 钱币以花费 {3} 能量用于 {0}？
+laws.search	搜索法令、规则或作者
+laws.showAll	显示全部
+laws.solo	经由聚落游说需要启用经济系统。
+laws.source	定价：{0}（样本 {1}）
+laws.standalone	此法令的单独影响：
+laws.strength	支持度：{0}
+laws.support	支持
+laws.supportValue	支持 {0}
+laws.switch	在直接支付与经由聚落游说之间切换
+laws.theirEnergy	聚落能量
+laws.title	法典
+laws.together	与其他生效法令的叠加影响：
+laws.trade	在预算内调整下列规则。幅度越大，代价越高。
+laws.unavailable	不可用
+laws.up	提高 {0}
+laws.values	{0}：代价 {1}，范围 [{2}; {3}]，反对 {4}，θ={5} (×{6})，实效 ×{7}
+laws.via	经由聚落
+laws.world	世道
+laws.zero	0

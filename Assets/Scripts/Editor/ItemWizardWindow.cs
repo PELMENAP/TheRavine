@@ -19,7 +19,7 @@ public sealed class ItemWizardWindow : EditorWindow
     private bool createProfile = true;
     private ObjectSpawnProfileSO profileTemplate;
 
-    [MenuItem("Tools/Ravine/Items/New Item Wizard")]
+    [MenuItem("Tools/TheRavine/Development/New Item Wizard")]
     private static void Open() => GetWindow<ItemWizardWindow>("Item Wizard");
 
     private void OnGUI()
@@ -88,7 +88,10 @@ public sealed class ItemWizardWindow : EditorWindow
         itemSo.FindProperty("_title").stringValue = itemTitle;
         itemSo.FindProperty("_description").stringValue = description;
         itemSo.FindProperty("_prefab").objectReferenceValue = prefab;
-        if (icon != null) itemSo.FindProperty("_spriteIcon").objectReferenceValue = icon;
+        Sprite preview = icon != null ? icon : TheRavine.Editor.ItemIconBaker.Bake(itemId, prefab);
+        if (preview == null) Debug.LogWarning($"[ItemWizard] could not bake an icon for {itemId}", prefab);
+        itemSo.FindProperty("_spriteIcon").objectReferenceValue = preview;
+        itemSo.FindProperty("_infoSprite").objectReferenceValue = preview;
         if (templateItem == null)
         {
             itemSo.FindProperty("_isPlaceable").boolValue = true;

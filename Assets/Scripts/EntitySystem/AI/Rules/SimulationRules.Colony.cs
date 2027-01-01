@@ -16,10 +16,7 @@ public sealed partial class SimulationRules
     [SerializeField, FrameField] private float colonyHungerTau = 120f;
     [SerializeField, FrameField] private float kinDeathRadius = 12f;
     [SerializeField, FrameField] private float kinDeathStress = 0.5f;
-    [SerializeField] private bool simulationLogEnabled = false;
-    [SerializeField] private float simulationLogIntervalSeconds = 10f;
-    [SerializeField] private bool behaviourDescriptorsEnabled;
-    [SerializeField] private bool lifeLogEnabled;
+
     [SerializeField] private float colonyGenomeMutationChance = 0.5f;
     [SerializeField] private float colonyGenomeInitialSpread;
     [SerializeField] private float armSpeechMutedFraction;
@@ -28,6 +25,10 @@ public sealed partial class SimulationRules
     [SerializeField] private float armBoundedLtcFraction;
     [SerializeField] private float armProgressNoveltyFraction;
     [SerializeField] private float armOrthogonalReservoirFraction;
+    [SerializeField] private float armNeuronRecyclingFraction;
+    [SerializeField] private float armSkillBlindFraction;
+    [SerializeField] private float armKnowledgeBlindFraction;
+    [SerializeField] private float linkedCrossoverFraction = 0.5f;
     [SerializeField, FrameField] private float kinColonyWeight = 0.5f;
     [SerializeField, FrameField] private float kinLineageWeight = 0.5f;
     [SerializeField, FrameField] private float witnessPenalty = -0.2f;
@@ -100,6 +101,8 @@ public sealed partial class SimulationRules
     [SerializeField, FrameField] private float frontierRadius = 40f;
     [SerializeField, FrameField] private int seekMinLegs = 4;
     [SerializeField, FrameField] private int seekMaxLegs = 6;
+    [SerializeField, FrameField, Min(1)] private int seekHungryMaxLegs = 24;
+    [SerializeField, FrameField, Min(1)] private int seekFrontierLegs = 3;
     [SerializeField, FrameField] private float seekStorageLow = 0.25f;
     [SerializeField, FrameField] private float colonyEmaTau = 30f;
     [SerializeField, FrameField] private float colonyRewardWeight = 1f;
@@ -150,7 +153,7 @@ public sealed partial class SimulationRules
     [SerializeField, FrameField] private float quorumWindow = 120f;
     [SerializeField, FrameField] private float quorumMaxDanger = 0.3f;
     [SerializeField, FrameField] private float quorumMinDistance = 20f;
-    [SerializeField] private float quorumMaxDistance = 60f;
+    [SerializeField] private float quorumMaxDistance = 115f;
     [SerializeField, FrameField] private float quorumSlopeLimit = 0.5f;
     [SerializeField, FrameField] private float quorumDepressionMul = 2f;
     [SerializeField, FrameField] private float quorumFoodNorm = 0.2f;
@@ -168,6 +171,8 @@ public sealed partial class SimulationRules
     [SerializeField, FrameField] private float workerAgeEnd = 0.5f;
     [SerializeField, FrameField] private float polyethismStimulus = 0.4f;
     [SerializeField, FrameField] private float juvenileHealthMul = 0.5f;
+    [Tooltip("Share of the adult upkeep and movement cost a newborn body pays; it grows to 1 by juvenileTime. 1: no difference.")]
+    [SerializeField, FrameField, Range(0f, 1f)] private float juvenileUpkeepMul = 0.4f;
     [SerializeField] private bool reproductionTransferEnabled = true;
     [SerializeField, Range(0f, 1f)] private float birthEnergyTransfer = 0.8f;
     [SerializeField, Range(0f, 1f)] private float birthHealthTransfer = 0.8f;
@@ -215,6 +220,12 @@ public sealed partial class SimulationRules
     [SerializeField, Min(0f)] private float nestIdleMass = 1e-4f;
     [SerializeField, FrameField] private float nestFoodMark = 0.5f;
     [SerializeField, FrameField] private float nestDangerMark = 5f;
+    [Tooltip("Most storage a body that is not a member of a nest takes with one bite from inside it.")]
+    [SerializeField, FrameField] private float nestRaidPortion = 5f;
+    [Tooltip("Danger a nest records at the point where a foreign body raided its storage.")]
+    [SerializeField, FrameField] private float nestRaidDangerMark = 5f;
+    [Tooltip("Danger a fleeing body marks per second at its position, in every nest whose field covers it.")]
+    [SerializeField, FrameField] private float flightDangerMark = 2f;
     [SerializeField, FrameField] private float alarmTau = 20f;
     [SerializeField, FrameField] private int alarmHuntMinMembers = 5;
     [SerializeField, FrameField] private float alarmFromDamage = 2f;
@@ -242,10 +253,7 @@ public sealed partial class SimulationRules
     public float ColonyHungerTau => colonyHungerTau;
     public float KinDeathRadius => kinDeathRadius;
     public float KinDeathStress => kinDeathStress;
-    public bool SimulationLogEnabled => simulationLogEnabled;
-    public float SimulationLogIntervalSeconds => simulationLogIntervalSeconds;
-    public bool LifeLogEnabled => lifeLogEnabled;
-    public bool BehaviourDescriptorsEnabled => behaviourDescriptorsEnabled;
+
     public float ColonyGenomeInitialSpread => colonyGenomeInitialSpread;
     public float ColonyGenomeMutationChance => colonyGenomeMutationChance;
     public float ArmSpeechMutedFraction => armSpeechMutedFraction;
@@ -254,6 +262,10 @@ public sealed partial class SimulationRules
     public float ArmBoundedLtcFraction => armBoundedLtcFraction;
     public float ArmProgressNoveltyFraction => armProgressNoveltyFraction;
     public float ArmOrthogonalReservoirFraction => armOrthogonalReservoirFraction;
+    public float ArmNeuronRecyclingFraction => armNeuronRecyclingFraction;
+    public float ArmSkillBlindFraction => armSkillBlindFraction;
+    public float ArmKnowledgeBlindFraction => armKnowledgeBlindFraction;
+    public float LinkedCrossoverFraction => linkedCrossoverFraction;
 
     public float ArmFraction(ColonyArm arm)
     {
@@ -265,6 +277,9 @@ public sealed partial class SimulationRules
             case ColonyArm.BoundedLtc:          return armBoundedLtcFraction;
             case ColonyArm.ProgressNovelty:     return armProgressNoveltyFraction;
             case ColonyArm.OrthogonalReservoir: return armOrthogonalReservoirFraction;
+            case ColonyArm.NeuronRecycling:     return armNeuronRecyclingFraction;
+            case ColonyArm.SkillBlind:          return armSkillBlindFraction;
+            case ColonyArm.KnowledgeBlind:      return armKnowledgeBlindFraction;
             default:                            return 0f;
         }
     }
@@ -340,6 +355,8 @@ public sealed partial class SimulationRules
     public float FrontierRadius => frontierRadius;
     public int SeekMinLegs => seekMinLegs;
     public int SeekMaxLegs => seekMaxLegs;
+    public int SeekHungryMaxLegs => seekHungryMaxLegs;
+    public int SeekFrontierLegs => seekFrontierLegs;
     public float SeekStorageLow => seekStorageLow;
     public float ColonyEmaTau => colonyEmaTau;
     public float ColonyRewardWeight => colonyRewardWeight;
@@ -408,6 +425,7 @@ public sealed partial class SimulationRules
     public float WorkerAgeEnd => workerAgeEnd;
     public float PolyethismStimulus => polyethismStimulus;
     public float JuvenileHealthMul => juvenileHealthMul;
+    public float JuvenileUpkeepMul => juvenileUpkeepMul;
     public float TerritoryMark => territoryMark;
     public float TerritoryThreshold => territoryThreshold;
     public float TerritoryAlarm => territoryAlarm;
@@ -435,6 +453,9 @@ public sealed partial class SimulationRules
     public float NestIdleMass => nestIdleMass;
     public float NestFoodMark => nestFoodMark;
     public float NestDangerMark => nestDangerMark;
+    public float NestRaidPortion => nestRaidPortion;
+    public float NestRaidDangerMark => nestRaidDangerMark;
+    public float FlightDangerMark => flightDangerMark;
     public float AlarmTau => alarmTau;
     public int AlarmHuntMinMembers => alarmHuntMinMembers;
     public float AlarmFromDamage => alarmFromDamage;

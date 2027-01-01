@@ -16,7 +16,7 @@ public sealed class ColonySpeechTableLog : IDisposable
     {
         try
         {
-            string dir = NeuralModelStorage.BaseDirectory;
+            string dir = NeuralModelStorage.DebugDirectory;
             if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
             _writer = new StreamWriter(Path.Combine(dir, $"speech_tables_{stamp}.csv"), false, new UTF8Encoding(false));
             _writer.WriteLine("time_s,colony_id,arm,tokens,cells");

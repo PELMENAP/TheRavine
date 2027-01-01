@@ -1,6 +1,7 @@
 using System;
 using Unity.Mathematics;
 using UnityEngine;
+using TheRavine.Base;
 
 namespace TheRavine.EntityControl.Virology
 {
@@ -71,18 +72,26 @@ namespace TheRavine.EntityControl.Virology
                 : 0f;
 
             ref readonly var rules = ref SimulationRules.Frame;
-            float chance = math.saturate(amp * rules.InfectionAccuracyBias) * math.max(hostViability, rules.InfectionSelectionFloor);
+            float entropyMul = WorldEntropy.Lerp(0.2f, 2f, WorldEntropy.Current);
+            float chance = math.saturate(amp * rules.InfectionAccuracyBias * entropyMul) * math.max(hostViability, rules.InfectionSelectionFloor);
             if (ViralMutator.NextUnit(ref _rng) > chance) { FailedAttempts++; return; }
 
-            if (!Deliver(donor, virology, donorIndex, target)) return;
+            if (!Deliver(virology, donorIndex, target.Virology)) return;
             CarryPoi(donor, virology, target);
             ShareMaps(donor, virology, target);
         }
 
         public bool TryTransmitBite(EntityModel attacker, EntityModel target)
+            => TryTransmitBite(attacker?.Virology, target);
+
+        public bool TryTransmitBite(VirologyComponent virology, EntityModel target)
+            => Resolve(target) != null && TryTransmitBite(virology, target.Virology);
+
+        public bool TryTransmitBite(EntityModel attacker, VirologyComponent target) => TryTransmitBite(attacker?.Virology, target);
+
+        public bool TryTransmitBite(VirologyComponent virology, VirologyComponent target)
         {
-            if (!_created || Resolve(target) == null) return false;
-            var virology = attacker?.Virology;
+            if (!_created || target == null || !target.IsCreated || target.IsDisposed) return false;
             if (virology == null || !virology.IsCreated || virology.IsDisposed) return false;
             ref readonly var r = ref SimulationRules.Frame;
             float chance = r.BiteTransmissionChance * (1f + virology.Modifiers.BiteSeek * r.BiteSeekTransmitMul);
@@ -90,7 +99,7 @@ namespace TheRavine.EntityControl.Virology
 
             int index = virology.RandomViralSegment();
             if (index < 0) return false;
-            return Deliver(attacker, virology, index, target);
+            return Deliver(virology, index, target);
         }
 
         public bool TryTransmitContact(EntityModel donor, EntityModel receiver, float chance)
@@ -102,7 +111,7 @@ namespace TheRavine.EntityControl.Virology
 
             int index = virology.RandomViralSegment();
             if (index < 0) return false;
-            return Deliver(donor, virology, index, receiver);
+            return Deliver(virology, index, receiver.Virology);
         }
 
         public bool TryTransmitGift(EntityModel donor, EntityModel receiver)
@@ -116,14 +125,19 @@ namespace TheRavine.EntityControl.Virology
 
             int index = virology.RandomViralSegment();
             if (index < 0) return false;
-            if (!Deliver(donor, virology, index, receiver)) return false;
+            if (!Deliver(virology, index, receiver.Virology)) return false;
             ShareMaps(donor, virology, receiver);
             return true;
         }
 
         public bool InfectFromPayload(EntityModel receiver, in ViralPayload payload)
         {
-            if (!_created || Resolve(receiver) == null || payload.Codons == null || payload.Count <= 0) return false;
+            return Resolve(receiver) != null && InfectFromPayload(receiver.Virology, in payload);
+        }
+
+        public bool InfectFromPayload(VirologyComponent receiver, in ViralPayload payload)
+        {
+            if (!_created || receiver == null || !receiver.IsCreated || receiver.IsDisposed || payload.Codons == null || payload.Count <= 0) return false;
 
             int count = math.min(payload.Count, PayloadCapacity);
             Array.Copy(payload.Codons, _payload, count);
@@ -131,10 +145,10 @@ namespace TheRavine.EntityControl.Virology
             int mutated = ViralMutator.Transmit(_payload, 0, count, _mutated, SimulationRules.Frame.BaseMutationRate, ref _rng);
             if (mutated <= 0) return false;
 
-            return Insert(receiver.Virology, mutated, payload.LineageId);
+            return Insert(receiver, mutated, payload.LineageId);
         }
 
-        private bool Deliver(EntityModel donor, VirologyComponent virology, int donorIndex, EntityModel target)
+        private bool Deliver(VirologyComponent virology, int donorIndex, VirologyComponent target)
         {
             int count = virology.Restrict(donorIndex, _payload);
             if (count <= 0) { FailedAttempts++; return false; }
@@ -146,7 +160,7 @@ namespace TheRavine.EntityControl.Virology
             int mutatedCount = ViralMutator.Transmit(_payload, 0, count, _mutated, rate, ref _rng);
             if (mutatedCount <= 0) { FailedAttempts++; return false; }
 
-            return Insert(target.Virology, mutatedCount, virology.LineageOf(donorIndex));
+            return Insert(target, mutatedCount, virology.LineageOf(donorIndex));
         }
 
         private bool Insert(VirologyComponent receiver, int mutatedCount, ulong lineageId)
@@ -232,9 +246,11 @@ namespace TheRavine.EntityControl.Virology
             return receiver.TryInsertSegment(_mutated, total, hybridStrain, hybridLineage, _rng.NextUInt());
         }
 
-        public bool InjectStrain(EntityModel target, int length, uint seed)
+        public bool InjectStrain(EntityModel target, int length, uint seed) => InjectStrain(target?.Virology, length, seed);
+
+        public bool InjectStrain(VirologyComponent target, int length, uint seed)
         {
-            if (!_created || target?.Virology == null || !target.Virology.IsCreated) return false;
+            if (!_created || target == null || !target.IsCreated || target.IsDisposed) return false;
 
             length = math.clamp(length, 4, PayloadCapacity);
             var rng = new XorShift32(seed == 0u ? 1u : seed);
@@ -242,7 +258,7 @@ namespace TheRavine.EntityControl.Virology
                 _mutated[i] = (ushort)(rng.NextUInt() & 0xFFFFu);
 
             ulong strainId = ViralMutator.ComputeStrainId(_mutated, length);
-            return target.Virology.TryInsertSegment(_mutated, length, strainId, strainId, rng.NextUInt());
+            return target.TryInsertSegment(_mutated, length, strainId, strainId, rng.NextUInt());
         }
 
         public bool InjectRecipe(EntityModel target, ProteinAction[] recipe, uint seed)

@@ -2,6 +2,7 @@ using NUnit.Framework;
 using Unity.Mathematics;
 using TheRavine.Generator;
 
+[Category("Core")]
 public class CloudNoiseTests
 {
     private const int Size = 256;

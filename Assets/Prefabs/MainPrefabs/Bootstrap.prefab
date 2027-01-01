@@ -48,6 +48,7 @@ MonoBehaviour:
   _cameraData: {fileID: 0}
   gameStateMachine: {fileID: 2574755847066893471}
   isTest: 0
+  toMenuPauseButton: {fileID: 0}
 --- !u!114 &2574755847066893471
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -63,15 +64,16 @@ MonoBehaviour:
   help: {fileID: 0}
   ui: {fileID: 0}
   inventoryCanvas: {fileID: 0}
-  standardStateMachineTickTime: 20
-  tickPerUpdate: 1
+  profileAdmissionCapacity: 128
+  profileAdmissionTimeout: 15
+  profileAdmissionRate: 20
+  profileAdmissionBurst: 40
   scriptsLoadedOnBootstrapState:
-  - {fileID: 0}
-  - {fileID: 0}
   - {fileID: 0}
   - {fileID: 0}
   - {fileID: 0}
   scriptsLoadedOnInitialState:
   - {fileID: 0}
   - {fileID: 0}
-  scriptsLoadedOnLoadingState: []
+  scriptsLoadedOnLoadingState:
+  - {fileID: 0}

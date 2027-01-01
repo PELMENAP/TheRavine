@@ -30,6 +30,7 @@ namespace TheRavine.Generator
         [WriteOnly] public NativeArray<float> riverBlendOut;
         public float blendRadiusRcp2;
         public float altitudeCooling;
+        public float baseWeight;
 
         private const float MinRiverWidth = 0.0001f;
 
@@ -50,8 +51,8 @@ namespace TheRavine.Generator
 
             climateOut[idx] = new float2(temp, moisture);
 
-            float totalWeight = 0f;
-            float scaleSum = 0f;
+            float totalWeight = baseWeight;
+            float scaleSum = baseWeight;
             float offsetSum = 0f;
 
             float riverWeightSum = 0f;
@@ -80,13 +81,6 @@ namespace TheRavine.Generator
 
                 riverWeightSum += weight * riverT * hasRiver * hasWidth;
                 riverBedSum += weight * riverBedHeight[b] * hasRiver;
-            }
-
-            if (totalWeight < 0.01f)
-            {
-                heightOut[idx] = baseH;
-                riverBlendOut[idx] = 0f;
-                return;
             }
 
             float rcpWeight =

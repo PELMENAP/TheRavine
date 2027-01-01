@@ -6,6 +6,7 @@ using UnityEngine;
 using TheRavine.EntityControl;
 using TheRavine.Generator;
 
+[Category("Assets")]
 public class SolidBlockPitTests
 {
     private const string PlayerPrefabPath = "Assets/Prefabs/MainPrefabs/Player.prefab";

@@ -20,51 +20,7 @@ namespace TheRavine.Inventory
             inventoryProxy.OnInventoryStateChangedEvent += OnInventoryStateChanged;
         }
 
-        private void FillRandomItems(List<string> titles, int itemsPerTitle)
-        {
-            var inventorySlots = inventoryProxy.Slots;
-            var freeSlots = new List<int>(inventorySlots.Count);
-            for (int i = 0; i < inventorySlots.Count; i++)
-                if (inventorySlots[i].isEmpty && inventorySlots[i].kind.IsStorage())
-                    freeSlots.Add(i);
-
-            foreach (var title in titles)
-            {
-                for (int i = 0; i < itemsPerTitle && freeSlots.Count > 0; i++)
-                {
-                    int randIndex = RavineRandom.RangeInt(0, freeSlots.Count);
-                    int slotIdx = freeSlots[randIndex];
-                    freeSlots.RemoveAt(randIndex);
-
-                    var item = infoManager.GetInventoryItem(title, RavineRandom.RangeInt(1, 10));
-
-                    if (item != null)
-                    {
-                        inventoryProxy.TryToAddSlot(this, inventorySlots[slotIdx], item);
-                    }
-                }
-            }
-            
-            RefreshAllSlots();
-        }
-
-        public void FillSlots(bool filling)
-        {
-            if (!filling) return;
-
-            FillRandomItems(
-                new List<string> {
-                    "Porchini", "Toadstool",
-                    "BirchBolete", "AspenBolete", "Battery",
-                    "Politics", "Kirieshky", "Saffron"
-                },
-                itemsPerTitle: 5
-            );
-            FillRandomItems(
-                new List<string> { "Isa", "AndrewNovichenko", "Jirinovskiy" },
-                itemsPerTitle: 2
-            );
-        }
+        public void FillSlots(bool filling) { }
 
         public void SetDataFromSerializableList(SerializableInventorySlot[] data)
         {
@@ -73,8 +29,9 @@ namespace TheRavine.Inventory
                 return;
             }
 
-            if (data.Length > uiSlots.Length)
-                Debug.LogWarning($"[InventoryTester] Сохранение содержит {data.Length} слотов, UI содержит {uiSlots.Length}: лишние слоты отброшены");
+            for (int i = uiSlots.Length; i < data.Length; i++)
+                if (data[i] != null && !data[i].isEmpty)
+                    throw new System.IO.InvalidDataException("Saved inventory exceeds the available layout");
 
             var inventorySlots = new List<InventorySlot>(uiSlots.Length);
 
@@ -88,10 +45,9 @@ namespace TheRavine.Inventory
                     if (slotData != null && !slotData.isEmpty && !string.IsNullOrEmpty(slotData.title) && slotData.amount > 0)
                     {
                         var item = infoManager.GetInventoryItem(slotData.title, slotData.amount);
-                        if (item != null)
-                        {
-                            slot.SetItem(item);
-                        }
+                        if (item == null) throw new System.IO.InvalidDataException("Saved inventory item unavailable");
+                        item.state.quality = QualityOf(slotData);
+                        slot.SetItem(item);
                     }
                 }
 
@@ -101,6 +57,9 @@ namespace TheRavine.Inventory
             inventoryProxy._inventory.ReplaceSlots(inventorySlots);
             RefreshAllSlots();
         }
+
+        private static ItemQuality QualityOf(SerializableInventorySlot slot)
+            => ItemQuality.IsValid(slot.flaw, slot.defect) ? new ItemQuality(slot.flaw, slot.defect) : ItemQuality.Sound;
 
         public SerializableInventorySlot[] Serialize() => inventoryProxy.GetSerializable();
 
@@ -116,7 +75,9 @@ namespace TheRavine.Inventory
                 if (slot == null) return false;
                 if (slot.isEmpty) continue;
                 var item = infoManager.GetInventoryItem(slot.title, slot.amount);
-                if (item == null || !restored.TryToAdd(item)) return false;
+                if (item == null) return false;
+                item.state.quality = QualityOf(slot);
+                if (!restored.TryToAdd(item)) return false;
             }
             inventoryProxy._inventory.ReplaceSlots(new List<InventorySlot>(restored.Slots));
             RefreshAllSlots();

@@ -20,7 +20,11 @@ public sealed class PlayerPresence
 
     public int Count => _count;
 
-    public event Action<Transform, float, EntityModel> Hit;
+    public float2 PositionAt(int index) => _positions[index];
+
+    public Transform TransformAt(int index) => _transforms[index];
+
+    public PlayerBody BodyAt(int index) => _bodies[index];
 
     public void Refresh()
     {
@@ -74,7 +78,8 @@ public sealed class PlayerPresence
         return best;
     }
 
-    public bool TryFindNearest(float2 from, float radius, out float2 position, out float distance, out Transform transform,
+    // kin: the colony whose players are passed over, as the survey passes over its agents; null takes everyone.
+    public bool TryFindNearest(float2 from, float radius, ColonyState kin, out float2 position, out float distance, out Transform transform,
         out StatsComponent stats, out VirologyComponent virology)
     {
         position  = default;
@@ -87,7 +92,7 @@ public sealed class PlayerPresence
         for (int i = 0; i < _count; i++)
         {
             float d2 = math.distancesq(from, _positions[i]);
-            if (d2 > best) continue;
+            if (d2 > best || (kin != null && ReferenceEquals(_bodies[i]?.Colony, kin))) continue;
             best = d2;
             idx  = i;
         }
@@ -116,12 +121,28 @@ public sealed class PlayerPresence
 
     public StatsComponent StatsOf(Transform player)
     {
-        for (int i = 0; i < _count; i++)
-            if (ReferenceEquals(_transforms[i], player)) return _stats[i];
-        return null;
+        int i = IndexOf(player);
+        return i >= 0 ? _stats[i] : null;
     }
 
-    public void ReportHit(Transform player, float damage, EntityModel attacker) => Hit?.Invoke(player, damage, attacker);
+    public VirologyComponent VirologyOf(Transform player)
+    {
+        int i = IndexOf(player);
+        return i >= 0 ? _virology[i] : null;
+    }
+
+    public BlowResult ReportHit(Transform player, float damage, EntityModel attacker, PlayerBody striker = null)
+    {
+        int i = IndexOf(player);
+        return i >= 0 && _players[i] is PlayerEntity hit ? hit.TakeBlow(damage, attacker, striker) : default;
+    }
+
+    private int IndexOf(Transform player)
+    {
+        for (int i = 0; i < _count; i++)
+            if (ReferenceEquals(_transforms[i], player)) return i;
+        return -1;
+    }
 
     private void EnsureCapacity(int n)
     {

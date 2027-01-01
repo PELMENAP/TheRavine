@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using TheRavine.Inventory;
 
+[Category("Balance")]
 public class AgeMilestoneRuleTests
 {
     private static readonly float[] Thresholds = { 0.30f, 0.70f, 0.90f };

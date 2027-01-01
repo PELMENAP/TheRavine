@@ -9,6 +9,7 @@ using TheRavine.Base;
 using TheRavine.EntityControl;
 using TheRavine.EntityControl.Virology;
 
+[Category("Core")]
 public class PlayerLineageTests
 {
     private SimulationRules _rules;
@@ -56,7 +57,7 @@ public class PlayerLineageTests
     }
 
     private static PlayerBody NewBody(float age, out StatsComponent stats, out MortalityComponent mortality)
-        => NewBody(age, GeneticParameters.Default, out stats, out mortality);
+        => NewBody(age, GeneticParameters.Neutral, out stats, out mortality);
 
     private static PlayerBody NewBody(float age, in GeneticParameters genes, out StatsComponent stats, out MortalityComponent mortality)
     {
@@ -71,7 +72,7 @@ public class PlayerLineageTests
     [Test]
     public void BodyPastItsMaxAgeDiesOfAgeAndAYoungBodyDoesNot()
     {
-        var genes = GeneticParameters.Default;
+        var genes = GeneticParameters.Neutral;
         var young = NewBody(0f, in genes, out var youngStats, out var youngMortality);
         Assert.IsFalse(young.StepAge(1f, in SimulationRules.Frame));
         Assert.IsFalse(youngMortality.IsDead);
@@ -85,9 +86,35 @@ public class PlayerLineageTests
     }
 
     [Test]
+    public void ABlowOfACreatureWoundsAndKillsThePlayerBody()
+    {
+        var body = NewBody(0f, out var stats, out var mortality);
+        float full = stats.Hp;
+        float taken = body.TakeHit(10f, null, false, in SimulationRules.Frame);
+        Assert.Greater(taken, 0f);
+        Assert.AreEqual(full - taken, stats.Hp, 1e-3f);
+        Assert.IsFalse(mortality.IsDead);
+
+        body.TakeHit(full * 10f, null, false, in SimulationRules.Frame);
+        Assert.IsTrue(mortality.IsDead);
+        Assert.AreEqual(DeathCause.Killed, mortality.Cause);
+        Assert.AreEqual(0f, body.TakeHit(0f, null, false, in SimulationRules.Frame));
+    }
+
+    [Test]
+    public void AGrowingBodyPaysLessUpkeepAndAGrownOneAllOfIt()
+    {
+        ref readonly var r = ref SimulationRules.Frame;
+        Assert.AreEqual(r.JuvenileUpkeepMul, CreatureCore.GrowthUpkeepMul(0f, in r), 1e-5f);
+        Assert.AreEqual(1f, CreatureCore.GrowthUpkeepMul(r.JuvenileTime, in r), 1e-5f);
+        Assert.AreEqual(1f, CreatureCore.GrowthUpkeepMul(r.JuvenileTime * 10f, in r), 1e-5f);
+        Assert.Less(NewBody(0f, out _, out _).UpkeepMul(in r), NewBody(r.JuvenileTime, out _, out _).UpkeepMul(in r));
+    }
+
+    [Test]
     public void BodyAndCreatureCoreShareTheAgingFormulas()
     {
-        var genes = GeneticParameters.Default;
+        var genes = GeneticParameters.Neutral;
         var body = NewBody(0f, in genes, out _, out _);
         float maxAge = CreatureCore.MaxAge(in genes, SimulationRules.Active.BaseMaxAge);
         Assert.AreEqual(maxAge, SimulationRules.Active.BaseMaxAge * genes.MaxAgeMul, 1e-3f);
@@ -254,6 +281,7 @@ public class PlayerLineageTests
     }
 
     [Test]
+    [Category("Performance")]
     public void TournamentAllocatesNothing()
     {
         var self = new Fake(1f);
@@ -309,9 +337,13 @@ public class PlayerLineageTests
             Assert.IsNull(body.StepResidence(registry, float2.zero, r.ColonyJoinSeconds * 0.5f, in r));
             var joined = body.StepResidence(registry, float2.zero, r.ColonyJoinSeconds, in r);
             Assert.AreSame(colony, joined);
+            Assert.AreEqual(r.ColonyJoinSeconds, body.ResidenceSeconds, 0.001f);
+            Assert.AreSame(colony, body.StepResidence(registry, float2.zero, 5f, in r));
+            Assert.AreEqual(r.ColonyJoinSeconds, body.ResidenceSeconds, 0.001f);
 
             body.SetColony(joined);
             Assert.AreSame(colony, body.Colony);
+            Assert.Zero(body.ResidenceSeconds);
             Assert.IsNull(body.StepResidence(registry, float2.zero, r.ColonyJoinSeconds * 2f, in r));
         }
         finally { registry.Dispose(); }
@@ -396,6 +428,7 @@ public class PlayerLineageTests
     }
 
     [Test]
+    [Category("Performance")]
     public void BodyMarkingAllocatesNothing()
     {
         var registry = new ColonyRegistry();
@@ -507,6 +540,23 @@ public class PlayerLineageTests
         float[] far = (float[])saved.Clone();
         far[0] = 1e6f;
         Assert.IsFalse(PlayerBodyGenes.TryRestore(far, out _));
+        Assert.IsFalse(PlayerBodyGenes.TryRestore(new float[GeneticParameters.GeneCount + 1], out _));
+    }
+
+    [Test]
+    public void ABodySavedBeforeTheNewGenesKeepsItsOwnAndTakesNeutralOnes()
+    {
+        var genes = PlayerBodyGenes.NewBody();
+        float[] old = PlayerBodyGenes.Capture(in genes);
+        Array.Resize(ref old, 64);
+        Assert.IsTrue(PlayerBodyGenes.TryRestore(old, out var restored));
+        float[] now = PlayerBodyGenes.Capture(in restored);
+        for (int i = 0; i < old.Length; i++) Assert.AreEqual(old[i], now[i], $"gene {i}");
+        Assert.AreEqual(1f, restored.Obedience);
+        Assert.AreEqual(0f, restored.HandleBias);
+
+        Array.Resize(ref old, 63);
+        Assert.IsFalse(PlayerBodyGenes.TryRestore(old, out _), "no save was ever that short");
     }
 
     [Test]
@@ -552,7 +602,9 @@ public class PlayerLineageTests
 
             string path = Path.Combine(root, "players", plain.Id.ToString("N") + ".player");
             byte[] bytes = File.ReadAllBytes(path);
-            byte[] legacy = new byte[bytes.Length - 1];
+            // Version 4 ends before the body flag, the two money fields and the return count of version 6 the chronicle of version 7
+            // and the recipes of version 9.
+            byte[] legacy = new byte[bytes.Length - 1 - 2 * sizeof(long) - sizeof(int) - 2 * sizeof(int) - sizeof(ulong)];
             Array.Copy(bytes, legacy, legacy.Length);
             BitConverter.GetBytes(4).CopyTo(legacy, 4);
             File.WriteAllBytes(path, legacy);
@@ -620,6 +672,7 @@ public class PlayerLineageTests
     }
 
     [Test]
+    [Category("Performance")]
     public void SharedCreatureRulesAllocateNothing()
     {
         var registry = new ColonyRegistry();
@@ -670,10 +723,23 @@ public class PlayerLineageTests
         public bool RequestPickUp(long cell, byte level) { PickedCell = cell; return true; }
         public bool RequestCourt() { Courts++; return true; }
         public bool RequestMark(byte kind) { Marks++; MarkedKind = kind; return true; }
+        public int Crafts;
+        public CraftMix CraftedMix;
+        public CraftAmbient CraftedAt;
+        public bool RequestCraft(in CraftMix mix, CraftAmbient ambient) { Crafts++; CraftedMix = mix; CraftedAt = ambient; return true; }
         public int Blueprints;
         public long BlueprintAnchor;
         public int BlueprintId;
         public bool RequestBlueprint(long anchorCell, int blueprintId) { Blueprints++; BlueprintAnchor = anchorCell; BlueprintId = blueprintId; return true; }
+        public int Builds;
+        public bool RequestBuild() { Builds++; return true; }
+        public int Rests;
+        public bool RequestRest() { Rests++; return true; }
+        public int Forages;
+        public bool RequestForage() { Forages++; return true; }
+        public FightAct FightAct;
+        public float2 FightAim;
+        public bool RequestFight(FightAct act, float2 aim, float held) { FightAct = act; FightAim = aim; return true; }
         public bool RequestDeposit(int objectId) { Deposits++; DepositedObject = objectId; return true; }
     }
 
@@ -766,6 +832,13 @@ public class PlayerLineageTests
         executor.Execute(in mark, 0f, 0.1f, 0.1f, body);
         Assert.AreEqual(1, body.Marks);
         Assert.AreEqual((byte)TaskKind.BringFood, body.MarkedKind);
+        var mix = new CraftMix();
+        mix.Add(3, 2);
+        var craft = new CreatureDecision { Act = CreatureAct.Craft, Mix = mix, Kind = (byte)CraftAmbient.Hearth };
+        executor.Execute(in craft, 0f, 0.1f, 0.1f, body);
+        Assert.AreEqual(1, body.Crafts);
+        Assert.AreEqual(2, body.CraftedMix.UnitsOf(3));
+        Assert.AreEqual(CraftAmbient.Hearth, body.CraftedAt);
         var blueprint = new CreatureDecision { Act = CreatureAct.Blueprint, Target = 33L, ObjectId = 5 };
         executor.Execute(in blueprint, 0f, 0.1f, 0.1f, body);
         Assert.AreEqual(1, body.Blueprints);

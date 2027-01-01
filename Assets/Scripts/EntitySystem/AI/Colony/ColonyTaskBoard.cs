@@ -14,6 +14,8 @@ public struct ColonyTask
     public TaskKind Kind;
     public float    Budget;
     public double   Expires;
+    // Posted for an open bounty: shown only while the need it pays for exists.
+    public bool     Funded;
 }
 
 public sealed class ColonyTaskBoard
@@ -52,7 +54,16 @@ public sealed class ColonyTaskBoard
     public static void ReadNeed(ColonyState colony, WarmthField field, float2 position, in SimulationRules.RulesFrame r,
         out float warmthHere, out float storageFraction)
     {
-        warmthHere = field != null ? field.Read(field.Index(position)) : 0f;
+        int cell = field != null ? field.Find(position) : -1;
+        warmthHere = cell >= 0 ? field.Read(cell) : 0f;
+        if (cell >= 0 && r.FuelBurnPerSecond > 0f)
+        {
+            float horizon = r.FuelDeliverySeconds;
+            float duration = math.min(horizon, field.Fuel(cell) / r.FuelBurnPerSecond);
+            float k = r.WarmthDecayPerSecond;
+            float heat = k > 0f ? r.FuelBurnPerSecond * (1f - math.exp(-k * duration)) / k : duration * r.FuelBurnPerSecond;
+            warmthHere = warmthHere * math.exp(-k * horizon) + heat * math.exp(-k * (horizon - duration));
+        }
         storageFraction = colony.Nest.Storage / math.max(r.NestStorageNorm, 1e-3f);
     }
 
@@ -84,10 +95,38 @@ public sealed class ColonyTaskBoard
             if (t.Kind != kind || math.distancesq(t.Position, position) > merge2) continue;
             t.Budget  = math.min(t.Budget, r.TaskBudget);
             t.Expires = now + r.TaskExpirySeconds;
+            t.Funded  = false;
             return;
         }
 
-        var task = new ColonyTask { Position = position, Kind = kind, Budget = r.TaskBudget, Expires = now + r.TaskExpirySeconds };
+        Add(new ColonyTask { Position = position, Kind = kind, Budget = r.TaskBudget, Expires = now + r.TaskExpirySeconds });
+    }
+
+    // The task of an open bounty; a mark of the same kind that already stands there serves as it.
+    public void PostFunded(TaskKind kind, float2 position, double now, in SimulationRules.RulesFrame r)
+    {
+        Sweep(now);
+        float merge2 = r.TaskMergeRadius * r.TaskMergeRadius;
+        for (int i = 0; i < _count; i++)
+        {
+            ref var t = ref _tasks[i];
+            if (t.Kind != kind || math.distancesq(t.Position, position) > merge2) continue;
+            if (t.Funded) t.Expires = now + r.TaskExpirySeconds;
+            return;
+        }
+
+        Add(new ColonyTask { Position = position, Kind = kind, Budget = r.TaskBudget, Expires = now + r.TaskExpirySeconds, Funded = true });
+    }
+
+    public void DropFunded(TaskKind kind)
+    {
+        for (int i = _count - 1; i >= 0; i--)
+            if (_tasks[i].Funded && _tasks[i].Kind == kind) RemoveAt(i);
+    }
+
+    // A full board drops the task that expires first.
+    private void Add(in ColonyTask task)
+    {
         if (_count < _tasks.Length)
         {
             _tasks[_count++] = task;

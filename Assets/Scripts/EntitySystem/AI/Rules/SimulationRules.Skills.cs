@@ -3,15 +3,14 @@ using Unity.Mathematics;
 
 public sealed partial class SimulationRules
 {
-    public const float DefaultSkillK4Quantile = 0.15f;
     public const int DefaultSkillIslandDropMax = 2;
 
     [SerializeField, FrameField] private float skillTalentMin = 0.25f;
     [SerializeField, FrameField] private float skillTalentDecay = 2.5f;
     [SerializeField, FrameField] private float skillTalentEuclidShare = 0.65f;
-    [SerializeField, FrameField] private float skillPhiRefLevel = 6f;
-    [SerializeField, FrameField] private float skillEdgeCostScale = 3.5f;
-    [SerializeField, FrameField] private float skillEdgeCostExp = 1.35f;
+    [SerializeField, FrameField] private float skillPhiRefLevel = 3f;
+    [SerializeField, FrameField] private float skillEdgeCostScale = 0.6f;
+    [SerializeField, FrameField] private float skillEdgeCostExp = 1.1f;
     [SerializeField, FrameField] private float skillClique3Boost = 1.10f;
     [SerializeField, FrameField] private float skillClique4Boost = 1.40f;
     [SerializeField, FrameField] private float skillCycleMinFactor = 0.25f;
@@ -19,9 +18,10 @@ public sealed partial class SimulationRules
     [SerializeField, FrameField] private float skillLogicScale = 0.60f;
     [SerializeField, FrameField] private float skillLogicOffset = 10f;
     [SerializeField, FrameField] private float skillPruneFocusScale = 0.45f;
-    [SerializeField, FrameField] private float skillDecayRate = 1f / 600f;
-    [SerializeField, FrameField] private float skillSavingsFloor = 0.25f;
+    [SerializeField, FrameField] private float skillDecayRate = 1f / 3600f;
+    [SerializeField, FrameField] private float skillSavingsFloor = 0.55f;
     [SerializeField, FrameField] private float skillXpLevelOffset = 4f;
+    [SerializeField, FrameField, Range(0f, 1f)] private float skillPersonalShare = 0.65f;
     [SerializeField] private float skillSolverNormLevel = 100f;
     [SerializeField] private float skillSolverIslandBonus = 0.5f;
     [SerializeField] private float skillPruneUnusedLevel = 8f;
@@ -30,9 +30,32 @@ public sealed partial class SimulationRules
     [SerializeField, FrameField] private float skillSweepInterval = 5f;
     [SerializeField] private int skillIslandDropMax = DefaultSkillIslandDropMax;
     [SerializeField] private float skillForestGeneRange = 0.25f;
-    [SerializeField] private float skillK4Quantile = DefaultSkillK4Quantile;
     [SerializeField] private float skillReplicateInterval = 1f;
     [SerializeField] private float skillLevelFixedScale = 100f;
+
+    [SerializeField, FrameField] private float skillMoveXpSeconds = 4f;
+    public float SkillMoveXpSeconds => skillMoveXpSeconds;
+    [SerializeField, FrameField] private float skillXpPoolShare = 0.25f;
+    public float SkillXpPoolShare => skillXpPoolShare;
+    [SerializeField, FrameField] private float skillXpInvestStep = 2f;
+    public float SkillXpInvestStep => skillXpInvestStep;
+    [SerializeField, FrameField] private float skillXpPoolCap = 500f;
+    public float SkillXpPoolCap => skillXpPoolCap;
+    [SerializeField, FrameField] private float skillChanceCap = 0.95f;
+    public float SkillChanceCap => skillChanceCap;
+    [SerializeField, FrameField] private float skillLessonPoolBonus = 0.2f;
+    public float SkillLessonPoolBonus => skillLessonPoolBonus;
+
+    public bool UpgradeSkillDefaults()
+    {
+        if (skillPhiRefLevel != 6f || skillEdgeCostScale != 3.5f || skillEdgeCostExp != 1.35f) return false;
+        skillPhiRefLevel = 3f;
+        skillEdgeCostScale = 0.6f;
+        skillEdgeCostExp = 1.1f;
+        if (Mathf.Approximately(skillDecayRate, 1f / 600f)) skillDecayRate = 1f / 3600f;
+        if (skillSavingsFloor == 0.25f) skillSavingsFloor = 0.55f;
+        return true;
+    }
 
     public float SkillTalentMin => skillTalentMin;
     public float SkillTalentDecay => skillTalentDecay;
@@ -58,7 +81,6 @@ public sealed partial class SimulationRules
     public float SkillSweepInterval => skillSweepInterval;
     public int SkillIslandDropMax => skillIslandDropMax;
     public float SkillForestGeneRange => skillForestGeneRange;
-    public float SkillK4Quantile => skillK4Quantile;
     public float SkillReplicateInterval => skillReplicateInterval;
     public float SkillLevelFixedScale => skillLevelFixedScale;
 
@@ -66,6 +88,12 @@ public sealed partial class SimulationRules
 
     private void ValidateSkills()
     {
+        skillMoveXpSeconds = math.max(0.1f, skillMoveXpSeconds);
+        skillXpPoolShare = math.saturate(skillXpPoolShare);
+        skillLessonPoolBonus = math.saturate(skillLessonPoolBonus);
+        skillXpPoolCap = math.clamp(skillXpPoolCap, 1f, 655f);
+        skillXpInvestStep = math.clamp(math.round(skillXpInvestStep * SkillLevelsPacket.PoolScale) / SkillLevelsPacket.PoolScale, 0.01f, skillXpPoolCap);
+        skillChanceCap = math.clamp(skillChanceCap, 0f, 0.999f);
         skillTalentMin = math.clamp(skillTalentMin, 0f, 1f);
         if (!(skillTalentDecay >= 0f)) skillTalentDecay = 0f;
         skillTalentEuclidShare = math.clamp(skillTalentEuclidShare, 0f, 1f);
@@ -82,6 +110,7 @@ public sealed partial class SimulationRules
         if (!(skillDecayRate >= 0f)) skillDecayRate = 0f;
         skillSavingsFloor = math.clamp(skillSavingsFloor, 0f, 1f);
         if (!(skillXpLevelOffset > 0f)) skillXpLevelOffset = 1e-3f;
+        skillPersonalShare = math.saturate(skillPersonalShare);
         if (!(skillSolverNormLevel > 0f)) skillSolverNormLevel = 1e-3f;
         if (!(skillSolverIslandBonus >= 0f)) skillSolverIslandBonus = 0f;
         if (!(skillPruneUnusedLevel >= 0f)) skillPruneUnusedLevel = 0f;
@@ -90,7 +119,6 @@ public sealed partial class SimulationRules
         if (!(skillSweepInterval >= 1f)) skillSweepInterval = 1f;
         skillIslandDropMax = math.clamp(skillIslandDropMax, 0, 2);
         skillForestGeneRange = math.clamp(skillForestGeneRange, 0f, 1f);
-        skillK4Quantile = math.clamp(skillK4Quantile, 0f, 1f);
         if (!(skillReplicateInterval >= 0.1f)) skillReplicateInterval = 0.1f;
         skillLevelFixedScale = math.clamp(skillLevelFixedScale, 1f, 100f);
     }

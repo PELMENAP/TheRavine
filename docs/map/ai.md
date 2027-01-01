@@ -4,13 +4,13 @@ Root: `Assets/Scripts/EntitySystem/AI/`. Assembly: `EntitySystem`. Rules for thi
 Tests: `Assets/Tests/EditMode/`.
 Brain: `BrainAllocationTests`, `BrainLearningTests`, `BrainArchitectureVersionTests`, `SnapshotVersionTests`, `DecisionRingTests`.
 Tick and per-agent systems: `SoaSwapBackTests`, `TickWindowBudgetTests`, `RulesDefaultsTests`, `SignalMaskTests`.
-Perception: `EntitySpatialGridSurveyTests`, `SurveySystemTests`, `FamiliarityTests`, `FoodLookupAllocationTests`.
+Perception: `docs/map/spatial.md`, `EntitySpatialGridSurveyTests`, `SurveySystemTests`, `FamiliarityTests`, `FoodLookupAllocationTests`.
 Behaviour: `EvolutionDynamicsTests`, `PredispositionTests`, `CuriositySurplusTests`, `StartleTests`, `CreatureReasonsTests`.
 Biosphere: `ChemistryTests`, `CellTests`.
 
 Sub-maps: `docs/map/ai-colony.md` (checkpoints, colonies), `docs/map/ai-skills-stress.md`, `docs/map/ai-experiments.md` (arms, logs, headless runs), `docs/map/codex.md`.
-Lineage and knowledge: `docs/map/lineage-knowledge.md`.
-Biosphere (flag `biosphereEnabled`): `docs/map/biosphere.md`. It adds seven `Cell*` flows and `StockCells` to `EnergyLedger`.
+Lineage and knowledge: `docs/map/lineage-knowledge.md`. Buildings (flag `buildingsEnabled`): `docs/map/buildings.md`.
+Biosphere (flag `biosphereEnabled`): `docs/map/biosphere.md`. It adds seven `Cell*` flows and `StockCells` to `EnergyLedger`. Critters (flag `crittersEnabled`): `docs/map/critters.md`.
 Tick order and hot methods: `docs/map/HOT_PATHS.md`. Existing structures to reuse: `docs/OPTIMIZATION.md` section 5.
 Large files (`EntityManager.cs`, `ChunkFoodIndex.cs`, `EntityModel.cs`): `docs/map/LARGE_FILES.md`.
 `SharedHierarchicalBrain` partial files in `Assets/Scripts/EntitySystem/AI/SharedAI/`:
@@ -21,17 +21,16 @@ Large files (`EntityManager.cs`, `ChunkFoodIndex.cs`, `EntityModel.cs`): `docs/m
 
 | Type | File | Role |
 |---|---|---|
-| `EntityManager` | `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | MonoBehaviour: lifecycle, tick driver, colonies, visibility, brain saving |
+| `EntityManager` | `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | Tick driver and colonies. `SimulationSession` owns startup and cleanup. `AgentVisibility` owns culling buffers. |
 | `EntityModel` | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs` | One agent; partial files below |
 | `SoilShaderFeed` | `Assets/Scripts/EntitySystem/AI/Perception/SoilShaderFeed.cs` | soil, humus and compaction of 5x5 chunks to the grass shader, only when dirty; owned by `EntityManager` |
-| `SharedHierarchicalBrain` | `Assets/Scripts/EntitySystem/AI/SharedAI/SharedHierarchicalBrain.cs` | One brain per colony, weights shared by its agents |
+| `SharedHierarchicalBrain` | `Assets/Scripts/EntitySystem/AI/SharedAI/SharedHierarchicalBrain.cs` | Shared weights; `SharedBrainPool` owns the per-world pool (`sharedBrainCount`) |
+| `ColonyDebugSettings` | `Assets/Scripts/EntitySystem/AI/Debug/ColonyDebugSettings.cs` | Logs, canvas and editor nest views (ScriptableObject, all off by default) |
+| `ColonyDevelopment` / `ColonyApproximator` | `Assets/Scripts/EntitySystem/AI/Colony/` | Progress-only start stages; coarse simulation for far colonies without brain inference |
 | `SimulationRules` | `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.cs` | All simulation constants (ScriptableObject); `Frame` snapshot for the tick |
 | `ColonyRegistry` | `Assets/Scripts/EntitySystem/AI/Colony/ColonyRegistry.cs` | Colonies by index and id; `Views` for jobs |
 | `ColonyPopulation` | `Assets/Scripts/EntitySystem/AI/Population/ColonyPopulation.cs` | Spawn, death, reproduction, swap-back removal |
-| `ActionCatalog` | `Assets/Scripts/EntitySystem/AI/ActionCatalog.cs` | Verb table, flags, goal and caste masks; enum in `EntityAction.cs` |
-| `InputVectorizer` | `Assets/Scripts/EntitySystem/AI/InputVectorizer.cs` | Observation → input vector (`VectorSize`) |
-| `TickWindowBudget` | `Assets/Scripts/EntitySystem/AI/TickWindowBudget.cs` | How many agents tick this frame |
-| `UrgentTickQueue` | `Assets/Scripts/EntitySystem/AI/UrgentTickQueue.cs` | Damaged creatures due for an early tick; `EntityManager.PromoteUrgent` moves them to the front of the batch |
+`ActionCatalog` (`Assets/Scripts/EntitySystem/AI/ActionCatalog.cs`), `InputVectorizer` (`VectorSize`), `TickWindowBudget`, `UrgentTickQueue` (`TickPromotion.Promote`).
 
 ## Agent (`Assets/Scripts/EntitySystem/AI/Entity/`)
 
@@ -44,10 +43,10 @@ Large files (`EntityManager.cs`, `ChunkFoodIndex.cs`, `EntityModel.cs`): `docs/m
   `SignalCommand` from the goal of the decision;
   `GiveCommand` from the receiver;
   `TakeCommand` and `PutCommand` from the direction and the carried load.
-- `ObjectSensor` finds portable fuel: `IsFuel(info)` tests an item kind, `IsFuel(info, inst)` adds the instance checks.
+- `ObjectSensor` finds what the nest has a use for (`IsPortable`: fuel, material, stone); free handling of any thing: `ai-colony.md`, Things.
   Harvest approaches and uses `WorldEdits` to pick it up, then deposits it in the nest as heat.
   Heat comes from `CreatureCore.ReleaseFuel` and `DepositFuel` (field, ledger flows, colony interactions), called by `EntityModel` and `PlayerFuelDeposit`; `EmitHeld`: a held flame.
-- `CreatureCore`: metabolism, vitals and virology step shared by agents and the player.
+- `CreatureCore`: metabolism, vitals, virology, eating (`Ingest`), rest and passive heal (`StepRestHeal`, `StepPassiveHeal`) shared by agents and the player; `RestCommand` calls them.
   `StepWarmth` reads and writes the `WarmthField` around `Metabolize`; `AtNest` is the nest test with exit hysteresis.
 - `CreatureReasons` (`Assets/Scripts/EntitySystem/AI/Entity/CreatureReasons.cs`): `Reason` rows (kind, value, threshold, met) for the cold chain, hunger and court,
   filled into a caller `Span<Reason>` from plain inputs (`ColdInput`, `CourtInput.Of(IBreeder, ...)`) by the functions the decisions call
@@ -57,9 +56,10 @@ Large files (`EntityManager.cs`, `ChunkFoodIndex.cs`, `EntityModel.cs`): `docs/m
 
 ## Brain (`Assets/Scripts/EntitySystem/AI/SharedAI/`)
 
+- `SharedBrainPool` stages replacement models before changing any slot. After pending jobs finish, it updates colonies and agents by brain identity before releasing the retired models.
 - Two levels. Coordinator picks a `Goal`: `Survive`, `Hunt`, `Forage`, `Social`. Executor of that goal picks a verb from `ActionSubsets` and a direction.
-- Verbs (`EntityAction`, 11): `Idle`, `MoveTo`, `Attack`, `Eat`, `Reproduce`, `Signal`, `Rest`, `Give`, `Take`, `Put`, `MoveNest` (`PlanOnly`).
-  Subsets: Survive `Idle MoveTo Eat Rest`; Hunt `Idle MoveTo Attack Signal`; Forage `MoveTo Eat Signal Take Put`; Social `Idle MoveTo Reproduce Signal Give`.
+- Verbs (`EntityAction`, 13): `Idle`, `MoveTo`, `Attack`, `Eat`, `Reproduce`, `Signal`, `Rest`, `Give`, `Take`, `Put`, `MoveNest` (`PlanOnly`), `Build`, `Craft` (`docs/map/craft.md`).
+  Subsets: Survive `Idle MoveTo Eat Rest`; Hunt `Idle MoveTo Attack Signal`; Forage `MoveTo Eat Signal Take Put Build Craft`; Social `Idle MoveTo Reproduce Signal Give`.
 - Directions (`DirectionKind`, 14 kinds): `Food`, `NestFood`, `OwnPoi`, `ColonyPoi`, `Frontier`, `Migration`, `Flock`, `Levy`, `Nest`, `Escape`, `Kin`, `Danger`, `Object`, `Task`.
   Every executor outputs a direction choice and an offset; the available kinds are a `ushort` mask (`EntityModel.ComputeDirections`), narrowed per plan by `PlanCatalog.DirectionMask`.
   `Task` points at the nearest live task of the colony board (`EntityModel.ComputeTask`, `docs/map/ai-colony.md`) and feeds `TaskDir`, `TaskProximity`, `TaskReward`, `TaskKind` of the vectorizer.
@@ -70,8 +70,7 @@ Large files (`EntityManager.cs`, `ChunkFoodIndex.cs`, `EntityModel.cs`): `docs/m
   random for a founder (`Default`), mean of both parents plus the usual mutation in `Crossover`, mutation of the copy for a clonal child;
   `EvolveColony` does not overwrite them.
   `EntityModel` copies them into a per-agent array that `VectorizerFrame.Predisposition` passes to `InputVectorizer`,
-  which writes them at `PredispositionOffset` (the last `PredispositionSize` inputs) for every agent.
-  Input size is 129.
+  which writes them at `PredispositionOffset` for every agent; the earned-skill slots follow at `SkillOffset` (`ai-skills-stress.md`). Input size is 176.
 - Each level is an LSTM plus a `DelayedPerceptron` (`Assets/Scripts/EntitySystem/AI/LSTM/`, `Assets/Scripts/EntitySystem/AI/DelayedPerceptron/`).
 - Per-agent state: `EntityBrainContext`, `LSTMContext`, `PerceptronContext`; buffers from `ContextSlabs` and `FloatSlabPool`.
 - Batched inference: `BeginDecisionBatch` → `EnqueueDecision` → `RunDecisions`; kernels in `NeuralKernels.cs`, jobs in `NeuralJobs.cs`.
@@ -79,13 +78,13 @@ Large files (`EntityManager.cs`, `ChunkFoodIndex.cs`, `EntityModel.cs`): `docs/m
 - Learning: truncated BPTT, reward-weighted; coordinator and executor gradients applied by `ApplyPendingGradients`.
 - `ValueCritic`: linear TD critic. `RandomNetworkDistillation`: novelty reward. `RunningMeanStd`: normalisation.
 - Genome: `GeneticParameters` (learning rate, lambda, temperature and others), `MimicPhenotype`.
-- Plans: `PlanCatalog` (`PlanKind`: `Graze`, `Harvest`, `Patrol`, `Hunt`, `Rest`, `Flee`, `Court`, `Migrate`, `Seek`; steps are a verb plus `PlanProgress.Direction`) and `PlanRunner`
-  in `Assets/Scripts/EntitySystem/AI/Plans/`; `InterruptCause` (why a plan was interrupted) is declared in `PlanRunner.cs`, the counters are written by `ColonyStats.RecordPlan`.
+- Plans: `PlanCatalog` (`PlanKind`: `Graze`, `Harvest`, `Patrol`, `Hunt`, `Rest`, `Flee`, `Court`, `Migrate`, `Seek`, `Handle`; steps are a verb plus `PlanProgress.Direction`) and `PlanRunner`
+  in `Assets/Scripts/EntitySystem/AI/Plans/`; `InterruptCause` is in `PlanRunner.cs`, counters by `ColonyStats.RecordPlan`. Hungry agents (`ExecMask`), advice (`PlanBias`): `ai-colony.md`.
 
 ## Saving
 
 - `SharedBrainSnapshot` v13 records the executor profile and reads v12 as standard. Wide Social uses a separate model filename suffix.
-- An unknown version, truncated data or another architecture is refused with an error; the colony keeps a new brain.
+- An unknown version, truncated data or another architecture is refused with an error; the slot keeps its current brain.
 - Model loaders check sizes against the expected architecture before allocating and reject non-finite weights.
 
 ## Perception (`Assets/Scripts/EntitySystem/AI/Perception/`)
@@ -93,24 +92,26 @@ Large files (`EntityManager.cs`, `ChunkFoodIndex.cs`, `EntityModel.cs`): `docs/m
 - `EntitySpatialGrid`: counting-sort buckets of agents; `FindNearest`, `FindInRadius`, `Survey` (the reference for `SurveySystem`, not called in the tick).
 - `Survey` and `SurveySystem` keep the foreign creature with the lowest score `distance × huntStickMul (last victim) × lerp(huntLowHpMul, 1, Hp fraction) × familiarity`; they also count crowd and kin.
 - The grid SoA (colony, alive, HP fraction, cell) is filled in `Rebuild`; `EntityModel.GridSlot` is its slot; death and damage write it in O(1) (`NoteDeath`, `NoteHp`).
+- `StrangerMemory`: trust in strangers, and why the own colony spares its players: `docs/map/combat.md`, Strangers.
 - `ChunkFoodIndex`: food, corpses, payloads and taboo marks per chunk; `TryFindNearestFood`, `TryClaim`, `BiteMeat`. Food on any of a terrain cell's four build cells counts.
 - `TerrainSensor`, `TerrainSample`, `TerrainSteering`: terrain rings around an agent and the steering bias from them.
-- `ObjectSensor`: nearest pickable world object (`InventoryItemInfo != null`, not food) within `ObjectSenseRadius` cells through `IWorldCommandTarget.TryGetObject`.
-- `WarmthField`: scalar field on hashed cells. `PlayerPresence`: players as seen by agents (`TryFindNearest`, `ReportHit`).
+- `ObjectSensor.Scan`: the nearest liftable thing and the nearest one for the nest within `ObjectSenseRadius` cells; `ObjectTraits`: its properties. `TryFindNearest`: rule off.
+- `WarmthField`: local heat and fuel. `PlayerPresence`: players as seen by agents (`TryFindNearest`); `ReportHit` wounds a player by the law of agents: `docs/map/combat.md`.
 
 ## Per-agent Burst systems
 
 | System | File | Output |
 |---|---|---|
 | `SurveySystem` | `Assets/Scripts/EntitySystem/AI/Perception/SurveySystem.cs` | Nearest, nearest foreign (hunt score), crowd and kin from the grid SoA; one job per tick batch |
-| `InstinctSystem` | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | Urges and reflexes (verb plus direction); decides whether the brain is asked |
+| `InstinctSystem` | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | Urges and reflexes (verb plus direction); asks the brain, also about a reflex (`ai-skills-stress.md`, Will) |
 | `UtilityPriorSystem` | `Assets/Scripts/EntitySystem/AI/Utility/UtilityPriorSystem.cs` | Utility prior for the action choice |
 | `BoidSystem` | `Assets/Scripts/EntitySystem/AI/Flock/BoidSystem.cs` | Flocking vector per agent |
 | `SpeechBus` | `Assets/Scripts/EntitySystem/AI/Speech/SpeechBus.cs` | Delivery of utterances to listeners |
 
 The `Feeding` latch of `InstinctSystem` keeps the `Eat` reflex until the stomach reaches `SatedFill`.
-An urgent creature moves to the front of the batch only inside the same window.
-All are indexed by `EntityModel.ManagerIndex` and expose `RemoveSwapBack`. The registry is `docs/OPTIMIZATION.md` section 6.
+`InstinctSystem` and `UtilityPriorSystem` run only the rows of an `ActiveRowList` (`ActiveRowList.cs`): an interval as a range, else indirect.
+`SurveySystem` rows are `BatchIdx` slots (`BatchMap`); `AgentIdx`, `BatchIdx`, `GridSlot` do not convert. Tests: `SparseSchedulingTests`, `BatchSurveyTests`.
+All but `SurveySystem` are indexed by `EntityModel.ManagerIndex` and registered in `AgentRows.BuildRegistry`: `docs/map/agent-storage.md`.
 
 ## Speech (`Assets/Scripts/EntitySystem/AI/Speech/`)
 
@@ -133,18 +134,17 @@ All are indexed by `EntityModel.ManagerIndex` and expose `RemoveSwapBack`. The r
 - Rules are partial files `SimulationRules.<Area>.cs` in `Assets/Scripts/EntitySystem/AI/Rules/`; the asset is `Assets/Scripts/EntitySystem/AI/SimulationRules.asset`.
 - `RulesFrame` is generated by `tools/rulesframe.py` into `SimulationRules.Frame.g.cs` from the `[FrameField]` fields (`FrameFieldAttribute`; an optional argument is the frame name).
 - Frame members that transform a value (clamp, `Fill*`, tables) are assigned in `FrameDerived` in `SimulationRules.Frame.cs`, which also holds the hand-written `RulesFrame` methods.
-- Experiment rule set: menu `Tools/Ravine/Rules/Create or Update Experiment Rules` (`Assets/Scripts/Editor/ExperimentRulesMenu.cs`).
-  It copies the main asset to a sibling asset named SimulationRules.Experiment (created on first run) and sets `stressSourcesEnabled`, `socialReliefEnabled`, `helpLogEnabled`, `simulationLogEnabled`.
-  The main asset keeps them off (`RulesDefaultsTests.SystemFlagsInTheAssetAreOff`); assign the copy to `EntityManager.rules` for an experiment.
+- `SimulationRulesMenu` in `Assets/Scripts/Editor/SimulationRulesMenu.cs` writes the main rules via Tools > TheRavine > Apply Recommended Settings.
+  Setup initializes content separately. Use `tools/headless_run.sh --set "rules.<field>=<value>;..."` for temporary overrides.
 
 ## Invariants
 
 - Agents tick only from `EntityManager.Update`; there is no second tick path.
   An urgent tick (damage) is a reorder of the current snapshot by `PromoteUrgent`, not a second path: the batch size stays `TickWindowBudget.Take`.
-- A cycle has two phases around the survey: `EntityModel.BeginCycle` (before) and `ContinueCycle` (after); `RunTickBatch` runs the survey job between the two loops.
+- `RunTickBatch` retains the full spatial snapshot. Only agents that passed `EntityModel.BeginCycle` enter the next loops, starting with `ContinueCycle` after the survey.
 - Simulation time is `SimulationClock`; Unity time is read only where `SimulationClock.Advance` is called.
 - A change of `InputVectorizer.VectorSize`, `PlanCatalog.Count`, `ActionCatalog.Count` or layer sizes increments `SharedBrainSnapshot.Version`.
 - Access to a colony is explicit (`EntityManager.Colonies`, `ColonyRegistry.TryGetById`, `EntityModel.Colony`); nests are not in the `ServiceLocator`.
-- Removal of an agent is swap-back in one place: `ColonyPopulation.RemoveEntitySwapBack`.
+- Removal of an agent is swap-back in one place: `AgentRows.Remove`, called by `ColonyPopulation.RemoveEntitySwapBack`.
 - New numeric constants go into `SimulationRules`; a field the tick reads gets `[FrameField]`, then `python3 tools/rulesframe.py gen`.
 - Agent code never reads `ViewOrientation`.

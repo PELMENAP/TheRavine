@@ -6,6 +6,7 @@ using UnityEditor;
 using UnityEngine;
 using TheRavine.EntityControl;
 
+[Category("Balance")]
 public class StressContagionTests
 {
     private SimulationRules _rules;
@@ -106,10 +107,12 @@ public class StressContagionTests
             positions.Dispose();
             system.Dispose();
             grid.Dispose();
+            registry.Dispose();
         }
     }
 
     [Test]
+    [Category("Performance")]
     public void CountAlarmedAllocatesNothing()
     {
         Bind(true, true);

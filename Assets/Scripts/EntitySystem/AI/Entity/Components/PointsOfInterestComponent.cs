@@ -5,6 +5,7 @@ public struct PointOfInterest
     public float2 Position;
     public float  EnergyEma;
     public double LastVisit;
+    public double RetryAfter;
 }
 
 public struct NegativePoint
@@ -117,6 +118,7 @@ public class PointsOfInterestComponent : IComponent
         for (int i = 0; i < _count; i++)
         {
             ref readonly var p = ref _points[i];
+            if (r.SpatialMemoryEnabled && now < p.RetryAfter) continue;
             float since   = (float)(now - p.LastVisit);
             float novelty = r.PoiRevisitWeight * math.saturate(since / math.max(r.PoiRevisitTau, 1e-3f));
             float score   = p.EnergyEma + novelty - math.distance(p.Position, self) * r.PoiDistanceCost
@@ -144,6 +146,7 @@ public class PointsOfInterestComponent : IComponent
         int i = NearestIndex(in pos, r.PoiVisitRadius);
         if (i < 0) return;
         ref var p = ref _points[i];
+        p.RetryAfter = 0d;
         p.EnergyEma = math.lerp(p.EnergyEma, energy, r.PoiEnergyEmaAlpha);
         p.LastVisit = SimulationClock.TimeD;
     }
@@ -154,6 +157,7 @@ public class PointsOfInterestComponent : IComponent
         int i = NearestIndex(in pos, r.PoiVisitRadius);
         if (i < 0) return;
         ref var p = ref _points[i];
+        if (r.SpatialMemoryEnabled) p.RetryAfter = SimulationClock.TimeD + r.SpatialRetrySeconds;
         p.EnergyEma = math.lerp(p.EnergyEma, 0f, r.PoiEnergyEmaAlpha);
     }
 

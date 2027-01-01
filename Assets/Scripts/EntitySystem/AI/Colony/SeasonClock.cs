@@ -2,18 +2,23 @@ using Unity.Mathematics;
 
 public static class SeasonClock
 {
-    public static float Value(float time)
-    {
-        ref readonly var r = ref SimulationRules.Frame;
-        return math.sin(2f * math.PI * time / math.max(r.SeasonPeriod, 1f));
-    }
+    private static float _shift;
+
+    public static float Phase(float time) => math.frac(time / math.max(SimulationRules.Frame.SeasonPeriod, 1f) + _shift);
+
+    // The year goes on from this phase; simulation time itself is not touched.
+    public static void SetPhase(float phase, float time) => _shift = math.frac(_shift + phase - Phase(time));
+
+    public static void Reset() => _shift = 0f;
+
+    public static float Value(float time) => math.sin(2f * math.PI * Phase(time));
 
     public static bool IsWinter(float time) => Value(time) < -SimulationRules.Frame.WinterThreshold;
 
     public static float WinterApproach(float time)
     {
         ref readonly var r = ref SimulationRules.Frame;
-        float phase = math.frac(time / math.max(r.SeasonPeriod, 1f));
+        float phase = Phase(time);
         float a     = math.asin(math.saturate(r.WinterThreshold)) / (2f * math.PI);
         float start = 0.5f + a;
         float end   = 1f - a;
@@ -26,7 +31,7 @@ public static class SeasonClock
     public static float WinterTint(float time)
     {
         ref readonly var r = ref SimulationRules.Frame;
-        float phase = math.frac(time / math.max(r.SeasonPeriod, 1f));
+        float phase = Phase(time);
         float a     = math.asin(math.saturate(r.WinterThreshold)) / (2f * math.PI);
         float start = 0.5f + a;
         float end   = 1f - a;

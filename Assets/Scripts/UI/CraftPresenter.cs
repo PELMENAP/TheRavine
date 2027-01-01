@@ -1,25 +1,38 @@
+using System;
 using UnityEngine;
-using UnityEngine.UI;
+using UnityEngine.UIElements;
 
 public class CraftPresenter : MonoBehaviour
 {
-    [SerializeField] private Image progress;
-    [SerializeField] private GameObject craftButton;
+    private Button craftButton;
+    private VisualElement progress;
+    private float share;
+    public event Action<bool> ShownChanged;
+    public bool Shown { get; private set; }
 
-    public void CraftPossible(bool isActive)
+    public void Build(VisualElement parent, Action craft)
     {
-        if(craftButton == null) return;
-        craftButton.SetActive(isActive);
+        craftButton = UiKit.PressKey(parent, "menu.create", craft);
+        UiKit.MarkAction(craftButton);
+        progress = UiKit.Box(parent, "inventory-progress");
+        progress.style.width = 0;
+        share = 0;
+        CraftPossible(false);
     }
 
-    public bool FillProgressBar(float amount){
-        if(progress == null) return false;
-        if(progress.fillAmount >= 1)
-        {
-            progress.fillAmount = 0;    
-            return false;
-        }
-        progress.fillAmount += amount;
-        return true;
+    public void Show(bool shown)
+    {
+        Shown = shown;
+        ShownChanged?.Invoke(shown);
+    }
+
+    public void CraftPossible(bool isActive) => craftButton?.SetEnabled(isActive);
+
+    public bool FillProgressBar(float amount)
+    {
+        bool running = share < 1;
+        share = running ? Mathf.Clamp01(share + amount) : 0;
+        progress.style.width = Length.Percent(100 * share);
+        return running;
     }
 }

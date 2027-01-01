@@ -11,11 +11,10 @@ namespace TheRavine.EntityControl
         public MobEntity(EntityInfo entityInfo, RavineLogger logger)
         {
             base.AddComponentToEntity(new MainComponent(entityInfo.name, entityInfo.Prefab, 0));
-            // moveController.SetInitialValues(this, logger);
         }
         public override void SetUp()
         {
-            throw new NotImplementedException();
+            // The constructor owns MainComponent. MobController owns movement registration.
         }
         public override void Init()
         {

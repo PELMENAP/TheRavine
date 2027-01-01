@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 21925bc93a2cbd7c58c87cf89d661a28, type: 3}
+  m_Name: RockChunk
+  m_EditorClassIdentifier: Inventory::InventoryItemInfo
+  _isPlaceable: 1
+  _id: RockChunk
+  _title: RockChunk
+  _maxItemsInInventorySlot: 100
+  _spriteIcon: {fileID: 21300000, guid: 48254b63ec2fdc74fa273b5b9e89278a, type: 3}
+  _infoSprite: {fileID: 21300000, guid: 48254b63ec2fdc74fa273b5b9e89278a, type: 3}
+  _prefab: {fileID: 7973491309917881460, guid: db9de579e87c29a46b804f0bd82924ac, type: 3}
+  _slotMask: 131
+  _description: A plain solid block, 1 x 1 x 1 cells.

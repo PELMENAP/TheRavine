@@ -14,6 +14,8 @@ public sealed class SkillAtlas : ScriptableObject
     public struct Skill
     {
         public string Name;
+        public string IconId;
+        public SkillCategory Category;
         public SkillChannel Channel;
         public bool IsDivider;
         public SkillCurve Curve;
@@ -38,6 +40,7 @@ public sealed class SkillAtlas : ScriptableObject
     [SerializeField] private XpSource[] xpSources = Array.Empty<XpSource>();
 
     private int[] _xpStart;
+    public int LessonSkill { get; private set; } = -1;
     private NativeArray<float2> _nativePositions;
     private NativeArray<ulong> _nativePotential;
     private NativeArray<float3> _nativeCurves;
@@ -62,10 +65,15 @@ public sealed class SkillAtlas : ScriptableObject
         }
     }
 
+    public bool IsLegacyDefault => count == 18 && skills?.Length == count &&
+        skills[16].Channel == SkillChannel.None && skills[17].Channel == SkillChannel.None;
+
     public static void Bind(SkillAtlas atlas)
     {
+        if (atlas != null && atlas.IsLegacyDefault) atlas = null;
         if (atlas != null && !atlas.Validate(out string error))
             throw new InvalidOperationException("SkillAtlas is invalid: " + error);
+        if (atlas != null) atlas.Untangle();
         _active = atlas;
     }
 
@@ -80,6 +88,17 @@ public sealed class SkillAtlas : ScriptableObject
         atlas.meanEdgeLength = ComputeMeanEdgeLength(positions, potential);
         atlas.BuildIndex();
         return atlas;
+    }
+
+    // An atlas stored with crossing links is linked anew over the same points.
+    public void Untangle()
+    {
+        var points = new float2[count];
+        for (int i = 0; i < count; i++) points[i] = positions[i];
+        if (!SkillAtlasBuilder.HasCrossing(points, potential)) return;
+        potential = SkillAtlasBuilder.Triangulate(points);
+        meanEdgeLength = ComputeMeanEdgeLength(positions, potential);
+        ReleaseNative();
     }
 
     public Vector2 PositionOf(int skill) => positions[skill];
@@ -152,7 +171,10 @@ public sealed class SkillAtlas : ScriptableObject
 
     private void BuildIndex()
     {
-        int actions = ActionCatalog.Count;
+        LessonSkill = -1;
+        for (int i = 0; skills != null && i < skills.Length; i++)
+            if (skills[i].Channel == SkillChannel.LessonGain) { LessonSkill = i; break; }
+        int actions = (int)SkillEvent.Count;
         var start = new int[actions + 1];
         for (int i = 0; i < xpSources.Length; i++)
             if (xpSources[i].Action < actions) start[xpSources[i].Action + 1]++;
@@ -184,11 +206,11 @@ public sealed class SkillAtlas : ScriptableObject
         if (SkillAtlasBuilder.HasK5(potential, count)) { error = "K5 in the potential frame"; return false; }
         if (xpSources != null)
         {
-            var perAction = new int[ActionCatalog.Count];
+            var perAction = new int[(int)SkillEvent.Count];
             for (int i = 0; i < xpSources.Length; i++)
             {
                 var x = xpSources[i];
-                if (x.Action >= ActionCatalog.Count || x.Skill >= count || !(x.Xp >= 0f) || ++perAction[x.Action] > MaxXpPerAction)
+                if (x.Action >= (int)SkillEvent.Count || x.Skill >= count || !(x.Xp >= 0f) || ++perAction[x.Action] > MaxXpPerAction)
                 { error = "xp source " + i; return false; }
             }
         }

@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using UnityEngine;
 
+[Category("Core")]
 public class ReservoirMemoryCapacityTests
 {
     private const int InputSize  = 8;

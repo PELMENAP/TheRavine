@@ -2,15 +2,15 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
-using ZLinq;
 
 namespace TheRavine.Base
 {
-    public class RiveRuntime : IDisposable
+    public partial class RiveRuntime : IDisposable
     {
         private readonly RiveParser _parser;
         private readonly RavineLogger _logger;
         private readonly Dictionary<string, ProgramNode> _compiledPrograms = new();
+        private readonly Dictionary<string, Func<int>> _sensors = new();
         private readonly InputStreamManager _inputStream;
         private readonly InteractorRegistry _interactorRegistry;
         private RiveExecutor _executor;
@@ -33,7 +33,7 @@ namespace TheRavine.Base
             _executor = new RiveExecutor(this, _inputStream, _interactorRegistry);
         }
         
-        public void LoadFile(string fileName, string content)
+        public string LoadFile(string fileName, string content)
         {
             if (RiveBuiltInFunctions.IsReserved(fileName))
             {
@@ -45,10 +45,12 @@ namespace TheRavine.Base
             {
                 var program = _parser.Parse(fileName, content);
                 _compiledPrograms[fileName] = program;
+                return null;
             }
             catch (Exception ex)
             {
                 _logger.LogError($"Failed to load {fileName}: {ex.Message}");
+                return ex.Message;
             }
         }
         
@@ -64,7 +66,7 @@ namespace TheRavine.Base
 
         public List<string> GetLoadedFileNames()
         {
-            return _compiledPrograms.Keys.AsValueEnumerable().ToList();
+            return new List<string>(_compiledPrograms.Keys);
         }
         
         public ProgramInfo GetFileInfo(string fileName)
@@ -105,10 +107,10 @@ namespace TheRavine.Base
 
         public UniTask<ScriptResult> ExecuteScriptAsync(string fileName, params object[] args)
         {
-            return RunScriptAsync(fileName, null, args);
+            return RunScriptAsync(fileName, null, args, _disposed ? default : _lifetime.Token);
         }
 
-        private async UniTask<ScriptResult> RunScriptAsync(string fileName, RiveRun run, object[] args)
+        private async UniTask<ScriptResult> RunScriptAsync(string fileName, RiveRun run, object[] args, CancellationToken token)
         {
             if (RiveBuiltInFunctions.IsBuiltIn(fileName))
             {
@@ -151,7 +153,7 @@ namespace TheRavine.Base
             
             var execResult = run != null
                 ? await _executor.ExecuteAsync(program, intArgs, run)
-                : await ExecuteTopLevelAsync(program, intArgs);
+                : await ExecuteTopLevelAsync(program, intArgs, token);
             
             return new ScriptResult
             {
@@ -161,7 +163,7 @@ namespace TheRavine.Base
             };
         }
 
-        private async UniTask<ExecutionResult> ExecuteTopLevelAsync(ProgramNode program, int[] args)
+        private async UniTask<ExecutionResult> ExecuteTopLevelAsync(ProgramNode program, int[] args, CancellationToken token)
         {
             if (_disposed)
                 return ExecutionResult.CreateError("Script runtime is disposed");
@@ -172,7 +174,7 @@ namespace TheRavine.Base
             _activeRuns++;
             try
             {
-                return await _executor.ExecuteAsync(program, args, new RiveRun { Token = _lifetime.Token });
+                return await _executor.ExecuteAsync(program, args, new RiveRun { Token = token });
             }
             finally
             {
@@ -223,12 +225,27 @@ namespace TheRavine.Base
 
         internal UniTask<ScriptResult> CallFunctionAsync(string functionName, RiveRun run, object[] args)
         {
-            return RunScriptAsync(functionName, run, args);
+            return RunScriptAsync(functionName, run, args, run.Token);
         }
 
         public IReadOnlyCollection<string> GetBuiltInFunctionNames()
         {
             return RiveBuiltInFunctions.GetFunctionNames();
+        }
+
+        public void RegisterSensor(string name, Func<int> read)
+        {
+            _sensors[name] = read;
+        }
+
+        public IReadOnlyCollection<string> GetSensorNames() => _sensors.Keys;
+
+        internal int ReadSensor(string name)
+        {
+            if (!_sensors.TryGetValue(name, out var read))
+                throw new RiveRuntimeException($"Sensor '{name}' not found");
+
+            return read();
         }
 
         public void PushInput(int value)

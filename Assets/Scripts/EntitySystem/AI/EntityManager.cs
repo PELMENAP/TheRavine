@@ -9,12 +9,14 @@ using Unity.Collections;
 using Unity.Jobs;
 using Unity.Mathematics;
 using Unity.Profiling;
+using TheRavine.Base;
 using TheRavine.Generator;
 using TheRavine.ObjectControl;
 using TheRavine.EntityControl.Virology;
 using TheRavine.SFX.Audio;
+using TheRavine.EntitySystem.Critters;
 
-public partial class EntityManager : MonoBehaviour
+public partial class EntityManager : MonoBehaviour, ICritterObserverSource
 {
     
     [Header("Prefabs")]
@@ -32,9 +34,6 @@ public partial class EntityManager : MonoBehaviour
     private Vector3 _scenarioOrigin;
     private readonly FoodZone[] _foodZones = new FoodZone[ExperimentScenario.MaxFoodZones];
 
-    [Header("Food")]
-    [SerializeField] private int maxFood = 100;
-
     [Header("Brain")]
     [SerializeField] private int lstmHidden  = 32;
     [SerializeField] private string savedModelName = "shared_brain";
@@ -47,6 +46,9 @@ public partial class EntityManager : MonoBehaviour
     [Header("Rules")]
     [SerializeField] private SimulationRules rules;
     [SerializeField] private SkillAtlas skillAtlas;
+
+    [Header("Debug")]
+    [SerializeField] private ColonyDebugSettings debugSettings;
 
     [Header("Speech audio")]
     [SerializeField] private bool speechAudio = true;
@@ -61,6 +63,19 @@ public partial class EntityManager : MonoBehaviour
     [SerializeField, Min(0f)] private float puppetSmoothing = 12f;
     private AgentSnapshotStream _snapshots;
     private AgentPuppets _puppets;
+    // Art of a caravan; a plain block stands in while empty.
+    [SerializeField] private GameObject caravanPrefab;
+    private CaravanSnapshotStream _caravanStream;
+    private CaravanViews _caravanViews;
+    [Header("Overhead transit")]
+    [SerializeField] private GameObject transitCarriagePrefab;
+    [SerializeField] private GameObject transitPolePrefab;
+    [SerializeField] private Material transitWireMaterial;
+    [SerializeField] private Material transitPoleMaterial;
+    private TransitService _transit;
+    private TransitSnapshotStream _transitStream;
+    private TransitViews _transitViews;
+    private IDisposable _transitSave;
 
     [Header("Visual culling")]
     [SerializeField] private bool cullOutsideActiveChunks = true;
@@ -68,7 +83,11 @@ public partial class EntityManager : MonoBehaviour
     [SerializeField] private float cullAxisMargin = 8f;
     [SerializeField, Min(0f)] private float labelRadius = 48f;
     [SerializeField, Range(0f, 0.5f)] private float labelHysteresis = 0.15f;
-    private Camera _cullCamera;
+    [SerializeField, Min(0.1f)] private float agentBoundsRadius = 1.5f;
+    [SerializeField, Min(0.1f)] private float agentBoundsHeight = 3.5f;
+    [SerializeField, Min(0f)] private float agentFootMargin = 0.5f;
+    [SerializeField, Min(16)] private int parallelCullThreshold = 64;
+    private AgentVisibility visibility;
     private MapGenerator _map;
     private FireEvent _fire;
     private int _fireStepSeen = -1;
@@ -76,11 +95,13 @@ public partial class EntityManager : MonoBehaviour
     private int _windStepSeen = -1;
     private WeatherEvent _weather;
     private int _weatherStepSeen = -1;
+    private int _tornadoStepSeen = -1;
 
+#if UNITY_EDITOR
     [Header("Nest views")]
-    [SerializeField] private bool showNestViews = true;
     [SerializeField] private NestDebugView nestViewPrefab;
-    private readonly List<NestDebugView> _nestViews = new();
+    private readonly NestDebugView.Group nestViews = new();
+#endif
 
     private InfectionCoordinator _infection;
     private ColonyFood           _food;
@@ -91,16 +112,27 @@ public partial class EntityManager : MonoBehaviour
     private SimulationLog _simulationLog;
     private AnomalyDetector _anomalies;
     private HelpLog _helpLog;
+    private HandleLog _handleLog;
     private KnowledgeSystem _knowledge;
     private double _nextSimulationLogTime;
     private double _lastWarmthDecayTime;
     private int _energyConsumers;
+    public float[] WorldVariance { get; private set; }
+    public WarmthField HeatField => _warmth;
+    public bool CrittersRunning => _food?.Critters != null;
     public EnergyLedger Energy => _ledger;
-    public bool EnergySamplingRequired => _energyConsumers > 0 || SimulationRules.Active.SimulationLogEnabled
+    public bool EnergySamplingRequired => _energyConsumers > 0 || ColonyDebugSettings.Active.SimulationLogEnabled
         || (_codex != null && _codex.NeedsEnergySamples);
     private WorldCodexService _codex;
     private ColonyLegislator _legislator;
+    private WorldEconomy _economy;
+    private ColonyTrader _trader;
+    private IDisposable _economySave;
     private IDisposable _codexSave;
+    private IDisposable _brainSave;
+    private IDisposable _entropySave;
+    private double _nextEntropyVirusTime;
+    private SharedBrainPool _brainPool;
     private double _lastCodexTime;
     public WorldCodexService Codex => _codex;
 
@@ -134,6 +166,8 @@ public partial class EntityManager : MonoBehaviour
 
     private InstinctSystem _instincts;
     private SurveySystem _survey;
+    private ActiveRowList _activeRows;
+    private readonly BatchMap _batchMap = new(64);
     private BoidSystem _boids;
     private readonly PlayerPresence _players = new();
     public PlayerPresence Players => _players;
@@ -144,6 +178,7 @@ public partial class EntityManager : MonoBehaviour
     private float _lastSkillSweep;
     private int _skillSweepCursor;
     private SpeechBus            _speech;
+    private AgentExperimentLogs _experimentLogs;
     private BehaviourDescriptorLog _descriptors;
     private BehaviourMotifLog _motifs;
     private ColonyCanvas _canvas;
@@ -160,37 +195,52 @@ public partial class EntityManager : MonoBehaviour
     public List<EntityModel> Entities => _entities;
 
     public ChunkFoodIndex FoodIndex => _food != null ? _food.Index : null;
+    public TheRavine.EntitySystem.Biosphere.BiosphereSystem Biosphere => _food?.Biosphere;
 
     [SerializeField] private float simulationTimeScale = 1f;
 
-    private EntityModel[] _tickSnapshot = new EntityModel[64];
+    private EntityModel[] _tickSnapshot = Array.Empty<EntityModel>();
+    private int[] _cycleSlots;
     private int _tickCount;
     private int _tickCursor;
     private bool _windowOpen;
     private bool _simulationStarted;
-    private bool _simulationDisposed;
-    private bool _rulesMissing;
     private double _tickStartTime;
     private double _nextFitnessStatsTime;
     private double _nextEnergySampleTime;
     private double _nextSoilFeedTime;
+    private double _nextBuildingSweepTime;
+    private double _nextStoneSweepTime;
     private SoilShaderFeed _soilFeed;
     private GrassTrampleField _trample;
     private TickWindowBudget _tickBudget;
     private UrgentTickQueue _urgent;
 
+    private static readonly ProfilerMarker LogMarker = new("EntityManager.SimulationLogSample");
     private static readonly ProfilerMarker TickAgentsMarker  = new("EntityManager.TickAgents");
     private static readonly ProfilerMarker SnapshotMarker    = new("EntityManager.RebuildTickSnapshot");
     private static readonly ProfilerMarker BatchMarker       = new("EntityManager.RunTickBatch");
     private static readonly ProfilerMarker CloseWindowMarker = new("EntityManager.CloseTickWindow");
     private static readonly ProfilerMarker SkillSweepMarker  = new("EntityManager.SkillDecaySweep");
     private static readonly ProfilerMarker NestsMarker       = new("EntityManager.TickNests");
+    private static readonly ProfilerMarker TreadMarker       = new("EntityManager.StampAndTreadAgents");
+    private static readonly ProfilerMarker FireHeatMarker    = new("EntityManager.ApplyFireHeat");
+    private static readonly ProfilerMarker WildWindMarker    = new("EntityManager.ApplyWildWind");
 
     public EntityModel GetRandomEntity()
         => _entities.Count == 0 ? null : _entities[RavineRandom.RangeInt(0, _entities.Count)];
 
     public bool SeedProbeStrain(EntityModel target, ProteinAction[] recipe)
         => _infection != null && _infection.SeedRecipe(target, recipe);
+
+    // A founder of a colony that drew a template starts from the template's building genes; the other genes stay as random as before.
+    private static EntityBrainContext FounderContext(ColonyState colony, FounderBuildingTemplate template)
+    {
+        if (template == null) return null;
+        var genes = GeneticParameters.Default;
+        template.WriteFounder(ref genes);
+        return colony.Brain.CreateContext(genes);
+    }
 
     public EntityModel SpawnEntity(Vector3 position, ColonyState colony, EntityBrainContext inheritedCtx = null, EntityModel parent = null)
     {
@@ -221,20 +271,23 @@ public partial class EntityManager : MonoBehaviour
 
     private void Update()
     {
+        if (session == null) return;
         SimulationClock.Advance(Time.deltaTime * simulationTimeScale);
         _speech?.ClearAudible();
-
-        if (_rulesMissing) return;
 
         if (!TheRavine.Base.WorldAuthority.IsAuthority)
         {
             TickPuppets();
+            TickCaravanViews();
+            TickTransitViews();
             return;
         }
 
         if (_simulationStarted)
         {
             double now = SimulationClock.TimeD;
+            _economy?.Tick(now, _map);
+            if (_economy == null && _transit != null) _transit.Step(SimulationClock.DeltaTime);
             if (now >= _nextFitnessStatsTime)
             {
                 UpdateDiagnostics();
@@ -244,18 +297,33 @@ public partial class EntityManager : MonoBehaviour
             {
                 DecayWarmth(now);
                 if (EnergySamplingRequired) SampleEnergy();
-                _nextEnergySampleTime = now + SimulationRules.Active.EcologyTickInterval;
+                _nextEnergySampleTime = now + SimulationRules.Frame.EcologyTickInterval;
+            }
+            if (now >= _nextBuildingSweepTime)
+            {
+                _nextBuildingSweepTime = now + SimulationRules.Frame.BuildingSweepInterval;
+                BuildingUpkeep.Sweep(_colonies, _map, now, in SimulationRules.Frame);
+            }
+            if (now >= _nextStoneSweepTime)
+            {
+                _nextStoneSweepTime = now + SimulationRules.Active.StoneSweepInterval;
+                if (ServiceLocator.Services.TryGet(out ObjectSystem objects))
+                    StoneWorks.Sweep(_colonies, _map, objects.infoRegistry, in SimulationRules.Frame);
             }
             if (now >= _nextSoilFeedTime)
             {
                 _soilFeed.Update(FoodIndex, _map);
-                _nextSoilFeedTime = now + SimulationRules.Active.EcologyTickInterval;
+                _nextSoilFeedTime = now + SimulationRules.Frame.EcologyTickInterval;
             }
-            if (SimulationRules.Active.SimulationLogEnabled && now >= _nextSimulationLogTime)
+            if (ColonyDebugSettings.Active.SimulationLogEnabled && now + SimulationRules.Frame.EcologyTickInterval >= _nextSimulationLogTime)
+                _food?.Biosphere?.RequestElementMass();
+            if (ColonyDebugSettings.Active.SimulationLogEnabled && now >= _nextSimulationLogTime)
             {
-                _simulationLog ??= new SimulationLog(scenario != null ? scenario.name : null, SimulationRules.Active.SystemFlagsLabel(), scenario, _anomalies, _scenarioOrigin);
-                _simulationLog.Sample(now, _colonies, _entities.Count, _ledger, _evolution, _speech, _descriptors, _entities, maxPopulation, _motifs, _canvas, _food?.Biosphere, FoodIndex);
-                _nextSimulationLogTime = now + SimulationRules.Active.SimulationLogIntervalSeconds;
+                using var sample = LogMarker.Auto();
+                _simulationLog ??= new SimulationLog(scenario != null ? scenario.name : null, SimulationRules.Diagnostics.SystemFlagsLabel(), scenario, _anomalies, _scenarioOrigin);
+                _simulationLog.SampleNavigation(now, _planner.Navigation, _entities);
+                _simulationLog.Sample(now, _colonies, _entities.Count, _ledger, _evolution, _speech, _descriptors, _entities, maxPopulation, _motifs, _canvas, _food?.Biosphere, FoodIndex, _food?.Critters, _economy, _knowledge);
+                _nextSimulationLogTime = now + ColonyDebugSettings.Active.SimulationLogIntervalSeconds;
             }
             if (now >= _tickStartTime)
             {
@@ -266,14 +334,18 @@ public partial class EntityManager : MonoBehaviour
             ApplyFireHeat();
             ApplyWildWind();
             ApplyLightning();
+            ApplyTornado();
+            TickEntropyViruses(now);
         }
 
         _speech.Flush(_grid, SimulationClock.TimeD);
         _planner.Flush();
         _motion.Step(agentAudioStride);
-        StampAgents(SimulationClock.DeltaTime);
-        TreadAgents(SimulationClock.DeltaTime);
+        StampAndTreadAgents(SimulationClock.DeltaTime);
+        if (GraphicsDeviceAvailability.HasDevice) visibility.Update();
         TickSnapshots();
+        TickCaravanViews();
+        TickTransitViews();
     }
 
     private void TickSnapshots()
@@ -295,41 +367,157 @@ public partial class EntityManager : MonoBehaviour
         _puppets.Tick(SimulationClock.TimeD, SimulationClock.DeltaTime, puppetSmoothing);
     }
 
-    private void StampAgents(float dt)
+    private void TickCaravanViews()
     {
-        int count = _entities.Count;
-        if (dt <= 0f || count == 0) return;
-        if ((_trample == null || _trample.IsDisposed) && !ServiceLocator.Services.TryGet(out _trample)) return;
+        if (!SimulationRules.Active.CaravansEnabled && !SimulationRules.Active.PeddlersEnabled) return;
 
-        NativeArray<float3> positions = _motion.Positions;
-        if (!positions.IsCreated) return;
-
-        float4 bounds = _trample.StampBounds;
-        for (int i = 0; i < count; i++)
+        bool authority = TheRavine.Base.WorldAuthority.IsAuthority;
+        if (_caravanViews == null && !Application.isBatchMode) _caravanViews = new CaravanViews(caravanPrefab, transform);
+        if (authority)
         {
-            float3 p = positions[i];
-            if (p.x < bounds.x || p.z < bounds.y || p.x > bounds.z || p.z > bounds.w) continue;
-
-            var e = _entities[i];
-            if (e == null || e.IsDisposed || e.IsDeathPending) continue;
-            _trample.StampCreature(p.xz, _motion.VelocityBySlot(i), e.Stats.MaxEnergy, dt);
+            if (_economy != null)
+                (_caravanStream ??= new CaravanSnapshotStream()).Tick(SimulationClock.TimeD, _economy.Caravans, _economy.Peddlers, _caravanViews,
+                    snapshotInterval, snapshotRadius);
         }
+        else _caravanViews?.Listen();
+        _caravanViews?.Tick(SimulationClock.TimeD, SimulationClock.DeltaTime, puppetSmoothing);
     }
 
-    private void TreadAgents(float dt)
+    private void TickTransitViews()
     {
-        int count = _entities.Count;
-        var food = FoodIndex;
-        if (food == null || dt <= 0f || count == 0) return;
+        SimulationRules active = SimulationRules.Active;
+        if (!active.TransitEnabled) return;
 
-        NativeArray<float3> positions = _motion.Positions;
-        if (!positions.IsCreated) return;
-
-        for (int i = 0; i < count; i++)
+        bool authority = TheRavine.Base.WorldAuthority.IsAuthority;
+        if (_transitViews == null && !Application.isBatchMode)
+            _transitViews = new TransitViews(transitCarriagePrefab, transitPolePrefab, transitWireMaterial, transitPoleMaterial, transform);
+        if (authority)
         {
-            var e = _entities[i];
+            if (_transit != null)
+            {
+                _transitViews?.SetNetwork(_transit.Network);
+                (_transitStream ??= new TransitSnapshotStream()).Tick(SimulationClock.TimeD, _transit, _transitViews,
+                    active.TransitSnapshotInterval, active.TransitSnapshotRadius);
+            }
+        }
+        else _transitViews?.Listen();
+        _transitViews?.Tick(SimulationClock.TimeD, SimulationClock.DeltaTime, puppetSmoothing);
+    }
+
+    private void SetupTransit(bool founded, TheRavine.Base.WorldRegistry registry)
+    {
+        SimulationRules active = SimulationRules.Active;
+        if (!active.TransitEnabled) return;
+
+        _transit = _economy != null ? _economy.Transit : new TransitService(null, active);
+        session.Registrations.Register(_transit);
+
+        TheRavine.Base.TransitSave savedTransit = registry != null && registry.HasLoadedWorld
+            ? registry.GetCurrentState().transit
+            : null;
+        if (!founded && savedTransit != null)
+        {
+            if (!_transit.Restore(savedTransit, xz => TransitNetwork.SampleWorldGroundY(_map, xz), xz => TransitNetwork.SampleWorldWaterY(_map, xz)))
+                RavineLog.Warning("[EntityManager] Saved transit contract is invalid; rebuilding from current colonies");
+        }
+
+        if (!_transit.Seeded || !_transit.HasLoop)
+        {
+            int civil = _colonies.CivilCount;
+            if (civil > 0)
+            {
+                var ids = new int[civil];
+                var nests = new float2[civil];
+                int k = 0;
+                for (int i = 0; i < _colonies.Count; i++)
+                {
+                    var c = _colonies[i];
+                    if (c.IsWild) continue;
+                    ids[k] = c.ColonyId;
+                    nests[k] = c.Nest.Position;
+                    k++;
+                }
+                using var scratch = new ChunkData();
+                long cachedChunkKey = 0L;
+                bool hasCachedChunk = false;
+                var stopHeights = new Dictionary<long, float>();
+                TransitNetwork network = TransitNetwork.BuildFromColonies(
+                    ids, nests,
+                    active.TransitStopDistance,
+                    active.TransitStopCandidates,
+                    active.TransitPoleSpacing,
+                    active.TransitPoleHeight,
+                    active.TransitPoleBaseClearance,
+                    active.TransitWireSag,
+                    xz =>
+                    {
+                        bool ok = EvaluateStopCandidate(scratch, ref cachedChunkKey, ref hasCachedChunk, xz, out float stopY);
+                        if (ok && math.isfinite(stopY)) stopHeights[SiteKey(xz)] = stopY;
+                        return ok;
+                    },
+                    xz => stopHeights.TryGetValue(SiteKey(xz), out float cachedStopY)
+                        ? cachedStopY
+                        : TransitNetwork.SampleWorldGroundY(_map, xz),
+                    xz => TransitNetwork.SampleWorldWaterY(_map, xz),
+                    active.TransitLineHeightMultiplier);
+                _transit.Seed(network);
+            }
+        }
+
+        if (!founded && _economy != null && _transit.HasLoop)
+            _economy.Caravans.ReattachTransit();
+
+        if (registry != null && registry.HasLoadedWorld && ServiceLocator.Services.TryGet(out TheRavine.Base.AutosaveCoordinator autosave))
+            _transitSave = autosave.SubscribeBeforeSave(() => CaptureTransit(registry));
+    }
+
+    private void CaptureTransit(TheRavine.Base.WorldRegistry registry)
+    {
+        if (_transit == null || !TheRavine.Base.WorldAuthority.IsAuthority || !registry.HasLoadedWorld) return;
+        TheRavine.Base.TransitSave save = _transit.Capture();
+        registry.UpdateState(state => state.transit = save);
+    }
+
+    private void StampAndTreadAgents(float dt)
+    {
+        if (dt <= 0f || _motion.Count == 0) return;
+        var food = FoodIndex;
+        bool hasTrample = (_trample != null && !_trample.IsDisposed) || ServiceLocator.Services.TryGet(out _trample);
+        if (!hasTrample && food == null) return;
+
+        StampAndTreadAgents(_entities, _motion, food, hasTrample ? _trample : null, dt);
+    }
+
+    internal static void StampAndTreadAgents(List<EntityModel> entities, MotionSystem motion, ChunkFoodIndex food, GrassTrampleField trample, float dt)
+    {
+        using var sample = TreadMarker.Auto();
+        var positions = motion.Positions;
+        var active = motion.ActiveSlots;
+        int count = math.min(entities.Count, positions.Length);
+        float4 bounds = trample != null ? trample.StampBounds : default;
+        long runKey = long.MinValue;
+        ChunkData runChunk = null;
+
+        // Motion slots are swap-backed. Walk manager rows in order so shared soil sees the same sequence of writes.
+        int words = (count + 63) >> 6;
+        for (int word = 0; word < words; word++)
+        for (ulong remaining = active[word]; remaining != 0; remaining &= remaining - 1)
+        {
+            int i = (word << 6) + math.tzcnt(remaining);
+            if (i >= count) break;
+            float speedSq = math.lengthsq(motion.VelocityBySlot(i));
+            if (!(speedSq > 0f)) continue;
+            var e = entities[i];
             if (e == null || e.IsDisposed || e.IsDeathPending) continue;
-            e.GroundSpeedMul = food.Tread(positions[i].xz, _motion.VelocityBySlot(i), e.Stats.MaxEnergy, dt);
+
+            float2 p = positions[i].xz;
+            bool stamp = trample != null && p.x >= bounds.x && p.y >= bounds.y && p.x <= bounds.z && p.y <= bounds.w;
+            if (!stamp && food == null) continue;
+            float maxEnergy = e.Stats.MaxEnergy;
+            float speed = math.sqrt(speedSq);
+
+            if (stamp) trample.StampCreature(p, speed, maxEnergy, dt);
+            if (food != null) e.GroundSpeedMul = food.TreadMoving(p, speed, maxEnergy, dt, ref runKey, ref runChunk);
         }
     }
 
@@ -339,19 +527,26 @@ public partial class EntityManager : MonoBehaviour
         if (fire == null || fire.IsDisposed || fire.StepIndex == _fireStepSeen) return;
         _fireStepSeen = fire.StepIndex;
         if (fire.BurningCount == 0) return;
+        ApplyFireHeat(fire, _entities, _motion.Positions, SimulationRules.Frame.FireSenseRadius);
+    }
+
+    internal static void ApplyFireHeat(FireEvent fire, List<EntityModel> entities, NativeArray<float3> positions, int senseCells)
+    {
+        using var sample = FireHeatMarker.Auto();
+        if (!positions.IsCreated) return;
+        int count = math.min(entities.Count, positions.Length);
 
         float step = fire.LastStep;
         float4 bounds = fire.HeatBounds;
-        int senseCells = SimulationRules.Frame.FireSenseRadius;
         float sense = senseCells * MapGenerator.TerrainScale;
         float4 reach = new float4(bounds.x - sense, bounds.y - sense, bounds.z + sense, bounds.w + sense);
-        for (int i = 0; i < _entities.Count; i++)
+        // The perception grid is a tick-window snapshot. Motion positions are current at this step.
+        for (int i = 0; i < count; i++)
         {
-            EntityModel e = _entities[i];
-            if (e.IsDisposed || e.IsDeathPending) continue;
-
-            float2 p = e.Position2D;
+            float2 p = positions[i].xz;
             if (p.x < reach.x || p.y < reach.y || p.x > reach.z || p.y > reach.w) continue;
+            EntityModel e = entities[i];
+            if (e.IsDisposed || e.IsDeathPending) continue;
             if (sense > 0f && fire.TryFindNearestBurning(p, senseCells, out float2 source, out float distance))
                 e.ReportHazard(source, 1f - distance / sense);
 
@@ -366,15 +561,22 @@ public partial class EntityManager : MonoBehaviour
         WildWindEvent wind = _wind;
         if (wind == null || wind.IsDisposed || !wind.Active || wind.StepIndex == _windStepSeen) return;
         _windStepSeen = wind.StepIndex;
+        ApplyWildWind(wind, _entities, _motion.Positions);
+    }
+
+    internal static void ApplyWildWind(WildWindEvent wind, List<EntityModel> entities, NativeArray<float3> positions)
+    {
+        using var sample = WildWindMarker.Auto();
+        if (!positions.IsCreated) return;
+        int count = math.min(entities.Count, positions.Length);
 
         float step = wind.LastStep;
-        for (int i = 0; i < _entities.Count; i++)
+        for (int i = 0; i < count; i++)
         {
-            EntityModel e = _entities[i];
-            if (e.IsDisposed || e.IsDeathPending) continue;
-
-            float3 p = e.Motor.Position();
+            float3 p = positions[i];
             if (!wind.InBand(p.y)) continue;
+            EntityModel e = entities[i];
+            if (e.IsDisposed || e.IsDeathPending) continue;
             wind.ReportCreature(p);
             float damage = wind.DamageAt(p) * step;
             if (damage > 0f) e.TakeDamage(damage, null, DeathCause.Wind);
@@ -382,7 +584,39 @@ public partial class EntityManager : MonoBehaviour
     }
 
     private static void OnLightningPresented(WeatherStrike strike)
-        => AmbientSystem.Instance?.QueueThunder((Vector3)strike.Position, strike.Strength, strike.Ground != 0, MapGenerator.chunkSize);
+    {
+        AmbientSystem.Instance?.QueueThunder((Vector3)strike.Position, strike.Strength, strike.Ground != 0, MapGenerator.chunkSize);
+        if (strike.Ground != 0) TheRavine.EntityControl.WorldContactAudio.SubmitAct(SoundCue.LightningHit, (Vector3)strike.Position);
+    }
+
+    private void OnWeatherObjectDestroyed(long packed, int level)
+    {
+        if (SimulationRules.Frame.BuildingsEnabled && _colonies != null)
+            BuildingWorks.NoteTaken(_colonies, packed, level, 0, in SimulationRules.Frame);
+    }
+
+    private void TickEntropyViruses(double now)
+    {
+        if (now < _nextEntropyVirusTime) return;
+        var sim = SimulationRules.Active;
+        _nextEntropyVirusTime = now + math.max(sim.EntropyVirusIntervalSeconds, 1f);
+        float entropy = TheRavine.Base.WorldEntropy.Current;
+        if (entropy <= sim.EntropyVirusThreshold || _entities.Count == 0) return;
+
+        float factor = TheRavine.Base.WorldEntropy.Ramp(entropy, sim.EntropyVirusThreshold);
+        if (RavineRandom.RangeFloat() < sim.EntropyVirusChance * math.min(factor, 2f))
+            _infection?.SeedRandomStrain(_entities, sim.EntropyVirusCodons);
+    }
+
+    private static void CaptureEntropy(TheRavine.Base.WorldRegistry registry)
+    {
+        if (!TheRavine.Base.WorldAuthority.IsAuthority || !registry.HasLoadedWorld) return;
+        float entropy = TheRavine.Base.WorldEntropy.Current;
+        registry.UpdateState(state => state.entropy = entropy);
+    }
+
+    [ContextMenu("Entropy +0.25")]
+    private void RaiseEntropyDebug() => TheRavine.Base.WorldEntropy.Add(0.25f);
 
     private void ApplyLightning()
     {
@@ -391,15 +625,20 @@ public partial class EntityManager : MonoBehaviour
         _weatherStepSeen = weather.StepIndex;
         if (weather.StepGroundStrikes == 0) return;
 
+        NativeArray<float3> positions = _motion.Positions;
+        if (!positions.IsCreated) return;
+        int posLen = positions.Length;
+
         float sense = SimulationRules.Frame.FireSenseRadius * MapGenerator.TerrainScale;
         float4 bounds = weather.StrikeBounds;
         float4 reach = new float4(bounds.x - sense, bounds.y - sense, bounds.z + sense, bounds.w + sense);
         for (int i = 0; i < _entities.Count; i++)
         {
+            if ((uint)i >= (uint)posLen) continue;
             EntityModel e = _entities[i];
             if (e.IsDisposed || e.IsDeathPending) continue;
 
-            float2 p = e.Position2D;
+            float2 p = positions[i].xz;
             if (p.x < reach.x || p.y < reach.y || p.x > reach.z || p.y > reach.w) continue;
             if (sense > 0f && weather.TryFindNearestStrike(p, sense, out float2 source, out float distance))
                 e.ReportHazard(source, 1f - distance / sense);
@@ -409,12 +648,43 @@ public partial class EntityManager : MonoBehaviour
         }
     }
 
+    private void ApplyTornado()
+    {
+        WeatherEvent weather = _weather;
+        if (weather == null || weather.IsDisposed || weather.StepIndex == _tornadoStepSeen) return;
+        _tornadoStepSeen = weather.StepIndex;
+        if (weather.TornadoCount == 0) return;
+
+        NativeArray<float3> positions = _motion.Positions;
+        if (!positions.IsCreated) return;
+        int posLen = positions.Length;
+
+        float sense = weather.Rules.tornadoSenseRadius;
+        for (int i = 0; i < _entities.Count; i++)
+        {
+            if ((uint)i >= (uint)posLen) continue;
+            EntityModel e = _entities[i];
+            if (e.IsDisposed || e.IsDeathPending) continue;
+
+            float3 p = positions[i];
+            if (weather.TryFindNearestTornado(p.xz, sense, out float2 source, out float distance))
+                e.ReportHazard(source, 1f - distance / sense);
+
+            float damage = weather.TornadoDamageAt(p);
+            if (damage > 0f) e.TakeDamage(damage, null, DeathCause.Wind);
+        }
+    }
+
     private void DecayWarmth(double now)
     {
         float dt = (float)(now - _lastWarmthDecayTime);
         _lastWarmthDecayTime = now;
-        float keep = dt > 0f ? math.exp(-SimulationRules.Active.WarmthDecayPerSecond * dt) : 1f;
-        _ledger.Flows.WarmthDecay += _warmth.Decay(keep);
+        float keep = dt > 0f ? math.exp(-SimulationRules.Frame.WarmthDecayPerSecond * dt) : 1f;
+        _ledger.Flows.WarmthDecay += BuildingShield.Decay(_warmth, _colonies, keep, in SimulationRules.Frame);
+        float rate = SimulationRules.Frame.FuelBurnPerSecond;
+        float burned = _warmth.Burn(rate > 0f ? rate * dt : _warmth.Reserve);
+        _ledger.Flows.FuelBurn += burned;
+        _ledger.Flows.WarmthEmit += burned;
     }
 
     private void SampleEnergy()
@@ -423,18 +693,33 @@ public partial class EntityManager : MonoBehaviour
         for (int i = 0; i < _entities.Count; i++)
         {
             var e = _entities[i];
-            if (!e.IsDisposed) body += e.BodyEnergy;
+            if (!e.IsDisposed) body += e.BodyEnergy + e.HeldEnergy + e.MealPending;
         }
 
         float nest = 0f;
         for (int c = 0; c < _colonies.Count; c++) nest += _colonies[c].Nest.Storage;
 
+        _food?.CompletePending();
         float food = 0f, corpses = 0f, soil = 0f;
         var index = FoodIndex;
         if (index != null) index.SumEnergy(out food, out corpses, out soil);
 
-        _ledger.Sample(body, nest, food, corpses, soil, _warmth.Total, _food?.Biosphere?.EnergyStock ?? 0f);
+        index?.TakeStreamFlows(ref _ledger.Flows);
+        _ledger.StockDetritus = _food?.Biosphere?.DetritusStock ?? 0f;
+        _ledger.StockFuel = _warmth.Reserve;
+        _ledger.Sample(body, nest, food, corpses, soil, _warmth.Total, _food?.Biosphere?.EnergyStock ?? 0f,
+            _food?.Critters?.EnergyStock ?? 0f, _economy?.Caravans.FoodInTransit ?? 0f);
         _codex?.NoteEnergy(in _ledger.Last);
+    }
+
+    int ICritterObserverSource.ObserverCount => _entities.Count + _players.Count;
+
+    int ICritterObserverSource.CollectObservers(NativeArray<float2> buffer, int max)
+    {
+        int n = 0;
+        for (int i = 0; i < _entities.Count && n < max; i++) buffer[n++] = _entities[i].Position2D;
+        for (int i = 0; i < _players.Count && n < max; i++) buffer[n++] = _players.PositionAt(i);
+        return n;
     }
 
     private MovePlanner _planner;
@@ -451,89 +736,208 @@ public partial class EntityManager : MonoBehaviour
     private int _capacity;
     public MotionSystem Motion => _motion;
 
+    private sealed class SimulationSession : IDisposable
+    {
+        private readonly EntityManager owner;
+        internal readonly ServiceContainer.RegistrationScope Registrations = new(ServiceLocator.Services);
+        private readonly UniTaskCompletionSource finished = new();
+        private CancellationTokenSource startup;
+        private bool disposed;
+        internal SimulationRules Applied;
+        internal SpeechAudioPlayer Audio;
+        internal SpeechLabelFeed Labels;
+        internal bool MotifsBound, EnvironmentBound;
+
+        internal SimulationSession(EntityManager owner) => this.owner = owner;
+
+        internal void Open()
+        {
+            // Reserve the world before touching any shared buffers or rule bindings.
+            if (SimulationRules.IsBound || !ServiceLocator.Services.Register(this))
+                throw new InvalidOperationException("Another simulation already owns this world");
+            owner.session = this;
+            owner.InitializeServices();
+        }
+
+        internal async UniTask StartAsync()
+        {
+            if (disposed) return;
+            startup = CancellationTokenSource.CreateLinkedTokenSource(owner.destroyCancellationToken);
+            try { await owner.InitializeSimulationAsync(startup.Token); }
+            catch (OperationCanceledException) when (startup.IsCancellationRequested) { }
+            catch (Exception ex) { owner.FailStartup(ex); }
+            finally
+            {
+                startup.Dispose();
+                startup = null;
+                finished.TrySetResult();
+            }
+        }
+
+        internal UniTask StopStartupAsync()
+        {
+            if (startup == null) return UniTask.CompletedTask;
+            startup.Cancel();
+            return finished.Task;
+        }
+
+        public void Dispose()
+        {
+            if (disposed) return;
+            disposed = true;
+            startup?.Cancel();
+            try
+            {
+                owner.ShutdownSimulation();
+            }
+            finally
+            {
+                Registrations.Dispose();
+                if (Applied != null)
+                {
+                    if (SimulationRules.IsBound && ReferenceEquals(SimulationRules.Active, Applied))
+                        ContextSlabs.DisposeAll();
+                    Applied.ReleaseOwnedVariant();
+                }
+                ServiceLocator.Services.Unregister(this);
+                owner.session = null;
+            }
+        }
+    }
+
+    private SimulationSession session;
+
     private void Awake()
     {
-        SimulationRules.ReleaseVariant();
-        SimulationRules resolved = ResolveRules();
-        SimulationRules.Bind(resolved != null ? resolved.CreateLawApplied() : null);
-        if (resolved == null)
+        if (rules == null)
         {
-            _rulesMissing = true;
+            enabled = false;
             RavineLog.Error($"[EntityManager] SimulationRules asset is not assigned to '{name}': agent simulation is disabled");
             return;
         }
+        try { new SimulationSession(this).Open(); }
+        catch (Exception ex) { FailStartup(ex); }
+    }
+
+    private void FailStartup(Exception ex)
+    {
+        enabled = false;
+        if (session != null)
+        {
+            if (_checkpointRegistry != null) _checkpointRegistry.ReportLoadError(ex.Message);
+            session.Dispose();
+        }
+        RavineLog.Error($"EntityManager startup failed: {ex.Message}");
+    }
+
+    private void InitializeServices()
+    {
+        ColonyDebugSettings.Bind(debugSettings);
+        if (ServiceLocator.Services.TryGet(out TheRavine.Base.WorldRegistry activeWorld) && activeWorld.HasLoadedWorld
+            && TheRavine.Base.WorldRegistry.TryGetSafeWorldDirectory(activeWorld.GetCurrentWorldId(), out string worldDir))
+        {
+            NeuralModelStorage.SetWorldDirectory(worldDir);
+            TheRavine.Base.WorldEntropy.Set(activeWorld.GetCurrentState().entropy);
+        }
+        else
+        {
+            NeuralModelStorage.ClearWorldDirectory();
+            TheRavine.Base.WorldEntropy.Reset();
+        }
+        visibility = new AgentVisibility(this);
+        session.Applied = ResolveRules().CreateLawApplied();
+        session.Applied.ApplyWorldFeatures(WorldFeatures());
+        SimulationRules.Bind(session.Applied);
         VirologyRuntime.Initialize();
         _capacity = maxPopulation + math.max(0, SimulationRules.Active.PredatorCount);
+        ReserveSnapshot(_capacity, ref _tickSnapshot, ref _cycleSlots, _batchMap);
+        if (_entities.Capacity < _capacity) _entities.Capacity = _capacity;
         ContextSlabs.Reserve(_capacity);
         _motion = new MotionSystem(_capacity);
-        ServiceLocator.Register(_motion, disposeOnClear: false);
+        session.Registrations.Register(_motion);
         _instincts = new InstinctSystem(_capacity);
         _survey    = new SurveySystem(_capacity);
+        _activeRows = new ActiveRowList(_capacity);
         _boids     = new BoidSystem(_capacity);
         _utility    = new UtilityPriorSystem(_capacity);
         _thresholds = new CasteThresholdSystem(_capacity);
         SkillAtlas.Bind(skillAtlas);
         _skills      = new SkillGraphStore(_capacity, SkillAtlas.Active.Count);
         _skillSolver = new SkillGraphSolver();
-        ServiceLocator.Register(_skills, disposeOnClear: false);
+        session.Registrations.Register(_skills);
         _speech     = new SpeechBus(_capacity, _entities);
         SpeechMetrics.Reset();
         TheRavine.EntityControl.Virology.VirologyEvents.Reset();
-        ServiceLocator.Register(_thresholds, disposeOnClear: false);
-        ServiceLocator.Register(_speech, disposeOnClear: false);
+        session.Registrations.Register(_thresholds);
+        session.Registrations.Register(_speech);
         _noveltyProgress = new NoveltyProgressSystem(_capacity);
-        ServiceLocator.Register(_noveltyProgress, disposeOnClear: false);
-        if (SimulationRules.Active.SimulationLogEnabled && SimulationRules.Active.BehaviourDescriptorsEnabled)
+        session.Registrations.Register(_noveltyProgress);
+        bool logging = ColonyDebugSettings.Active.SimulationLogEnabled;
+        _experimentLogs = AgentExperimentLogs.Create(_capacity,
+            logging && ColonyDebugSettings.Active.BehaviourDescriptorsEnabled,
+            logging ? ColonyDebugSettings.Active.MotifTopK : 0);
+        _descriptors = _experimentLogs?.Descriptors;
+        _motifs = _experimentLogs?.Motifs;
+        if (_descriptors != null) session.Registrations.Register(_descriptors);
+        if (_motifs != null) session.Registrations.Register(_motifs);
+        if (logging) _canvas = new ColonyCanvas();
+        if (logging && SimulationRules.Active.HandleEnabled)
         {
-            _descriptors = new BehaviourDescriptorLog(_capacity);
-            ServiceLocator.Register(_descriptors, disposeOnClear: false);
-        }
-        if (SimulationRules.Active.SimulationLogEnabled) _canvas = new ColonyCanvas();
-        if (SimulationRules.Active.SimulationLogEnabled && SimulationRules.Active.MotifTopK > 0)
-        {
-            _motifs = new BehaviourMotifLog(_capacity, SimulationRules.Active.MotifTopK);
-            ServiceLocator.Register(_motifs, disposeOnClear: false);
+            _handleLog = new HandleLog();
+            session.Registrations.Register(_handleLog);
         }
         if (SimulationRules.Active.HelpLogEnabled)
         {
             _helpLog = new HelpLog(_capacity, SimulationRules.Active.HelpLogSize);
-            ServiceLocator.Register(_helpLog, disposeOnClear: false);
+            session.Registrations.Register(_helpLog);
         }
         if (SimulationRules.Active.KnowledgeEnabled)
         {
             _knowledge = new KnowledgeSystem(_capacity);
-            ServiceLocator.Register(_knowledge);
+            session.Registrations.Register(_knowledge);
         }
         if (speechAudio && FindAnyObjectByType<SpeechAudioPlayer>() == null)
-            gameObject.AddComponent<SpeechAudioPlayer>().Bind(_speech);
+        {
+            session.Audio = gameObject.AddComponent<SpeechAudioPlayer>();
+            session.Audio.Bind(_speech);
+        }
         if (speechLabels && FindAnyObjectByType<SpeechLabelFeed>() == null)
-            gameObject.AddComponent<SpeechLabelFeed>().Bind(_speech);
-        ServiceLocator.Register(_grid, disposeOnClear: false);
-        ServiceLocator.Register(_players);
-        ServiceLocator.Register(_ledger);
+        {
+            session.Labels = gameObject.AddComponent<SpeechLabelFeed>();
+            session.Labels.Bind(_speech);
+        }
+        session.Registrations.Register(_grid);
+        session.Registrations.Register(_players);
+        session.Registrations.Register(_ledger);
         _warmth = new WarmthField(SimulationRules.Active.WarmthCellSize, SimulationRules.Active.WarmthBuckets);
-        ServiceLocator.Register(_warmth);
+        session.Registrations.Register(_warmth);
         _colonies = new ColonyRegistry();
-        ServiceLocator.Register(_colonies, disposeOnClear: false);
-        if (SimulationRules.Active.SimulationLogEnabled)
+        session.Registrations.Register(_colonies);
+        if (ColonyDebugSettings.Active.SimulationLogEnabled)
         {
             var sim = SimulationRules.Active;
             _anomalies = new AnomalyDetector(sim.AnomalyPairCapacity, sim.AnomalyLoopWindow, sim.AnomalyReliefPairThreshold, sim.AnomalyMinInvestment);
             _anomalies.Bind();
         }
         CreateCodex();
+        CreateEconomy();
         if (TheRavine.Base.WorldAuthority.IsAuthority && ServiceLocator.Services.TryGet(out TheRavine.Base.WorldRegistry registry) && registry.HasLoadedWorld)
         {
-            _checkpointRegistry = registry;
             registry.RegisterPopulation(CapturePopulation);
+            _checkpointRegistry = registry;
+            if (ServiceLocator.Services.TryGet(out TheRavine.Base.AutosaveCoordinator autosave))
+            {
+                _brainSave = autosave.SubscribeBeforeSave(SaveBrainsForWorldAsync);
+                _entropySave = autosave.SubscribeBeforeSave(() => CaptureEntropy(registry));
+            }
         }
         _planner = new MovePlanner(_motion);
         _planner.BindColonies(_colonies);
-        ServiceLocator.Register(_planner, disposeOnClear: false);
+        session.Registrations.Register(_planner);
         NeuralModelStorage.RegisterFactory(new SharedBrainSnapshotFactory());
         _infection = new InfectionCoordinator((uint)UnityEngine.Random.Range(1, int.MaxValue));
-        ServiceLocator.Register(_infection.Service, disposeOnClear: false);
-        _food       = new ColonyFood(maxFood, _ledger);
+        session.Registrations.Register(_infection.Service);
+        _food       = new ColonyFood(_ledger) { CritterObservers = this, Colonies = _colonies };
         _soilFeed   = new SoilShaderFeed();
     }
 
@@ -541,12 +945,14 @@ public partial class EntityManager : MonoBehaviour
     {
         _evolution  = new EvolutionService(_entities, _colonies, (uint)UnityEngine.Random.Range(1, int.MaxValue), _skills);
         _population = new ColonyPopulation(entityPrefab, transform, tuning, maxPopulation, _capacity, spawnRadius,
-            _entities, _colonies, _wild, _food, _evolution, _grid, _motion, _instincts, _survey, _utility, _thresholds, _skills, _boids, _ledger, _speech, !snapshotStream, _descriptors, _noveltyProgress, _helpLog, _motifs, _knowledge);
+            _entities, _colonies, _wild, _food, _evolution, _grid, _motion, _instincts, _utility, _thresholds, _skills, _boids, _ledger, _speech, !snapshotStream, _experimentLogs, _noveltyProgress, _helpLog, _knowledge);
         _evolution.Grid = _grid;
         _evolution.Players = _players;
-        ServiceLocator.Register(_population, disposeOnClear: false);
+        session.Registrations.Register(_population);
+        _population.ColonyFactory = AddRuntimeColony;
+        _population.SurveyBud = EvaluateSite;
         _population.Spawned += RaiseSpawned;
-        if (SimulationRules.Active.LifeLogEnabled)
+        if (ColonyDebugSettings.Active.LifeLogEnabled)
         {
             _lifeLog = new LifeEventLog();
             _population.LifeLog = _lifeLog;
@@ -561,7 +967,7 @@ public partial class EntityManager : MonoBehaviour
         _codex = new WorldCodexService(SimulationRules.Active, _ledger, new EntityCodexPurse(_colonies, _entities));
         _codex.Anomalies = _anomalies;
         _legislator = new ColonyLegislator(_codex);
-        ServiceLocator.Register(_codex);
+        session.Registrations.Register(_codex);
 
         if (ServiceLocator.Services.TryGet(out TheRavine.Base.WorldRegistry registry) && registry.HasLoadedWorld)
         {
@@ -573,8 +979,7 @@ public partial class EntityManager : MonoBehaviour
                 _codexSave = autosave.SubscribeBeforeSave(() => CaptureCodex(registry));
         }
 
-        _codex.Step(0f);
-        SimulationRules.CaptureFrame();
+        _codex.StepAtBoundary(0f, false, 0, 0);
     }
 
     private void CaptureCodex(TheRavine.Base.WorldRegistry registry)
@@ -586,12 +991,64 @@ public partial class EntityManager : MonoBehaviour
         registry.UpdateState(state => state.codex = save);
     }
 
-    private void StepCodex()
+    private void CreateEconomy()
     {
-        double now = SimulationClock.TimeD;
-        float dt = (float)(now - _lastCodexTime);
-        _lastCodexTime = now;
-        _codex.Step(dt);
+        var active = SimulationRules.Active;
+        if (!active.EconomyEnabled) return;
+        _economy = new WorldEconomy(_colonies, active);
+        session.Registrations.Register(_economy);
+        _trader = new ColonyTrader(_economy, _ledger, active, IsPlantFood, _warmth);
+        _economyWorld = new EconomyWorld(this);
+        _economy.Lessons.World = _economyWorld;
+        _economy.News.World = _economyWorld;
+        _economy.Caravans.World = _economyWorld;
+        _economy.Peddlers.World = _economyWorld;
+        _economy.Caravans.Energy = _ledger;
+        _economy.Loans.CreatureHome = id => _economyWorld.TryCreature(id, out EntityModel creature) ? creature.Colony : null;
+        _economy.IsPlantFood = IsPlantFood;
+        _economy.DealsStepped = _economyWorld.Invalidate;
+
+        if (ServiceLocator.Services.TryGet(out TheRavine.Base.WorldRegistry registry) && registry.HasLoadedWorld)
+        {
+            _economy.Shadows.Allowed = true;
+            if (!_economy.Load(registry.GetCurrentState().economy))
+                RavineLog.Warning("[EntityManager] Saved economy is invalid: the world starts with an empty economy");
+            else if (_economy.PartsRejected)
+                RavineLog.Warning("[EntityManager] Part of the saved economy is invalid: it starts empty");
+
+            if (ServiceLocator.Services.TryGet(out TheRavine.Base.AutosaveCoordinator autosave))
+                _economySave = autosave.SubscribeBeforeSave(() => CaptureEconomy(registry));
+        }
+        else _economy.Load(null);
+    }
+
+    // A saved wallet whose creature is not in the restored population goes to the vault.
+    private void SettleWallets()
+    {
+        if (_economy == null) return;
+        var alive = new System.Collections.Generic.HashSet<int>();
+        for (int i = 0; i < _entities.Count; i++) alive.Add(_entities[i].EntityId);
+        _economy.SettleCreatures(alive.Contains);
+    }
+
+    internal static bool IsPlantFood(int objectId)
+    {
+        if (!ServiceLocator.Services.TryGet(out ObjectSystem objects)) return false;
+        ObjectInfo info = objects.infoRegistry.Get(objectId);
+        return info != null && info.IsFood && info.FoodKind == FoodKind.Plant;
+    }
+
+    private void CaptureEconomy(TheRavine.Base.WorldRegistry registry)
+    {
+        if (_economy == null || !_economy.Bound || !TheRavine.Base.WorldAuthority.IsAuthority || !registry.HasLoadedWorld) return;
+
+        var save = _economy.Capture();
+        bool hosting = _economy.TryHostBalance(out long money);
+        registry.UpdateState(state =>
+        {
+            state.economy = save;
+            if (hosting) state.currency = (int)Math.Min(money, int.MaxValue);
+        });
     }
 
     private void CreateColonies(ChunkFoodIndex foodIndex)
@@ -621,37 +1078,50 @@ public partial class EntityManager : MonoBehaviour
     private void AddExtraColonies(ChunkFoodIndex foodIndex)
     {
         var rules = SimulationRules.Active;
-        int count = Math.Min(rules.ExtraCivilColonies, ColonyRegistry.MaxColonies - 1 - _colonies.Count);
-        if (count <= 0) return;
-
+        _regionsEnabled = scenario == null && rules.ExtraCivilColonies > 0 && WorldAuthority.IsAuthority;
+        if (!_regionsEnabled) return;
         int existing = _colonies.Count;
-        var sites = new Unity.Mathematics.float2[existing + count];
+        int limit = math.min(math.min(initialCount, maxPopulation), ColonyRegistry.MaxColonies - (rules.PredatorCount > 0 ? 1 : 0));
+        int count = math.clamp(rules.ExtraCivilColonies, 0, math.max(0, limit - existing));
+        var sites = new float2[existing + count];
         for (int i = 0; i < existing; i++) sites[i] = _colonies[i].Nest.Position;
-
-        var sensor = _map != null ? new TerrainSensor(_map) : null;
-        var centre = new Unity.Mathematics.float2(transform.position.x, transform.position.z);
-        float Score(Unity.Mathematics.float2 p) => ScoreColonySite(sensor, foodIndex, p);
-
-        int placed = ColonySites.Choose(sites, existing, count, centre, rules.ExtraColonyRadius, rules.MinColonySpacing, rules.ExtraColonyCandidates, Score);
-        for (int i = 0; i < placed; i++)
+        using var scratch = new ChunkData();
+        _surveyChunk = scratch;
+        for (int i = 0; i < existing; i++)
         {
-            var site = sites[existing + i];
-            AddColony(new Vector3(site.x, transform.position.y, site.y));
+            var home = _colonies[i];
+            if (EvaluateSite(home.Nest.Position) <= 0) continue;
+            home.Harvest = _yield;
+            home.Cold = _cold;
         }
-        if (placed < count)
-            RavineLog.Warning($"[EntityManager] Extra colonies: placed {placed} of {count} (spacing {rules.MinColonySpacing}, radius {rules.ExtraColonyRadius})");
+        int placed = rules.TransitEnabled
+            ? ColonySites.ChooseSquare(sites, existing, count, _map != null ? _map.Seed : 0,
+                rules.TransitSpawnHalfExtent, math.max(rules.MinColonySpacing, rules.TransitMinColonySpacing),
+                rules.ExtraColonyCandidates, EvaluateSite)
+            : ColonySites.ChooseBand(sites, existing, count, _map != null ? _map.Seed : 0,
+                rules.SettlementInnerRadius, rules.ExtraColonyRadius, rules.MinColonySpacing, rules.ExtraColonyCandidates, EvaluateSite);
+        for (int i = existing; i < existing + placed; i++)
+        {
+            var p = sites[i];
+            var colony = AddColony(new Vector3(p.x, transform.position.y, p.y));
+            SetResources(colony, rules);
+        }
+        _surveyChunk = null;
+        if (placed < rules.ExtraCivilColonies)
+            RavineLog.Warning($"[EntityManager] Extra colonies: placed {placed} of {rules.ExtraCivilColonies}, capacity {count}, missing data {_missingSites}");
     }
 
-    private float ScoreColonySite(TerrainSensor sensor, ChunkFoodIndex foodIndex, Unity.Mathematics.float2 p)
-    {
-        if (sensor == null || !sensor.TrySample(p.x, p.y, out TerrainSample terrain)) return 0f;
-        if (!_map.TrySampleHeightBilinear(p.x, p.y, out float height) || MapGenerator.AboveWater(_map.Ravine, height, p.y, _map.WaterLevel) <= 0f)
-            return ColonySites.Unsuitable;
+    private TerrainSensor _nestSensor;
 
+    // The nest's own place scored as a nest site, from the terrain and the nest food field; a nest whose terrain is not loaded keeps its last score.
+    private void RefreshNestScore(ColonyState colony)
+    {
+        if (colony.IsWild || _map == null) return;
+        _nestSensor ??= new TerrainSensor(_map);
         ref readonly var r = ref SimulationRules.Frame;
-        float food = foodIndex != null ? (1f - foodIndex.NestScarcity(p, r.ScarcityChunkRadius)) * r.QuorumFoodNorm : 0f;
-        float score = ColonyState.TerrainSiteScore(in r, in terrain, food);
-        return score > 0f ? score : ColonySites.Unsuitable;
+        var nest = colony.Nest;
+        if (ColonySites.TryQuality(in r, _nestSensor, _map, nest.Position, nest.FieldAt(ColonyChannel.Food, nest.Position), out float quality))
+            colony.SetNestScore(quality);
     }
 
     private void ApplyScenarioFood(ChunkFoodIndex foodIndex)
@@ -662,15 +1132,84 @@ public partial class EntityManager : MonoBehaviour
         foodIndex.SetFoodZones(_foodZones, count);
     }
 
-    private ColonyState AddColony(Vector3 position, bool wild = false, TheRavine.Base.PopulationSnapshot.Colony? saved = null)
+    private ColonyState AddColony(Vector3 position, bool wild = false, TheRavine.Base.PopulationSnapshot.Colony? saved = null,
+        ColonyArm? arm = null, CrossoverMode? crossover = null)
     {
+        EnsureBrainPool();
+        int slot;
+        if (saved.HasValue && saved.Value.BrainSlot >= 0)
+        {
+            slot = _brainPool.NormalizeSlot(saved.Value.BrainSlot);
+            _brainPool.AdvancePast(slot);
+        }
+        else
+        {
+            slot = _brainPool.AllocateSlot();
+        }
+
+        var brain = _brainPool[slot];
         var colony = _colonies.Add(new Unity.Mathematics.float2(position.x, position.z),
-            new SharedHierarchicalBrain(InputVectorizer.VectorSize, lstmHidden, SimulationRules.Active.WideSocialExecutor), _capacity, wild, saved);
+            brain, _capacity, wild, saved, arm, crossover, slot, ownsBrain: false);
+        _brainPool.ConfigureSlotOnce(slot, colony.Arm, colony.Genome);
         _skills.PublishColony(colony.Index, colony.SkillTopology);
         return colony;
     }
 
+    private void EnsureBrainPool()
+    {
+        _brainPool ??= new SharedBrainPool(SimulationRules.Active.SharedBrainCount, InputVectorizer.VectorSize, lstmHidden,
+            SimulationRules.Active.WideSocialExecutor);
+    }
 
+    // A colony founded by a bud: everything a start colony gets, after the simulation started.
+    private ColonyState AddRuntimeColony(Unity.Mathematics.float2 site, ColonyArm arm, CrossoverMode crossover)
+    {
+        var colony = AddColony(new Vector3(site.x, transform.position.y, site.y), false, null, arm, crossover);
+        colony.Harvest = _yield;
+        colony.Cold = _cold;
+#if UNITY_EDITOR
+        if (ColonyDebugSettings.Active.ShowNestViews) nestViews.Add(this, nestViewPrefab, colony);
+#endif
+        return colony;
+    }
+
+    public float ViewerDistance(float2 position)
+    {
+        float nearest = float.PositiveInfinity;
+        for (int i = 0; i < _players.Count; i++)
+            if (_players.BodyAt(i)?.IsDead != true) nearest = math.min(nearest, math.distancesq(_players.PositionAt(i), position));
+        // A server without viewers keeps its authored origin active.
+        if (float.IsPositiveInfinity(nearest))
+            nearest = math.distancesq(new float2(transform.position.x, transform.position.z), position);
+        return math.sqrt(nearest);
+    }
+
+    private bool IsNearViewer(float2 position, bool wasFar = true)
+        => !ColonyApproximator.Far(ViewerDistance(position), wasFar, SimulationRules.Active);
+
+    private void UpdateColonyLod(double now)
+    {
+        var rules = SimulationRules.Active;
+        if (_colonies == null) return;
+        ObjectInfoRegistry registry = null;
+        for (int c = 0; c < _colonies.Count; c++)
+        {
+            var colony = _colonies[c];
+            if (colony.IsWild) continue;
+            bool wasFar = colony.IsFar;
+            bool nowFar = !IsNearViewer(colony.Nest.Position, wasFar);
+            if (wasFar || nowFar) ColonyApproximator.UpdateRange(colony, nowFar, now, rules, _ledger);
+            if (nowFar || colony.Sites == null) continue;
+            if (wasFar)
+            {
+                colony.PendingSites = true;
+                colony.WaitingForChunkVersion = null;
+            }
+            if (!colony.PendingSites || _map == null || colony.WaitingForChunkVersion == _map.ChunkSetVersion) continue;
+            if (registry == null && ServiceLocator.Services.TryGet(out ObjectSystem objects)) registry = objects.infoRegistry;
+            if (registry != null) ColonyDevelopment.MaterializeSites(colony, _map, registry, now);
+        }
+    }
 
     [ContextMenu("Save Brain")]
     private void SaveBrain() => SaveBestBrainAsync().Forget();
@@ -683,109 +1222,49 @@ public partial class EntityManager : MonoBehaviour
     private string ColonyModelName(ColonyState colony)
         => NeuralModelStorage.ColonyFileName(BrainModelName(colony.Brain.WideSocialExecutor), colony.ColonyId);
 
+    private UniTask SaveBrainsForWorldAsync(CancellationToken token)
+    {
+        if (!_simulationStarted || _brainPool == null || !TheRavine.Base.WorldAuthority.IsAuthority)
+            return UniTask.CompletedTask;
+        return _brainPool.SaveAsync(BrainModelName(SimulationRules.Active.WideSocialExecutor), token);
+    }
+
     private async UniTaskVoid SaveBestBrainAsync()
     {
-        for (int c = 0; c < _colonies.Count; c++)
-        {
-            var colony = _colonies[c];
-            if (colony.Brain == null) continue;
-            await NeuralModelStorage.SaveAsync(colony.Brain.ToSnapshot(), ColonyModelName(colony), destroyCancellationToken);
-        }
+        if (_brainPool == null) return;
+        await _brainPool.SaveAsync(BrainModelName(SimulationRules.Active.WideSocialExecutor), destroyCancellationToken);
     }
 
     private async UniTask LoadBrainAsync(CancellationToken token)
     {
-        SharedHierarchicalBrain fallback = null;
-
-        for (int c = 0; c < _colonies.Count; c++)
-        {
-            var colony   = _colonies[c];
-            bool wideSocial = colony.Brain.WideSocialExecutor;
-            string file  = ColonyModelName(colony);
-            var snapshot = await NeuralModelStorage.LoadAsync<SharedBrainSnapshot>(file, token);
-            token.ThrowIfCancellationRequested();
-            var brain    = snapshot != null
-                ? SharedHierarchicalBrain.FromSnapshot(snapshot, InputVectorizer.VectorSize, lstmHidden, wideSocial)
-                : null;
-
-            if (brain == null)
-            {
-                if (!colony.IsWild && colony.Index >= _firstExtraColony) continue;
-                if (fallback == null)
-                {
-                    var shared = await NeuralModelStorage.LoadAsync<SharedBrainSnapshot>(BrainModelName(wideSocial), token);
-                    token.ThrowIfCancellationRequested();
-                    fallback = shared != null
-                        ? SharedHierarchicalBrain.FromSnapshot(shared, InputVectorizer.VectorSize, lstmHidden, wideSocial)
-                        : null;
-                    if (fallback == null)
-                    {
-                        RavineLog.Warning($"Колония {colony.ColonyId}: снапшот {file} не загружен, используется новый мозг");
-                        continue;
-                    }
-                    brain = fallback;
-                }
-                else brain = new SharedHierarchicalBrain(fallback);
-                RavineLog.Warning($"Колония {colony.ColonyId}: снапшот {file} не загружен, взят общий {BrainModelName(wideSocial)}");
-            }
-
-            if (!ReferenceEquals(brain, colony.Brain)) ApplyLoadedBrain(colony, brain, snapshot != null && ReferenceEquals(brain, snapshot.Brain) ? "saved" : "fallback");
-        }
+        EnsureBrainPool();
+        string baseName = BrainModelName(SimulationRules.Active.WideSocialExecutor);
+        await _brainPool.LoadAsync(baseName, _colonies, _entities, token);
     }
 
-    private void ApplyLoadedBrain(ColonyState colony, SharedHierarchicalBrain brain, string origin)
+    private void Start()
     {
-        var old = colony.Brain;
-        colony.ReplaceBrain(brain, origin);
-
-        var members = colony.Members;
-        for (int i = 0; i < members.Length; i++)
-        {
-            var e = _entities[members[i]];
-            if (!e.IsDisposed) e.Brain.ReplaceBrain(brain);
-        }
-
-        old?.Dispose();
+        if (session != null) session.StartAsync().Forget();
     }
 
-    
-    private CancellationTokenSource startup;
-    private readonly UniTaskCompletionSource startupFinished = new();
-
-    private async void Start()
-    {
-        startup = CancellationTokenSource.CreateLinkedTokenSource(destroyCancellationToken);
-        try { await InitializeSimulationAsync(startup.Token); }
-        catch (OperationCanceledException) when (startup.IsCancellationRequested) { }
-        catch (Exception ex) { RavineLog.Error($"EntityManager startup failed: {ex}"); }
-        finally
-        {
-            startup.Dispose();
-            startup = null;
-            startupFinished.TrySetResult();
-        }
-    }
-
-    public UniTask StopStartupAsync()
-    {
-        if (startup == null) return UniTask.CompletedTask;
-        startup.Cancel();
-        return startupFinished.Task;
-    }
+    public UniTask StopStartupAsync() => session?.StopStartupAsync() ?? UniTask.CompletedTask;
 
     private async UniTask InitializeSimulationAsync(CancellationToken token)
     {
-        if (_rulesMissing) return;
         if (await DelaySimulation(SimulationRules.Active.StartupDelaySeconds, token)) return;
+        token.ThrowIfCancellationRequested();
 
         var (mapCancelled, map) = await ServiceLocator.WaitUntilServiceReady<MapGenerator>(token).SuppressCancellationThrow();
-        if (mapCancelled) return;
+        if (mapCancelled || token.IsCancellationRequested) return;
         _motion.Inject(map);
         _map = map;
+        SeasonClockSource.BindMotifs();
+        session.MotifsBound = true;
 
         var (foodCancelled, foodIndex) = await ServiceLocator.WaitUntilServiceReady<ChunkFoodIndex>(token).SuppressCancellationThrow();
-        if (foodCancelled) return;
+        if (foodCancelled || token.IsCancellationRequested) return;
         _food.Bind(foodIndex, SimulationClock.Time);
+        foodIndex.Handled = _handleLog;
 
         if (map.Events != null)
         {
@@ -793,11 +1272,19 @@ public partial class EntityManager : MonoBehaviour
             _fire = map.Events.Fire;
             _wind = map.Events.Wind;
             _weather = map.Events.Weather;
-            if (_weather != null) _weather.LightningPresented += OnLightningPresented;
+            if (_weather != null)
+            {
+                _weather.LightningPresented += OnLightningPresented;
+                _weather.ObjectDestroyed += OnWeatherObjectDestroyed;
+            }
         }
 
         ServiceLocator.Services.TryGet(out WindField ambientWind);
-        AmbientSystem.Instance?.SetEnvironment(new TheRavine.EntityControl.WorldAmbienceProbe(map, _weather, _fire, ambientWind));
+        ServiceLocator.Services.TryGet(out ObjectSystem soundObjects);
+        var probe = new TheRavine.EntityControl.WorldAmbienceProbe(map, soundObjects != null ? soundObjects.infoRegistry : null, _weather, _fire, ambientWind);
+        session.EnvironmentBound = true;
+        AmbientSystem.Instance?.SetEnvironment(probe);
+        MusicSystem.Instance?.SetEnvironment(probe);
         RippleStampSystem.OnSplash += OnSplash;
 
         if (!TheRavine.Base.WorldAuthority.IsAuthority || !isActiveAndEnabled) return;
@@ -806,50 +1293,94 @@ public partial class EntityManager : MonoBehaviour
         var saved = registry?.LoadedPopulation;
         try
         {
+            EnsureBrainPool();
+            _siteFood = foodIndex;
+            _players.Refresh();
             if (saved == null) CreateColonies(foodIndex);
             else RestoreColonies(saved);
             ApplyScenarioFood(foodIndex);
             InitializePopulation();
-            if (useSavedBrain)
+            _economy?.Bind(saved == null);
+            SetupTransit(saved == null, registry);
+            _population.Economy = _economy;
+            if (_economy != null) _food.Caravans = _economy.Caravans;
+            bool worldBrains = registry != null && registry.HasLoadedWorld;
+            if (worldBrains || useSavedBrain)
             {
                 try { await LoadBrainAsync(token); }
                 catch (OperationCanceledException) { return; }
                 catch (Exception ex) { RavineLog.Warning($"[EntityManager] Using initialized brain: {ex.Message}"); }
             }
-            if (this == null || !isActiveAndEnabled || (registry != null && !registry.OwnsPopulation(CapturePopulation))) return;
-            if (saved != null) RestoreAgents(saved);
-            else if (scenario != null && scenario.ColonyCount > 0 && scenario.FoundersPerColony > 0)
+            if (token.IsCancellationRequested || this == null || !isActiveAndEnabled || (registry != null && !registry.OwnsPopulation(CapturePopulation))) return;
+            if (saved != null)
             {
+                RestoreAgents(saved);
+                SettleWallets();
+            }
+            else
+            {
+                var simRules = SimulationRules.Active;
+                ServiceLocator.Services.TryGet(out ObjectSystem stageObjects);
+                var stageRegistry = stageObjects != null ? stageObjects.infoRegistry : null;
+                double now = SimulationClock.TimeD;
+                var extraByColony = new int[_colonies.Count];
                 for (int c = 0; c < _colonies.Count; c++)
                 {
                     var colony = _colonies[c];
                     if (colony.IsWild) continue;
-                    for (int i = 0; i < scenario.FoundersPerColony; i++) SpawnEntity(_population.RandomPosition(colony), colony);
+                    int stage = ColonyDevelopment.DrawStage(simRules);
+                    float beforeStage = colony.Nest.Storage;
+                    ColonyDevelopment.ApplyStage(colony, stage, simRules, stageRegistry, now, out extraByColony[c]);
+                    _ledger.Flows.FoodSpawn += colony.Nest.Storage - beforeStage;
+                    ColonyApproximator.UpdateRange(colony, !IsNearViewer(colony.Nest.Position), now, simRules, _ledger);
+                    if (!colony.IsFar)
+                        ColonyDevelopment.MaterializeSites(colony, _map, stageRegistry, now);
                 }
-            }
-            else for (int i = 0; i < initialCount; i++)
-            {
-                var colony = _colonies[i % _population.CivilCount];
-                SpawnEntity(_population.RandomPosition(colony), colony);
+
+                if (scenario != null && scenario.ColonyCount > 0 && scenario.FoundersPerColony > 0)
+                {
+                    for (int c = 0; c < _colonies.Count; c++)
+                    {
+                        var colony = _colonies[c];
+                        if (colony.IsWild) continue;
+                        var template = simRules.DrawFounderBuilding();
+                        int count = scenario.FoundersPerColony + extraByColony[c];
+                        for (int i = 0; i < count; i++) SpawnEntity(_population.RandomPosition(colony), colony, FounderContext(colony, template));
+                    }
+                }
+                else
+                {
+                    var templates = new FounderBuildingTemplate[_population.CivilCount];
+                    for (int c = 0; c < templates.Length; c++) templates[c] = simRules.DrawFounderBuilding();
+                    for (int i = 0; i < initialCount; i++)
+                    {
+                        int c = i % _population.CivilCount;
+                        var colony = _colonies[c];
+                        SpawnEntity(_population.RandomPosition(colony), colony, FounderContext(colony, templates[c]));
+                    }
+                    for (int c = 0; c < _population.CivilCount; c++)
+                    {
+                        var colony = _colonies[c];
+                        for (int k = 0; k < extraByColony[c]; k++)
+                            SpawnEntity(_population.RandomPosition(colony), colony, FounderContext(colony, templates[c]));
+                    }
+                }
             }
         }
         catch (Exception ex)
         {
-            if (registry != null) registry.ReportLoadError(ex.Message);
-            else RavineLog.Error($"[EntityManager] Population startup failed: {ex.Message}");
-            enabled = false;
-            if (TryGetComponent(out SimulationDebugDashboard dashboard)) dashboard.enabled = false;
-            if (TryGetComponent(out SpeechAudioPlayer audio)) audio.enabled = false;
-            if (TryGetComponent(out SpeechLabelFeed labels)) labels.enabled = false;
-            DisposeSimulation();
+            FailStartup(ex);
             return;
         }
         _population.StartPredatorClock(SimulationClock.TimeD);
         _lastColonyTime   = SimulationClock.Time;
         _lastCodexTime    = SimulationClock.TimeD;
-        CreateNestViews();
+#if UNITY_EDITOR
+        if (ColonyDebugSettings.Active.ShowNestViews)
+            for (int c = 0; c < _colonies.Count; c++) nestViews.Add(this, nestViewPrefab, _colonies[c]);
+#endif
 
-        _nextGenerationTime = SimulationClock.Time + SimulationRules.Active.GenerationInterval;
+        _nextGenerationTime = SimulationClock.Time + SimulationRules.Frame.GenerationInterval;
         _lastNestTime       = SimulationClock.Time;
 
         _nextFitnessStatsTime = SimulationClock.TimeD;
@@ -876,12 +1407,23 @@ public partial class EntityManager : MonoBehaviour
     private void TickAgents(float dt)
     {
         using var scope = TickAgentsMarker.Auto();
-        if (!_windowOpen && _entities.Count == 0)
+        _food.CompleteCritters();
+        if (!SimulationRules.Frame.SpatialMemoryEnabled) _planner.Navigation.CancelAll();
+        int count = _windowOpen ? _tickCount : _entities.Count;
+        bool empty = !_windowOpen && count == 0;
+        int batch = empty ? 0 : _tickBudget.Take(dt, SimulationRules.Frame.AgentTickInterval, count, count - _tickCursor);
+        double now = SimulationClock.TimeD;
+        if (_codex.StepAtBoundary((float)(now - _lastCodexTime), _windowOpen, count, batch))
+            _lastCodexTime = now;
+
+        if (empty)
         {
-            StepCodex();
             _tickBudget.Reset();
             _population.ProcessPendingDeaths();
             _population.CheckExtinctions();
+            _players.Refresh();
+            ExploreRegion();
+            UpdateColonyLod(SimulationClock.TimeD);
             _population.TickPredators();
             BeginColonyBatches();
             RunColonyDecisions();
@@ -890,15 +1432,12 @@ public partial class EntityManager : MonoBehaviour
             return;
         }
 
-        int count = _windowOpen ? _tickCount : _entities.Count;
-        int batch = _tickBudget.Take(dt, SimulationRules.Active.AgentTickInterval, count, count - _tickCursor);
-
         if (batch > 0)
         {
             if (!_windowOpen)
             {
-                StepCodex();
                 RebuildTickSnapshot();
+                _planner.Navigation.BeginWindow();
                 _windowOpen = true;
             }
 
@@ -923,55 +1462,7 @@ public partial class EntityManager : MonoBehaviour
         _food.Tick();
     }
 
-    private void PromoteUrgent(int batch)
-    {
-        int due = _urgent.Count;
-        if (due == 0) return;
-
-        int batchEnd = _tickCursor + batch;
-        int slot = _tickCursor;
-        int keep = 0;
-        for (int i = 0; i < due; i++)
-        {
-            var e = _urgent.At(i);
-            int from = e.TickSlot;
-            bool placed = !e.IsDisposed && !e.IsDeathPending && from >= 0 && from < _tickCount
-                       && ReferenceEquals(_tickSnapshot[from], e);
-            if (!placed || (from >= _tickCursor && from < batchEnd))
-            {
-                e.ClearTickDue();
-                continue;
-            }
-            if (slot >= batchEnd)
-            {
-                _urgent.Keep(keep++, e);
-                continue;
-            }
-
-            var displaced = _tickSnapshot[slot];
-            if (from >= batchEnd)
-            {
-                _tickSnapshot[from] = displaced;
-                if (displaced != null) displaced.TickSlot = from;
-            }
-            else if (_tickCount < _tickSnapshot.Length)
-            {
-                _tickSnapshot[_tickCount] = displaced;
-                if (displaced != null) displaced.TickSlot = _tickCount;
-                _tickCount++;
-            }
-            else
-            {
-                e.ClearTickDue();
-                continue;
-            }
-            _tickSnapshot[slot] = e;
-            e.TickSlot = slot;
-            slot++;
-            e.ClearTickDue();
-        }
-        _urgent.Truncate(keep);
-    }
+    private void PromoteUrgent(int batch) => TickPromotion.Promote(_tickSnapshot, ref _tickCount, _tickCursor, batch, _urgent);
 
     private void CloseTickWindow()
     {
@@ -985,20 +1476,25 @@ public partial class EntityManager : MonoBehaviour
         _population.ProcessPendingJoins();
         _population.ProcessPendingBodies();
         _population.TickPredators();
-        for (int c = 0; c < _colonies.Count; c++) _colonies[c].Brain.ApplyPendingGradients();
+        _brainPool?.ApplyPendingGradients();
         _food.PruneUnloaded();
+        ExploreRegion();
+        UpdateColonyLod(SimulationClock.TimeD);
         TickNests();
         TickColonies();
+        if (scenario == null) _population.TickBudding();
+        _population.TickMerging();
         _legislator.Tick(_colonies, SimulationClock.TimeD);
+        _trader?.Tick(_colonies, SimulationClock.TimeD);
         SweepSkills();
         SolveSkills();
-        UpdateVisibility();
+        if (!GraphicsDeviceAvailability.HasDevice) visibility.Update();
 
         float now = SimulationClock.Time;
         if (now >= _nextGenerationTime)
         {
-            if (SimulationRules.Active.PeriodicGenotypeOverwrite) EvolveGenotypes();
-            _nextGenerationTime = now + SimulationRules.Active.GenerationInterval;
+            if (SimulationRules.Frame.PeriodicGenotypeOverwrite) EvolveGenotypes();
+            _nextGenerationTime = now + SimulationRules.Frame.GenerationInterval;
         }
     }
 
@@ -1027,9 +1523,12 @@ public partial class EntityManager : MonoBehaviour
             var colony = _colonies[c];
             if (now < colony.NextSkillSolve) continue;
             colony.NextSkillSolve = now + active.SkillSolverInterval;
-            _skillSolver.Step(colony, _skills, atlas, active);
+            _skillSolver.Step(colony, _entities, _skills, atlas, active);
         }
     }
+
+    // A snapshot entry that takes part in a tick batch at all.
+    public static bool IsTickable(EntityModel e) => e != null && !e.IsDisposed && !e.IsDeathPending;
 
     private void RunTickBatch(int start, int end)
     {
@@ -1037,68 +1536,79 @@ public partial class EntityManager : MonoBehaviour
         BeginColonyBatches();
         _players.Refresh();
 
-        int surveyLength = 0;
+        // Survey: the agents that began a cycle get consecutive batch slots, so the job has no gaps.
+        _batchMap.Begin(end - start);
+        int cycles = 0;
         for (int i = start; i < end; i++)
         {
             var e = _tickSnapshot[i];
-            if (e == null || e.IsDisposed || e.IsDeathPending) continue;
+            if (!IsTickable(e) || (e.Colony != null && e.Colony.IsFar)) continue;
             if (!e.BeginCycle()) continue;
+            _cycleSlots[cycles++] = i;
 
-            _survey.Write(i - start, in e.SurveyQuery);
-            surveyLength = i - start + 1;
+            BatchIdx slot = _batchMap.Next;
+            if (_survey.Write(slot, in e.SurveyQuery)) _batchMap.Commit(i - start, slot);
         }
 
-        if (surveyLength > 0) _survey.Run(_grid, 0, surveyLength);
+        int surveyRows = _batchMap.Count;
+        if (surveyRows > 0) _survey.Run(_grid, surveyRows);
 
-        int lo = int.MaxValue, hi = -1;
-        for (int i = start; i < end; i++)
+        // Only the agents that finished the cycle head and tail are scheduled, each persistent row once.
+        _activeRows.Begin();
+        for (int k = 0; k < cycles; k++)
         {
-            var e = _tickSnapshot[i];
+            int index = _cycleSlots[k];
+            var e = _tickSnapshot[index];
             if (e == null || e.IsDisposed || !e.SurveyPending) continue;
 
-            int idx = e.ManagerIndex;
-            if (!e.ContinueCycle(_survey.Output(i - start))) continue;
+            BatchIdx surveySlot = _batchMap.SlotOf(index - start);
+            var agent = new AgentIdx(e.ManagerIndex);
+            var survey = surveySlot.IsValid ? _survey.Output(surveySlot) : SurveyOutput.None;
+            if (!e.ContinueCycle(in survey)) continue;
 
-            _instincts.Write(idx, in e.InstinctInput);
-            _utility.Write(idx, in e.UtilityInput);
-            if (idx < lo) lo = idx;
-            if (idx > hi) hi = idx;
+            _instincts.Write(agent, in e.InstinctInput);
+            _utility.Write(agent, in e.UtilityInput);
+            _activeRows.TryAdd(agent);
         }
 
-        if (hi >= lo)
+        if (_activeRows.Count > 0)
         {
-            JobHandle.CombineDependencies(_instincts.Schedule(lo, hi + 1), _utility.Schedule(lo, hi + 1)).Complete();
+            JobHandle.CombineDependencies(_instincts.Schedule(_activeRows), _utility.Schedule(_activeRows)).Complete();
+            int rows = _activeRows.Count;
+            SchedulingCounters.Note(rows, rows, rows, surveyRows, _activeRows.Span, _activeRows.IsContiguous);
         }
 
-        for (int i = start; i < end; i++)
+        for (int k = 0; k < cycles; k++)
         {
-            var e = _tickSnapshot[i];
+            var e = _tickSnapshot[_cycleSlots[k]];
             if (e == null || e.IsDisposed || !e.CycleActive) continue;
-            e.ApplyUtilityPrior(_utility.Output(e.ManagerIndex));
-            var output = _instincts.Output(e.ManagerIndex);
+            var agent = new AgentIdx(e.ManagerIndex);
+            e.ApplyUtilityPrior(_utility.Output(agent));
+            var output = _instincts.Output(agent);
             e.ApplyInstinct(in output);
-            e.SubmitDecision(output.NeedsDecision != 0 && !e.IsCommandRunning && !e.Plan.IsActive);
+            e.SubmitDecision(output.NeedsDecision != 0 && (output.Contest == 0 || e.AsksBrain) && !e.IsCommandRunning && !e.Plan.IsActive);
         }
 
         RunColonyDecisions();
         _population.FlushDeferredDisposals();
 
-        for (int i = start; i < end; i++)
+        for (int k = 0; k < cycles; k++)
         {
-            var e = _tickSnapshot[i];
+            var e = _tickSnapshot[_cycleSlots[k]];
             if (e == null || e.IsDisposed) continue;
             e.EndCycle();
+            if (e.TryTakeReflexAnswer(out var answer)) _instincts.Answer(e.ManagerIndex, in answer);
         }
     }
 
     private void BeginColonyBatches()
     {
-        for (int c = 0; c < _colonies.Count; c++) _colonies[c].Brain.BeginDecisionBatch();
+        _brainPool?.BeginDecisionBatches();
     }
 
     private void RunColonyDecisions()
     {
-        for (int c = 0; c < _colonies.Count; c++) _colonies[c].Brain.RunDecisions();
+        _brainPool?.RunDecisions();
     }
 
     private void RunFlocking()
@@ -1129,6 +1639,7 @@ public partial class EntityManager : MonoBehaviour
         for (int c = 0; c < _colonies.Count; c++)
         {
             var colony  = _colonies[c];
+            if (colony.IsFar) continue;
             var members = colony.Members;
             colony.TickEma(dt);
             if (colony.IsWild)
@@ -1244,11 +1755,12 @@ public partial class EntityManager : MonoBehaviour
         _lastNestTime = now;
 
         var r = SimulationRules.Active;
-        for (int c = 0; c < _colonies.Count; c++) _colonies[c].Nest.BeginTick(dt);
+        for (int c = 0; c < _colonies.Count; c++) if (!_colonies[c].IsFar) _colonies[c].Nest.BeginTick(dt);
 
         for (int c = 0; c < _colonies.Count; c++)
         {
             var colony  = _colonies[c];
+            if (colony.IsFar) continue;
             var members = colony.Members;
             int atNest  = 0, restingAtNest = 0, hungryAtNest = 0, nursesAtNest = 0, far = 0;
             float fill  = 0f, diet = 0f, ghrelin = 0f;
@@ -1280,6 +1792,7 @@ public partial class EntityManager : MonoBehaviour
                 : foodIndex.NestScarcity(nestPos, r.ScarcityChunkRadius);
 
             colony.Nest.EndTick(dt, atNest, colony.Scarcity, colony.Pressure);
+            RefreshNestScore(colony);
             colony.RefreshQuorum();
 
             float inv = members.Length > 0 ? 1f / members.Length : 0f;
@@ -1301,20 +1814,24 @@ public partial class EntityManager : MonoBehaviour
         if (visible && !wasVisible && culling.IsVisible) model.NotifyView();
     }
 
-    private void SetEntityLabelNear(EntityModel model, bool near)
-    {
-        var culling = model.VisualCulling;
-        if (culling == null) return;
-
-        bool wasNear = culling.IsLabelNear;
-        culling.SetLabelNear(near);
-        if (near && !wasNear && culling.IsLabelShown) model.NotifyView();
-    }
-
     public void SetEntitiesVisible(IReadOnlyList<EntityModel> targets, bool visible)
     {
         for (int i = 0; i < targets.Count; i++)
             SetEntityVisible(targets[i], visible);
+    }
+
+    // Between windows only. Urgent promotions can use the spare slots.
+    public static void ReserveSnapshot(int count, ref EntityModel[] snapshot, ref int[] cycles, BatchMap batches)
+    {
+        int required = checked(count + (count >> 3) + 1);
+        int capacity = snapshot.Length;
+        if (capacity < required)
+        {
+            capacity = math.ceilpow2(math.max(64, required));
+            snapshot = new EntityModel[capacity];
+        }
+        if (cycles == null || cycles.Length < capacity) cycles = new int[capacity];
+        batches.EnsureCapacity(capacity);
     }
 
     private void RebuildTickSnapshot()
@@ -1322,13 +1839,7 @@ public partial class EntityManager : MonoBehaviour
         using var scope = SnapshotMarker.Auto();
         int count = _entities.Count;
 
-        int required = count + (count >> 3) + 1;
-        if (required > _tickSnapshot.Length)
-        {
-            int cap = _tickSnapshot.Length;
-            while (cap < required) cap <<= 1;
-            _tickSnapshot = new EntityModel[cap];
-        }
+        ReserveSnapshot(count, ref _tickSnapshot, ref _cycleSlots, _batchMap);
 
         for (int i = 0; i < count; i++)
         {
@@ -1342,92 +1853,338 @@ public partial class EntityManager : MonoBehaviour
 
         _tickCount = count;
 
-        SimulationRules.CaptureFrame();
         _grid.Rebuild(_tickSnapshot, _tickCount, tuning.DetectionRadius, _motion.Positions);
         _speech.Flush(_grid, SimulationClock.TimeD);
         RunFlocking();
     }
 
-    private void UpdateVisibility()
+    private sealed class AgentVisibility : IDisposable
     {
-        if (!cullOutsideActiveChunks || _map == null) return;
+        private readonly EntityManager owner;
+        internal AgentVisibility(EntityManager owner) => this.owner = owner;
 
-        if (_cullCamera == null) _cullCamera = Camera.main;
-        if (_cullCamera != null)
+        private Camera _cullCamera;
+        private GlobalSettingsController _settingsCtrl;
+        private TheRavine.Base.CameraFrustumState _agentFrustum;
+        private NativeArray<int> _agentCullSlots;
+        private NativeArray<byte> _agentCullPrev;
+        private NativeArray<byte> _agentCullResults;
+        private int _lastVisibilityFrame = -1;
+
+        private static void SetEntityLabelNear(EntityModel model, bool near)
         {
-            UpdateVisibilityByCamera(_cullCamera);
-            return;
+            var culling = model.VisualCulling;
+            if (culling == null) return;
+
+            bool wasNear = culling.IsLabelNear;
+            culling.SetLabelNear(near);
+            if (near && !wasNear && culling.IsLabelShown) model.NotifyView();
         }
 
-        bool hasViewer = _map.TryGetViewerChunk(out int vx, out int vz);
-        int range = MapGenerator.chunkScale + cullChunkMargin;
-
-        for (int i = 0; i < _entities.Count; i++)
+        private void EnsureAgentCullBuffers(int count)
         {
-            var e = _entities[i];
-            if (e.IsDisposed || e.IsDeathPending) continue;
-            bool visible = true;
-            if (hasViewer)
+            if (_agentCullSlots.IsCreated && _agentCullSlots.Length >= count) return;
+            int cap = math.ceilpow2(math.max(count, 64));
+            ReleaseBuffers();
+            _agentCullSlots = new NativeArray<int>(cap, Allocator.Persistent);
+            _agentCullPrev = new NativeArray<byte>(cap, Allocator.Persistent);
+            _agentCullResults = new NativeArray<byte>(cap, Allocator.Persistent);
+        }
+
+        internal void Update()
+        {
+            if (!owner.cullOutsideActiveChunks || owner._map == null) return;
+            int currentFrame = Time.frameCount;
+            Camera camera = Camera.main;
+            bool cameraChanged = !ReferenceEquals(_cullCamera, camera);
+            if (currentFrame == _lastVisibilityFrame && !cameraChanged) return;
+            _lastVisibilityFrame = currentFrame;
+            _cullCamera = camera;
+
+            bool diag = TheRavine.Base.VisibilityDiagnostics.Enabled;
+            long start = diag ? System.Diagnostics.Stopwatch.GetTimestamp() : 0L;
+            if (diag) TheRavine.Base.VisibilityDiagnostics.EnsureFrame(currentFrame);
+            if (TheRavine.Base.VisibilityDebugOverlay.IsEnabled) TheRavine.Base.VisibilityDebugOverlay.BeginFrame(currentFrame);
+
+            if (camera != null)
             {
+                if (TheRavine.Base.VisibilityRuntime.Effective.Agent3DCulling)
+                    UpdateVisibility3D(camera, diag, cameraChanged);
+                else
+                    UpdateVisibilityByCamera(camera, diag, cameraChanged);
+                if (diag)
+                    TheRavine.Base.VisibilityDiagnostics.Current.CpuAgentCullMs +=
+                        (System.Diagnostics.Stopwatch.GetTimestamp() - start) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+                return;
+            }
+
+            _agentFrustum.Update(null);
+            bool hasViewer = owner._map.TryGetViewerChunk(out int vx, out int vz);
+            int range = MapGenerator.chunkScale + owner.cullChunkMargin;
+
+            for (int i = 0; i < owner._entities.Count; i++)
+            {
+                var e = owner._entities[i];
+                if (e.IsDisposed || e.IsDeathPending) continue;
+                bool visible = true;
+                if (hasViewer)
+                {
+                    float2 p = e.Position2D;
+                    visible = math.abs(MapGenerator.ChunkCoord(p.x) - vx) <= range
+                           && math.abs(MapGenerator.ChunkCoord(p.y) - vz) <= range;
+                }
+                owner.SetEntityVisible(e, visible);
+            }
+        }
+
+        private void UpdateVisibility3D(Camera cam, bool diag, bool cameraChanged)
+        {
+            int count = owner._entities.Count;
+            if (count == 0) return;
+
+            using var scope = TheRavine.Base.VisibilityDiagnostics.AgentCullMarker.Auto();
+            ref readonly var cfg = ref TheRavine.Base.VisibilityRuntime.Config;
+            ref readonly var eff = ref TheRavine.Base.VisibilityRuntime.Effective;
+
+            float renderScale = 1f;
+            if (_settingsCtrl == null) ServiceLocator.Services.TryGet(out _settingsCtrl);
+            if (_settingsCtrl != null && _settingsCtrl.Graphics != null)
+                renderScale = _settingsCtrl.Graphics.Current;
+            _agentFrustum.Update(cam, renderScale);
+            if (!_agentFrustum.Valid)
+            {
+                UpdateVisibilityByCamera(cam, diag, cameraChanged);
+                return;
+            }
+
+            float radius = math.max(owner.agentBoundsRadius, 0.25f) + cfg.BoundsMargin * 0.25f;
+            float height = math.max(owner.agentBoundsHeight, 0.5f) + cfg.AnimationMargin * 0.5f;
+            float foot = math.max(owner.agentFootMargin, 0f);
+            float maxDist = cfg.AgentPresentationDistance;
+            float maxDistSq = maxDist > 0f ? maxDist * maxDist : 0f;
+            float effLabelRadius = cfg.AgentLabelDistance > 0f ? cfg.AgentLabelDistance : owner.labelRadius;
+            float effHysteresis = cfg.Hysteresis > 0f ? cfg.Hysteresis : owner.labelHysteresis;
+            float3 camPos = _agentFrustum.Position;
+
+            TheRavine.Base.TerrainHorizonOcclusion horizon = null;
+            bool hasHorizon = eff.TerrainHorizonOcclusion && owner._map.TryGetTerrainHorizon(cam, out horizon);
+            bool keepOffCameraShadows = eff.AgentOffCameraShadows && eff.ShadowPassPreserveOffCamera;
+            bool debugVis = TheRavine.Base.VisibilityDebugOverlay.IsEnabled;
+
+            NativeArray<float3> positions = owner._motion.Positions;
+            int posLen = positions.Length;
+            bool parallel = count >= owner.parallelCullThreshold && positions.IsCreated;
+            if (parallel)
+            {
+                EnsureAgentCullBuffers(count);
+                for (int i = 0; i < count; i++)
+                {
+                    var e = owner._entities[i];
+                    _agentCullSlots[i] = e != null && !e.IsDisposed && !e.IsDeathPending ? e.ManagerIndex : -1;
+                    _agentCullPrev[i] = !cameraChanged && e?.VisualCulling != null && e.VisualCulling.IsVisible ? (byte)1 : (byte)0;
+                }
+
+                new AgentVisibilityCuller.AgentFrustumJob
+                {
+                    Positions = positions,
+                    ManagerIndices = _agentCullSlots,
+                    WasVisible = _agentCullPrev,
+                    Results = _agentCullResults,
+                    Frustum = _agentFrustum.Frustum,
+                    CameraPos = camPos,
+                    Radius = radius,
+                    FootMargin = foot,
+                    Height = height,
+                    MaxDistSq = maxDistSq,
+                    Hysteresis = effHysteresis
+                }.Schedule(count, 32).Complete();
+            }
+
+            int candidates = 0;
+            int visibleBodies = 0;
+            int rejected = 0;
+            int occluded = 0;
+            int labels = 0;
+            int animations = 0;
+            int shadowOnly = 0;
+
+            for (int i = 0; i < count; i++)
+            {
+                var e = owner._entities[i];
+                if (e == null || e.IsDisposed || e.IsDeathPending) continue;
+                var culling = e.VisualCulling;
+                if (culling == null) continue;
+                candidates++;
+
+                int slot = e.ManagerIndex;
+                float3 pos = (uint)slot < (uint)posLen ? positions[slot] : (float3)e.Motor.Position();
+                float3 boxMin = default;
+                float3 boxMax = default;
+                byte state;
+                bool hasBox;
+
+                if (parallel)
+                {
+                    state = _agentCullResults[i];
+                    hasBox = false;
+                }
+                else
+                {
+                    state = AgentVisibilityCuller.ClassifyAgent(pos, radius, foot, height, in _agentFrustum.Frustum,
+                        camPos, maxDistSq, effHysteresis, !cameraChanged && culling.IsVisible, out boxMin, out boxMax);
+                    hasBox = true;
+                }
+
+                if (state == AgentVisibilityCuller.FlagVisible && hasHorizon)
+                {
+                    if (!hasBox)
+                    {
+                        boxMin = new float3(pos.x - radius, pos.y - foot, pos.z - radius);
+                        boxMax = new float3(pos.x + radius, pos.y + height, pos.z + radius);
+                        hasBox = true;
+                    }
+                    if (horizon.IsOccluded(boxMin, boxMax, cfg.AnimationMargin * 0.5f))
+                        state = AgentVisibilityCuller.FlagOccluded;
+                }
+
+                if (debugVis && !hasBox)
+                {
+                    boxMin = new float3(pos.x - radius, pos.y - foot, pos.z - radius);
+                    boxMax = new float3(pos.x + radius, pos.y + height, pos.z + radius);
+                }
+
+                if (state == AgentVisibilityCuller.FlagVisible)
+                {
+                    owner.SetEntityVisible(e, true);
+                    bool near = AgentVisibilityCuller.IsLabelNear(pos, camPos, effLabelRadius, effHysteresis, !cameraChanged && culling.IsLabelNear);
+                    SetEntityLabelNear(e, near);
+                    visibleBodies++;
+                    if (culling.IsLabelShown) labels++;
+                    if (culling.HasActiveAnimation) animations++;
+                    if (debugVis)
+                        TheRavine.Base.VisibilityDebugOverlay.Record(boxMin, boxMax,
+                            TheRavine.Base.VisibilityCullReason.Visible, TheRavine.Base.VisibilityCategory.Agent);
+                }
+                else
+                {
+                    if (keepOffCameraShadows && state != AgentVisibilityCuller.FlagDistanceCulled)
+                    {
+                        culling.SetShadowOnly(true);
+                        shadowOnly++;
+                        if (debugVis)
+                            TheRavine.Base.VisibilityDebugOverlay.Record(boxMin, boxMax,
+                                TheRavine.Base.VisibilityCullReason.ShadowOnly, TheRavine.Base.VisibilityCategory.Agent);
+                    }
+                    else
+                    {
+                        owner.SetEntityVisible(e, false);
+                        if (debugVis)
+                            TheRavine.Base.VisibilityDebugOverlay.Record(boxMin, boxMax,
+                                state == AgentVisibilityCuller.FlagOccluded
+                                    ? TheRavine.Base.VisibilityCullReason.TerrainOccluded
+                                    : TheRavine.Base.VisibilityCullReason.FrustumCulled,
+                                TheRavine.Base.VisibilityCategory.Agent);
+                    }
+
+                    if (state == AgentVisibilityCuller.FlagOccluded) occluded++;
+                    else rejected++;
+                }
+            }
+
+            if (diag)
+            {
+                ref var stats = ref TheRavine.Base.VisibilityDiagnostics.Current;
+                stats.CandidateAgents = candidates;
+                stats.VisibleAgentBodies = visibleBodies;
+                stats.FrustumRejectedAgents = rejected;
+                stats.OccludedAgents = occluded;
+                stats.VisibleAgentLabels = labels;
+                stats.ActiveVisualAnimations = animations;
+                stats.ShadowOnlyAgentBodies = shadowOnly;
+            }
+        }
+
+        private void UpdateVisibilityByCamera(Camera cam, bool diag, bool cameraChanged)
+        {
+            Vector3 cp = cam.transform.position;
+            math.sincos(math.radians(cam.transform.eulerAngles.y), out float yawSin, out float yawCos);
+            float2 forwardAxis = new float2(yawSin, yawCos);
+            float2 rightAxis = new float2(yawCos, -yawSin);
+            float margin = owner.cullAxisMargin;
+            bool ortho = cam.orthographic;
+            float orthoHalf = cam.orthographicSize * cam.aspect;
+            float halfWidthPerDepth = math.tan(math.radians(cam.fieldOfView * 0.5f)) * cam.aspect;
+            float height2 = cp.y * cp.y;
+            bool labelLod = owner.labelRadius > 0f;
+            float labelShow2 = owner.labelRadius * owner.labelRadius;
+            float labelHide = owner.labelRadius * (1f + owner.labelHysteresis);
+            float labelHide2 = labelHide * labelHide;
+            float labelHeight2 = ortho ? 0f : height2;
+
+            int candidates = 0;
+            int visibleBodies = 0;
+            int rejected = 0;
+            int labels = 0;
+            int animations = 0;
+
+            for (int i = 0; i < owner._entities.Count; i++)
+            {
+                var e = owner._entities[i];
+                if (e.IsDisposed || e.IsDeathPending) continue;
+                candidates++;
+
                 float2 p = e.Position2D;
-                visible = math.abs(MapGenerator.ChunkCoord(p.x) - vx) <= range
-                       && math.abs(MapGenerator.ChunkCoord(p.y) - vz) <= range;
+                float2 rel = new float2(p.x - cp.x, p.y - cp.z);
+                float forward = rel.x * forwardAxis.x + rel.y * forwardAxis.y;
+                bool visible = forward >= -margin;
+                if (visible)
+                {
+                    float halfWidth = ortho ? orthoHalf : math.sqrt(forward * forward + height2) * halfWidthPerDepth;
+                    visible = math.abs(rel.x * rightAxis.x + rel.y * rightAxis.y) <= halfWidth + margin;
+                }
+                owner.SetEntityVisible(e, visible);
+
+                if (!visible)
+                {
+                    rejected++;
+                    continue;
+                }
+                visibleBodies++;
+                var culling = e.VisualCulling;
+                if (culling == null) continue;
+                bool near = !labelLod || math.lengthsq(rel) + labelHeight2 <= (!cameraChanged && culling.IsLabelNear ? labelHide2 : labelShow2);
+                SetEntityLabelNear(e, near);
+                if (culling.IsLabelShown) labels++;
+                if (culling.HasActiveAnimation) animations++;
             }
-            SetEntityVisible(e, visible);
-        }
-    }
 
-    private void UpdateVisibilityByCamera(Camera cam)
-    {
-        Vector3 cp = cam.transform.position;
-        math.sincos(math.radians(cam.transform.eulerAngles.y), out float yawSin, out float yawCos);
-        float2 forwardAxis = new float2(yawSin, yawCos);
-        float2 rightAxis = new float2(yawCos, -yawSin);
-        float margin = cullAxisMargin;
-        bool ortho = cam.orthographic;
-        float orthoHalf = cam.orthographicSize * cam.aspect;
-        float halfWidthPerDepth = math.tan(math.radians(cam.fieldOfView * 0.5f)) * cam.aspect;
-        float height2 = cp.y * cp.y;
-        bool labelLod = labelRadius > 0f;
-        float labelShow2 = labelRadius * labelRadius;
-        float labelHide = labelRadius * (1f + labelHysteresis);
-        float labelHide2 = labelHide * labelHide;
-        float labelHeight2 = ortho ? 0f : height2;
-
-        for (int i = 0; i < _entities.Count; i++)
-        {
-            var e = _entities[i];
-            if (e.IsDisposed || e.IsDeathPending) continue;
-
-            float2 p = e.Position2D;
-            float2 rel = new float2(p.x - cp.x, p.y - cp.z);
-            float forward = rel.x * forwardAxis.x + rel.y * forwardAxis.y;
-            bool visible = forward >= -margin;
-            if (visible)
+            if (diag)
             {
-                float halfWidth = ortho ? orthoHalf : math.sqrt(forward * forward + height2) * halfWidthPerDepth;
-                visible = math.abs(rel.x * rightAxis.x + rel.y * rightAxis.y) <= halfWidth + margin;
+                ref var stats = ref TheRavine.Base.VisibilityDiagnostics.Current;
+                stats.CandidateAgents = candidates;
+                stats.VisibleAgentBodies = visibleBodies;
+                stats.FrustumRejectedAgents = rejected;
+                stats.VisibleAgentLabels = labels;
+                stats.ActiveVisualAnimations = animations;
             }
-            SetEntityVisible(e, visible);
-
-            if (!visible) continue;
-            var culling = e.VisualCulling;
-            if (culling == null) continue;
-            bool near = !labelLod || math.lengthsq(rel) + labelHeight2 <= (culling.IsLabelNear ? labelHide2 : labelShow2);
-            SetEntityLabelNear(e, near);
         }
-    }
 
-    private void CreateNestViews()
-    {
-        if (!showNestViews) return;
-        for (int c = 0; c < _colonies.Count; c++)
+        public void Dispose()
         {
-            var view = nestViewPrefab != null ? Instantiate(nestViewPrefab) : NestDebugView.Create(null);
-            view.Bind(_colonies[c], this);
-            _nestViews.Add(view);
+            _cullCamera = null;
+            _settingsCtrl = null;
+            ReleaseBuffers();
+        }
+
+        private void ReleaseBuffers()
+        {
+            if (_agentCullSlots.IsCreated) _agentCullSlots.Dispose();
+            if (_agentCullPrev.IsCreated) _agentCullPrev.Dispose();
+            if (_agentCullResults.IsCreated) _agentCullResults.Dispose();
         }
     }
+
+    public void CompletePending() => _food?.CompletePending();
 
     public void DropCarriedObjects()
     {
@@ -1442,34 +2199,23 @@ public partial class EntityManager : MonoBehaviour
     public void ReleaseServices()
     {
         enabled = false;
-        UnregisterServices();
+        session?.Dispose();
     }
 
     private void UnregisterServices()
     {
-        RippleStampSystem.OnSplash -= OnSplash;
+        if (session.EnvironmentBound) RippleStampSystem.OnSplash -= OnSplash;
         _checkpointRegistry?.ReleasePopulation(CapturePopulation);
         _checkpointRegistry = null;
         _codexSave?.Dispose();
-        var services = ServiceLocator.Services;
-        services.Unregister(_thresholds);
-        services.Unregister(_skills);
-        services.Unregister(_grid);
-        services.Unregister(_speech);
-        services.Unregister(_noveltyProgress);
-        if (_descriptors != null) services.Unregister(_descriptors);
-        if (_motifs != null) services.Unregister(_motifs);
-        if (_helpLog != null) services.Unregister(_helpLog);
-        if (_knowledge != null) services.Unregister(_knowledge);
-        services.Unregister(_players);
-        services.Unregister(_ledger);
-        services.Unregister(_warmth);
-        services.Unregister(_colonies);
-        if (_population != null) services.Unregister(_population);
-        services.Unregister(_codex);
-        services.Unregister(_planner);
-        services.Unregister(_motion);
-        services.Unregister(_infection?.Service);
+        _economySave?.Dispose();
+        _transitSave?.Dispose();
+        _transitSave = null;
+        _brainSave?.Dispose();
+        _brainSave = null;
+        _entropySave?.Dispose();
+        _entropySave = null;
+        session.Registrations.Dispose();
     }
 
     private static void OnSplash(SplashEvent splash)
@@ -1479,6 +2225,14 @@ public partial class EntityManager : MonoBehaviour
         var request = SoundRequest.Create(SoundCue.WaterRipple, splash.Position, splash.Energy)
             .WithSurface(SoundSurface.Water, 0);
         director.Submit(in request);
+    }
+
+    private static TheRavine.Base.WorldConfiguration WorldFeatures()
+    {
+        if (ServiceLocator.Services.TryGet(out TheRavine.Base.WorldRegistry registry) && registry.HasLoadedWorld)
+            return registry.GetCurrentConfig();
+        // Without a world the rules asset alone decides on the economy.
+        return new TheRavine.Base.WorldConfiguration { featureEconomy = false, startingSettlements = -1 };
     }
 
     private SimulationRules ResolveRules()
@@ -1494,45 +2248,56 @@ public partial class EntityManager : MonoBehaviour
             registry.UpdateState(s => s.rulesMultipliers = multipliers);
         }
 
+        WorldVariance = multipliers;
         return rules.CreateVariant(multipliers);
     }
 
-    private void OnDestroy()
-    {
-        startup?.Cancel();
-        DisposeSimulation();
-        SimulationRules.ReleaseVariant();
-    }
+    private void OnDestroy() => session?.Dispose();
 
-    private void DisposeSimulation()
+    private void ShutdownSimulation()
     {
-        if (_simulationDisposed) return;
-        _simulationDisposed = true;
+        if (session.MotifsBound) SeasonClockSource.UnbindMotifs();
+        if (session.Audio != null) session.Audio.enabled = false;
+        if (session.Labels != null) session.Labels.enabled = false;
         _simulationStarted = false;
         OnEntitySpawned = null;
         OnEntityDied = null;
         UnregisterServices();
         _population?.DiscardEntities();
         _soilFeed?.Dispose();
+        if (_food?.Index != null && ReferenceEquals(_food.Index.Handled, _handleLog)) _food.Index.Handled = null;
         _food?.Dispose();
         _simulationLog?.Dispose();
         _anomalies?.Unbind();
         _puppets?.Dispose();
-        for (int i = 0; i < _nestViews.Count; i++)
-            if (_nestViews[i] != null) Destroy(_nestViews[i].gameObject);
-        _nestViews.Clear();
+        _caravanViews?.Dispose();
+        _transitViews?.Dispose();
+#if UNITY_EDITOR
+        nestViews.Dispose();
+#endif
         _fire = null;
         _wind = null;
-        if (_weather != null) _weather.LightningPresented -= OnLightningPresented;
+        if (_weather != null)
+        {
+            _weather.LightningPresented -= OnLightningPresented;
+            _weather.ObjectDestroyed -= OnWeatherObjectDestroyed;
+        }
+        TheRavine.Base.WorldEntropy.Reset();
         _weather = null;
-        AmbientSystem.Instance?.SetEnvironment(null);
+        if (session.EnvironmentBound)
+        {
+            AmbientSystem.Instance?.SetEnvironment(null);
+            MusicSystem.Instance?.SetEnvironment(null);
+        }
         _infection?.Dispose();
         _population?.FlushDeferredDisposals();
         _population = null;
         _planner?.Dispose();
         _motion?.Dispose();
+        visibility?.Dispose();
         _instincts?.Dispose();
         _survey?.Dispose();
+        _activeRows?.Dispose();
         _boids?.Dispose();
         _utility?.Dispose();
         _thresholds?.Dispose();
@@ -1540,11 +2305,13 @@ public partial class EntityManager : MonoBehaviour
         _speech?.Dispose();
         _noveltyProgress?.Dispose();
         _lifeLog?.Dispose();
-        _descriptors?.Dispose();
-        _motifs?.Dispose();
+        _experimentLogs?.Dispose();
         _helpLog?.Dispose();
         _grid.Dispose();
         _colonies?.Dispose();
-        ContextSlabs.DisposeAll();
+        _brainPool?.Dispose();
+        _brainPool = null;
+        ColonyDebugSettings.Release();
+        NeuralModelStorage.ClearWorldDirectory();
     }
 }

@@ -9,6 +9,7 @@ Tests: `Assets/Tests/EditMode/ServiceContainerTests.cs`, `Assets/Tests/EditMode/
 
 | Type | File | Role |
 |---|---|---|
+| `Loc` | `Assets/Scripts/Core/Loc.cs` | UI language, TSV tables, fallback and panel bindings. Tests in `Assets/Tests/EditMode/LocTests.cs` |
 | `GameInitializer` | `Assets/Scripts/Terminal/GameInitializer.cs` | DontDestroyOnLoad; creates the global services in `Awake`, before the game scene loads |
 | `Bootstrap` | `Assets/Scripts/GameSceneManagerSystem/StateMachine/Bootstrap.cs` | Game scene start; return to the main menu (`SwitchToMainMenu`) |
 | `GameStateMachine` | `Assets/Scripts/GameSceneManagerSystem/StateMachine/GameStateMachine.cs` | Ordered services, admission limits and gameplay UI |
@@ -17,8 +18,9 @@ Tests: `Assets/Tests/EditMode/ServiceContainerTests.cs`, `Assets/Tests/EditMode/
 | `SimulationClock` | `Assets/Scripts/Core/SimulationClock.cs` | The only source of simulation time |
 | `WorldAuthority` | `Assets/Scripts/Core/WorldAuthority.cs` | `Role` (offline, host, server, replica: no checkpoint), `IsAuthority`, `IsRemoteClient`, `HasRemotePeers`, `IsSoloAuthority` |
 | `F3Overlay` | `Assets/Scripts/UI/Overlay/F3Overlay.cs` | Key F3 text block: FPS (`FpsWindow`), agent count, day phase and rain; created by `Terminal.Setup`, reads only |
-| `SkyCover` | `Assets/Scripts/Core/SkyCover.cs` | Static cloud cover and rain over the camera, written by `WeatherView`; visuals only |
+| `SkyCover` | `Assets/Scripts/Core/SkyCover.cs` | Static cloud cover and rain over the camera, written by `WeatherView`, and the drawn fog, written by `FogCycle`; visuals only |
 | `RavineLogger` | `Assets/Scripts/Core/RavineLogger.cs` | Buffered file log; static facade in `Assets/Scripts/Core/RavineLog.cs` |
+| `RavineTween` | `Assets/Scripts/Core/RavineTween.cs` | Minimal zero-allocation float tween runner (`TweenHandle`, `TweenEase`, `TweenBuilder`) |
 | `WorldRegistry` | `Assets/Scripts/Core/Settings/WorldRegistry.cs` | Create / load / unload / delete / rename / save worlds |
 | `AutosaveCoordinator` | `Assets/Scripts/Core/Settings/WorldData/AutosaveCoordinator.cs` | Autosave loop, `SubscribeBeforeSave` hooks |
 | `ActionMapController` | `Assets/Scripts/Core/NewInputSystem/ActionMapController.cs` | Switches action maps: Gameplay / Pause / Inventory / UI |
@@ -29,11 +31,12 @@ Tests: `Assets/Tests/EditMode/ServiceContainerTests.cs`, `Assets/Tests/EditMode/
 
 1. `GameInitializer.Awake` registers storage and `RavineLogger`, `ActionMapController`, `GlobalSettingsController`, `WorldRegistry`, `AutosaveCoordinator`, `WorldSettingsController`.
 2. Main menu: `Assets/Scripts/GameSceneManagerSystem/MainSceneManagerSystem/MenuMainScript.cs`; world list UI in `Assets/Scripts/UI/Settings/`.
-3. `SceneLaunchService` delegates local and test requests to `NetworkConnectionManager`. All launches and returns share one `SceneLoader` in `Assets/Scripts/Core/SceneTransition.cs`.
-4. `Bootstrap` starts the selected transport and waits for the local player or first dedicated server player. Tests start their lists immediately.
+3. `SceneLaunchService` delegates local game requests to `NetworkConnectionManager`. All launches and returns share one `SceneLoader` in `Assets/Scripts/Core/SceneTransition.cs`.
+4. `Bootstrap` bounds local registration and setup separately. Dedicated servers wait for the first player without a deadline. Test scenes start setup immediately.
 5. The three arrays on `GameStateMachine` run in serialized order. Main: `ObjectSystem`, `MapGenerator`, `EntitySystem` → `DayCycle`, `UIInventory` → `PauseUI`.
 6. `AmbientSystem` starts with its GameObject. `EntityManager` owns the simulation warmup and the ambient probe. Mob services run where included in a scene list.
-7. Bootstrap.SwitchToMainMenu saves the world before starting the fade. A failed checkpoint leaves the scene running.
+7. `Bootstrap.SwitchToMainMenu` and `GameInitializer` (Unity wantsToQuit, including a running dedicated server) join the same exit checkpoint. The authority drains autosave
+   and freezes simulation before capture. A failed checkpoint resumes the scene and permits retry.
 8. ReleaseServicesAsync runs after the fade and before LoadSceneAsync.
 9. `ReleaseServicesAsync`: `EntityManager` disabled → `SceneSession.ShutdownAsync` → `EntityManager.ReleaseServices` → Netcode `Shutdown` → `ReleaseSessionAsync` → `ClearSession`.
    `WorldRegistry` retains the menu catalogue. Its loaded state, profiles, population provider, autosave hooks and world settings are cleared on exit.
@@ -48,8 +51,10 @@ Tests: `Assets/Tests/EditMode/ServiceContainerTests.cs`, `Assets/Tests/EditMode/
 - `GameInitializer` waits for pending settings writes on application quit. `SettingsLedger` retains edit order across delayed writes and controller replacement.
 - Legacy static `Instance` classes, not a pattern for new code: `MusicSystem`, `AmbientSystem`, `AudioService`, `SFXSystem`, `UISoundSystem`,
   `RippleStampSystem`, `GameInitializer`, `FaderOnTransit`, `DialogSystem`.
+- The locator reads typed slots. Only `ServiceContainer.Shared` writes them, clearing removed slots before disposal. Other containers index their own registrations by type.
 - `ServiceContainer.Register` returns `false` on a repeated type or on `null`; it never replaces.
-- All registrations go through `ServiceLocator.Register`, which logs a failure through `RavineLogger`.
+- `ServiceLocator.Register` logs a failure through `RavineLogger`. Simulation startup uses `ServiceContainer.RegistrationScope` to fail on conflicts and withdraw only its own slots.
+- Failed `SceneSession` initialization awaits shutdown of the started services before propagating the error.
 - Scene services leave through `ServiceContainer.Unregister(instance)`, which removes only that instance.
 - `Replace` returns the previous instance.
 - `ServiceContainer.Clear` removes all registrations and disposes container-owned `IDisposable` services other than Unity objects.
@@ -58,26 +63,36 @@ Tests: `Assets/Tests/EditMode/ServiceContainerTests.cs`, `Assets/Tests/EditMode/
 ## Saves
 
 - Storage layer: `IAsyncPersistentStorage` in `Assets/Scripts/Core/Storage/IAsyncPersistentStorage.cs`.
-- Default implementation: `EncryptedPlayerPrefsStorage` (AES-CBC + MemoryPack); `EncryptionUtility` is obfuscation, not security.
+- `EncryptedPlayerPrefsStorage` wraps `SaveCodec` in the existing AES-CBC envelope. `EncryptionUtility` provides obfuscation only.
+- `Assets/Scripts/Core/Storage/SaveArchive.cs` uses little-endian magic 0x565352FA, version 1 and a root tag. Legacy headerless records use positional fields and UTF-16 or complemented UTF-8 lengths.
+- `Assets/Scripts/Core/Storage/SaveCodec.cs` covers settings, configuration, world state, inventory slots, scripts and string lists. Unsupported roots and trailing bytes are errors.
+- Successful saves migrate old data. Failed reads block replacement of the key until a successful read or explicit deletion. Tests in `Assets/Tests/EditMode/SaveCodecTests.cs`.
 - Repository layer: `IFileManager` in `Assets/Scripts/Core/Storage/IFileManager.cs`.
 - `WorldRegistry` serializes checkpoint requests (autosave, save, pause, scene exit); chunk and `population.bin` files are written on a worker. Before-save hooks bind to the loaded world session.
-- A population provider captures on the main thread before chunk flush. Population publication follows successful player, codex, configuration and chunk saves.
-- `PopulationRepository` stores version 5 in `worlds/{worldId}/population.bin`; versions 1–4 remain readable.
+- `Assets/Scripts/Core/Settings/WorldRegistry.Checkpoint.cs` admits scene saves after setup and population startup. Synchronous captures run before worker writes. The gate
+   stays held until all writers finish.
+- `Assets/Scripts/Core/Settings/WorldStorage.Checkpoint.cs` stages changed chunks, explored land, profiles and population in a unique directory. It flushes typed metadata and
+   a file manifest to PlayerPrefs before writing `checkpoint.commit`. Interrupted publication replays under the gate, checking staged or already moved files before loading.
+   Acknowledgements follow publication.
+- `Assets/Scripts/Core/Settings/WorldRegistry.Catalogue.cs` serializes catalogue edits. The persisted list selects rollback or completion of a directory move. A unique marker
+   identifies the source. Case-only renames and occupied destinations are refused.
+- `PopulationRepository` writes `worlds/{worldId}/population.bin`. Format and compatibility are in `docs/map/ai-colony.md`.
   Seed and world creation time bind the file across renames.
-- A missing file is legacy state. Invalid bounds, references or versions cause a load error and preserve the file. A valid empty file is a saved population.
+- A missing file is legacy state only without a population digest. World records with 20 fields include this digest and readers also accept 18 and 19 fields. Invalid bounds,
+   references or versions cause a load error and preserve the file. A valid empty file is a saved population.
 - `WorldStateRepository` key `world_data_{id}`; `WorldConfigRepository` key `world_settings_{id}`.
 - `WorldRegistry` owns the current world’s `PlayerProfileSessions`; checkpoints flush detached pending profiles before publishing the world.
 - Loading or unloading a world is refused while player profile sessions are attached.
-- `PlayerProfileStore`: version 5 bounded per-player files under the world directory; token hashes, skills, stack limits, the layout flag and the body. Versions 1–5 are readable;
+- `PlayerProfileStore`: version 10 reads versions 1–10. It stores token hashes, skills, inventory, body, money, chronicle and recipes. Earlier versions default stored XP to zero.
   versions below 5 carry no body, below 4 no layout flag, below 3 no stack limits, and version 1 no skills. An unreadable or invalid file loads as absent.
 - `GlobalSettingsRepository` key `global_game_settings`; `SettingsLedger` keeps accepted settings, `SettingsWriteSequencer` orders writes by ticket. `ScriptFileManager` key `script_file_{name}`.
 - `GlobalSettings`: versioned graphics profiles, grass, control type and smooth camera rotation. See [graphics](graphics.md).
-- `WorldState`: stable world UUID and legacy profile migration key; seed, player position, cycle count, inventory, last save time,
-  rule multipliers, player skills, `CodexSave` (laws, opposition, price estimator; see `docs/map/codex.md`).
+- `WorldState`: stable world UUID and legacy profile migration key; seed, player position, inventory, last save time, `cycleCount` (old saves only), `lineGeneration` (for `WorldItemUI`),
+  rule multipliers, player skills, `CodexSave` (laws, opposition, price estimator; see `docs/map/codex.md`), `EconomySave` (see `docs/map/economy.md`).
 - `WorldConfiguration`: world name, difficulty, autosave interval, time scale.
 - File writes go through `AtomicFile` (`Assets/Scripts/Core/Storage/AtomicFile.cs`): temp file, then move.
 - Chunk files are written by `ChunkStore`; see `docs/map/world.md`.
-- `WorldRegistry.AvailableWorlds` is observed directly by the UI.
+- `WorldRegistry.AvailableWorlds` (`List<string>`) notifies the UI via `WorldRegistry.AvailableWorldsChanged`.
 - World names are validated by `WorldRegistry.IsValidWorldName` and `TryGetSafeWorldDirectory` before any delete or move.
 
 ## Time
@@ -85,11 +100,21 @@ Tests: `Assets/Tests/EditMode/ServiceContainerTests.cs`, `Assets/Tests/EditMode/
 - `SimulationClock.Advance` is called only from `EntityManager.Update`.
 - `DayCycle` (`Assets/Scripts/Core/DayCycle.cs`): network day / night, server-written; `FogCycle` (`Assets/Scripts/Core/FogCycle.cs`): fog.
 - `DayCycle.ApplyVisuals` multiplies sun intensity by `1 - SkyCover.Value * cloudDim`; `FogCycle.Apply` multiplies density by `1 + SkyCover.Rain * fogBoost`.
-- `DayCycle` publishes its phase and sun light to `WorldDayPhase.Value` and `WorldDayPhase.Sun` (`Assets/Scripts/Core/WorldDayPhase.cs`).
-- `WeatherEvent` and `WeatherView` read them, because `ObjectSystem` cannot see `DayCycle` (Netcode).
-- `DayCycle` publishes the skybox night blend to the backdrop shader as `_WorldNightBlend`.
+- `DayCycle` writes `Value`, `Sun` and `Rate` (days per simulated second) of `WorldDayPhase` (`Assets/Scripts/Core/WorldDayPhase.cs`); `Clear` resets them.
+- The server advances the day by elapsed `SimulationClock` time (`DayConstants.NextPhase`); a scene that never advances the clock uses `Time.deltaTime`.
+- `DayCycle` publishes the skybox night blend to the backdrop shader as `_WorldNightBlend`. Sunrise 0, noon 0.25, sunset 0.5 (`DayConstants`); creatures go by `nightStart`, `nightEnd`.
 
 ## Input
+
+- `Assets/Scripts/Core/UiFocus.cs` tracks interaction owners, Escape consumption and gameplay-only layers. The fader owns input until removal.
+- `UiLayer` owns the document and panel assets. `UiKit` builds controls. `Assets/Scripts/Core/UiStyle.cs` supplies styles and checks pointer hits on attached panels for `CameraInputController`.
+- Tools/TheRavine/UI/Migrate to UI Toolkit (`Assets/Scripts/Editor/UiToolkitMigration.cs`) moves controllers, reconnects services and removes unused UI prefabs.
+- `MenuMainScript` builds the world list, global settings and `NetworkUIController`. Only a loaded world can start a server.
+- Desktop builds and startup validation use `Assets/Scripts/Editor/ReleaseBuild.cs` and `tools/release.py`. See [RELEASE.md](../RELEASE.md).
+- `WorldManagerUI` saves the last local launch UUID in PlayerPrefs (`ravine.lastPlayedWorld`). Without the key it uses the newest player save. `WorldItemUI` supplies metadata from the world list.
+- `UiKit.Scroll` updates its thumb on geometry and scrolling. `SlavicMotifs` draws point-filtered tiles on pixel boundaries and samples a seasonal tint from `SeasonClockSource` during world sessions.
+- `MenuMainScript` uses `titleLogo` or the two birds in `Assets/Scripts/Core/RavineMark.cs`. The primary action shows the saved world when available.
+- `PauseUI` switches the player control mode and action maps. Only the authority can save. Leaving goes through `Bootstrap.SwitchToMainMenu`.
 
 - Generated wrapper: `Assets/Scripts/Core/NewInputSystem/GameInput.cs`. Do not read or edit it.
 - Source of the wrapper: `Assets/Scripts/Core/NewInputSystem/InputAction.inputactions`.
@@ -98,32 +123,7 @@ Tests: `Assets/Tests/EditMode/ServiceContainerTests.cs`, `Assets/Tests/EditMode/
 
 ## Sound
 
-- Folders under `Assets/Scripts/SFX/`: `Audio`, `UISounds`, `AmbientSounds`, `RadioSounds`, `MusicSoudns`, `SFXSounds`.
-- `AmbientSystem`: `Assets/Scripts/SFX/AmbientSounds/AmbientSystem.cs`; wind and fire loops: `ParametricAmbience`, `AmbienceGate`, source `IAmbientEnvironment`.
-- `WorldAmbienceProbe` uses local weather and wind. On high ground the wind loop follows wind speed, and lower down it follows gusts above the recent wind average.
-- `AudioService` fades in low-pass and chorus on world SFX according to the depth of the listener's ears. Footsteps below the surface use the sand cue.
-- `RippleStampSystem.OnSplash` submits a positional `WaterRipple` cue through the world sound intake.
-- `AudioService` owns sources, mixer routing and `AudioHandle` leases (a stale handle is inert). Every play goes through `VoiceBudget`.
-- `VoiceBudget` (`Assets/Scripts/SFX/Audio/VoiceBudget.cs`): one allocator for categories Ui, Music, Speech, World, Cluster, Ambience. Rules: `VoiceBudgetSettings`.
-- Capacity is the real-voice setting minus headroom. A rule has Reserved, Max, CriticalSlots and BaseScore; score 0..1 maps to `AudioSource.priority` by `ToUnityPriority`.
-- Protection None, Protected, Critical: an equal-protection voice is displaced only by a higher score plus `replaceMargin`. A music crossfade counts both tracks.
-- A speech utterance is admitted as one group (`TryAcquire` with count); a rejected group evicts nothing. `ReleaseGroup` cancels all its scheduled tokens.
-- `SpeechAudioPlayer` releases a group when a protected cue displaces it. The world SFX pool is prewarmed (`VoiceBudgetSettings.prewarm`).
-- Semantic path: `WorldSoundDirector.Submit(SoundRequest)` from any producer, one `Drain` in `LateUpdate`, listener `WorldAudioListener` at the local body.
-- `SoundRequestQueue`: ordinary ring drops new on overflow (diverted to `FootstepClusterField`), critical ring keeps the newest. Reject beyond max hearing radius first.
-- `Drain` order: cue radius, `SoundCueTable.Find` (surface falls back to Unknown), `SoundDedupe` by family, `Position2Int.Pack` cell and level, `SoundTopK`, budget.
-- The dedupe cooldown is marked only after the voice started. Variant choice runs after dedupe. Data: `SoundCueEntry`, `SoundCueProfile` in `SFXLibrary`.
-- `PlayerController` binds the listener (`BindWorldAudio`), calls `NotifyAudioRelocated` on teleport and succession; `Bootstrap` calls `ReleaseWorld` on teardown.
-- `WorldAmbienceProbe` combines `WindField` and weather gusts and locates active fires. `EntityManager` binds it even on clients without local weather simulation.
-- `WorldContactAudio` submits player and agent contacts with built support or loaded soil compaction. `UIInventory` submits successful gather and place cues.
-- Owner contact audio uses `StrideCycle`: walked distance and a minimum step interval, then peak-to-contact height for the landing gain.
-- `BoidsBehaviour` samples finished bird positions on an audio interval. `AmbientSystem` plays one spatial call and reduces activity at night and in strong wind.
-- Bird calls use protected voices and linear attenuation. The next interval includes the duration of the entire call.
-- `ThunderPlayback` queues presented lightning on DSP time, selects a crack for near strikes, and attenuates the sound at arrival using listener distance.
-- Imported cue and loop sources are listed in [audio credits](../audio-credits.txt).
-- Tests: `VoiceBudgetTests`, `SoundIntakeTests`. `AudioService` and `WorldSoundDirector` need a scene, so they are not EditMode-tested.
-- `NestDebugView` brightens the relocated nest's ring and plays the spatial sting from `AmbientLibrary` when the listener is in range.
-- Agent speech synthesis is not here: `docs/map/ai.md`, section Speech.
+- `docs/map/sound.md`.
 
 ## Utilities
 
@@ -143,7 +143,7 @@ Tests: `Assets/Tests/EditMode/ServiceContainerTests.cs`, `Assets/Tests/EditMode/
 - `Bootstrap.OnDisable` joins shutdown before releasing its launch. Application services survive. Gameplay input and world autosave start after setup.
 - `BreakUp` never frees memory that an `Update` of a still-loaded scene object can reach; it stops work and unsubscribes.
 - Shutdown cancels and joins setup before synchronous `BreakUp` in registration order, including a partially started service. A failure is logged and cleanup continues.
-- `SceneLoader` checks scene availability before fading and cancellation before activation. In the Editor, an unlisted test scene loads from `Assets/Scenes/TestScene/FreeScene.unity`.
+- `SceneLoader` checks scene availability before fading and cancellation before activation. The menu launches the configured game index only.
 
 ## Hot paths
 

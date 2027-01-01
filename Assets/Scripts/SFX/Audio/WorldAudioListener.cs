@@ -12,6 +12,8 @@ namespace TheRavine.SFX.Audio
         private readonly Transform root;
         private readonly AudioListener[] suspended = new AudioListener[SuspendedCapacity];
         private Transform body;
+        private float headOffset;
+        private bool hasHeadOffset;
         private int suspendedCount;
         private double nextScan;
 
@@ -30,11 +32,15 @@ namespace TheRavine.SFX.Audio
         public bool BodyAlive => body != null;
         public Transform Body => body;
         public Vector3 Position { get; private set; }
+        public bool HasHeadOffset => hasHeadOffset;
+        public float HeadOffset => headOffset;
+        public Vector3 HeadPosition => Position + Vector3.up * headOffset;
 
-        public void Bind(Transform target)
+        public void Bind(Transform target, float headOffset = -1f)
         {
             if (target == null) return;
             body = target;
+            SetHeadOffset(headOffset);
             Position = target.position;
             Place();
             nextScan = 0d;
@@ -42,9 +48,17 @@ namespace TheRavine.SFX.Audio
             own.enabled = true;
         }
 
+        public void SetHeadOffset(float value)
+        {
+            hasHeadOffset = value >= 0f;
+            headOffset = hasHeadOffset ? value : 0f;
+        }
+
         public void Unbind()
         {
             body = null;
+            hasHeadOffset = false;
+            headOffset = 0f;
             own.enabled = false;
             Restore();
         }

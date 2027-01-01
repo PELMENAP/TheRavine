@@ -4,6 +4,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 
+[Category("Regression")]
 public class SnapshotVersionTests
 {
     private SimulationRules _rules;
@@ -40,7 +41,7 @@ public class SnapshotVersionTests
     }
 
     [Test]
-    public void StandardVersion12RemainsReadable()
+    public void StandardVersion12IsRefusedSinceItsInputIsNarrower()
     {
         byte[] current = _brain.ToSnapshot().Serialize();
         int oldHeader = sizeof(uint) + sizeof(int);
@@ -49,10 +50,8 @@ public class SnapshotVersionTests
         BitConverter.GetBytes(12).CopyTo(old, sizeof(uint));
         Array.Copy(current, SharedBrainSnapshot.HeaderSize, old, oldHeader, old.Length - oldHeader);
 
-        var snapshot = SharedBrainSnapshot.Deserialize(old);
-        Assert.NotNull(snapshot);
-        using var model = snapshot.Brain;
-        Assert.IsTrue(model.MatchesArchitecture(InputVectorizer.VectorSize, 32));
+        LogAssert.Expect(LogType.Error, new Regex("версия 12.* загрузка отменена"));
+        Assert.IsNull(SharedBrainSnapshot.Deserialize(old));
     }
 
     [Test]
@@ -81,7 +80,7 @@ public class SnapshotVersionTests
     public void OtherVersionIsRefusedWithError()
     {
         byte[] data = _brain.ToSnapshot().Serialize();
-        BitConverter.GetBytes(SharedBrainSnapshot.Version - 2).CopyTo(data, 4);
+        BitConverter.GetBytes(SharedBrainSnapshot.Version - 4).CopyTo(data, 4);
 
         LogAssert.Expect(LogType.Error, new Regex("версия .* загрузка отменена"));
         Assert.IsNull(SharedBrainSnapshot.Deserialize(data));

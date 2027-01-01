@@ -13,6 +13,8 @@ namespace TheRavine.EntitySystem.Biosphere
         public float Rate;
         public float CellRate;
         public float EnergyYield;
+        public byte Reactants;
+        public byte Terms;
     }
 
     public struct CellTypeDef
@@ -21,16 +23,20 @@ namespace TheRavine.EntitySystem.Biosphere
         public float DrainMul;
         public float FruitEnergy;
         public float FruitInterval;
+        public float BondPull;
     }
 
     public struct ChemistryView
     {
         [Unity.Collections.ReadOnly] public NativeArray<ReactionDef> Reactions;
+        [Unity.Collections.ReadOnly] public NativeArray<ReactionDef> Environmental;
+        [Unity.Collections.ReadOnly] public NativeArray<ReactionDef> Intracellular;
         [Unity.Collections.ReadOnly] public NativeArray<int4>        Composition;
         [Unity.Collections.ReadOnly] public NativeArray<float>       Diffusion;
         [Unity.Collections.ReadOnly] public NativeArray<float>       Reference;
         [Unity.Collections.ReadOnly] public NativeArray<float>       Exchange;
         [Unity.Collections.ReadOnly] public NativeArray<float>       Decay;
+        [Unity.Collections.ReadOnly] public NativeArray<float>       Toxicity;
         [Unity.Collections.ReadOnly] public NativeArray<CellTypeDef> Types;
         public int Substances;
         public int Morphogens;
@@ -45,11 +51,14 @@ namespace TheRavine.EntitySystem.Biosphere
         public const int MaxTerms      = 4;
 
         private NativeArray<ReactionDef> _reactions;
+        private NativeArray<ReactionDef> _environmental;
+        private NativeArray<ReactionDef> _intracellular;
         private NativeArray<int4>        _composition;
         private NativeArray<float>       _diffusion;
         private NativeArray<float>       _reference;
         private NativeArray<float>       _exchange;
         private NativeArray<float>       _decay;
+        private NativeArray<float>       _toxicity;
         private NativeArray<CellTypeDef> _types;
         private int _substances;
         private int _morphogens;
@@ -64,11 +73,14 @@ namespace TheRavine.EntitySystem.Biosphere
         public ChemistryView View => new ChemistryView
         {
             Reactions   = _reactions,
+            Environmental = _environmental,
+            Intracellular = _intracellular,
             Composition = _composition,
             Diffusion   = _diffusion,
             Reference   = _reference,
             Exchange    = _exchange,
             Decay       = _decay,
+            Toxicity    = _toxicity,
             Types       = _types,
             Substances  = _substances,
             Morphogens  = _morphogens,
@@ -97,6 +109,7 @@ namespace TheRavine.EntitySystem.Biosphere
             _reference   = new NativeArray<float>(_substances, Allocator.Persistent);
             _exchange    = new NativeArray<float>(_substances, Allocator.Persistent);
             _decay       = new NativeArray<float>(math.max(_morphogens, 1), Allocator.Persistent);
+            _toxicity    = new NativeArray<float>(_substances, Allocator.Persistent);
 
             for (int s = 0; s < _substances; s++)
             {
@@ -105,6 +118,7 @@ namespace TheRavine.EntitySystem.Biosphere
                 _diffusion[s]   = math.max(def.diffusion, 0f);
                 _reference[s]   = math.max(def.reference, 0f);
                 _exchange[s]    = math.max(def.exchange, 0f);
+                _toxicity[s]    = math.max(def.toxicity, 0f);
             }
 
             for (int m = 0; m < _morphogens; m++)
@@ -114,12 +128,42 @@ namespace TheRavine.EntitySystem.Biosphere
             }
 
             int reactionCount = math.min(reactions.Length, MaxReactions);
-            _reactions = new NativeArray<ReactionDef>(math.max(reactionCount, 1), Allocator.Persistent);
             _rejected = 0;
-            for (int i = 0; i < reactionCount; i++)
+            var compiled = new NativeArray<ReactionDef>(reactionCount, Allocator.Temp);
+            try
             {
-                if (TryCompile(reactions[i], out ReactionDef def)) _reactions[i] = def;
-                else _rejected++;
+                int accepted = 0, environment = 0, cells = 0;
+                for (int i = 0; i < reactionCount; i++)
+                {
+                    if (!TryCompile(reactions[i], out ReactionDef def))
+                    {
+                        _rejected++;
+                        continue;
+                    }
+                    compiled[accepted++] = def;
+                    if (def.Rate > 0f) environment++;
+                    if (def.CellRate > 0f) cells++;
+                }
+
+                _reactions = new NativeArray<ReactionDef>(accepted, Allocator.Persistent);
+                _environmental = new NativeArray<ReactionDef>(environment, Allocator.Persistent);
+                _intracellular = new NativeArray<ReactionDef>(cells, Allocator.Persistent);
+                environment = cells = 0;
+                for (int i = 0; i < accepted; i++)
+                {
+                    ReactionDef def = compiled[i];
+                    _reactions[i] = def;
+                    if (def.Rate > 0f) _environmental[environment++] = def;
+                    if (def.CellRate > 0f)
+                    {
+                        def.Rate = def.CellRate;
+                        _intracellular[cells++] = def;
+                    }
+                }
+            }
+            finally
+            {
+                compiled.Dispose();
             }
 
             int typeCount = math.clamp(types.Length, 1, CellProgram.MaxTypes);
@@ -132,7 +176,8 @@ namespace TheRavine.EntitySystem.Biosphere
                     UptakeMul     = math.max(d.uptakeMul, 0f),
                     DrainMul      = math.max(d.drainMul, 0f),
                     FruitEnergy   = math.max(d.fruitEnergy, 0f),
-                    FruitInterval = math.max(d.fruitInterval, 0f)
+                    FruitInterval = math.max(d.fruitInterval, 0f),
+                    BondPull      = d.bondPull > 0f ? d.bondPull : 1f
                 };
             }
         }
@@ -169,6 +214,8 @@ namespace TheRavine.EntitySystem.Biosphere
             {
                 ReactantSubstance = rs, ReactantCount = rc,
                 ProductSubstance  = ps, ProductCount  = pc,
+                Reactants   = (byte)rule.reactants.Length,
+                Terms       = (byte)math.max(rule.reactants.Length, rule.products.Length),
                 Rate        = math.max(rule.rate, 0f),
                 CellRate    = math.max(rule.cellRate, 0f),
                 EnergyYield = rule.energyYield
@@ -178,12 +225,15 @@ namespace TheRavine.EntitySystem.Biosphere
 
         public void Dispose()
         {
+            if (_environmental.IsCreated) _environmental.Dispose();
+            if (_intracellular.IsCreated) _intracellular.Dispose();
             if (_reactions.IsCreated)   _reactions.Dispose();
             if (_composition.IsCreated) _composition.Dispose();
             if (_diffusion.IsCreated)   _diffusion.Dispose();
             if (_reference.IsCreated)   _reference.Dispose();
             if (_exchange.IsCreated)    _exchange.Dispose();
             if (_decay.IsCreated)       _decay.Dispose();
+            if (_toxicity.IsCreated)    _toxicity.Dispose();
             if (_types.IsCreated)       _types.Dispose();
         }
     }

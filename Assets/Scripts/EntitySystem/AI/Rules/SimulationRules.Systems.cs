@@ -2,20 +2,16 @@ using UnityEngine;
 
 public sealed partial class SimulationRules
 {
-    [SerializeField, FrameField] private bool stressSourcesEnabled;
-    [SerializeField, FrameField] private bool socialReliefEnabled;
+    [SerializeField, FrameField] private bool stressSourcesEnabled = true;
+    [SerializeField, FrameField] private bool socialReliefEnabled = true;
     [SerializeField, FrameField] private bool helpLogEnabled;
-    [SerializeField] private bool taskBoardEnabled;
-    [SerializeField] private bool depotsEnabled;
-    [SerializeField] private bool trailsEnabled;
-    [SerializeField] private bool huddlingEnabled;
-    [SerializeField, FrameField] private bool sheltersEnabled;
+    [SerializeField, FrameField] private bool sheltersEnabled = true;
     [SerializeField, FrameField] private bool maskStressInput;
     [SerializeField, FrameField] private bool maskTaskSignal;
-    [SerializeField, FrameField] private bool stressContagionEnabled;
-    [SerializeField, FrameField] private bool playerStressEnabled;
+    [SerializeField, FrameField] private bool stressContagionEnabled = true;
+    [SerializeField, FrameField] private bool playerStressEnabled = true;
 
-    [SerializeField] private bool perfColumnsEnabled;
+
     [SerializeField] private float stressHighThreshold = 0.6f;
     [SerializeField] private float coverageExploredThreshold = 0.02f;
     [SerializeField] private float anomalyLoopWindow = 30f;
@@ -28,10 +24,6 @@ public sealed partial class SimulationRules
     public bool StressSourcesEnabled => stressSourcesEnabled;
     public bool SocialReliefEnabled => socialReliefEnabled;
     public bool HelpLogEnabled => helpLogEnabled;
-    public bool TaskBoardEnabled => taskBoardEnabled;
-    public bool DepotsEnabled => depotsEnabled;
-    public bool TrailsEnabled => trailsEnabled;
-    public bool HuddlingEnabled => huddlingEnabled;
     public bool SheltersEnabled => sheltersEnabled;
     public bool MaskStressInput => maskStressInput;
     public bool MaskTaskSignal => maskTaskSignal;
@@ -40,7 +32,7 @@ public sealed partial class SimulationRules
     public float StressContagionRate => stressContagionRate;
     public float StressContagionRadius => stressContagionRadius;
 
-    public bool PerfColumnsEnabled => perfColumnsEnabled;
+
     public float StressHighThreshold => stressHighThreshold;
     public float CoverageExploredThreshold => coverageExploredThreshold;
     public float AnomalyLoopWindow => anomalyLoopWindow;
@@ -48,16 +40,46 @@ public sealed partial class SimulationRules
     public float AnomalyMinInvestment => anomalyMinInvestment;
     public int AnomalyPairCapacity => anomalyPairCapacity;
 
+    public void ApplyWorldFeatures(TheRavine.Base.WorldConfiguration config)
+    {
+        // Older configurations keep the authored rules. New ordinary worlds have their own population setting.
+        if (config.startingSettlements >= 0)
+        {
+            if (extraCivilColonies == 0 || config.startingSettlements == 0)
+                extraCivilColonies = System.Math.Clamp(config.startingSettlements, 0, ColonyRegistry.MaxColonies - 2);
+            extraColonyRadius = settlementOuterRadius;
+            farColonyStorageGrowthRate = settlementHarvestRate;
+        }
+        stressSourcesEnabled = config.featureStressSources;
+        socialReliefEnabled = config.featureSocialRelief;
+        stressContagionEnabled = config.featureStressContagion;
+        playerStressEnabled = config.featurePlayerStress;
+        sheltersEnabled = config.featureShelters;
+        knowledgeEnabled = config.featureKnowledge;
+        mateLociEnabled = config.featureMateLoci;
+        fissionEnabled = config.featureFission;
+        buildingsEnabled = config.featureBuildings;
+        transplantTrainGuests = config.featureTransplantTrainGuests;
+        periodicGenotypeOverwrite = config.featurePeriodicGenotype;
+        if (config.featureEconomy) OpenEconomy();
+    }
+
+    // Money and all that is dealt in it. The slot machine stays a flag of its own.
+    private void OpenEconomy()
+    {
+        economyEnabled = true;
+        bountiesEnabled = true;
+        caravansEnabled = true;
+        knowledgeTradeEnabled = true;
+        loansEnabled = true;
+    }
+
     public string SystemFlagsLabel()
     {
         var sb = new System.Text.StringBuilder(96);
         AppendFlag(sb, "stress_sources", stressSourcesEnabled);
         AppendFlag(sb, "social_relief", socialReliefEnabled);
         AppendFlag(sb, "help_log", helpLogEnabled);
-        AppendFlag(sb, "task_board", taskBoardEnabled);
-        AppendFlag(sb, "depots", depotsEnabled);
-        AppendFlag(sb, "trails", trailsEnabled);
-        AppendFlag(sb, "huddling", huddlingEnabled);
         AppendFlag(sb, "shelters", sheltersEnabled);
         AppendFlag(sb, "mask_stress_input", maskStressInput);
         AppendFlag(sb, "mask_task_signal", maskTaskSignal);
@@ -65,7 +87,9 @@ public sealed partial class SimulationRules
         AppendFlag(sb, "player_stress", playerStressEnabled);
         AppendFlag(sb, "mate_loci", mateLociEnabled);
         AppendFlag(sb, "knowledge", knowledgeEnabled);
-        AppendFlag(sb, "perf_columns", perfColumnsEnabled);
+        AppendFlag(sb, "life_levers", lifeLeversEnabled);
+        if (sb.Length > 0) sb.Append(' ');
+        sb.Append(ColonyDebugSettings.Active.FlagsLabel());
         return sb.ToString();
     }
 

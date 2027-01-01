@@ -1,0 +1,61 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 80c4aeda88e566a9aa865345c07fe905, type: 3}
+  m_Name: Ration
+  m_EditorClassIdentifier: ObjectSystem::ObjectInfo
+  id: 49
+  objectPrefab: {fileID: 2856742193775142604, guid: 6a20ffc6c47f0db4c8d5a5c4103a2348, type: 3}
+  defaultAmount: 1
+  initialPoolSize: 10
+  instanceType: 1
+  behaviourType: 0
+  nalInfo: {fileID: 0}
+  inventoryItemInfo: {fileID: 11400000, guid: 0d98e1013555c4245b2a5e12052fd9ff, type: 2}
+  decaySeconds: 0
+  isFood: 1
+  foodKind: 0
+  evolutionStep: {fileID: 0}
+  additionalOccupiedCells: []
+  buildGrid: 0
+  placementKind: 0
+  onDeathPattern: {fileID: 0}
+  onPickUpPattern: {fileID: 0}
+  levels: 1
+  visibleRings: 0
+  farMode: 0
+  castShadowsFar: 0
+  lodSet: {fileID: 0}
+  collisionKind: 0
+  collisionRadius: 0.5
+  collisionHeight: 2
+  collisionSteps: {x: 1, y: 1, z: 1}
+  collisionOffsetSteps: {x: 0, y: 0, z: 0}
+  objectCanBurn: 0
+  woodKind: 0
+  emitsWhenHeld: 0
+  flameSeconds: 0
+  strikeMul: 1
+  expectedUses: 0
+  weight: 0
+  stoneSize: 0
+  needsTool: 0
+  mineSpeed: 0
+  isMaterial: 0
+  material:
+    hardness: 0
+    binding: 0
+    energy: 0
+    conductivity: 0
+    bioactivity: 0
+    mass: 0
+  yieldMul: 1.5
+  isCrafted: 1

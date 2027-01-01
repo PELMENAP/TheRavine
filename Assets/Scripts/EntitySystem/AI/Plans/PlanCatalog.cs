@@ -11,6 +11,7 @@ public enum PlanKind : byte
     Court   = 6,
     Migrate = 7,
     Seek    = 8,
+    Handle  = 9,
     Count,
 }
 
@@ -73,6 +74,17 @@ public enum PlanHint : ulong
     ObjectInRange = 1UL << 32,
     HoldingObject = 1UL << 33,
     KinStressed  = 1UL << 34,
+    BuildReady   = 1UL << 35,
+    HoldingMaterial = 1UL << 36,
+    StoredFood   = 1UL << 37,
+    CanTake      = 1UL << 38,
+    CanPut       = 1UL << 39,
+    HoldingFood  = 1UL << 40,
+    CanCraft     = 1UL << 41,
+    // Bit 42 is reserved for the colony cold-nest signal.
+    RememberedFood = 1UL << 43,
+    RememberedSupply = 1UL << 44,
+    Refuge = 1UL << 45,
 }
 
 public struct PlanProgress
@@ -92,6 +104,7 @@ public struct PlanProgress
     public int  Hops;
     public int  MaxFailures;
     public int  MaxStrikes;
+    public bool FailedByLegs;
     public bool HasDestination;
     public bool NeedsDestination;
     public Unity.Mathematics.float2 Destination;
@@ -114,9 +127,10 @@ public static class PlanCatalog
         SharedHierarchicalBrain.Goal.Social,
         SharedHierarchicalBrain.Goal.Survive,
         SharedHierarchicalBrain.Goal.Forage,
+        SharedHierarchicalBrain.Goal.Forage,
     };
 
-    public static readonly string[] Names = { "Graze", "Harvest", "Patrol", "Hunt", "Rest", "Flee", "Court", "Migrate", "Seek" };
+    public static readonly string[] Names = { "Graze", "Harvest", "Patrol", "Hunt", "Rest", "Flee", "Court", "Migrate", "Seek", "Handle" };
 
     public static void Init(ref PlanProgress p)
     {
@@ -140,14 +154,26 @@ public static class PlanCatalog
         return true;
     }
 
+    // The remembered directions first; then Frontier and Levy: alternating when sated, and when hungry Frontier seekFrontierLegs times in a row, then one Levy.
+    // The run length is kept in the bits of Used above the three memory flags.
     private static byte NextSeekDirection(ref PlanProgress p, PlanHint h)
     {
         if ((p.Used & 1) == 0 && Has(h, PlanHint.ColonyPoi)) { p.Used |= 1; return (byte)DirectionKind.ColonyPoi; }
         if ((p.Used & 2) == 0 && Has(h, PlanHint.HasPoi))    { p.Used |= 2; return (byte)DirectionKind.OwnPoi; }
         if ((p.Used & 4) == 0 && Has(h, PlanHint.FoodPeak))  { p.Used |= 4; return (byte)DirectionKind.NestFood; }
         p.Used |= 7;
-        return (p.Steps & 1) == 0 ? (byte)DirectionKind.Frontier : (byte)DirectionKind.Levy;
+        if (!Has(h, PlanHint.Hungry)) return (p.Steps & 1) == 0 ? (byte)DirectionKind.Frontier : (byte)DirectionKind.Levy;
+
+        int run = p.Used >> 3;
+        bool levy = run >= SimulationRules.Frame.SeekFrontierLegs;
+        p.Used = (p.Used & 7) | ((levy ? 0 : run + 1) << 3);
+        return levy ? (byte)DirectionKind.Levy : (byte)DirectionKind.Frontier;
     }
+
+    // Stored food is worth a walk home: hungry, no food in sight, a store the agent may eat from, and not yet standing in the nest without being able to eat.
+    private static bool GoesHome(PlanHint h)
+        => Has(h, PlanHint.Hungry) && Has(h, PlanHint.StoredFood) && !Has(h, PlanHint.FoodVisible) && !Has(h, PlanHint.Sated)
+        && (Has(h, PlanHint.NestHasFood) || !Has(h, PlanHint.AtNest));
 
     private static ushort Dir(DirectionKind kind) => (ushort)(1 << (int)kind);
 
@@ -170,8 +196,9 @@ public static class PlanCatalog
         => direction <= (byte)DirectionKind.ColonyPoi
         || (direction >= (byte)DirectionKind.Nest && direction < (byte)DirectionKind.Count && direction != (byte)DirectionKind.Escape);
 
-    public static ushort DirectionMask(PlanKind plan, PlanHint h)
+    public static ushort DirectionMask(PlanKind plan, PlanHint h, bool frontier = false)
     {
+        if (frontier) return Dir(DirectionKind.Frontier);
         switch (plan)
         {
             case PlanKind.Graze:
@@ -180,9 +207,11 @@ public static class PlanCatalog
             case PlanKind.Harvest:
                 if (HarvestReturning(h)) return Dir(DirectionKind.Nest);
                 bool taking = Has(h, PlanHint.FoodInRange) || Has(h, PlanHint.ObjectInRange);
-                return (ushort)((Has(h, taking ? PlanHint.FoodInRange : PlanHint.FoodVisible) ? Dir(DirectionKind.Food) : 0)
-                    | (Has(h, taking ? PlanHint.ObjectInRange : PlanHint.ObjectVisible) ? Dir(DirectionKind.Object) : 0));
+                return (ushort)((Has(h, taking ? PlanHint.FoodInRange : PlanHint.FoodVisible | PlanHint.RememberedFood) ? Dir(DirectionKind.Food) : 0)
+                    | (Has(h, taking ? PlanHint.ObjectInRange : PlanHint.ObjectVisible | PlanHint.RememberedSupply) ? Dir(DirectionKind.Object) : 0));
 
+            case PlanKind.Handle:
+                return Has(h, PlanHint.RememberedSupply) ? Dir(DirectionKind.Object) : AllDirections;
             case PlanKind.Patrol:
                 return ExploreDirections;
 
@@ -196,7 +225,8 @@ public static class PlanCatalog
                 return (ushort)(Dir(DirectionKind.Migration) | Dir(DirectionKind.Levy));
 
             case PlanKind.Seek:
-                return Has(h, PlanHint.FoodVisible) && !Has(h, PlanHint.FoodInRange)
+                if (GoesHome(h)) return Dir(DirectionKind.Nest);
+                return Has(h, PlanHint.FoodVisible | PlanHint.RememberedFood) && !Has(h, PlanHint.FoodInRange)
                     ? Dir(DirectionKind.Food)
                     : ExploreDirections;
         }
@@ -218,23 +248,57 @@ public static class PlanCatalog
         => Has(h, PlanHint.HoldingObject) ||
            (Has(h, PlanHint.Carrying) && (Has(h, PlanHint.CarryFull) || !Has(h, PlanHint.FoodVisible)));
 
+    // What the body can do. What the rules advise against is a separate question: IsAdvisedAgainst, ExecAgainst.
     public static bool IsFeasible(PlanKind plan, PlanHint h, int casteMask) => (EntryMask(plan, h) & casteMask) != 0;
+
+    // Opinions, not laws: no grazing walk when sated, no search when neither hungry nor low on storage, no flight without a threat.
+    public static bool IsAdvisedAgainst(PlanKind plan, PlanHint h)
+    {
+        switch (plan)
+        {
+            case PlanKind.Graze: return Has(h, PlanHint.Sated);
+            case PlanKind.Seek:  return !Has(h, PlanHint.Hungry) && !Has(h, PlanHint.StorageLow);
+            case PlanKind.Flee:  return !Has(h, PlanHint.Threat);
+        }
+        return false;
+    }
+
+    // Law and opinion together: the set the null policy draws from.
+    public static bool IsAdmissible(PlanKind plan, PlanHint h, int casteMask) => IsFeasible(plan, h, casteMask) && !IsAdvisedAgainst(plan, h);
+
+    // The verbs of an ExecMask that the rules advise against: a hungry agent in any plan but Rest should not stand while another action is open.
+    public static int ExecAgainst(PlanKind plan, PlanHint h, int execMask)
+        => plan != PlanKind.Rest && Has(h, PlanHint.Hungry) && (execMask & ~Bit(EntityAction.Idle)) != 0 ? execMask & Bit(EntityAction.Idle) : 0;
+
+    // The mask the executor chooses from. A hungry agent in any plan but Rest with no action open but Idle gets a move
+    // toward the frontier (frontier set: the direction is fixed too).
+    public static int ExecMask(PlanKind plan, PlanHint h, int casteMask, out bool frontier)
+    {
+        int mask = EntryMask(plan, h) & casteMask;
+        frontier = false;
+        if (plan >= PlanKind.Count || plan == PlanKind.Rest || !Has(h, PlanHint.Hungry)) return mask;
+        if ((mask & ~Bit(EntityAction.Idle)) != 0) return mask;
+        if ((casteMask & Bit(EntityAction.MoveTo)) == 0) return mask;
+        frontier = true;
+        return mask | Bit(EntityAction.MoveTo);
+    }
 
     public static int EntryMask(PlanKind plan, PlanHint h)
     {
         switch (plan)
         {
             case PlanKind.Graze:
-                if (Has(h, PlanHint.Sated)) return 0;
-                if (Has(h, PlanHint.FoodInRange) || Has(h, PlanHint.NestHasFood)) return Bit(EntityAction.Eat);
-                return Has(h, PlanHint.FoodVisible) ? Bit(EntityAction.MoveTo) : 0;
+                if (!Has(h, PlanHint.Sated) && (Has(h, PlanHint.FoodInRange) || Has(h, PlanHint.NestHasFood) || Has(h, PlanHint.HoldingFood))) return Bit(EntityAction.Eat);
+                return Has(h, PlanHint.FoodVisible | PlanHint.RememberedFood) && !Has(h, PlanHint.FoodInRange) ? Bit(EntityAction.MoveTo) : 0;
 
             case PlanKind.Harvest:
                 if (!Has(h, PlanHint.HasNest)) return 0;
-                if (HarvestReturning(h)) return Has(h, PlanHint.AtNest) ? Bit(EntityAction.Put) : Bit(EntityAction.MoveTo);
+                int build = Has(h, PlanHint.BuildReady) ? Bit(EntityAction.Build) : 0;
+                if (HarvestReturning(h)) return (Has(h, PlanHint.AtNest) ? Bit(EntityAction.Put) : Bit(EntityAction.MoveTo)) | build;
+                if (Has(h, PlanHint.HoldingMaterial)) return build;
                 if (Has(h, PlanHint.FoodInRange) || Has(h, PlanHint.ObjectInRange))
-                    return Bit(EntityAction.Take);
-                return Has(h, PlanHint.FoodVisible) || Has(h, PlanHint.ObjectVisible) ? Bit(EntityAction.MoveTo) : 0;
+                    return Bit(EntityAction.Take) | build;
+                return (Has(h, PlanHint.FoodVisible | PlanHint.RememberedFood | PlanHint.ObjectVisible | PlanHint.RememberedSupply) ? Bit(EntityAction.MoveTo) : 0) | build;
 
             case PlanKind.Patrol:
                 return Bit(EntityAction.MoveTo);
@@ -246,25 +310,30 @@ public static class PlanCatalog
 
             case PlanKind.Rest:
                 if (Has(h, PlanHint.RestBlocked)) return 0;
-                return Bit(EntityAction.Rest) | (Has(h, PlanHint.AtNest) || !Has(h, PlanHint.HasHome) ? 0 : Bit(EntityAction.MoveTo));
+                return Bit(EntityAction.Rest) | (Has(h, PlanHint.AtNest) || !Has(h, PlanHint.HasHome | PlanHint.Refuge) ? 0 : Bit(EntityAction.MoveTo));
 
             case PlanKind.Flee:
-                return Has(h, PlanHint.Threat) ? Bit(EntityAction.MoveTo) : 0;
+                return Bit(EntityAction.MoveTo);
 
             case PlanKind.Migrate:
                 return Has(h, PlanHint.MigrationUrge) || Has(h, PlanHint.QuorumReady) ? Bit(EntityAction.MoveTo) : 0;
 
             case PlanKind.Seek:
-                if (!Has(h, PlanHint.Hungry) && !Has(h, PlanHint.StorageLow)) return 0;
+                if (Has(h, PlanHint.HoldingFood) && !Has(h, PlanHint.Sated)) return Bit(EntityAction.Eat);
                 if (Has(h, PlanHint.FoodInRange))
                     return Has(h, PlanHint.PreferPickUp) && !Has(h, PlanHint.CarryFull) ? Bit(EntityAction.Take)
                          : Has(h, PlanHint.Sated) ? Bit(EntityAction.MoveTo) : Bit(EntityAction.Eat);
-                return Bit(EntityAction.MoveTo);
+                return Bit(EntityAction.MoveTo) | (GoesHome(h) && Has(h, PlanHint.NestHasFood) ? Bit(EntityAction.Eat) : 0);
 
             case PlanKind.Court:
                 return Bit(EntityAction.Signal)
                      | (Has(h, PlanHint.EntityNear) || Has(h, PlanHint.KinSick) || Has(h, PlanHint.KinStressed) ? Bit(EntityAction.Give) : 0)
                      | (Has(h, PlanHint.CanReproduce) ? Bit(EntityAction.Reproduce) : 0);
+
+            case PlanKind.Handle:
+                return (Has(h, PlanHint.RememberedSupply) && !Has(h, PlanHint.CanTake | PlanHint.CanPut) ? Bit(EntityAction.MoveTo) : 0)
+                     | (Has(h, PlanHint.CanTake) ? Bit(EntityAction.Take) : 0) | (Has(h, PlanHint.CanPut) ? Bit(EntityAction.Put) : 0)
+                     | (Has(h, PlanHint.CanCraft) ? Bit(EntityAction.Craft) : 0);
         }
         return 0;
     }
@@ -281,11 +350,17 @@ public static class PlanCatalog
             case PlanKind.Graze:
                 p.Achieved = p.Ate;
                 if (Has(h, PlanHint.Sated)) return Complete;
-                if (Has(h, PlanHint.FoodInRange) || Has(h, PlanHint.NestHasFood)) return Step(ref p, EntityAction.Eat);
-                if (Has(h, PlanHint.FoodVisible)) return Step(ref p, EntityAction.MoveTo, DirectionKind.Food);
+                if (Has(h, PlanHint.FoodInRange) || Has(h, PlanHint.NestHasFood) || Has(h, PlanHint.HoldingFood)) return Step(ref p, EntityAction.Eat);
+                if (Has(h, PlanHint.FoodVisible | PlanHint.RememberedFood)) return Step(ref p, EntityAction.MoveTo, DirectionKind.Food);
                 return p.Ate ? Complete : Fail;
 
             case PlanKind.Harvest:
+                if (lastAction == (int)EntityAction.Build)
+                {
+                    p.Achieved = ok;
+                    return ok ? Complete : Fail;
+                }
+                if (Has(h, PlanHint.HoldingMaterial)) return Has(h, PlanHint.BuildReady) ? Step(ref p, EntityAction.Build) : Fail;
                 if (lastAction == (int)EntityAction.Put)
                 {
                     p.Achieved = ok;
@@ -294,13 +369,15 @@ public static class PlanCatalog
                 if (p.Phase == 0)
                 {
                     if (HarvestReturning(h)) p.Phase = 1;
+                    else if (p.VariantDirection == (byte)DirectionKind.Object && Has(h, PlanHint.RememberedSupply) && !Has(h, PlanHint.Hungry))
+                        return Step(ref p, EntityAction.MoveTo, DirectionKind.Object);
                     else if (p.VariantDirection == (byte)DirectionKind.Object && Has(h, PlanHint.ObjectVisible))
                         return Has(h, PlanHint.ObjectInRange) ? Step(ref p, EntityAction.Take, DirectionKind.Object)
                             : Step(ref p, EntityAction.MoveTo, DirectionKind.Object);
                     else if (Has(h, PlanHint.FoodInRange)) return Step(ref p, EntityAction.Take, DirectionKind.Food);
-                    else if (Has(h, PlanHint.FoodVisible)) return Step(ref p, EntityAction.MoveTo, DirectionKind.Food);
+                    else if (Has(h, PlanHint.FoodVisible | PlanHint.RememberedFood)) return Step(ref p, EntityAction.MoveTo, DirectionKind.Food);
                     else if (Has(h, PlanHint.ObjectInRange)) return Step(ref p, EntityAction.Take, DirectionKind.Object);
-                    else if (Has(h, PlanHint.ObjectVisible)) return Step(ref p, EntityAction.MoveTo, DirectionKind.Object);
+                    else if (Has(h, PlanHint.ObjectVisible | PlanHint.RememberedSupply)) return Step(ref p, EntityAction.MoveTo, DirectionKind.Object);
                     else return Fail;
                 }
                 if (p.Phase == 1)
@@ -366,19 +443,27 @@ public static class PlanCatalog
             case PlanKind.Seek:
                 if (ok && lastAction == (int)EntityAction.Take) p.Achieved = true;
                 if (p.Ate) p.Achieved = true;
+                if (Has(h, PlanHint.HoldingFood) && !Has(h, PlanHint.Sated)) return Step(ref p, EntityAction.Eat);
                 if (Has(h, PlanHint.FoodInRange))
                 {
                     if (Has(h, PlanHint.PreferPickUp) && !Has(h, PlanHint.CarryFull)) return Step(ref p, EntityAction.Take, DirectionKind.Food);
                     if (!Has(h, PlanHint.Sated)) return Step(ref p, EntityAction.Eat);
                 }
                 bool wantsFood = !Has(h, PlanHint.Sated) || (Has(h, PlanHint.PreferPickUp) && !Has(h, PlanHint.CarryFull));
-                if (Has(h, PlanHint.FoodVisible) && wantsFood) return Step(ref p, EntityAction.MoveTo, DirectionKind.Food);
+                if (Has(h, PlanHint.FoodVisible | PlanHint.RememberedFood) && wantsFood) return Step(ref p, EntityAction.MoveTo, DirectionKind.Food);
+                if (GoesHome(h))
+                    return Has(h, PlanHint.NestHasFood) ? Step(ref p, EntityAction.Eat) : Step(ref p, EntityAction.MoveTo, DirectionKind.Nest);
                 if (p.Achieved) return Complete;
-                bool seekLeg = lastAction == (int)EntityAction.MoveTo && p.Direction != (byte)DirectionKind.Food;
+                bool seekLeg = lastAction == (int)EntityAction.MoveTo && p.Direction != (byte)DirectionKind.Food && p.Direction != (byte)DirectionKind.Nest;
                 if (ok && seekLeg && CompleteHop(ref p, h, r.PlanMaxHops))
                 {
                     p.Steps++;
-                    if (p.Steps >= p.Legs) return Fail;
+                    int legs = Has(h, PlanHint.Hungry) ? Math.Max(p.Legs, SimulationRules.Frame.SeekHungryMaxLegs) : p.Legs;
+                    if (p.Steps >= legs)
+                    {
+                        p.FailedByLegs = true;
+                        return Fail;
+                    }
                     p.LegDirection = NextSeekDirection(ref p, h);
                 }
                 return Step(ref p, EntityAction.MoveTo);
@@ -390,6 +475,11 @@ public static class PlanCatalog
                     p.Phase = 1;
                     return Step(ref p, EntityAction.Reproduce);
                 }
+                return ok ? Complete : Fail;
+
+            // One deed with a thing and no aim the rules know of: nothing is achieved, so the plan pays nothing. What an attempt taught the colony
+            // is paid by CraftCommand.
+            case PlanKind.Handle:
                 return ok ? Complete : Fail;
         }
         return Fail;

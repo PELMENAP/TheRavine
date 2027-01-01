@@ -11,6 +11,11 @@ namespace TheRavine.EntityControl
         Deposit,
         Mark,
         Blueprint,
+        Build,
+        Rest,
+        Eat,
+        Fight,
+        Craft,
     }
 
     public struct CreatureDecision
@@ -23,6 +28,10 @@ namespace TheRavine.EntityControl
         public int ObjectId;
         public byte Level;
         public byte Kind;
+        // Seconds a blow was held.
+        public float Held;
+        // What goes into a craft; the surroundings chosen for it are in Kind.
+        public CraftMix Mix;
     }
 
     public struct CreatureSenses

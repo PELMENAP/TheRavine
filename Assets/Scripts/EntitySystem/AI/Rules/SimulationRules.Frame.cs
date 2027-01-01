@@ -42,7 +42,8 @@ public sealed partial class SimulationRules
         public readonly float ActionTraceInvLogNorm;
         public readonly int AlarmCryToken;
         public readonly ulong EndogenousForbiddenMask;
-        public readonly FixedList128Bytes<float3> BoidPlanMul;
+        public readonly FixedList512Bytes<float3> BoidPlanMul;
+        public readonly float4x4 WillForce;
         public readonly float3 BoidNightMul;
         public readonly float QuorumMaxDistance;
         public readonly FoodTraits FoodTraitsPlant;
@@ -58,10 +59,12 @@ public sealed partial class SimulationRules
         public readonly float[] UtilityWeights;
         public readonly int[] PlanCasteDomain;
         public readonly TheRavine.EntitySystem.Biosphere.BiosphereParams Biosphere;
+        public readonly TheRavine.EntitySystem.Critters.CritterParams Critters;
 
         public FrameDerived(SimulationRules r)
         {
             Biosphere = r.BuildBiosphereParams();
+            Critters = r.BuildCritterParams();
             GradientConflictInterval = math.max(r.gradientConflictInterval, 1);
             NoveltyFastRate = math.saturate(r.noveltyFastRate);
             NoveltySlowRate = math.saturate(r.noveltySlowRate);
@@ -86,6 +89,7 @@ public sealed partial class SimulationRules
             AlarmCryToken = math.clamp(r.alarmCryToken, 0, SpeechVocab - 1);
             EndogenousForbiddenMask = r.BuildEndogenousForbiddenMask();
             BoidPlanMul = r.BuildBoidPlanMul();
+            WillForce = r.BuildWillForce();
             BoidNightMul = r.boidNightMul;
             QuorumMaxDistance = math.max(r.quorumMinDistance, r.quorumMaxDistance);
             FoodTraitsPlant = r.FoodTraitsFor(FoodKind.Plant);

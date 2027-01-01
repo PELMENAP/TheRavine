@@ -10,20 +10,27 @@ namespace TheRavine.EntityControl
         private RoamMoveController moveController;
         [SerializeField] private Animator animator;
 
-        private void Awake() {
-            // mobEntity = new MobEntity();
-            mobEntity.AddComponentToEntity(new TransformComponent(this.transform, moveController.GetModelTransform()));
+        private void Awake()
+        {
+            moveController = GetComponentInChildren<RoamMoveController>(true);
+        }
+
+        internal void Bind(MobEntity mob)
+        {
+            if (mob == null || mob.IsDisposed) return;
+            mobEntity = mob;
+            if (!mobEntity.HasComponent<TransformComponent>())
+                mobEntity.AddComponentToEntity(new TransformComponent(transform,
+                    moveController != null ? moveController.GetModelTransform() : transform));
         }
         
         public void EnableView()
         {
-            // mobEntity.Activate();
-            moveController.EnableComponents();
+            if (moveController != null) moveController.EnableComponents();
         }
         public void DisableView()
         {
-            // Deactivate();
-            moveController.DisableComponents();
+            if (moveController != null) moveController.DisableComponents();
         }
     }
 }

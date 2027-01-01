@@ -4,6 +4,7 @@ using TheRavine.EntityControl;
 using Unity.Mathematics;
 using UnityEngine;
 
+[Category("Core")]
 public class PlayerSkillGraphTests
 {
     private SimulationRules _rules;
@@ -16,10 +17,86 @@ public class PlayerSkillGraphTests
     {
         _rules = TestRules.Bind();
         _atlas = SkillAtlas.BuildDefault();
-        var genes = GeneticParameters.Default;
+        var genes = GeneticParameters.Neutral;
         _graph = PlayerSkillGraph.Create(_atlas, ref genes, null, true);
-        var mirrorGenes = GeneticParameters.Default;
+        var mirrorGenes = GeneticParameters.Neutral;
         _mirror = PlayerSkillGraph.Create(_atlas, ref mirrorGenes, null, false);
+    }
+
+    [Test]
+    public void InvestmentRequiresFundsAndReachabilityAndUsesPracticeMath()
+    {
+        int root = _graph.Store.Root(0);
+        ref readonly var f = ref SimulationRules.Frame;
+        Assert.IsFalse(_graph.TryExecute(SkillCommandOp.Invest, root, 0, 1f));
+        _graph.Award(EntityAction.Reproduce, 1f);
+        Assert.Greater(_graph.Store.XpPool(0), 0f);
+        _graph.Store.SetPool(0, f.SkillXpInvestStep, in f);
+        Assert.IsFalse(_graph.TryExecute(SkillCommandOp.Invest, root, 1, 1f));
+        Assert.IsFalse(_graph.TryExecute(SkillCommandOp.Invest, -1, 0, 1f));
+        Assert.IsFalse(_mirror.TryExecute(SkillCommandOp.Invest, root, 0, 1f));
+        for (int v = 0; v < _atlas.Count; v++)
+            if (!_graph.CanLearn(v)) Assert.IsFalse(_graph.TryExecute(SkillCommandOp.Invest, v, 0, 1f));
+        var snapshot = new SkillGraphSnapshot();
+        SkillGraphQuery.Fill(_graph, snapshot);
+        Assert.IsTrue(snapshot.Investable[snapshot.SlotOf(root)]);
+        float expected = _graph.Store.Preview(0, root, f.SkillXpInvestStep, 1f, _graph.Topology, _atlas, in f, out float before);
+        Assert.IsTrue(_graph.TryExecute(SkillCommandOp.Invest, root, 0, 1f));
+        Assert.AreEqual(expected, _graph.Level(root));
+        Assert.Greater(expected, before);
+        Assert.AreEqual(0f, _graph.Store.XpPool(0));
+        Assert.IsFalse(_graph.TryExecute(SkillCommandOp.Invest, root, 0, 1f));
+    }
+
+    [Test]
+    public void StoredExperienceSurvivesCodecAndOnlyBalanceChangesReplicate()
+    {
+        _graph.Store.SetPool(0, 12.25f, in SimulationRules.Frame);
+        var world = new WorldState { playerSkills = new PlayerSkillSave() };
+        _graph.Capture(world.playerSkills, 1f);
+        var save = SaveCodec.Deserialize<WorldState>(SaveCodec.Serialize(world)).playerSkills;
+        Assert.AreEqual(12.25f, save.Clone().xpPool);
+        var genes = GeneticParameters.Neutral;
+        using var holder = new Holder(PlayerSkillGraph.Create(_atlas, ref genes, save, true));
+        Assert.AreEqual(12.25f, holder.Graph.Store.XpPool(0));
+        Assert.IsTrue(_graph.TryTakeTopology(out var topology));
+        Assert.IsTrue(_mirror.ApplyTopology(in topology));
+        Assert.IsTrue(_graph.TryTakeLevels(1f, out var first));
+        Assert.IsTrue(_mirror.ApplyLevels(in first, 1f));
+        _graph.Store.SetPool(0, 8f, in SimulationRules.Frame);
+        Assert.IsTrue(_graph.TryTakeLevels(10f, out var next));
+        Assert.IsTrue(_mirror.ApplyLevels(in next, 10f));
+        Assert.AreEqual(8f, _mirror.Store.XpPool(0));
+        foreach (float invalid in new[] { -1f, float.NaN, float.PositiveInfinity })
+        {
+            save.xpPool = invalid;
+            Assert.IsFalse(PlayerSkillGraph.IsWellFormed(save, _atlas.Count));
+        }
+    }
+
+    [Test]
+    public void LegacyGraphKeepsTheSixteenLiveSkillsOnly()
+    {
+        var old = SkillAtlasBuilder.BuildDefault(18);
+        var genes = GeneticParameters.Neutral;
+        using var holder = new Holder(PlayerSkillGraph.Create(old, ref genes, null, true), old);
+        holder.Graph.Store.SetLevel(0, 3, 5f, 0f);
+        holder.Graph.Store.SetLevel(0, 16, 8f, 0f);
+        var save = new PlayerSkillSave();
+        holder.Graph.Capture(save, 0f);
+        using var migrated = new Holder(PlayerSkillGraph.Create(_atlas, ref genes, save, true));
+        Assert.AreEqual(5f, migrated.Graph.Level(3));
+        Assert.AreEqual(0f, migrated.Graph.Level(16));
+        Assert.AreEqual(0f, migrated.Graph.Store.XpPool(0));
+    }
+
+    [Test]
+    public void WalkingForOneMinuteNeverTrainsSprint()
+    {
+        for (int i = 0; i < 60; i++) _graph.Travel.Move(_graph, new float3(1f, 0f, 0f), false);
+        Assert.AreEqual(0f, _graph.Level(1));
+        Assert.Less(_graph.Level(0), 10f);
+        Assert.AreEqual(15f * 0.85f * _rules.SkillXpPoolShare, _graph.Store.XpPool(0), 0.001f);
     }
 
     [TearDown]
@@ -50,7 +127,7 @@ public class PlayerSkillGraphTests
     {
         for (int i = 0; i < 100; i++)
         {
-            var genes = GeneticParameters.Default;
+            var genes = GeneticParameters.Neutral;
             PlayerSkillGraph.DrawGenes(ref genes);
             Assert.That(genes.SkillOriginX, Is.InRange(0f, 1f));
             Assert.That(genes.SkillOriginY, Is.InRange(0f, 1f));
@@ -298,7 +375,7 @@ public class PlayerSkillGraphTests
         var save = new PlayerSkillSave();
         _graph.Capture(save, 1f);
 
-        var genes = GeneticParameters.Default;
+        var genes = GeneticParameters.Neutral;
         using var restored = new Holder(PlayerSkillGraph.Create(_atlas, ref genes, save.Clone(), true));
         var g = restored.Graph;
 
@@ -309,6 +386,87 @@ public class PlayerSkillGraphTests
         Assert.AreEqual(_graph.Topology.IslandMask, g.Topology.IslandMask);
         Assert.AreEqual(21.5f, g.Store.Level(PlayerSkillGraph.Slot, 3), 0.01f);
         Assert.AreEqual(_graph.Store.Root(PlayerSkillGraph.Slot), g.Store.Root(PlayerSkillGraph.Slot));
+    }
+
+    [Test]
+    public void ASavedLinkTheAtlasNoLongerHasIsPaidBackAndTheLevelsStay()
+    {
+        int root = _graph.Store.Root(PlayerSkillGraph.Slot);
+        ulong main = _graph.Topology.ComponentOf(root);
+        int far = -1;
+        for (int v = 0; v < _atlas.Count && far < 0; v++)
+            if (v != root && ((main >> v) & 1ul) != 0ul && !_atlas.HasPotentialEdge(root, v)) far = v;
+        Assert.GreaterOrEqual(far, 0);
+        _graph.Store.SetLevel(PlayerSkillGraph.Slot, root, 21.5f, 1f);
+        var save = new PlayerSkillSave();
+        _graph.Capture(save, 1f);
+        save.active[root] |= 1ul << far;
+        save.active[far] |= 1ul << root;
+        save.spentEdgePoints = 3;
+
+        var genes = GeneticParameters.Neutral;
+        Assert.IsTrue(PlayerSkillGraph.TryCreateSaved(_atlas, ref genes, save, out var restored));
+        using var holder = new Holder(restored);
+        for (int v = 0; v < _atlas.Count; v++) Assert.AreEqual(_graph.Topology.ActiveRow(v), restored.Topology.ActiveRow(v));
+        Assert.AreEqual(2, restored.Topology.SpentEdgePoints);
+        Assert.AreEqual(21.5f, restored.Store.Level(PlayerSkillGraph.Slot, root), 0.01f);
+    }
+
+    [Test]
+    public void ABranchThatHungOnALostLinkIsJoinedAgain()
+    {
+        int root = _graph.Store.Root(PlayerSkillGraph.Slot);
+        ulong main = _graph.Topology.ComponentOf(root);
+        int u = -1, v = -1, other = -1;
+        for (int a = 0; a < _atlas.Count && u < 0; a++)
+        for (int b = 0; b < _atlas.Count && u < 0; b++)
+        {
+            if (!_graph.Topology.IsActive(a, b) || ((main >> a) & 1ul) == 0ul || math.countbits(_graph.Topology.ActiveRow(b)) != 1) continue;
+            for (int c = 0; c < _atlas.Count; c++)
+                if (c != b && ((main >> c) & 1ul) != 0ul && !_atlas.HasPotentialEdge(b, c)) { u = a; v = b; other = c; break; }
+        }
+        Assert.GreaterOrEqual(u, 0);
+        var save = new PlayerSkillSave();
+        _graph.Capture(save, 1f);
+        save.active[u] &= ~(1ul << v);
+        save.active[v] = 1ul << other;
+        save.active[other] |= 1ul << v;
+        save.spentEdgePoints = 3;
+
+        var genes = GeneticParameters.Neutral;
+        Assert.IsTrue(PlayerSkillGraph.TryCreateSaved(_atlas, ref genes, save, out var restored));
+        using var holder = new Holder(restored);
+        Assert.AreEqual(main, restored.Topology.ComponentOf(root));
+        Assert.IsFalse(restored.Topology.IsActive(v, other));
+        Assert.AreEqual(3, restored.Topology.SpentEdgePoints);
+    }
+
+    [Test]
+    public void ABranchPrunedAtALostLinkComesBack()
+    {
+        int root = _graph.Store.Root(PlayerSkillGraph.Slot);
+        ulong main = _graph.Topology.ComponentOf(root);
+        int leaf = -1, near = -1;
+        for (int b = 0; b < _atlas.Count && leaf < 0; b++)
+        {
+            if (b == root || ((main >> b) & 1ul) == 0ul || math.countbits(_graph.Topology.ActiveRow(b)) != 1) continue;
+            for (int c = 0; c < _atlas.Count; c++)
+                if (c != b && ((main >> c) & 1ul) != 0ul && !_atlas.HasPotentialEdge(b, c)) { leaf = b; near = c; break; }
+        }
+        Assert.GreaterOrEqual(leaf, 0);
+        var save = new PlayerSkillSave();
+        _graph.Capture(save, 1f);
+        save.active[math.tzcnt(save.active[leaf])] &= ~(1ul << leaf);
+        save.active[leaf] = 0ul;
+        save.prunedMask = 1ul << leaf;
+        save.bridges = new[] { (ushort)((near << 8) | leaf) };
+
+        var genes = GeneticParameters.Neutral;
+        Assert.IsTrue(PlayerSkillGraph.TryCreateSaved(_atlas, ref genes, save, out var restored));
+        using var holder = new Holder(restored);
+        Assert.AreEqual(0ul, restored.Topology.PrunedMask);
+        Assert.AreEqual(0, restored.Topology.PrunedBridgeCount);
+        Assert.AreEqual(main, restored.Topology.ComponentOf(root));
     }
 
     [Test]
@@ -341,7 +499,7 @@ public class PlayerSkillGraphTests
 
         bad = good.Clone();
         bad.active[0] = ulong.MaxValue;
-        var genes = GeneticParameters.Default;
+        var genes = GeneticParameters.Neutral;
         using var fresh = new Holder(PlayerSkillGraph.Create(_atlas, ref genes, bad, true));
         Assert.IsNotNull(fresh.Graph.Topology);
         Assert.AreEqual(1, fresh.Graph.StateVersion);
@@ -352,7 +510,7 @@ public class PlayerSkillGraphTests
     {
         var saved = new PlayerSkillSave();
         _graph.Capture(saved, 1f);
-        var genes = GeneticParameters.Default;
+        var genes = GeneticParameters.Neutral;
         Assert.IsTrue(PlayerSkillGraph.TryCreateSaved(_atlas, ref genes, saved, out var restored));
         try
         {
@@ -374,7 +532,7 @@ public class PlayerSkillGraphTests
     {
         var state = new WorldState();
         Assert.IsNull(state.playerSkills);
-        var genes = GeneticParameters.Default;
+        var genes = GeneticParameters.Neutral;
         using var fresh = new Holder(PlayerSkillGraph.Create(_atlas, ref genes, state.playerSkills, true));
         Assert.IsNotNull(fresh.Graph.Topology);
         Assert.IsNull(state.Clone().playerSkills);
@@ -388,7 +546,7 @@ public class PlayerSkillGraphTests
     public void EffectsFollowTheLevelsThroughTheSameModifiers()
     {
         using var handle = new Holder(null, SkillGraphTestAtlas.BuildGrid(SkillChannel.EnergyCapacity, false));
-        var genes = GeneticParameters.Default;
+        var genes = GeneticParameters.Neutral;
         var graph = PlayerSkillGraph.Create(handle.Atlas, ref genes, null, true);
         try
         {
@@ -421,7 +579,7 @@ public class PlayerSkillGraphTests
     [Test]
     public void HeirSkillLevelsSurviveSuccession()
     {
-        var genes = GeneticParameters.Default;
+        var genes = GeneticParameters.Neutral;
         var colonyTopology = SkillGraphTopology.Create(_atlas, float4.zero);
         using var agents = new SkillStoreHolder(new SkillGraphStore(4, _atlas.Count));
         agents.Store.Reset(2, in genes, colonyTopology, _atlas);
@@ -452,7 +610,7 @@ public class PlayerSkillGraphTests
     [Test]
     public void EveryIndexKeepsItsLevelWhateverForestTheHeirColonyDrew()
     {
-        var genes = GeneticParameters.Default;
+        var genes = GeneticParameters.Neutral;
         var colonyTopology = SkillGraphTopology.Create(_atlas, new float4(0.24f, -0.21f, 0.17f, -0.23f));
         using var agents = new SkillStoreHolder(new SkillGraphStore(4, _atlas.Count));
         agents.Store.Reset(1, in genes, colonyTopology, _atlas);
@@ -479,7 +637,7 @@ public class PlayerSkillGraphTests
         Assert.IsFalse(none.Found);
         Assert.IsNull(none.Skills);
 
-        var genes = GeneticParameters.Default;
+        var genes = GeneticParameters.Neutral;
         using var fresh = new Holder(PlayerSkillGraph.CreateInherited(_atlas, ref genes, none.Found ? none.Skills : null, true));
         for (int v = 0; v < _atlas.Count; v++)
         {
@@ -488,7 +646,7 @@ public class PlayerSkillGraphTests
         }
 
         var wrongSize = new SkillInheritance { Levels = new float[_atlas.Count + 1], Peaks = new float[_atlas.Count + 1] };
-        var other = GeneticParameters.Default;
+        var other = GeneticParameters.Neutral;
         using var rejected = new Holder(PlayerSkillGraph.CreateInherited(_atlas, ref other, wrongSize, true));
         Assert.AreEqual(0f, rejected.Graph.Store.Level(PlayerSkillGraph.Slot, 0));
     }
@@ -502,7 +660,7 @@ public class PlayerSkillGraphTests
         inherited.Levels[2] = float.PositiveInfinity;
         inherited.Levels[3] = 9f;
         inherited.Peaks[3] = 2f;
-        var genes = GeneticParameters.Default;
+        var genes = GeneticParameters.Neutral;
         using var player = new Holder(PlayerSkillGraph.CreateInherited(_atlas, ref genes, inherited, true));
         var store = player.Graph.Store;
         Assert.AreEqual(0f, store.Level(PlayerSkillGraph.Slot, 0));
@@ -513,6 +671,7 @@ public class PlayerSkillGraphTests
     }
 
     [Test]
+    [Category("Performance")]
     public void AwardNeverAllocates()
     {
         float now = 0f;

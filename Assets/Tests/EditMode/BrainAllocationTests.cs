@@ -8,6 +8,7 @@ using TheRavine.Extensions;
 using TheRavine.Generator;
 using TheRavine.ObjectControl;
 
+[Category("Performance")]
 public class BrainAllocationTests
 {
     private const int   LstmHidden = 32;

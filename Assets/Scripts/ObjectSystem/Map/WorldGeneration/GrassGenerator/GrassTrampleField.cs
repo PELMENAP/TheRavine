@@ -146,11 +146,14 @@ public sealed class GrassTrampleField : IDisposable
     }
 
     public void StampCreature(float2 position, float2 velocity, float maxEnergy, float dt)
+        => StampCreature(position, math.length(velocity), maxEnergy, dt);
+
+    public void StampCreature(float2 position, float speed, float maxEnergy, float dt)
     {
         float body = maxEnergy > 0f
             ? math.clamp(math.sqrt(maxEnergy / _settings.referenceBodyEnergy), 0.5f, 2.5f)
             : 1f;
-        float walk = math.saturate(math.length(velocity) / _settings.referenceSpeed);
+        float walk = math.saturate(speed / _settings.referenceSpeed);
         float press = math.lerp(_settings.restFraction, 1f, walk);
         Stamp(position, _settings.bodyRadius * body, _settings.pressPerSecond * body * press * dt);
     }

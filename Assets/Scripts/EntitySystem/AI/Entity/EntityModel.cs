@@ -9,7 +9,7 @@ using TheRavine.Generator;
 using TheRavine.ObjectControl;
 using TheRavine.EntityControl.Virology;
 
-public partial class EntityModel : IEntity, IFoodReceiver
+public partial class EntityModel : IEntity, IFoodReceiver, TheRavine.EntitySystem.Biosphere.ICellGrazeReceiver
 {
     public enum FitnessEvent { FoodEaten, Reproduced, DamageDealt }
 
@@ -24,10 +24,9 @@ public partial class EntityModel : IEntity, IFoodReceiver
     public DigestionComponent Digestion { get; private set; }
     public VisualCullingComponent VisualCulling { get; set; }
 
-    private readonly R3.ReactiveProperty<bool> _isActive = new(true);
-    private readonly R3.ReactiveCommand<R3.Unit> _onUpdate = new();
-    public R3.ReadOnlyReactiveProperty<bool> IsActive => _isActive;
-    public R3.Observable<R3.Unit> OnUpdate => _onUpdate;
+    private readonly ObservableValue<bool> _isActive = new(true);
+    public IReadOnlyValue<bool> IsActive => _isActive;
+    public event System.Action OnUpdate;
     public bool IsDisposed { get; private set; }
     public void Activate() => _isActive.Value = true;
     public void Deactivate() => _isActive.Value = false;
@@ -65,24 +64,31 @@ public partial class EntityModel : IEntity, IFoodReceiver
     public bool IsSated  => Digestion != null && Digestion.Fill >= Brain.Context.CoordMLP.Params.SatedFill;
 
     public float CarryFullFraction
-        => math.min(SimulationRules.Frame.CarryFullFraction * Brain.Context.CoordMLP.Params.CarryFullMul, 1f);
+    {
+        get
+        {
+            float mul = Brain?.Context?.CoordMLP != null ? Brain.Context.CoordMLP.Params.CarryFullMul : 1f;
+            return math.min(SimulationRules.Frame.CarryFullFraction * mul, 1f);
+        }
+    }
 
     public bool RestBlockedByHunger
     {
         get
         {
-            if (!IsHungry) return false;
             ref readonly var g = ref Brain.Context.CoordMLP.Params;
-            float deficit = math.saturate(1f - Stats.En / math.max(Stats.MaxEnergy * g.HungerOn, 1e-3f));
-            return deficit > g.HungryRest;
+            ref readonly var r = ref SimulationRules.Frame;
+            if (r.MealForecastSeconds > 0f && Digestion != null && Digestion.Forecast(r.MealForecastSeconds,
+                    true, Tuning.DigestionMul, r.BasalEnergyDrain * Tuning.BasalDrainMul, in r) > 0f) return false;
+            return CreatureCore.RestBlockedByHunger(Stats.En, Stats.MaxEnergy, IsHungry, g.HungerOn, g.HungryRest);
         }
     }
 
     public int PlanMaxFailures
-        => math.max(0, (int)math.round(SimulationRules.Active.PlanMaxFailures * Brain.Context.CoordMLP.Params.PlanPatience));
+        => math.max(0, (int)math.round(SimulationRules.Frame.PlanMaxFailures * Brain.Context.CoordMLP.Params.PlanPatience));
 
     public int HuntMaxStrikes
-        => math.max(1, (int)math.round(SimulationRules.Active.HuntMaxStrikes * Brain.Context.CoordMLP.Params.HuntPersistence));
+        => math.max(1, (int)math.round(SimulationRules.Frame.HuntMaxStrikes * Brain.Context.CoordMLP.Params.HuntPersistence));
 
     private PlanRunner _plan;
     public PlanRunner Plan => _plan;
@@ -106,7 +112,7 @@ public partial class EntityModel : IEntity, IFoodReceiver
     public void AddStress(float amount, ColonyStats.StressSource source = ColonyStats.StressSource.Threat)
     {
         float before = Stress;
-        Stress = math.saturate(Stress + math.max(0f, amount));
+        Stress = math.saturate(Stress + math.max(0f, amount) * Practice.StressGain);
         if (Stress > before) Colony?.Stats.RecordStress(source, Stress - before);
     }
 
@@ -123,7 +129,7 @@ public partial class EntityModel : IEntity, IFoodReceiver
     public CommandSource CurrentSource => _runner != null ? _runner.CurrentSource : CommandSource.Brain;
     public bool IsAliveForPlan => IsAliveForTick();
     public ulong LineageId => Virology != null ? Virology.EndogenousLineage : 0UL;
-    public float CarryCapacity => Stats.MaxEnergy * SimulationRules.Frame.StomachCapacityFraction * _casteMods.Carry;
+    public float CarryCapacity => Stats != null ? Stats.MaxEnergy * SimulationRules.Frame.StomachCapacityFraction * _casteMods.Carry : 0f;
 
     private CasteModifiers _roleMods = CasteModifiers.Neutral;
     private CasteModifiers _casteMods = CasteModifiers.Neutral;
@@ -211,7 +217,7 @@ public partial class EntityModel : IEntity, IFoodReceiver
     public void SetLeader(bool leader)
     {
         IsLeader = leader;
-        Brain?.Context.SetPositiveAdvantageScale(leader ? SimulationRules.Active.LeaderPositiveAdvMul : 1f);
+        Brain?.Context.SetPositiveAdvantageScale(leader ? SimulationRules.Frame.LeaderPositiveAdvMul : 1f);
     }
 
     public float2 Heading { get; private set; }
@@ -249,6 +255,9 @@ public partial class EntityModel : IEntity, IFoodReceiver
     private EntityModel    _foreignSourceModel;
     private float          _harmPrevHp;
     private float          _familiarity;
+    private float          _foreignFamiliarity;
+    private float          _playerFamiliarity;
+    private readonly StrangerMemory _strangers = new();
     public float Familiarity => _familiarity;
     private PlayerPresence _players;
     private bool      _playerValid;
@@ -288,6 +297,8 @@ public partial class EntityModel : IEntity, IFoodReceiver
     {
         var foreign = ValidForeign;
         bool player = _playerValid && _playerTransform != null;
+        if (foreign != null && InTruce(_foreignFamiliarity)) foreign = null;
+        if (player && InTruce(_playerFamiliarity)) player = false;
         if (foreign != null && (!player || _nearestForeignDistance <= _playerDistance))
         {
             distance = _nearestForeignDistance;
@@ -375,8 +386,14 @@ public partial class EntityModel : IEntity, IFoodReceiver
         _countBucket = ColonyState.NoBucket;
     }
 
+    // Without a nest a body still has hands: taking, putting and making need no colony.
+    private const int HandMask = (1 << (int)EntityAction.Take) | (1 << (int)EntityAction.Put) | (1 << (int)EntityAction.Craft);
+
     private int ActionMask(Caste caste)
-        => ActionCatalog.CasteActionMask(caste) & (IsWild ? ActionCatalog.SolitaryActionMask : -1);
+        => ActionCatalog.CasteActionMask(caste)
+         & (IsWild ? ActionCatalog.SolitaryActionMask
+             | (SimulationRules.Frame.WildBirths ? 1 << (int)EntityAction.Reproduce : 0)
+             | (SimulationRules.Frame.HandleEnabled ? HandMask : 0) : -1);
     public InfectionService Infection { get; private set; }
 
     public InputVectorizer Vectorizer;
@@ -453,7 +470,11 @@ public partial class EntityModel : IEntity, IFoodReceiver
     public void Carry(float energy)
     {
         if (!(energy > 0f) || !math.isfinite(energy)) return;
-        if (Carrying <= 0f) _carryStarted = SimulationClock.TimeD;
+        if (Carrying <= 0f)
+        {
+            _carryStarted = SimulationClock.TimeD;
+            _carryOrigin  = Motor != null ? Position2D : float2.zero;
+        }
         Carrying += energy;
     }
     public float TakeCarried()
@@ -466,17 +487,43 @@ public partial class EntityModel : IEntity, IFoodReceiver
     private bool _receivedFood;
     public void ReceiveFood(float energy)
     {
-        IngestFood(energy, EatYield(FoodKind.Large));
-        _receivedFood = true;
+        float taken = IngestFood(energy, EatYield(FoodKind.Large));
+        _receivedFood = taken > 0f;
+        if (_receivedFood) CreditMeal(taken, true);
+    }
+
+    internal float MealPending;
+    internal void CreditMeal(float taken, bool first)
+    {
+        Colony?.Stats.RecordFoodEaten(taken);
+        float2 here = Position2D;
+        Points?.CreditEnergy(in here, taken);
+        if (!first) return;
+        RegisterFitnessEvent(FitnessEvent.FoodEaten);
+        Brain.Context.GoalFoodEaten++;
     }
 
     public float IngestFood(float raw, float yield)
     {
-        float gain = raw * yield;
-        float taken = Digestion != null ? Digestion.Ingest(gain) : 0f;
-        _ledger.Flows.YieldLoss    += raw - gain;
-        _ledger.Flows.OverflowLoss += gain - taken;
+        float taken = CreatureCore.Ingest(Digestion, raw, yield, out float yieldLoss, out float overflow);
+        _ledger.Flows.RawIntake += raw;
+        _ledger.Flows.Accepted += taken;
+        _ledger.Flows.YieldLoss    += yieldLoss;
+        _ledger.Flows.OverflowLoss += overflow;
         return taken;
+    }
+
+    public bool ReceiveGraze(float energy, float dose)
+    {
+        if (IsDisposed || IsDeathPending) return false;
+        if (energy > 0f)
+        {
+            float taken = IngestFood(energy, EatYield(FoodKind.Plant));
+            if (taken > 0f) CreditMeal(taken, true);
+        }
+        float harm = CreatureCore.ToxinCost(dose, in SimulationRules.Frame);
+        if (harm > 0f) TakeDamage(harm, null, DeathCause.Toxic);
+        return true;
     }
 
     public bool ConsumeReceivedFood()
@@ -538,7 +585,10 @@ public partial class EntityModel : IEntity, IFoodReceiver
         }
     }
 
-    public bool HasDirectThreat => RecentAttacker != null || ThreateningStranger(out _);
+    public bool HasDirectThreat => RecentAttacker != null || RecentStriker != null || ThreateningStranger(out _);
+
+    // A cause outside the danger field. Only it may mark Flight: a panic that marked by the field or by stress would feed itself.
+    private bool SensesThreat => SimulationClock.TimeD < _hazardUntil || IsWarned || HasDirectThreat;
 
     private bool  _nestFood;
     public bool   CanEatFromNest => _nestFood;
@@ -553,28 +603,39 @@ public partial class EntityModel : IEntity, IFoodReceiver
 
     public float GroundSpeedMul = 1f;
 
-    public float SpeedMul
+    internal float CurrentGroundSpeed => _foodIndex != null && Motor != null ? _foodIndex.GroundSpeedAt(Position2D) : GroundSpeedMul;
+
+    public float SpeedMul => SpeedMulOn(CurrentGroundSpeed);
+
+    internal float SpeedMulOn(float groundSpeed)
     {
-        get
-        {
-            ref readonly var r = ref SimulationRules.Frame;
-            float lethargy = Virology != null ? Virology.Modifiers.Lethargy : 0f;
-            float mul = (1f - lethargy * r.LethargySlow) * (Carrying > 0f ? r.CarrySpeedMul : 1f) * (HasHeldObject ? r.HeldObjectSpeedMul : 1f)
-                      * CreatureCore.SenescenceSpeedMul(_senescence, in r) * GroundSpeedMul;
-            return math.max(mul, r.MinSpeedMul);
-        }
+        ref readonly var r = ref SimulationRules.Frame;
+        float lethargy = Virology != null ? Virology.Modifiers.Lethargy : 0f;
+        float mul = (1f - lethargy * r.LethargySlow) * (Carrying > 0f ? r.CarrySpeedMul : 1f) * HeldSpeedMul(in r)
+                  * CreatureCore.SenescenceSpeedMul(_senescence, in r) * SkillPractice.Ground(groundSpeed, Practice.SlopePenalty);
+        return math.max(mul, r.MinSpeedMul);
     }
 
     public float AttackDamageMul
-        => 1f + (Virology != null ? Virology.Modifiers.Frenzy : 0f) * SimulationRules.Frame.FrenzyDamageMul;
+        => CombatLaw.FrenzyMul(Virology, in SimulationRules.Frame);
 
     public float BodyEnergy => Stats.En + (Digestion != null ? Digestion.Stomach : 0f) + Carrying;
 
     public float EffectiveEnergyNorm
-        => (Stats.En + (Digestion != null ? Digestion.Stomach : 0f) * SimulationRules.Frame.DigestEffActive) / Stats.MaxEnergy;
+    {
+        get
+        {
+            ref readonly var r = ref SimulationRules.Frame;
+            if (Digestion == null) return Stats.En / Stats.MaxEnergy;
+            if (r.MealForecastSeconds <= 0f) return (Stats.En + Digestion.Stomach * r.DigestEffActive) / Stats.MaxEnergy;
+            return (Stats.En + Digestion.Forecast(r.MealForecastSeconds, false, Tuning.DigestionMul,
+                r.BasalEnergyDrain * Tuning.BasalDrainMul, in r)) / Stats.MaxEnergy;
+        }
+    }
 
     private TerrainSensor _terrain;
     private ChunkFoodIndex _foodIndex;
+    private SeedGut _gut = SeedGut.Empty;
     private TerrainSample _lastTerrain = TerrainSample.Invalid;
 
     public ref readonly TerrainSample LastTerrain => ref _lastTerrain;
@@ -607,16 +668,40 @@ public partial class EntityModel : IEntity, IFoodReceiver
     private BehaviourDescriptorLog _descriptors;
     private BehaviourMotifLog _motifs;
     private readonly float[] _predisposition = new float[SimulationRules.PredispositionSize];
+    private readonly float[] _skillInput = new float[InputVectorizer.SkillSlots];
     private static readonly EntityModel[] Neighbors = new EntityModel[16];
 
     private long  _foodCell;
     private float _foodDistance = -1f;
     private bool  _foodValid;
+    private bool  _foodIsCritter;
+    private bool  _foodIsCell;
 
     public bool  CachedFoodValid    => _foodValid;
+    public bool  CachedFoodIsCritter => _foodIsCritter;
+    public bool  CachedFoodIsCell   => _foodIsCell;
     public long  CachedFoodCell     => _foodCell;
     public float CachedFoodDistance => _foodDistance;
-    public void  InvalidateCachedFood() => _foodValid = false;
+    public void  InvalidateCachedFood() { _foodValid = false; _foodIsCritter = false; _foodIsCell = false; }
+
+    public bool StrikeCritter(out float energy)
+    {
+        var tuning = Tuning;
+        HeldThing held = Held;
+        if (!CreatureCore.StrikeCritter(_foodIndex, Position2D, in tuning, in SimulationRules.Frame, out energy, in held)) return false;
+        if (held.IsWeapon) Train(SkillEvent.Tool);
+        WearHeld(held.BlowBreaks(RavineRandom.RangeFloat() / Practice.ToolWear));
+        return true;
+    }
+
+    // A critter seen as food is killed first; what the strike reached the hands reach too, so the corpse is not lost at the edge of eatRange.
+    public bool TryHuntCritter(int colonyId, out long cell)
+    {
+        cell = 0L;
+        float2 at = Position2D;
+        return StrikeCritter(out _)
+            && _foodIndex.TryFindNearestFood(at.x, at.y, math.max(SimulationRules.Frame.EatRange, Tuning.AttackRange), out cell, out _, colonyId);
+    }
 
     private EntityModel _nearest;
     private float       _nearestDistance = -1f;
@@ -663,8 +748,14 @@ public partial class EntityModel : IEntity, IFoodReceiver
 
     public ChunkFoodIndex FoodIndex => _foodIndex;
 
+    public float TakeSeed(int origin, float nutrition)
+        => _ledger != null
+            ? CreatureCore.TakeSeed(ref _gut, _foodIndex, origin, nutrition, in SimulationRules.Frame, ref _ledger.Flows)
+            : 0f;
+
     private EnergyLedger _ledger;
     private WarmthField  _warmth;
+    private WorldEconomy _economy;
     public EnergyLedger Ledger => _ledger;
 
     public void Configure(
@@ -719,10 +810,14 @@ public partial class EntityModel : IEntity, IFoodReceiver
         ServiceLocator.Services.TryGet(out _descriptors);
         ServiceLocator.Services.TryGet(out _motifs);
         ServiceLocator.Services.TryGet(out _helpLog);
+        ServiceLocator.Services.TryGet(out _handleLog);
         ServiceLocator.Services.TryGet(out _knowledge);
+        ServiceLocator.Services.TryGet(out _economy);
         Speech = new SpeechComponent();
         _voice = SpeechVoiceBank.ClassOf(in ctx.CoordMLP.Params);
         Points = new PointsOfInterestComponent();
+        if (SimulationRules.Frame.SpatialMemoryEnabled)
+            _memory = new TheRavine.EntitySystem.AI.Perception.SpatialMemory(in ctx.CoordMLP.Params, planner?.Navigation);
 
         Brain = new BrainComponent(brain, ctx);
 
@@ -734,6 +829,7 @@ public partial class EntityModel : IEntity, IFoodReceiver
         {
             _plan.Interrupt(InterruptCause.Other);
             InterruptCommand();
+            if (_gut.Held && _ledger != null) CreatureCore.DropSeed(ref _gut, Position2D, _foodIndex, false, ref _ledger.Flows);
         };
         Mortality.Died += () => death?.OnDeath();
 
@@ -758,6 +854,8 @@ public partial class EntityModel : IEntity, IFoodReceiver
         _commands[(int)EntityAction.Take]      = new TakeCommand(this);
         _commands[(int)EntityAction.Put]       = new PutCommand(this);
         _commands[(int)EntityAction.MoveNest]  = new MoveNestCommand(this);
+        _commands[(int)EntityAction.Build]     = new BuildCommand(this);
+        _commands[(int)EntityAction.Craft]     = new CraftCommand(this);
     }
 
     private static readonly Unity.Profiling.ProfilerMarker PerceptionMarker = new("EntityModel.Perception");
@@ -805,7 +903,7 @@ public partial class EntityModel : IEntity, IFoodReceiver
         VisualCulling?.Dispose();
 
         _isActive.Dispose();
-        _onUpdate.Dispose();
+        OnUpdate = null;
     }
 
     private void DeepClean()
@@ -818,9 +916,15 @@ public partial class EntityModel : IEntity, IFoodReceiver
         _harmModel = null;
         _foreignSourceModel = null;
         _familiarity = 0f;
+        _foreignFamiliarity = 0f;
+        _playerFamiliarity = 0f;
+        _strangers.Clear();
+        ReleaseNavigation();
         _lastAttacker = null;
+        _striker = null;
         _lastVictim = null;
         _playerTransform = null;
+        ChunkFoodIndex.DiscardThing(_foodIndex, ref _heldFood);
         Vectorizer?.Dispose();
         Vectorizer = null;
     }

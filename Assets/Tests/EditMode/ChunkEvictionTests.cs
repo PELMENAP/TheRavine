@@ -5,10 +5,10 @@ using NUnit.Framework;
 using TheRavine.Base;
 using TheRavine.Extensions;
 using TheRavine.Generator;
-using TheRavine.ObjectControl;
+using Unity.Mathematics;
 using UnityEngine;
-using Unity.Collections;
 
+[Category("Regression")]
 public class ChunkEvictionTests
 {
     private const int Seed = 42;
@@ -41,17 +41,126 @@ public class ChunkEvictionTests
         var go = new GameObject("eviction test");
         map = go.AddComponent<MapGenerator>();
         var flags = BindingFlags.Instance | BindingFlags.NonPublic;
-        typeof(MapGenerator).GetField("chunkStore", flags).SetValue(map, _store);
-        typeof(MapGenerator).GetField("chunkGenerationSettings", flags).SetValue(map,
-            new ChunkGenerationSettings { chunkPoolCapacity = 0, evictionSavesPerFrame = savesPerFrame });
+        map.SetTestStore(_store);
+        map.SetTestSettings(new ChunkGenerationSettings { chunkPoolCapacity = 0, evictionSavesPerFrame = savesPerFrame });
         typeof(MapGenerator).GetField("hasWindow", flags).SetValue(map, true);
         typeof(MapGenerator).GetField("frame", flags).SetValue(map, 1000);
-        chunks = (LongDictionary<ChunkData>)typeof(MapGenerator).GetField("mapData", flags).GetValue(map);
+        typeof(MapGenerator).GetField("chunkRequests", flags).SetValue(map, new long[16]);
+        chunks = map.TestChunks;
         return go;
     }
 
     private static void Evict(MapGenerator map) =>
         typeof(MapGenerator).GetMethod("EvictChunks", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(map, null);
+
+    [Test]
+    public void AtlasKeepsCurrentMotionAndTemporaryWindowsWhilePreviousWindowExpires()
+    {
+        var go = MakeEvictingMap(out var map, out var chunks, 4);
+        using var motion = new MotionSystem(1);
+        var flags = BindingFlags.Instance | BindingFlags.NonPublic;
+        var frame = typeof(MapGenerator).GetField("frame", flags);
+        var lastTouch = typeof(MotionSystem).GetField("_lastTouchFrame", flags);
+        long a = Position2Int.Pack(40, 40);
+        long b = Position2Int.Pack(41, 40);
+        long temporary = Position2Int.Pack(42, 40);
+        var previous = new ChunkData();
+        var current = new ChunkData();
+        var borrowed = new ChunkData();
+        chunks[a] = previous;
+        chunks[b] = current;
+        chunks[temporary] = borrowed;
+        try
+        {
+            motion.Inject(map);
+            var motor = go.AddComponent<SurfaceMotor>();
+            motor.BindMotion(motion);
+            motor.BindSlot(0);
+            float2 origin = ChunkCentre(40, 40);
+            float2 destination = ChunkCentre(41, 40);
+            float2 point = ChunkCentre(42, 40);
+            motion.SetPosition(0, new float3(origin.x, 0f, origin.y));
+            Assert.IsTrue(motion.Start(motor, motor.transform, default));
+            var atlas = motion.PrepareAtlas(new[] { origin, origin }, 2, 0f);
+            Assert.AreEqual(1, atlas.Chunks.Length);
+            Assert.AreEqual(1000, previous.LastAccessFrame);
+
+            motion.SetPosition(0, new float3(destination.x, 0f, destination.y));
+            frame.SetValue(map, 1120);
+            lastTouch.SetValue(motion, -1);
+            atlas = motion.PrepareAtlas(new[] { destination, point, point }, 3, 0f);
+            Assert.AreEqual(3, atlas.Chunks.Length);
+            Assert.AreEqual(1000, previous.LastAccessFrame);
+            Assert.AreEqual(1120, current.LastAccessFrame);
+            Assert.AreEqual(1120, borrowed.LastAccessFrame);
+
+            frame.SetValue(map, 1121);
+            motion.PrepareAtlas(new[] { point }, 1, 0f);
+            Assert.AreEqual(1120, borrowed.LastAccessFrame);
+            Evict(map);
+            Assert.IsFalse(map.HasChunk(a));
+            Assert.IsTrue(map.HasChunk(b));
+            Assert.IsTrue(map.HasChunk(temporary));
+        }
+        finally
+        {
+            foreach (var pair in chunks) pair.Value.Dispose();
+            chunks.Clear();
+            UnityEngine.Object.DestroyImmediate(go);
+        }
+    }
+
+    [Test]
+    public void AtlasRequestsMissingMotionChunkAndDropsItsOldPointerOnUnload()
+    {
+        var go = MakeEvictingMap(out var map, out var chunks, 4);
+        using var motion = new MotionSystem(1);
+        long key = Position2Int.Pack(40, 40);
+        float2 point = ChunkCentre(40, 40);
+        var flags = BindingFlags.Instance | BindingFlags.NonPublic;
+        try
+        {
+            motion.Inject(map);
+            var motor = go.AddComponent<SurfaceMotor>();
+            motor.BindMotion(motion);
+            motor.BindSlot(0);
+            motion.SetPosition(0, new float3(point.x, 0f, point.y));
+            Assert.IsTrue(motion.Start(motor, motor.transform, default));
+            motion.PrepareAtlas(new[] { point }, 1, 0f);
+            Assert.IsTrue(motion.WaitingForTerrain(0));
+            Assert.AreEqual(1, typeof(MapGenerator).GetField("chunkRequestCount", flags).GetValue(map));
+            Assert.AreEqual(key, ((long[])typeof(MapGenerator).GetField("chunkRequests", flags).GetValue(map))[0]);
+
+            int heightIndex = MapGenerator.CellToLocalIdxTerrain(
+                (int)(point.x * MapGenerator.InvTerrainScale), (int)(point.y * MapGenerator.InvTerrainScale));
+            var chunk = new ChunkData();
+            chunks[key] = chunk;
+            chunk.HeightRaw[heightIndex] = 4f;
+            var atlas = motion.PrepareAtlas(Array.Empty<float2>(), 0, 0f);
+            Assert.IsFalse(motion.WaitingForTerrain(0));
+            Assert.AreEqual(4f, atlas.SampleHeight(point.x, point.y));
+
+            map.UnloadChunk(key);
+            atlas = motion.PrepareAtlas(Array.Empty<float2>(), 0, 0f);
+            Assert.IsTrue(motion.WaitingForTerrain(0));
+            Assert.AreEqual(0, atlas.Chunks.Length);
+
+            chunk = new ChunkData();
+            chunks[key] = chunk;
+            chunk.HeightRaw[heightIndex] = 9f;
+            atlas = motion.PrepareAtlas(Array.Empty<float2>(), 0, 0f);
+            Assert.IsFalse(motion.WaitingForTerrain(0));
+            Assert.AreEqual(9f, atlas.SampleHeight(point.x, point.y));
+        }
+        finally
+        {
+            foreach (var pair in chunks) pair.Value.Dispose();
+            chunks.Clear();
+            UnityEngine.Object.DestroyImmediate(go);
+        }
+    }
+
+    private static float2 ChunkCentre(int x, int z) => (new float2(x, z) + 0.5f) * MapGenerator.chunkSize;
 
     [Test]
     public void IdleChunkWithOnlyEcologyChangesIsSavedAndEvictedWithoutAutosave()

@@ -13,13 +13,14 @@ public enum AmbientCues : byte
 
 public static class AmbientCue
 {
-    public const string HungryText = "Hungry";
-    public const string ColdText = "Cold";
-    public const string HurtText = "Hurt";
+    public static string HungryText => Loc.Get("body.hunger");
+    public static string ColdText => Loc.Get("body.cold");
+    public static string HurtText => Loc.Get("hints.wound");
     private const string Separator = ", ";
-    private const string SuffixTail = " - body readings";
+    private static string SuffixTail => Loc.Get("hints.body_readings");
 
-    private static readonly string[] Texts = BuildTexts();
+    private static string[] Texts => TextsCache.Value;
+    private static readonly Loc.Cache<string[]> TextsCache = new(() => BuildTexts());
 
     public static AmbientCues Select(in BodyReading reading, float hurtBelow)
     {

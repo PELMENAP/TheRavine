@@ -7,9 +7,9 @@ using TheRavine.Extensions;
 using TheRavine.Generator;
 using TheRavine.ObjectControl;
 using UnityEngine;
-using Unity.Collections;
 using UnityEngine.TestTools;
 
+[Category("Regression")]
 public class ChunkStoreTests
 {
     private const int Seed = 42;
@@ -83,12 +83,8 @@ public class ChunkStoreTests
         var catalog = ScriptableObject.CreateInstance<ObjectInfoRegistry>();
         try
         {
-            const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
             info.EditorAssignId(1);
-            typeof(ObjectInfo).GetField("defaultAmount", flags).SetValue(info, (ushort)1);
-            typeof(ObjectInfo).GetField("isFood", flags).SetValue(info, true);
-            typeof(ObjectInfo).GetField("inventoryItemInfo", flags).SetValue(info, item);
-            typeof(ObjectInfo).GetField("behaviourType", flags).SetValue(info, BehaviourType.NAL);
+            info.ConfigureNaturalFoodForTests(item);
             catalog.objectInfos.Add(info);
             catalog.Rebuild();
 
@@ -134,23 +130,123 @@ public class ChunkStoreTests
     }
 
     [Test]
+    public void AnObjectOnTheHighestLevelSurvivesFileAndSnapshot()
+    {
+        long key = Position2Int.Pack(2, 2);
+        int top = ObjectInfo.MaxLevels - 1;
+        Assert.IsTrue(_source.TryAddObject(10, Info(1), default, 1, top));
+
+        Assert.IsTrue(_store.TrySave(key, _source));
+        Assert.IsTrue(_store.TryRestore(key, _restored));
+        Assert.IsTrue(_restored.HasLevelAt(10, top));
+
+        using var replica = new ChunkData();
+        Assert.IsTrue(ChunkSnapshotCodec.TryApply(replica, ChunkSnapshotCodec.Capture(_source)));
+        Assert.IsTrue(replica.TryGetObject(10, top, out ObjectInstInfo info));
+        Assert.AreEqual(1, info.PrefabID);
+    }
+
+    // Header and one object record through the secondary-cell count.
+    private const int SingleAppearanceOffset = 45 + 4 + 12 + 4 + 4 + 4 + 3;
+
+    private static byte[] OlderSingleObjectFile(byte[] source, int version, int trimTail = 0)
+    {
+        var older = new byte[source.Length - sizeof(ushort) - trimTail];
+        Array.Copy(source, 0, older, 0, SingleAppearanceOffset);
+        Array.Copy(source, SingleAppearanceOffset + sizeof(ushort), older, SingleAppearanceOffset, older.Length - SingleAppearanceOffset);
+        BitConverter.GetBytes(version).CopyTo(older, 4);
+        return older;
+    }
+
+    [Test]
+    public void AppearanceRoundTripsAndOldOrUnknownIdsResolveToTheBlockDefault()
+    {
+        var block = BlueprintFixtures.MakeObject(1);
+        using var defaults = new ChunkData();
+        var catalog = ScriptableObject.CreateInstance<ObjectInfoRegistry>();
+        long key = Position2Int.Pack(0, 0);
+        try
+        {
+            BlueprintFixtures.EnableConstructionAppearance(block);
+            catalog.objectInfos.Add(block);
+            catalog.Rebuild();
+            ObjectInstInfo source = Info(1);
+            source.AppearanceId = 3;
+            Assert.IsTrue(_source.TryAddObject(10, in source));
+            Assert.IsTrue(_store.TrySave(key, _source));
+            Assert.IsTrue(_store.TryRestore(key, _restored, catalog: catalog));
+            Assert.AreEqual(3, _restored.Objects[0].AppearanceId);
+
+            byte[] data = File.ReadAllBytes(FileOf(key));
+            byte[] older = OlderSingleObjectFile(data, 16);
+            File.WriteAllBytes(FileOf(key), older);
+            Assert.IsTrue(_store.TryRestore(key, defaults, catalog: catalog));
+            Assert.AreEqual(ConstructionAppearanceCatalog.Stone, defaults.Objects[0].AppearanceId);
+
+            BitConverter.GetBytes(ushort.MaxValue).CopyTo(data, SingleAppearanceOffset);
+            File.WriteAllBytes(FileOf(key), data);
+            Assert.IsTrue(_store.TryRestore(key, defaults, catalog: catalog));
+            Assert.AreEqual(ConstructionAppearanceCatalog.Stone, defaults.Objects[0].AppearanceId);
+        }
+        finally
+        {
+            BlueprintFixtures.Destroy(block);
+            UnityEngine.Object.DestroyImmediate(catalog);
+        }
+    }
+
+    [Test]
+    public void AFileOfTheLowerWorldKeepsItsLevels()
+    {
+        long key = Position2Int.Pack(2, 3);
+        Assert.IsTrue(_source.TryAddObject(10, Info(1), default, 1, 7));
+        Assert.IsTrue(_store.TrySave(key, _source));
+        byte[] data = OlderSingleObjectFile(File.ReadAllBytes(FileOf(key)), 15);
+        File.WriteAllBytes(FileOf(key), data);
+
+        Assert.IsTrue(_store.TryRestore(key, _restored));
+        Assert.IsTrue(_restored.HasLevelAt(10, 7));
+    }
+
+    [Test]
     public void FilesOfAnOlderFormatAreRefused()
     {
         long key = Position2Int.Pack(0, 0);
         Assert.IsTrue(_source.TryAddObject(10, Info(1)));
         Assert.IsTrue(_store.TrySave(key, _source));
         byte[] good = File.ReadAllBytes(FileOf(key));
-        int current = BitConverter.ToInt32(good, 4);
+        const int oldestReadable = 8;
 
-        for (int format = 1; format < current; format++)
+        for (int format = 1; format < oldestReadable; format++)
         {
             byte[] data = (byte[])good.Clone();
             BitConverter.GetBytes(format).CopyTo(data, 4);
             File.WriteAllBytes(FileOf(key), data);
-            Assert.IsFalse(_store.TryRestore(key, _restored), $"format {format}");
+            Assert.IsFalse(RestoreWithoutWarnings(_store, key, _restored), $"format {format}");
             Assert.AreEqual(0, _restored.Objects.Length, $"format {format}");
             Assert.AreEqual(0, _store.PeekErosionEpoch(key), $"format {format}");
         }
+    }
+
+    [Test]
+    public void TreeSeedsRoundTripAndAFileWithoutThemStillLoads()
+    {
+        long key = Position2Int.Pack(1, 1);
+        Assert.IsTrue(_source.TryAddObject(10, Info(1)));
+        _source.Ecology = new ChunkEcology { Fertility = 0.5f, TreeSeeds = new[] { new TreeSeedCount { Sapling = 31, Seeds = 4.5f } } };
+        Assert.IsTrue(_store.TrySave(key, _source));
+        Assert.IsTrue(_store.TryRestore(key, _restored));
+        Assert.AreEqual(1, _restored.Ecology.TreeSeeds.Length);
+        Assert.AreEqual(31, _restored.Ecology.TreeSeeds[0].Sapling);
+        Assert.AreEqual(4.5f, _restored.Ecology.TreeSeeds[0].Seeds);
+
+        // Format 8 has neither the appearance field nor the seed record at its end.
+        byte[] older = OlderSingleObjectFile(File.ReadAllBytes(FileOf(key)), 8, trimTail: 12);
+        File.WriteAllBytes(FileOf(key), older);
+        using var restored = new ChunkData();
+        Assert.IsTrue(_store.TryRestore(key, restored));
+        Assert.AreEqual(0.5f, restored.Ecology.Fertility);
+        Assert.IsNull(restored.Ecology.TreeSeeds);
     }
 
     [Test]
@@ -163,13 +259,11 @@ public class ChunkStoreTests
         var map = go.AddComponent<MapGenerator>();
         var catalog = ScriptableObject.CreateInstance<ObjectInfoRegistry>();
         var meat = ScriptableObject.CreateInstance<ObjectInfo>();
-        var mapDataField = typeof(MapGenerator).GetField("mapData", BindingFlags.Instance | BindingFlags.NonPublic);
-        var chunks = (LongDictionary<ChunkData>)mapDataField.GetValue(map);
+        var chunks = map.TestChunks;
         try
         {
             meat.EditorAssignId(1);
-            typeof(ObjectInfo).GetField("isFood", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(meat, true);
-            typeof(ObjectInfo).GetField("foodKind", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(meat, FoodKind.Meat);
+            meat.ConfigureFoodForTests(FoodKind.Meat);
             catalog.objectInfos.Add(meat);
             catalog.Rebuild();
             Assert.IsTrue(_source.TryAddObject(MapGenerator.BuildAnchorOf(firstTerrainCell), Info(1)));
@@ -214,8 +308,7 @@ public class ChunkStoreTests
         var map = go.AddComponent<MapGenerator>();
         var catalog = ScriptableObject.CreateInstance<ObjectInfoRegistry>();
         var meat = ScriptableObject.CreateInstance<ObjectInfo>();
-        var mapDataField = typeof(MapGenerator).GetField("mapData", BindingFlags.Instance | BindingFlags.NonPublic);
-        var chunks = (LongDictionary<ChunkData>)mapDataField.GetValue(map);
+        var chunks = map.TestChunks;
         try
         {
             Assert.IsTrue(_source.TryAddObject(MapGenerator.BuildAnchorOf(terrainCell), Info(1)));
@@ -231,8 +324,7 @@ public class ChunkStoreTests
             Assert.AreEqual(1, _restored.Ecology.Corpses.Count);
 
             meat.EditorAssignId(1);
-            typeof(ObjectInfo).GetField("isFood", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(meat, true);
-            typeof(ObjectInfo).GetField("foodKind", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(meat, FoodKind.Meat);
+            meat.ConfigureFoodForTests(FoodKind.Meat);
             catalog.objectInfos.Add(meat);
             catalog.Rebuild();
             index.RestoreLoadedChunk(key);
@@ -261,24 +353,21 @@ public class ChunkStoreTests
         var map = go.AddComponent<MapGenerator>();
         var catalog = ScriptableObject.CreateInstance<ObjectInfoRegistry>();
         var rules = ScriptableObject.CreateInstance<SimulationRules>();
-        var oldRules = (SimulationRules)typeof(SimulationRules).GetField("_active", BindingFlags.Static | BindingFlags.NonPublic).GetValue(null);
-        var mapDataField = typeof(MapGenerator).GetField("mapData", BindingFlags.Instance | BindingFlags.NonPublic);
-        var storeField = typeof(MapGenerator).GetField("chunkStore", BindingFlags.Instance | BindingFlags.NonPublic);
-        var save = typeof(MapGenerator).GetMethod("SaveModifiedChunks", BindingFlags.Instance | BindingFlags.NonPublic);
-        var chunks = (LongDictionary<ChunkData>)mapDataField.GetValue(map);
+        var oldRules = SimulationRules.IsBound ? SimulationRules.Active : null;
+        var chunks = map.TestChunks;
         long key = Position2Int.Pack(0, 0);
         try
         {
             typeof(SimulationRules).GetField("soilReturnFraction", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(rules, 1f);
             SimulationRules.Bind(rules);
             chunks[key] = _source;
-            storeField.SetValue(map, _store);
+            map.SetTestStore(_store);
             var index = new ChunkFoodIndex(map, catalog);
             map.BindChunkEcology(index.CaptureChunk, index.RestoreLoadedChunk);
             Assert.IsFalse(_source.NeedsSave);
             Assert.AreEqual(12f, index.ReturnToSoil(1f, 1f, 12f));
             Assert.IsTrue(_source.NeedsSave);
-            save.Invoke(map, new object[] { true });
+            map.SaveModifiedChunks(true);
             Assert.IsFalse(_source.NeedsSave);
             Assert.IsTrue(_store.TryRestore(key, _restored));
             Assert.AreEqual(12f, _restored.Ecology.SoilEnergy);
@@ -286,12 +375,29 @@ public class ChunkStoreTests
         finally
         {
             chunks.TryRemove(key, out _);
-            storeField.SetValue(map, null);
+            map.SetTestStore(null);
             UnityEngine.Object.DestroyImmediate(go);
             UnityEngine.Object.DestroyImmediate(catalog);
             SimulationRules.Bind(oldRules);
             UnityEngine.Object.DestroyImmediate(rules);
         }
+    }
+
+    [Test]
+    public void EvictionOnlyChangesTheLiveSessionUntilPublication()
+    {
+        long key = Position2Int.Pack(4, -2);
+        Assert.IsTrue(_store.TrySave(key, _source));
+        byte[] before = File.ReadAllBytes(FileOf(key));
+        _store.BeginSession();
+        Assert.IsTrue(_source.TryAddObject(5, Info(1)));
+        Assert.IsTrue(_store.TrySave(key, _source));
+        Assert.IsTrue(_store.TryRestore(key, _restored));
+        Assert.AreEqual(1, _restored.Objects.Length);
+        string stage = Directory.CreateDirectory(Path.Combine(WorldRegistry.GetWorldDirectory(_worldId), "stage")).FullName;
+        _store.StageEvictions(stage);
+        Assert.IsTrue(File.Exists(Path.Combine(stage, Path.GetFileName(FileOf(key)))));
+        CollectionAssert.AreEqual(before, File.ReadAllBytes(FileOf(key)));
     }
 
     [Test]
@@ -303,7 +409,10 @@ public class ChunkStoreTests
 
         var otherSeedStore = ChunkStore.ForWorld(_worldId, Seed + 1);
 
-        Assert.IsFalse(otherSeedStore.TryRestore(key, _restored));
+        Assert.IsFalse(RestoreWithoutWarnings(otherSeedStore, key, _restored));
+        byte[] before = File.ReadAllBytes(FileOf(key));
+        Assert.IsFalse(otherSeedStore.TrySave(key, _source));
+        CollectionAssert.AreEqual(before, File.ReadAllBytes(FileOf(key)));
         Assert.AreEqual(0, _restored.Objects.Length);
     }
 
@@ -323,12 +432,21 @@ public class ChunkStoreTests
         return -1;
     }
 
-    private void AssertRestoreRefused(long key, byte[] data, string what)
+    private static bool RestoreWithoutWarnings(ChunkStore store, long key, ChunkData target, long worldTick = 0L, ObjectInfoRegistry catalog = null)
+    {
+        LogType previousFilter = Debug.unityLogger.filterLogType;
+        Debug.unityLogger.filterLogType = LogType.Error;
+        try { return store.TryRestore(key, target, worldTick, catalog); }
+        finally { Debug.unityLogger.filterLogType = previousFilter; }
+    }
+
+    private void AssertRestoreRefused(long key, byte[] data, string what, bool expectWarning = false)
     {
         File.WriteAllBytes(FileOf(key), data);
-        Assert.IsFalse(_store.TryRestore(key, _restored), what);
+        bool restored = expectWarning ? _store.TryRestore(key, _restored) : RestoreWithoutWarnings(_store, key, _restored);
+        Assert.IsFalse(restored, what);
         Assert.AreEqual(0, _restored.Objects.Length, what);
-        Assert.AreEqual(0, _restored.HeightEdits.Count(), what);
+        Assert.AreEqual(0, _restored.HeightEdits.Count, what);
     }
 
     [Test]
@@ -396,7 +514,7 @@ public class ChunkStoreTests
             catalog.objectInfos.Add(info);
             catalog.Rebuild();
 
-            Assert.IsTrue(_store.TryRestore(key, _restored, 0L, catalog));
+            Assert.IsTrue(RestoreWithoutWarnings(_store, key, _restored, 0L, catalog));
 
             Assert.AreEqual(1, _restored.Objects.Length);
             Assert.AreEqual(1, _restored.Objects[0].PrefabID);
@@ -419,13 +537,14 @@ public class ChunkStoreTests
         var padded = new byte[ChunkStore.MaxFileBytes + 1];
         Array.Copy(good, padded, good.Length);
         LogAssert.Expect(LogType.Warning, $"[ChunkStore] Chunk {key}: file is larger than {ChunkStore.MaxFileBytes} bytes, file ignored");
-        AssertRestoreRefused(key, padded, "padded");
+        AssertRestoreRefused(key, padded, "padded", expectWarning: true);
 
         File.WriteAllBytes(FileOf(key), good);
         Assert.IsTrue(_store.TryRestore(key, _restored));
     }
 
     [Test]
+    [Category("Fuzz")]
     public void RandomTailsAfterAValidHeaderNeverThrow()
     {
         long key = Position2Int.Pack(5, 1);
@@ -444,7 +563,7 @@ public class ChunkStoreTests
             tail.CopyTo(data, headerBytes);
 
             File.WriteAllBytes(FileOf(key), data);
-            Assert.DoesNotThrow(() => _store.TryRestore(key, _restored), $"iteration {i}");
+            Assert.DoesNotThrow(() => RestoreWithoutWarnings(_store, key, _restored), $"iteration {i}");
             _restored.ClearObjects();
         }
     }
@@ -468,9 +587,9 @@ public class ChunkStoreTests
         }
 
         Assert.AreEqual(0, store.PeekErosionEpoch(valley));
-        Assert.IsFalse(store.TryRestore(valley, _restored));
+        Assert.IsFalse(RestoreWithoutWarnings(store, valley, _restored));
         Assert.AreEqual(0, store.PeekErosionEpoch(plateau));
-        Assert.IsFalse(store.TryRestore(plateau, _restored));
+        Assert.IsFalse(RestoreWithoutWarnings(store, plateau, _restored));
         Assert.AreEqual(0, _restored.Objects.Length);
     }
 }

@@ -16,6 +16,8 @@ MonoBehaviour:
   - <Type>k__BackingField: 0
     <Clips>k__BackingField:
     - {fileID: 8300000, guid: 2e79ebc0cebbf3b4ab009a2b2c254152, type: 3}
+    - {fileID: 8300000, guid: 9e3b76c2817f38447a31ebc5ffcb3c3f, type: 3}
+    - {fileID: 8300000, guid: ac34bbb02a6599a4cb791b6125850d5b, type: 3}
     <Volume>k__BackingField: 0.45
     <PitchMin>k__BackingField: 1
     <PitchMax>k__BackingField: 1
@@ -23,6 +25,7 @@ MonoBehaviour:
   - <Type>k__BackingField: 3
     <Clips>k__BackingField:
     - {fileID: 8300000, guid: b7db31768d395474e93cf6b669564caf, type: 3}
+    - {fileID: 8300000, guid: 4bee4919fd368fc4e81e934f0916e6eb, type: 3}
     <Volume>k__BackingField: 0.58
     <PitchMin>k__BackingField: 1
     <PitchMax>k__BackingField: 1
@@ -37,7 +40,71 @@ MonoBehaviour:
   - <Type>k__BackingField: 8
     <Clips>k__BackingField:
     - {fileID: 8300000, guid: 1942d3fb4eb0f73468288b287f95a351, type: 3}
+    - {fileID: 8300000, guid: 3c35814c381ff9346869d03e3afbfb49, type: 3}
+    - {fileID: 8300000, guid: a4a0f43bfdb0b0a4a9f7c905f2c18d4b, type: 3}
+    - {fileID: 8300000, guid: 999918529e6638340acc6dacfa5e07d6, type: 3}
+    - {fileID: 8300000, guid: 07fe9f9f36a3efd47b63576ff82e89a0, type: 3}
+    - {fileID: 8300000, guid: 30f46470d94fb494fa55f2b47e48ffc8, type: 3}
     <Volume>k__BackingField: 0.4
     <PitchMin>k__BackingField: 1
     <PitchMax>k__BackingField: 1
     <Priority>k__BackingField: 0
+  - <Type>k__BackingField: 1
+    <Clips>k__BackingField:
+    - {fileID: 8300000, guid: 8e639c9663dc6c746bb9f9bff0d4d551, type: 3}
+    - {fileID: 8300000, guid: 76175e917eab129488d577ce7e0a8c0c, type: 3}
+    <Volume>k__BackingField: 0.22
+    <PitchMin>k__BackingField: 0.98
+    <PitchMax>k__BackingField: 1.02
+    <Priority>k__BackingField: 0
+  - <Type>k__BackingField: 4
+    <Clips>k__BackingField:
+    - {fileID: 8300000, guid: 1520ac4064b864a4eb0848535cca5b04, type: 3}
+    <Volume>k__BackingField: 0.38
+    <PitchMin>k__BackingField: 0.98
+    <PitchMax>k__BackingField: 1.02
+    <Priority>k__BackingField: 0
+  - <Type>k__BackingField: 5
+    <Clips>k__BackingField:
+    - {fileID: 8300000, guid: fba456a56b0c6aa43843d8498422f724, type: 3}
+    <Volume>k__BackingField: 0.35
+    <PitchMin>k__BackingField: 0.98
+    <PitchMax>k__BackingField: 1.02
+    <Priority>k__BackingField: 0
+  - <Type>k__BackingField: 6
+    <Clips>k__BackingField:
+    - {fileID: 8300000, guid: e4909468fc0e5fc4bbdc1a222386e741, type: 3}
+    <Volume>k__BackingField: 0.55
+    <PitchMin>k__BackingField: 1
+    <PitchMax>k__BackingField: 1
+    <Priority>k__BackingField: 0
+  - <Type>k__BackingField: 7
+    <Clips>k__BackingField:
+    - {fileID: 8300000, guid: 9b3854155f04c4c48b905f118be0e881, type: 3}
+    <Volume>k__BackingField: 0.52
+    <PitchMin>k__BackingField: 1
+    <PitchMax>k__BackingField: 1
+    <Priority>k__BackingField: 0
+  - <Type>k__BackingField: 9
+    <Clips>k__BackingField:
+    - {fileID: 8300000, guid: e78980a50490ce240bd59a391f925676, type: 3}
+    - {fileID: 8300000, guid: 581015d326c6018419ad871ff26842ba, type: 3}
+    <Volume>k__BackingField: 0.35
+    <PitchMin>k__BackingField: 0.95
+    <PitchMax>k__BackingField: 1.05
+    <Priority>k__BackingField: 0
+  - <Type>k__BackingField: 10
+    <Clips>k__BackingField:
+    - {fileID: 8300000, guid: 9d5e39d7d646bbb42a86b820dbb69362, type: 3}
+    <Volume>k__BackingField: 0.55
+    <PitchMin>k__BackingField: 0.97
+    <PitchMax>k__BackingField: 1.03
+    <Priority>k__BackingField: 0
+  - <Type>k__BackingField: 11
+    <Clips>k__BackingField:
+    - {fileID: 8300000, guid: 75fe9367fe2d5744ba858c3188ad6840, type: 3}
+    <Volume>k__BackingField: 0.65
+    <PitchMin>k__BackingField: 1
+    <PitchMax>k__BackingField: 1
+    <Priority>k__BackingField: 0
+  boundRevision: 2

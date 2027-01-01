@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using Unity.Mathematics;
 
+[Category("Balance")]
 public class SocialReliefTests
 {
     private const float Cap = 0.6f;

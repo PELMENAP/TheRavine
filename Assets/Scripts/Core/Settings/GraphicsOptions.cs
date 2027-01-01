@@ -3,7 +3,17 @@ using System.Collections.Generic;
 
 namespace TheRavine.Base
 {
-    public interface IClientGraphics : IDisposable
+    // A temporary render scale for diagnostics. It never touches the saved settings or a shared pipeline asset: the previous
+    // scale is restored by Clear, by a settings change that rebuilds the pipeline, and on Dispose.
+    public interface IRenderScaleControl
+    {
+        // The scale the pipeline renders at now; 1 without a pipeline that has one.
+        float Current { get; }
+        bool TryOverride(float scale);
+        void Clear();
+    }
+
+    public interface IClientGraphics : IDisposable, IRenderScaleControl
     {
         void Apply(GlobalSettings settings);
         LightingStatus Lighting { get; }
@@ -13,9 +23,14 @@ namespace TheRavine.Base
         string ReflectionStatus { get; }
         void SetReflections(ReflectionChoice choice);
         bool SetReflectionSurfaces(ReflectionSurfaces surfaces);
+        string VisibilityStatus { get; }
+        bool SetVisibilityOverride(string key, string value);
+        bool SetVisibilityMode(string mode);
+        void ResetVisibility();
     }
 
-    public enum GraphicsPreset { Low = 0, Default = 1, Medium = 2, High = 3, Ultra = 4 }
+    // Stored in the settings file. 1 belonged to a removed preset and stays unused; NormalizeGraphics maps it to Initial.
+    public enum GraphicsPreset { Low = 0, Medium = 2, High = 3, Ultra = 4 }
     public enum ReflectionChoice { Off, Half, Full }
     public enum ScaleChoice { Preset, Native, Quality, Balanced, Performance }
     public enum ToneChoice { Preset, Project, Neutral, ACES, AgX }
@@ -24,15 +39,19 @@ namespace TheRavine.Base
     public readonly struct GraphicsOptions
     {
         public const int Version = 1;
+        public const GraphicsPreset Initial = GraphicsPreset.Medium;
         private static readonly GraphicsPreset[] Order =
-            { GraphicsPreset.Default, GraphicsPreset.Low, GraphicsPreset.Medium, GraphicsPreset.High, GraphicsPreset.Ultra };
-        public static IReadOnlyList<string> Labels { get; } =
-            new[] { "Исходное", "Низкое", "Среднее", "Высокое", "Ультра" };
+            { GraphicsPreset.Low, GraphicsPreset.Medium, GraphicsPreset.High, GraphicsPreset.Ultra };
+        public static IReadOnlyList<string> Labels => Presets.Value;
+        private static readonly Loc.Cache<string[]> Presets = new(() =>
+            new[] { Loc.Get("settings.low"), Loc.Get("settings.medium"), Loc.Get("settings.high"), Loc.Get("settings.ultra") });
 
         public static GraphicsPreset FromIndex(int index) =>
-            (uint)index < Order.Length ? Order[index] : GraphicsPreset.Default;
+            (uint)index < Order.Length ? Order[index] : Initial;
 
-        public static int IndexOf(GraphicsPreset preset) => Math.Max(0, Array.IndexOf(Order, preset));
+        public static bool IsKnown(GraphicsPreset preset) => Array.IndexOf(Order, preset) >= 0;
+
+        public static int IndexOf(GraphicsPreset preset) => Array.IndexOf(Order, IsKnown(preset) ? preset : Initial);
 
         public readonly GraphicsPreset Preset;
         public readonly ScaleChoice Scale;
@@ -40,20 +59,35 @@ namespace TheRavine.Base
         public readonly AmbientChoice Ambient;
         public readonly bool Shadows;
 
+        public readonly ScaleChoice RequestedScale;
+        public readonly ToneChoice RequestedTone;
+        public readonly AmbientChoice RequestedAmbient;
+        public bool Custom => RequestedScale != ScaleChoice.Preset || RequestedTone != ToneChoice.Preset ||
+            RequestedAmbient != AmbientChoice.Preset;
+
+        public string QualityName => Preset == GraphicsPreset.Low ? "Low" : "Default";
+        public int QualityIndex(string[] names) => names == null ? -1 : Array.IndexOf(names, QualityName);
+
         public GraphicsOptions(GlobalSettings settings)
         {
-            Preset = (GraphicsPreset)settings.qualityLevel;
+            var preset = (GraphicsPreset)settings.qualityLevel;
+            Preset = settings.graphicsVersion == 0 ? (settings.qualityLevel <= 0 ? GraphicsPreset.Low : Initial)
+                : IsKnown(preset) ? preset : Initial;
+            RequestedScale = (uint)settings.scale <= (uint)ScaleChoice.Performance ? settings.scale : ScaleChoice.Preset;
+            RequestedTone = (uint)settings.tone <= (uint)ToneChoice.AgX ? settings.tone : ToneChoice.Preset;
+            RequestedAmbient = Preset != GraphicsPreset.Low && (uint)settings.ambient <= (uint)AmbientChoice.High
+                ? settings.ambient : AmbientChoice.Preset;
             Shadows = settings.enableShadows;
-            Scale = settings.scale != ScaleChoice.Preset ? settings.scale : Preset switch
+            Scale = RequestedScale != ScaleChoice.Preset ? RequestedScale : Preset switch
             {
                 GraphicsPreset.Medium => ScaleChoice.Balanced,
                 GraphicsPreset.High => ScaleChoice.Quality,
                 GraphicsPreset.Ultra => ScaleChoice.Native,
                 _ => ScaleChoice.Preset
             };
-            Tone = settings.tone != ToneChoice.Preset ? settings.tone :
-                Preset is GraphicsPreset.Low or GraphicsPreset.Default ? ToneChoice.Project : ToneChoice.AgX;
-            Ambient = settings.ambient != AmbientChoice.Preset ? settings.ambient : Preset switch
+            Tone = RequestedTone != ToneChoice.Preset ? RequestedTone :
+                Preset == GraphicsPreset.Low ? ToneChoice.Project : ToneChoice.AgX;
+            Ambient = RequestedAmbient != AmbientChoice.Preset ? RequestedAmbient : Preset switch
             {
                 GraphicsPreset.Medium => AmbientChoice.Low,
                 GraphicsPreset.High => AmbientChoice.Medium,
@@ -61,6 +95,17 @@ namespace TheRavine.Base
                 _ => AmbientChoice.Off
             };
         }
+
+        // Ray steps of the shore reflection in Water.shader. Zero leaves the sky and the ravine wall and turns refraction off.
+        public int WaterSteps => Preset switch
+        {
+            GraphicsPreset.Medium => 10,
+            GraphicsPreset.High => 16,
+            GraphicsPreset.Ultra => 24,
+            _ => 0
+        };
+
+        public float ShadowDistance(float original) => Shadows ? original : 0f;
 
         public float RenderScale(float original, bool spatialSupported) => Scale switch
         {
@@ -70,6 +115,23 @@ namespace TheRavine.Base
             ScaleChoice.Performance when spatialSupported => 0.67f,
             _ => 1f
         };
+
+        public readonly struct Effects
+        {
+            public readonly ToneChoice Tone;
+            public readonly AmbientChoice Ambient;
+            public readonly string Fallback;
+
+            internal Effects(in GraphicsOptions options, bool urp, bool camera, bool ao)
+            {
+                Tone = urp && camera ? options.Tone : ToneChoice.Project;
+                Ambient = urp && camera && ao ? options.Ambient : AmbientChoice.Off;
+                Fallback = !urp ? "no URP" : !camera ? "no eligible main camera" :
+                    Ambient != options.Ambient ? "AO feature unavailable" : null;
+            }
+        }
+
+        public Effects ResolveEffects(bool urp, bool camera, bool ao) => new(this, urp, camera, ao);
 
         public static bool TrySet(GlobalSettings settings, string key, string value)
         {
@@ -82,7 +144,7 @@ namespace TheRavine.Base
                     settings.tone = tone;
                     return true;
                 case "ao" when TryChoice(value, out AmbientChoice ambient):
-                    if (settings.qualityLevel == (int)GraphicsPreset.Low &&
+                    if (new GraphicsOptions(settings).Preset == GraphicsPreset.Low &&
                         ambient != AmbientChoice.Off && ambient != AmbientChoice.Preset) return false;
                     settings.ambient = ambient;
                     return true;

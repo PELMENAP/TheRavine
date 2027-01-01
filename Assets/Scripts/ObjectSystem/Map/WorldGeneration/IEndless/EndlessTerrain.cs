@@ -4,18 +4,18 @@ using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-using TheRavine.Extensions;
+using TheRavine.Base;
 using TheRavine.ViewControl;
 
 namespace TheRavine.Generator
 {
     namespace EndlessGenerators
     {
-        public sealed class EndlessTerrain : IEndless, IViewDirectional
+        public sealed class EndlessTerrain : IEndless, IViewDirectional, ISunCaster
         {
             private const int BlockCells = MapGenerator.WindowSide * MapGenerator.TerrainSide;
             private const float BlockWorld = MapGenerator.WindowSide * MapGenerator.chunkSize;
-            private const float BoundsHeight = 1000f;
+            private const float MinBoundsHeight = 1000f;
             private const int RowBatch = 8;
             private const MeshUpdateFlags UpdateFlags = MeshUpdateFlags.DontRecalculateBounds | MeshUpdateFlags.DontValidateIndices;
 
@@ -51,6 +51,7 @@ namespace TheRavine.Generator
             private readonly ViewBlock[] wanted;
             private readonly int[] order;
             private readonly Bounds localBounds;
+            private readonly float boundsHeight;
             private readonly Mesh.MeshDataArray[] pendingData;
             private readonly int[] pendingBlocks;
             private NativeArray<JobHandle> handles;
@@ -61,10 +62,28 @@ namespace TheRavine.Generator
             private int orderCount;
             private long stamp;
             private ViewSector sector;
+            private SunReach sunReach;
+            private CameraFrustumState frustumState;
 
             public int BuiltBlocks { get; private set; }
+            public int CandidateBlocks { get; private set; }
+            public int VisibleBlocks { get; private set; }
+            public int ShadowOnlyBlocks { get; private set; }
+            public int FrustumRejectedBlocks { get; private set; }
 
-            // Terrain blocks whose renderer is enabled now: the geometry that can contribute to lighting.
+#if UNITY_EDITOR
+            internal bool CaptureReady
+            {
+                get
+                {
+                    if (centralDirty || !Rendering(central)) return false;
+                    foreach (var block in pool)
+                        if (block.Active && (block.Dirty || !block.HasContent)) return false;
+                    return true;
+                }
+            }
+#endif
+
             public int ActiveBlocks
             {
                 get
@@ -82,9 +101,11 @@ namespace TheRavine.Generator
             {
                 generator = _generator;
                 sector = generator.Sector;
+                sunReach = generator.SunReach;
+                boundsHeight = math.max(MinBoundsHeight, 2.5f * generator.ReliefHeight);
                 localBounds = new Bounds(
                     new Vector3(BlockWorld * 0.5f, 0f, BlockWorld * 0.5f),
-                    new Vector3(BlockWorld, BoundsHeight, BlockWorld));
+                    new Vector3(BlockWorld, boundsHeight, BlockWorld));
 
                 int ringCount = generator.LodRingCount;
                 levels = new MeshLevel[ringCount + 1];
@@ -100,9 +121,11 @@ namespace TheRavine.Generator
                     Transform = generator.terrainTransform,
                     Active = true
                 };
+                central.Renderer.shadowCastingMode = ShadowCastingMode.On;
+                central.Renderer.receiveShadows = true;
                 generator.terrainFilter.sharedMesh = central.Mesh;
 
-                int poolSize = ringCount > 0 ? ViewWedge.MaxBlocks(ringCount) : 0;
+                int poolSize = SunReach.BlocksInRings(ringCount);
                 pool = new MeshTarget[poolSize];
                 wanted = new ViewBlock[math.max(poolSize, 1)];
                 order = new int[math.max(poolSize, 1)];
@@ -167,7 +190,7 @@ namespace TheRavine.Generator
                 float2 span = generator.Ravine.ElevationRange(originZ, originZ + BlockWorld);
                 return new Bounds(
                     new Vector3(BlockWorld * 0.5f, (span.x + span.y) * 0.5f, BlockWorld * 0.5f),
-                    new Vector3(BlockWorld, BoundsHeight + span.y - span.x, BlockWorld));
+                    new Vector3(BlockWorld, boundsHeight + span.y - span.x, BlockWorld));
             }
 
             private Mesh CreateMesh(string name)
@@ -177,6 +200,7 @@ namespace TheRavine.Generator
                 return mesh;
             }
 
+            /// <summary>Moves the terrain window and synchronously rebuilds the LOD 0 <c>central</c> block by design (called only on chunk-center change).</summary>
             public void UpdateChunk(long newCenter)
             {
                 center = newCenter;
@@ -206,9 +230,17 @@ namespace TheRavine.Generator
                 if (hasCenter) ApplySector();
             }
 
+            public void SetSunReach(SunReach reach)
+            {
+                sunReach = reach;
+                if (hasCenter) ApplySector();
+            }
+
+            // Blocks after the first `visible` ones are out of the view and only cast shadows.
             private void ApplySector()
             {
-                int count = pool.Length > 0 ? ViewWedge.Collect(sector, generator.LodRingCount, wanted) : 0;
+                int visible = pool.Length > 0 ? ViewWedge.Collect(sector, generator.LodRingCount, wanted) : 0;
+                int count = pool.Length > 0 ? sunReach.Append(sector, generator.LodRingCount, wanted, visible) : 0;
 
                 for (int i = 0; i < pool.Length; i++)
                 {
@@ -249,6 +281,7 @@ namespace TheRavine.Generator
                         slot.Renderer.enabled = reuse;
                     }
 
+                    pool[slotIndex].Renderer.shadowCastingMode = w < visible ? ShadowCastingMode.On : ShadowCastingMode.ShadowsOnly;
                     order[orderCount++] = slotIndex;
                 }
             }
@@ -303,6 +336,21 @@ namespace TheRavine.Generator
             {
                 if (!hasCenter) return;
 
+                int currentFrame = Time.frameCount;
+                bool diag = VisibilityDiagnostics.Enabled;
+                bool debugVis = VisibilityDebugOverlay.IsEnabled;
+                bool useFrustum = VisibilityRuntime.Effective.HierarchicalFrustum;
+                if (diag) VisibilityDiagnostics.EnsureFrame(currentFrame);
+                if (debugVis) VisibilityDebugOverlay.BeginFrame(currentFrame);
+
+                Camera camera = useFrustum || diag || debugVis ? Camera.main : null;
+                frustumState.Update(camera);
+                bool hasFrustum = frustumState.Valid;
+
+                // Track per-block visibility without hiding active wedge meshes (avoids missing terrain / seams on fast turns).
+                if (diag || debugVis)
+                    RecordTerrainVisibility(hasFrustum);
+
                 if (centralDirty)
                 {
                     centralDirty = false;
@@ -315,20 +363,32 @@ namespace TheRavine.Generator
                 }
 
                 int n = 0;
-                for (int k = 0; k < orderCount; k++)
+                // Two passes when frustum is active: build blocks intersecting the camera frustum first, then remaining wedge/shadow blocks.
+                int passes = hasFrustum && useFrustum ? 2 : 1;
+                for (int pass = 0; pass < passes; pass++)
                 {
-                    int index = order[k];
-                    MeshTarget block = pool[index];
-                    if (!block.Active || !block.Dirty) continue;
-                    if (FrameBudget.Expired(deadline)) break;
+                    for (int k = 0; k < orderCount; k++)
+                    {
+                        int index = order[k];
+                        MeshTarget block = pool[index];
+                        if (!block.Active || !block.Dirty) continue;
+                        if (FrameBudget.Expired(deadline)) break;
 
-                    long blockCenter = BlockCenter(block);
-                    if (!generator.EnsureRegion(blockCenter, HeightWindow.Radius, block.Lod, deadline)) break;
-                    if (!generator.TryBuildHeightWindow(blockCenter, out HeightWindow window)) break;
+                        if (passes == 2)
+                        {
+                            bool inFrustum = IsBlockInFrustum(block, in frustumState.Frustum);
+                            if (pass == 0 && !inFrustum) continue;
+                            if (pass == 1 && inFrustum) continue;
+                        }
 
-                    handles[n] = Schedule(block, window, BoundsAt(BlockPosition(block).z), out pendingData[n]);
-                    pendingBlocks[n++] = index;
-                    block.Dirty = false;
+                        long blockCenter = BlockCenter(block);
+                        if (!generator.EnsureRegion(blockCenter, HeightWindow.Radius, block.Lod, deadline)) break;
+                        if (!generator.TryBuildHeightWindow(blockCenter, out HeightWindow window)) break;
+
+                        handles[n] = Schedule(block, window, BoundsAt(BlockPosition(block).z), out pendingData[n]);
+                        pendingBlocks[n++] = index;
+                        block.Dirty = false;
+                    }
                 }
 
                 if (n == 0) return;
@@ -344,6 +404,90 @@ namespace TheRavine.Generator
                     block.HasContent = true;
                     block.Renderer.enabled = true;
                     BuiltBlocks++;
+                }
+            }
+
+            private bool IsBlockInFrustum(MeshTarget block, in Frustum6 frustum)
+            {
+                Vector3 pos = BlockPosition(block);
+                Bounds b = BoundsAt(pos.z);
+                float3 min = (float3)pos + (float3)b.min;
+                float3 max = (float3)pos + (float3)b.max;
+                return frustum.TestAabb(min, max, VisibilityRuntime.Config.BoundsMargin) != FrustumTestResult.Outside;
+            }
+
+            private void RecordTerrainVisibility(bool hasFrustum)
+            {
+                int candidates = 0;
+                int visible = 0;
+                int shadowOnly = 0;
+                int rejected = 0;
+                float margin = VisibilityRuntime.Config.BoundsMargin;
+
+                Vector3 centralPos = MapGenerator.WindowOriginWorld(center);
+                Bounds centralBounds = BoundsAt(centralPos.z);
+                candidates++;
+                if (Rendering(central))
+                {
+                    FrustumTestResult res = hasFrustum
+                        ? frustumState.Frustum.TestAabb((float3)centralPos + (float3)centralBounds.min, (float3)centralPos + (float3)centralBounds.max, margin)
+                        : FrustumTestResult.Inside;
+                    if (res == FrustumTestResult.Outside) rejected++;
+                    else visible++;
+                    VisibilityDebugOverlay.Record(
+                        (float3)centralPos + (float3)centralBounds.min,
+                        (float3)centralPos + (float3)centralBounds.max,
+                        res == FrustumTestResult.Outside ? VisibilityCullReason.FrustumCulled
+                            : res == FrustumTestResult.Intersecting ? VisibilityCullReason.Intersecting
+                            : VisibilityCullReason.Visible,
+                        VisibilityCategory.Terrain);
+                }
+
+                for (int i = 0; i < pool.Length; i++)
+                {
+                    MeshTarget block = pool[i];
+                    if (!block.Active) continue;
+                    candidates++;
+                    Vector3 pos = BlockPosition(block);
+                    Bounds b = BoundsAt(pos.z);
+                    float3 min = (float3)pos + (float3)b.min;
+                    float3 max = (float3)pos + (float3)b.max;
+
+                    if (block.Renderer != null && block.Renderer.shadowCastingMode == ShadowCastingMode.ShadowsOnly)
+                    {
+                        shadowOnly++;
+                        VisibilityDebugOverlay.Record(min, max, VisibilityCullReason.ShadowOnly, VisibilityCategory.Terrain);
+                        continue;
+                    }
+
+                    FrustumTestResult res = hasFrustum
+                        ? frustumState.Frustum.TestAabb(min, max, margin)
+                        : FrustumTestResult.Inside;
+                    if (res == FrustumTestResult.Outside)
+                    {
+                        rejected++;
+                        VisibilityDebugOverlay.Record(min, max, VisibilityCullReason.FrustumCulled, VisibilityCategory.Terrain);
+                    }
+                    else
+                    {
+                        visible++;
+                        VisibilityDebugOverlay.Record(min, max,
+                            res == FrustumTestResult.Intersecting ? VisibilityCullReason.Intersecting : VisibilityCullReason.Visible,
+                            VisibilityCategory.Terrain);
+                    }
+                }
+
+                CandidateBlocks = candidates;
+                VisibleBlocks = visible;
+                ShadowOnlyBlocks = shadowOnly;
+                FrustumRejectedBlocks = rejected;
+
+                if (VisibilityDiagnostics.Enabled)
+                {
+                    VisibilityDiagnostics.Current.CandidateTerrainBlocks = candidates;
+                    VisibilityDiagnostics.Current.VisibleTerrainBlocks = visible;
+                    VisibilityDiagnostics.Current.ShadowOnlyTerrainBlocks = shadowOnly;
+                    VisibilityDiagnostics.Current.FrustumRejectedTerrainBlocks = rejected;
                 }
             }
 

@@ -1,0 +1,628 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 476243aa683f4c3e9d1a18475ba024a5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: EntitySystem::SkillAtlas
+  count: 38
+  positions:
+  - {x: 0.74037004, y: 0.72250193}
+  - {x: 0.64000446, y: 0.5196462}
+  - {x: 0.64625776, y: 0.17197566}
+  - {x: 0.2727886, y: 0.9156658}
+  - {x: 0.81731606, y: 0.45217723}
+  - {x: 0.31606773, y: 0.39061144}
+  - {x: 0.54005474, y: 0.60526806}
+  - {x: 0.72416496, y: 0.89719456}
+  - {x: 0.25073272, y: 0.16876389}
+  - {x: 0.77118343, y: 0.1344705}
+  - {x: 0.5261501, y: 0.19421892}
+  - {x: 0.61035806, y: 0.81621}
+  - {x: 0.93512946, y: 0.31926796}
+  - {x: 0.9362505, y: 0.83582133}
+  - {x: 0.6673923, y: 0.040471252}
+  - {x: 0.19603322, y: 0.68662286}
+  - {x: 0.66163373, y: 0.3370166}
+  - {x: 0.477023, y: 0.7683013}
+  - {x: 0.15568955, y: 0.8395824}
+  - {x: 0.8858925, y: 0.61904913}
+  - {x: 0.15488577, y: 0.52256733}
+  - {x: 0.032193284, y: 0.62512857}
+  - {x: 0.47973007, y: 0.3660586}
+  - {x: 0.4989795, y: 0.9569274}
+  - {x: 0.04233565, y: 0.7687699}
+  - {x: 0.3916778, y: 0.64726}
+  - {x: 0.93230677, y: 0.5061064}
+  - {x: 0.050781816, y: 0.24544543}
+  - {x: 0.48651746, y: 0.48943081}
+  - {x: 0.38402095, y: 0.040180016}
+  - {x: 0.5287682, y: 0.051732168}
+  - {x: 0.1058558, y: 0.9650142}
+  - {x: 0.097311474, y: 0.3711965}
+  - {x: 0.03267188, y: 0.47798768}
+  - {x: 0.38344082, y: 0.23794648}
+  - {x: 0.28765598, y: 0.78078175}
+  - {x: 0.841061, y: 0.95733833}
+  - {x: 0.18794508, y: 0.054111697}
+  potential: c2280800000000005100491000000000004601400000000000008680080000000210090400000000000150120500000003080212000000000128800010000000200000282500000004500100000000000400416004000000c10082000000000010020104000000008100080010000000040200400000000000003403080000001616400000000000480880020800000008800081080000001320000400000000208020020300000000801001020000002204011004000000880802001000000000802480000000006080121008000000101008000000000000010000230000006200400200000000000500402400000004440020000000000800040100000000200110080200000000003008010000002005402000000000088006020000000080208000000000000001002800000000q
+  meanEdgeLength: 0.1806471
+  skills:
+  - Name: Locomotion
+    IconId: Locomotion
+    Category: 0
+    Channel: 1
+    IsDivider: 0
+    Curve:
+      P: 1
+      L0: 25
+      C: 0.36
+    BaseXp: 1.25
+    XpExp: 0.48
+    Need: 4
+  - Name: Sprint
+    IconId: Sprint
+    Category: 0
+    Channel: 2
+    IsDivider: 0
+    Curve:
+      P: 1
+      L0: 25
+      C: 0.3
+    BaseXp: 1.25
+    XpExp: 0.48
+    Need: 2
+  - Name: Endurance
+    IconId: Endurance
+    Category: 0
+    Channel: 3
+    IsDivider: 1
+    Curve:
+      P: 1
+      L0: 16
+      C: 0.6
+    BaseXp: 1.25
+    XpExp: 0.48
+    Need: 4
+  - Name: Strike
+    IconId: Strike
+    Category: 1
+    Channel: 4
+    IsDivider: 0
+    Curve:
+      P: 0.95
+      L0: 18
+      C: 0.8
+    BaseXp: 1.25
+    XpExp: 0.48
+    Need: 3
+  - Name: Tempo
+    IconId: Tempo
+    Category: 1
+    Channel: 5
+    IsDivider: 1
+    Curve:
+      P: 1
+      L0: 16
+      C: 0.6
+    BaseXp: 1.25
+    XpExp: 0.48
+    Need: 3
+  - Name: Menace
+    IconId: Menace
+    Category: 1
+    Channel: 6
+    IsDivider: 0
+    Curve:
+      P: 1
+      L0: 16
+      C: 0.6
+    BaseXp: 1.25
+    XpExp: 0.48
+    Need: 3
+  - Name: Toughness
+    IconId: Toughness
+    Category: 2
+    Channel: 7
+    IsDivider: 1
+    Curve:
+      P: 1
+      L0: 16
+      C: 0.6
+    BaseXp: 1.25
+    XpExp: 0.48
+    Need: 2
+  - Name: Vitality
+    IconId: Vitality
+    Category: 2
+    Channel: 8
+    IsDivider: 0
+    Curve:
+      P: 0.95
+      L0: 18
+      C: 0.8
+    BaseXp: 1.25
+    XpExp: 0.48
+    Need: 2
+  - Name: Recovery
+    IconId: Recovery
+    Category: 3
+    Channel: 9
+    IsDivider: 0
+    Curve:
+      P: 1
+      L0: 16
+      C: 0.6
+    BaseXp: 1.25
+    XpExp: 0.48
+    Need: 2
+  - Name: Reserves
+    IconId: Reserves
+    Category: 3
+    Channel: 10
+    IsDivider: 0
+    Curve:
+      P: 0.95
+      L0: 18
+      C: 0.8
+    BaseXp: 1.25
+    XpExp: 0.48
+    Need: 1
+  - Name: Digestion
+    IconId: Digestion
+    Category: 3
+    Channel: 11
+    IsDivider: 0
+    Curve:
+      P: 1
+      L0: 16
+      C: 0.6
+    BaseXp: 1.25
+    XpExp: 0.48
+    Need: 1
+  - Name: Scent
+    IconId: Scent
+    Category: 3
+    Channel: 12
+    IsDivider: 0
+    Curve:
+      P: 0.9
+      L0: 14
+      C: 0.5
+    BaseXp: 1.25
+    XpExp: 0.48
+    Need: 1
+  - Name: Hauling
+    IconId: Hauling
+    Category: 5
+    Channel: 13
+    IsDivider: 0
+    Curve:
+      P: 1
+      L0: 16
+      C: 0.6
+    BaseXp: 1.25
+    XpExp: 0.48
+    Need: 5
+  - Name: Storekeeping
+    IconId: Storekeeping
+    Category: 5
+    Channel: 14
+    IsDivider: 0
+    Curve:
+      P: 1
+      L0: 16
+      C: 0.6
+    BaseXp: 1.25
+    XpExp: 0.48
+    Need: 5
+  - Name: Nursing
+    IconId: Nursing
+    Category: 8
+    Channel: 15
+    IsDivider: 0
+    Curve:
+      P: 1
+      L0: 16
+      C: 0.6
+    BaseXp: 1.25
+    XpExp: 0.48
+    Need: 6
+  - Name: Fertility
+    IconId: Fertility
+    Category: 3
+    Channel: 16
+    IsDivider: 1
+    Curve:
+      P: 1
+      L0: 16
+      C: 0.6
+    BaseXp: 1.25
+    XpExp: 0.48
+    Need: 7
+  - Name: Lunge
+    IconId: Lunge
+    Category: 1
+    Channel: 17
+    IsDivider: 0
+    Curve:
+      P: 1
+      L0: 16
+      C: 0.6
+    BaseXp: 1.25
+    XpExp: 0.48
+    Need: 3
+  - Name: Poise
+    IconId: Poise
+    Category: 1
+    Channel: 18
+    IsDivider: 0
+    Curve:
+      P: 1
+      L0: 16
+      C: 0.6
+    BaseXp: 1.25
+    XpExp: 0.48
+    Need: 3
+  - Name: Parry
+    IconId: Parry
+    Category: 2
+    Channel: 19
+    IsDivider: 1
+    Curve:
+      P: 1
+      L0: 16
+      C: 0.6
+    BaseXp: 1.25
+    XpExp: 0.48
+    Need: 2
+  - Name: Footwork
+    IconId: Footwork
+    Category: 2
+    Channel: 20
+    IsDivider: 0
+    Curve:
+      P: 1
+      L0: 16
+      C: 0.6
+    BaseXp: 1.25
+    XpExp: 0.48
+    Need: 2
+  - Name: Steadiness
+    IconId: Steadiness
+    Category: 2
+    Channel: 21
+    IsDivider: 1
+    Curve:
+      P: 1
+      L0: 16
+      C: 0.6
+    BaseXp: 1.25
+    XpExp: 0.48
+    Need: 2
+  - Name: Stonecutting
+    IconId: Stonecutting
+    Category: 5
+    Channel: 22
+    IsDivider: 0
+    Curve:
+      P: 1
+      L0: 16
+      C: 0.6
+    BaseXp: 1.25
+    XpExp: 0.48
+    Need: 9
+  - Name: Toolcare
+    IconId: Toolcare
+    Category: 4
+    Channel: 23
+    IsDivider: 1
+    Curve:
+      P: 1
+      L0: 16
+      C: 0.6
+    BaseXp: 1.25
+    XpExp: 0.48
+    Need: 9
+  - Name: Artisanry
+    IconId: Artisanry
+    Category: 4
+    Channel: 24
+    IsDivider: 0
+    Curve:
+      P: 1
+      L0: 16
+      C: 0.6
+    BaseXp: 1.25
+    XpExp: 0.48
+    Need: 8
+  - Name: Thrift
+    IconId: Thrift
+    Category: 4
+    Channel: 25
+    IsDivider: 1
+    Curve:
+      P: 1
+      L0: 16
+      C: 0.6
+    BaseXp: 1.25
+    XpExp: 0.48
+    Need: 8
+  - Name: Salvaging
+    IconId: Salvaging
+    Category: 4
+    Channel: 26
+    IsDivider: 0
+    Curve:
+      P: 1
+      L0: 16
+      C: 0.6
+    BaseXp: 1.25
+    XpExp: 0.48
+    Need: 8
+  - Name: Hearthkeeping
+    IconId: Hearthkeeping
+    Category: 3
+    Channel: 27
+    IsDivider: 0
+    Curve:
+      P: 1
+      L0: 16
+      C: 0.6
+    BaseXp: 1.25
+    XpExp: 0.48
+    Need: 10
+  - Name: Masonry
+    IconId: Masonry
+    Category: 5
+    Channel: 28
+    IsDivider: 0
+    Curve:
+      P: 1
+      L0: 16
+      C: 0.6
+    BaseXp: 1.25
+    XpExp: 0.48
+    Need: 9
+  - Name: Woodcraft
+    IconId: Woodcraft
+    Category: 5
+    Channel: 29
+    IsDivider: 0
+    Curve:
+      P: 1
+      L0: 16
+      C: 0.6
+    BaseXp: 1.25
+    XpExp: 0.48
+    Need: 9
+  - Name: Grip
+    IconId: Grip
+    Category: 5
+    Channel: 30
+    IsDivider: 0
+    Curve:
+      P: 1
+      L0: 16
+      C: 0.6
+    BaseXp: 1.25
+    XpExp: 0.48
+    Need: 5
+  - Name: Acclimation
+    IconId: Acclimation
+    Category: 6
+    Channel: 31
+    IsDivider: 1
+    Curve:
+      P: 1
+      L0: 16
+      C: 0.6
+    BaseXp: 1.25
+    XpExp: 0.48
+    Need: 10
+  - Name: Surefoot
+    IconId: Surefoot
+    Category: 0
+    Channel: 32
+    IsDivider: 1
+    Curve:
+      P: 1
+      L0: 16
+      C: 0.6
+    BaseXp: 1.25
+    XpExp: 0.48
+    Need: 4
+  - Name: Weatherproof
+    IconId: Weatherproof
+    Category: 6
+    Channel: 33
+    IsDivider: 1
+    Curve:
+      P: 1
+      L0: 16
+      C: 0.6
+    BaseXp: 1.25
+    XpExp: 0.48
+    Need: 10
+  - Name: Composure
+    IconId: Composure
+    Category: 7
+    Channel: 34
+    IsDivider: 1
+    Curve:
+      P: 1
+      L0: 16
+      C: 0.6
+    BaseXp: 1.25
+    XpExp: 0.48
+    Need: 11
+  - Name: Willpower
+    IconId: Willpower
+    Category: 7
+    Channel: 35
+    IsDivider: 1
+    Curve:
+      P: 1
+      L0: 16
+      C: 0.6
+    BaseXp: 1.25
+    XpExp: 0.48
+    Need: 11
+  - Name: Wayfinding
+    IconId: Wayfinding
+    Category: 9
+    Channel: 36
+    IsDivider: 0
+    Curve:
+      P: 1
+      L0: 16
+      C: 0.6
+    BaseXp: 1.25
+    XpExp: 0.48
+    Need: 4
+  - Name: Diplomacy
+    IconId: Diplomacy
+    Category: 8
+    Channel: 37
+    IsDivider: 0
+    Curve:
+      P: 1
+      L0: 16
+      C: 0.6
+    BaseXp: 1.25
+    XpExp: 0.48
+    Need: 12
+  - Name: Aptitude
+    IconId: Aptitude
+    Category: 9
+    Channel: 38
+    IsDivider: 0
+    Curve:
+      P: 1
+      L0: 16
+      C: 0.6
+    BaseXp: 1.25
+    XpExp: 0.48
+    Need: 12
+  xpSources:
+  - Action: 1
+    Skill: 0
+    Xp: 0.55
+  - Action: 1
+    Skill: 2
+    Xp: 0.3
+  - Action: 2
+    Skill: 3
+    Xp: 1
+  - Action: 2
+    Skill: 4
+    Xp: 1
+  - Action: 3
+    Skill: 9
+    Xp: 1
+  - Action: 3
+    Skill: 10
+    Xp: 1
+  - Action: 4
+    Skill: 15
+    Xp: 5
+  - Action: 5
+    Skill: 6
+    Xp: 0.5
+  - Action: 5
+    Skill: 5
+    Xp: 1
+  - Action: 6
+    Skill: 7
+    Xp: 0.6
+  - Action: 6
+    Skill: 8
+    Xp: 0.6
+  - Action: 7
+    Skill: 14
+    Xp: 2
+  - Action: 8
+    Skill: 12
+    Xp: 1
+  - Action: 8
+    Skill: 11
+    Xp: 0.5
+  - Action: 9
+    Skill: 13
+    Xp: 1
+  - Action: 11
+    Skill: 27
+    Xp: 1.5
+  - Action: 12
+    Skill: 24
+    Xp: 1.5
+  - Action: 12
+    Skill: 23
+    Xp: 1.5
+  - Action: 13
+    Skill: 1
+    Xp: 0.65
+  - Action: 14
+    Skill: 16
+    Xp: 1.5
+  - Action: 15
+    Skill: 17
+    Xp: 1.5
+  - Action: 16
+    Skill: 18
+    Xp: 1.5
+  - Action: 17
+    Skill: 19
+    Xp: 1.5
+  - Action: 18
+    Skill: 20
+    Xp: 1.5
+  - Action: 19
+    Skill: 21
+    Xp: 1.5
+  - Action: 20
+    Skill: 22
+    Xp: 1.5
+  - Action: 21
+    Skill: 25
+    Xp: 1.5
+  - Action: 22
+    Skill: 26
+    Xp: 0.45
+  - Action: 23
+    Skill: 28
+    Xp: 1.5
+  - Action: 24
+    Skill: 29
+    Xp: 1.5
+  - Action: 25
+    Skill: 30
+    Xp: 0.45
+  - Action: 26
+    Skill: 31
+    Xp: 0.45
+  - Action: 27
+    Skill: 32
+    Xp: 1.5
+  - Action: 28
+    Skill: 33
+    Xp: 0.45
+  - Action: 29
+    Skill: 34
+    Xp: 0.45
+  - Action: 30
+    Skill: 35
+    Xp: 0.45
+  - Action: 31
+    Skill: 36
+    Xp: 0.45
+  - Action: 32
+    Skill: 37
+    Xp: 1.5

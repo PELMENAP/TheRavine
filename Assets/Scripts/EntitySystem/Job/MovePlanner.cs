@@ -15,6 +15,9 @@ public struct PlanRequest
     public float2 Threat;
     public float2 Boid;
     public float  Radius;
+    public byte   Personal;
+    public float  Sight;
+    public float2 TerrainBias;
     public float  Curvature;
     public float  Side;
     public uint   Seed;
@@ -77,7 +80,7 @@ public struct PlanJob : IJobParallelFor
             if (d > 1e-3f) dir0 = to / d;
             radius = math.clamp(d, 0.5f, radius);
         }
-        if (flee && q.HasThreat != 0)
+        if (flee && q.HasThreat != 0 && q.Personal == 0)
             dir0 = math.normalizesafe(q.Origin - q.Threat, dir0);
 
         int   k     = math.max(1, W.Candidates);
@@ -93,17 +96,19 @@ public struct PlanJob : IJobParallelFor
             float t  = k == 1 ? 0f : c / (k - 1f) * 2f - 1f;
             float a  = t * W.SectorHalf + (u - 0.5f) * W.SectorHalf * 0.2f;
 
+            if (target && c == 0 && q.Personal != 0) a = 0f;
             math.sincos(a, out float sa, out float ca);
             float2 d   = new float2(dir0.x * ca - dir0.y * sa, dir0.x * sa + dir0.y * ca);
             float  len = target ? radius : radius * math.lerp(W.MinRadiusFraction, 1f, ((h >> 16) & 0xFFFF) * (1f / 65535f));
             float2 end = q.Origin + d * len;
 
-            float sm    = Atlas.SpeedModifier(end.x, end.y, d);
-            float cost  = len / math.max(sm, 0.05f) * invR;
+            // Personal steering uses the already perceived local gradient, never an unseen endpoint.
+            float cost = q.Personal != 0 ? (1f - math.dot(q.TerrainBias, d)) * len * invR
+                : len / math.max(Atlas.SpeedModifier(end.x, end.y, d), 0.05f) * invR;
             float food  = 0f;
             float dang  = 0f;
             float field = 0f;
-            if (nest.TryIndex(end, out int cell))
+            if ((q.Personal == 0 || len <= q.Sight) && nest.TryIndex(end, out int cell))
             {
                 food = nest.At(ColonyChannel.Food, cell);
                 dang = nest.At(ColonyChannel.Danger, cell);
@@ -143,10 +148,11 @@ public struct PlanJob : IJobParallelFor
 
 public sealed class MovePlanner : IDisposable
 {
+    public readonly TheRavine.EntitySystem.AI.Perception.SpatialMemory.Navigation Navigation = new();
     private NativeList<PlanRequest> _requests;
     private NativeArray<PlanResult> _results;
     private EntityModel[] _owners   = new EntityModel[32];
-    private float[]       _speed    = new float[32];
+    private float[]       _baseSpeed = new float[32];
     private float[]       _cost     = new float[32];
     private double[]      _deadline = new double[32];
     private float2[]      _points   = new float2[32];
@@ -164,7 +170,7 @@ public sealed class MovePlanner : IDisposable
 
     public void BindColonies(ColonyRegistry colonies) => _colonies = colonies;
 
-    public void Enqueue(EntityModel owner, in PlanRequest request, float speed, float energyCost, double deadline)
+    public void Enqueue(EntityModel owner, in PlanRequest request, float baseSpeed, float energyCost, double deadline)
     {
         int slot = owner.PlanSlot;
         if ((uint)slot >= (uint)_requests.Length || !ReferenceEquals(_owners[slot], owner))
@@ -176,11 +182,13 @@ public sealed class MovePlanner : IDisposable
         else _requests[slot] = request;
 
         _owners[slot]   = owner;
-        _speed[slot]    = speed;
+        _baseSpeed[slot] = baseSpeed;
         _cost[slot]     = energyCost;
         _deadline[slot] = deadline;
         owner.PlanSlot  = slot;
     }
+
+    internal bool WaitingForTerrain(EntityModel owner) => _motion != null && _motion.WaitingForTerrain(owner.ManagerIndex);
 
     public void Cancel(EntityModel owner)
     {
@@ -250,9 +258,17 @@ public sealed class MovePlanner : IDisposable
             owner.PlanSlot = -1;
 
             var r = _results[i];
-            float y = owner.Motor.Position().y;
+            float y = _motion.PositionOf(owner.ManagerIndex).y;
+            float ground = owner.CurrentGroundSpeed;
+            if (owner.Motor is EntityViewModel view)
+            {
+                view.Surface.Penalty = owner.Practice.SlopePenalty;
+                view.Surface.Running = _baseSpeed[i] >= owner.Tuning.RunSpeed;
+            }
+            float cost = _cost[i];
+            if (owner.FamiliarTrip || ground > 1f) cost /= owner.Practice.SpatialMemory;
             owner.Motor.BeginMove(new Vector3(r.End.x, y, r.End.y), new Vector3(r.Control.x, y, r.Control.y),
-                _speed[i], _cost[i], _deadline[i]);
+                _baseSpeed[i] * owner.SpeedMulOn(ground), cost, _deadline[i]);
         }
 
         _requests.Clear();
@@ -263,7 +279,7 @@ public sealed class MovePlanner : IDisposable
         if (n <= _owners.Length) return;
         int cap = math.ceilpow2(n);
         Array.Resize(ref _owners, cap);
-        Array.Resize(ref _speed, cap);
+        Array.Resize(ref _baseSpeed, cap);
         Array.Resize(ref _cost, cap);
         Array.Resize(ref _deadline, cap);
         Array.Resize(ref _points, cap);
@@ -271,6 +287,7 @@ public sealed class MovePlanner : IDisposable
 
     public void Dispose()
     {
+        Navigation.Dispose();
         if (_requests.IsCreated) _requests.Dispose();
         if (_results.IsCreated)  _results.Dispose();
     }

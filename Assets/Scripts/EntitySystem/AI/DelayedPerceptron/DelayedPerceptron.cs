@@ -55,6 +55,7 @@ public unsafe partial class DelayedPerceptron : IDisposable
     private NativeArray<byte>  _scratchTouched;
     private NativeArray<int>   _contrib;
     private NativeArray<int>   _applyNonFinite;
+    private int                _pendingApplyNeurons;
     private NativeArray<float> _groupAccum;
     private NativeArray<byte>  _groupTouched;
     private NativeArray<int>   _groupContrib;
@@ -621,19 +622,20 @@ public unsafe partial class DelayedPerceptron : IDisposable
         _tickets.Clear();
     }
 
-    public void ApplyAccumulatedGradients(float lr, float weightDecay, BrainDiagnostics diag)
+    internal JobHandle ScheduleApply(float lr, float weightDecay, in PlasticitySettings plasticity)
     {
-        if (!_contrib.IsCreated) return;
+        if (!_contrib.IsCreated) return default;
 
         int contributions = 0;
         for (int th = 0; th < _threads; th++) contributions += _contrib[th];
-        if (contributions == 0) return;
+        if (contributions == 0) return default;
 
         EnsureNative();
         var k = KernelPtr;
         int neurons = k->NeuronTotal;
+        _pendingApplyNeurons = neurons;
 
-        new PerceptronApplyJob
+        return new PerceptronApplyJob
         {
             Layout       = k,
             W            = WeightsPtr,
@@ -646,7 +648,16 @@ public unsafe partial class DelayedPerceptron : IDisposable
             NeuronTotal  = neurons,
             Inv          = lr / contributions,
             WeightDecay  = weightDecay,
-        }.Schedule(neurons, 8).Complete();
+            GradMag      = plasticity.Track ? GradientMagnitudes(neurons) : null,
+            InvCount     = 1f / contributions,
+        }.Schedule(neurons, 8);
+    }
+
+    internal void FinishApply(BrainDiagnostics diag, in PlasticitySettings plasticity)
+    {
+        int neurons = _pendingApplyNeurons;
+        if (neurons == 0) return;
+        _pendingApplyNeurons = 0;
 
         int nonFinite = 0;
         for (int i = 0; i < neurons; i++) nonFinite += _applyNonFinite[i];
@@ -656,6 +667,16 @@ public unsafe partial class DelayedPerceptron : IDisposable
 
         WeightVersion++;
         _managedStale = true;
+
+        if (plasticity.Track) StepPlasticity(in plasticity);
+    }
+
+    public void ApplyAccumulatedGradients(float lr, float weightDecay, BrainDiagnostics diag, in PlasticitySettings plasticity = default)
+    {
+        JobHandle handle = ScheduleApply(lr, weightDecay, in plasticity);
+        if (_pendingApplyNeurons == 0) return;
+        handle.Complete();
+        FinishApply(diag, in plasticity);
     }
 
     private int RouletteWheelSelection(ReadOnlySpan<float> probs, int count)
@@ -677,7 +698,7 @@ public unsafe partial class DelayedPerceptron : IDisposable
         return e;
     }
 
-    private static float SampleGaussian()
+    internal static float SampleGaussian()
     {
         float u1 = RavineRandom.RangeFloat(0.0001f, 0.9999f);
         float u2 = RavineRandom.RangeFloat(0.0001f, 0.9999f);
@@ -702,27 +723,8 @@ public unsafe partial class DelayedPerceptron : IDisposable
         for (int l = 0; l < L; l++)
         {
             int neurons = _layout.LayerSizes[l + 1];
-            int inputs  = _layout.LayerSizes[l];
-
-            float wScale   = MathF.Sqrt(2f / (neurons + inputs));
-            float tauScale = 0.1f / MathF.Sqrt(inputs);
-
             for (int n = 0; n < neurons; n++)
-            {
-                int wi = _layout.RowIndex(l, n);
-                for (int i = 0; i < inputs; i++)
-                {
-                    float u1 = RavineRandom.RangeFloat(0.0001f, 0.9999f);
-                    float u2 = RavineRandom.RangeFloat(0.0001f, 0.9999f);
-                    _wt[wi + (i << 1)]     = MathF.Sqrt(-2f * MathF.Log(u1))
-                                           * MathF.Cos(2f * MathF.PI * u2) * wScale;
-                    _wt[wi + (i << 1) + 1] = RavineRandom.RangeFloat(-tauScale, tauScale);
-                }
-
-                int bi = _layout.BiasIndex(l, n);
-                _bt[bi]     = RavineRandom.RangeFloat(-bRange, bRange);
-                _bt[bi | 1] = 0f;
-            }
+                NeuronRecycler.InitIncoming(_wt, _bt, _layout, l, n, bRange);
         }
 
         _nativeStale = true;
@@ -757,6 +759,7 @@ public unsafe partial class DelayedPerceptron : IDisposable
         if (_groupAccum.IsCreated)     _groupAccum.Dispose();
         if (_groupTouched.IsCreated)   _groupTouched.Dispose();
         if (_groupContrib.IsCreated)   _groupContrib.Dispose();
+        if (_gradMag.IsCreated)        _gradMag.Dispose();
         _nativeStale = true;
     }
 }

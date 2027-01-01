@@ -16,7 +16,9 @@ public partial class SharedHierarchicalBrain : IDisposable
 
     public const int PlanCount = PlanCatalog.Count;
 
-    public const int CoordAux = 2;
+    // Two outputs of the flock and the will: how strong a reflex the plan is worth holding back.
+    public const int CoordAux = 3;
+    public const int WillAux  = 2;
 
     public static int[] BuildCoordSizes(int combined) => new[] { combined, 32, 16, 16, PlanCount + 1 + CoordAux };
 
@@ -131,6 +133,11 @@ public partial class SharedHierarchicalBrain : IDisposable
     private bool _progressNovelty;
 
     public bool ProgressNovelty => _progressNovelty && _progress != null;
+
+    private bool _recycleNeurons;
+    private long _recycledReported;
+
+    public bool RecyclesNeurons => _recycleNeurons;
 
     private JobHandle _pending;
     private bool      _trainingScheduled;

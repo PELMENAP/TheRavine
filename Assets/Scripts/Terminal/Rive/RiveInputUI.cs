@@ -1,44 +1,43 @@
-using TMPro;
 using UnityEngine;
-using UnityEngine.UI;
+using UnityEngine.UIElements;
 
 namespace TheRavine.Base
 {
     public class RiveInputUI : MonoBehaviour
     {
-        [SerializeField] private TMP_InputField inputField;
-        [SerializeField] private Button submitButton;
+        private TextField inputField;
+        private RiveRuntime runtime;
+        private RavineLogger logger;
 
-        private RiveRuntime _runtime;
-        private RavineLogger _logger;
+        public void Build(VisualElement row)
+        {
+            inputField = UiKit.Input(row, 12);
+            inputField.AddToClassList("terminal-number");
+            inputField.RegisterCallback<KeyDownEvent>(e =>
+            {
+                if (e.keyCode != KeyCode.Return && e.keyCode != KeyCode.KeypadEnter) return;
+                e.StopImmediatePropagation();
+                Submit();
+            }, TrickleDown.TrickleDown);
+            UiKit.Press(row, "get", Submit);
+        }
 
         public void Initialize(RiveRuntime runtime, RavineLogger logger)
         {
-            _runtime = runtime;
-            _logger = logger;
-
-            submitButton.onClick.AddListener(OnSubmitInput);
+            this.runtime = runtime;
+            this.logger = logger;
         }
 
-
-        private void OnSubmitInput()
+        private void Submit()
         {
-            if (string.IsNullOrWhiteSpace(inputField.text))
+            if (!int.TryParse(inputField.value, out int value))
             {
-                _logger.LogWarning("Введите число");
+                logger.LogWarning("Введите целое число");
                 return;
             }
-
-            if (!int.TryParse(inputField.text, out int value))
-            {
-                _logger.LogWarning("Неверный формат числа");
-                return;
-            }
-
-            _runtime.PushInput(value);
-            
-            inputField.text = "";
-            inputField.ActivateInputField();
+            runtime.PushInput(value);
+            inputField.value = "";
+            AlwaysFocusedInput.Focus(inputField);
         }
     }
 }

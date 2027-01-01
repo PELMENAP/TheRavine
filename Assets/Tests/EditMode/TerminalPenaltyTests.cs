@@ -3,6 +3,7 @@ using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
 
+[Category("Balance")]
 public class TerminalPenaltyTests
 {
     private static readonly float[] Scales        = { -2f, -0.5f, 0f, 0.25f, 1f, 2f, 10f };
@@ -42,6 +43,7 @@ public class TerminalPenaltyTests
     }
 
     [Test]
+    [Category("Assets")]
     public void ProjectRulesPenaltyIsNonPositiveForEveryCause()
     {
         string[] guids = AssetDatabase.FindAssets("t:SimulationRules");
@@ -144,6 +146,7 @@ public class TerminalPenaltyTests
     }
 
     [Test]
+    [Category("Assets")]
     public void ProjectRulesLearningRateIsValid()
     {
         foreach (string guid in AssetDatabase.FindAssets("t:SimulationRules"))

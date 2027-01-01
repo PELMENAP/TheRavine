@@ -4,6 +4,7 @@ using TheRavine.Generator;
 using TheRavine.Extensions;
 using UnityEngine;
 
+[Category("Core")]
 public class FireMathTests
 {
     [Test]

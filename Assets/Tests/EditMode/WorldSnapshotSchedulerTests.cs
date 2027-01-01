@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Reflection;
 using NUnit.Framework;
 using TheRavine.Extensions;
 using TheRavine.Generator;
@@ -7,6 +6,7 @@ using TheRavine.ObjectControl;
 using UnityEngine;
 using Unity.Mathematics;
 
+[Category("Regression")]
 public class WorldSnapshotSchedulerTests
 {
     private sealed class TestMotor : IEntityMotor
@@ -42,12 +42,11 @@ public class WorldSnapshotSchedulerTests
         _subscriptions.Clear();
         _go = new GameObject("world snapshot scheduler");
         _map = _go.AddComponent<MapGenerator>();
-        var flags = BindingFlags.Instance | BindingFlags.NonPublic;
-        typeof(MapGenerator).GetField("chunkGenerationSettings", flags).SetValue(_map, new ChunkGenerationSettings());
-        _chunks = (LongDictionary<ChunkData>)typeof(MapGenerator).GetField("mapData", flags).GetValue(_map);
+        _map.SetTestSettings(new ChunkGenerationSettings());
+        _chunks = _map.TestChunks;
         _key = Position2Int.Pack(0, 0);
         _chunk = new ChunkData();
-        typeof(ChunkData).GetProperty("DetailLevel").SetValue(_chunk, (byte)0);
+        _chunk.DetailLevel = 0;
         _chunks[_key] = _chunk;
         _registry = ScriptableObject.CreateInstance<ObjectInfoRegistry>();
         _fuel = MakeFuel(Fuel);
@@ -74,14 +73,11 @@ public class WorldSnapshotSchedulerTests
     private static ObjectInfo MakeFuel(ushort id)
     {
         var info = ScriptableObject.CreateInstance<ObjectInfo>();
-        const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
         var item = ScriptableObject.CreateInstance<InventoryItemInfo>();
-        typeof(InventoryItemInfo).GetField("_isPlaceable", flags).SetValue(item, true);
-        typeof(ObjectInfo).GetField("id", flags).SetValue(info, id);
-        typeof(ObjectInfo).GetField("isFood", flags).SetValue(info, false);
-        typeof(ObjectInfo).GetField("inventoryItemInfo", flags).SetValue(info, item);
-        typeof(ObjectInfo).GetField("instanceType", flags).SetValue(info, InstanceType.Interactable);
-        typeof(ObjectInfo).GetField("objectCanBurn", flags).SetValue(info, true);
+        item.ConfigureForTests(null, placeable: true);
+        info.EditorAssignId(id);
+        info.ConfigurePlacementForTests(item);
+        info.EditorAssignCanBurn(true);
         return info;
     }
 
@@ -189,6 +185,7 @@ public class WorldSnapshotSchedulerTests
     }
 
     [Test]
+    [Category("Performance")]
     public void AgentWorldEditCycleDoesNotAllocate()
     {
         long cell = CellOf(8, 8);
@@ -205,6 +202,7 @@ public class WorldSnapshotSchedulerTests
     }
 
     [Test]
+    [Category("Performance")]
     public void AgentPickupAndDropMatchPlayerWorldEdits()
     {
         var oldRules = SimulationRules.IsBound ? SimulationRules.Active : null;
@@ -218,17 +216,11 @@ public class WorldSnapshotSchedulerTests
             var playerPickup = WorldEdits.TryPickUp(_map, _registry, self, rules.EatRange, cell, 0, true, true, out int id, out int amount);
             PlaceFuel(cell);
             var agent = new EntityModel();
-            var flags = BindingFlags.Instance | BindingFlags.NonPublic;
-            typeof(EntityModel).GetProperty("Motor").SetValue(agent, new TestMotor());
-            typeof(EntityModel).GetField("_map", flags).SetValue(agent, _map);
-            typeof(EntityModel).GetField("_objectRegistry", flags).SetValue(agent, _registry);
-            typeof(EntityModel).GetField("_objectValid", flags).SetValue(agent, true);
-            typeof(EntityModel).GetField("_objectPrefab", flags).SetValue(agent, Meat);
-            typeof(EntityModel).GetField("_objectPos", flags).SetValue(agent, self);
+            agent.BindObjectWorldForTests(_registry, _map, new TestMotor());
+            agent.SetObjectTargetForTests(Meat, self);
             Assert.IsFalse(agent.TryTakeObject());
             Assert.IsTrue(_map.TryGetObject(cell, out _));
-            typeof(EntityModel).GetField("_objectValid", flags).SetValue(agent, true);
-            typeof(EntityModel).GetField("_objectPrefab", flags).SetValue(agent, Fuel);
+            agent.SetObjectTargetForTests(Fuel, self);
             Assert.AreEqual(playerPickup == WorldEditResult.Ok, agent.TryTakeObject());
             Assert.AreEqual(id, agent.HeldObject);
             Assert.AreEqual(amount, agent.HeldAmount);
@@ -351,6 +343,31 @@ public class WorldSnapshotSchedulerTests
         Assert.AreEqual(0, _scheduler.PendingCount(Client));
     }
 
+    [Test]
+    [Category("Performance")]
+    public void StalledSenderReusesQueueAndSkipsPendingLookups()
+    {
+        int lookups = 0;
+        var scheduler = new WorldSnapshotScheduler(key => { lookups++; return _chunk; },
+            key => _chunk, (client, key) => 1UL);
+        scheduler.AddClient(Client);
+        scheduler.Request(Client, _key);
+        var subscriptions = new Dictionary<long, ulong> { [_key] = 1 };
+        AllocationAssert.Zero(() =>
+        {
+            scheduler.Request(Client, _key + 1);
+            scheduler.Cancel(Client, _key + 1);
+            scheduler.Request(Client, _key + 2);
+            scheduler.Cancel(Client, _key + 2);
+            scheduler.Scan(Client, subscriptions);
+        }, 200, "stalled snapshot queue");
+        Assert.AreEqual(0, lookups);
+        Assert.AreEqual(1, scheduler.PendingCount(Client));
+        Assert.Greater(scheduler.BuildPacket(Client, _packet), 0);
+        Assert.IsTrue(scheduler.WasSent(Client, _key));
+        scheduler.Clear();
+    }
+
     private const int HeightBytes = ChunkData.TerrainCells * sizeof(float);
 
     private sealed class Receiver
@@ -386,13 +403,15 @@ public class WorldSnapshotSchedulerTests
     {
         Subscribe(Client);
         byte[] first = Receive(Client);
-        Assert.AreEqual(1, first[4]);
+        CollectionAssert.AreEqual(ChunkSnapshotCodec.Capture(_chunk), first);
+        Assert.AreEqual(3, first[4]);
         Assert.GreaterOrEqual(first.Length, HeightBytes);
 
         Assert.IsTrue(_chunk.TryAddObject(MapGenerator.WorldToLocalIdxBuild(CellOf(6, 6)), new ObjectInstInfo(Vector3.zero, Meat, 1)));
         Assert.AreEqual(1, Scan(Client));
         byte[] followUp = Receive(Client);
-        Assert.AreEqual(0, followUp[4]);
+        CollectionAssert.AreEqual(ChunkSnapshotCodec.Capture(_chunk, false), followUp);
+        Assert.AreEqual(2, followUp[4]);
         Assert.Less(followUp.Length, HeightBytes);
     }
 
@@ -404,14 +423,14 @@ public class WorldSnapshotSchedulerTests
         Assert.IsTrue(_chunk.SetHeight(5, 3f));
         Assert.AreEqual(1, Scan(Client));
         byte[] edited = Receive(Client);
-        Assert.AreEqual(1, edited[4]);
+        Assert.AreEqual(3, edited[4]);
         using var replica = new ChunkData();
         Assert.IsTrue(ChunkSnapshotCodec.TryApply(replica, edited, out bool terrain));
         Assert.IsTrue(terrain);
         Assert.AreEqual(3f, replica.HeightRaw[5]);
 
         Subscribe(Client, 2UL);
-        Assert.AreEqual(1, Receive(Client)[4]);
+        Assert.AreEqual(3, Receive(Client)[4]);
     }
 
     [Test]
@@ -427,7 +446,7 @@ public class WorldSnapshotSchedulerTests
         Assert.IsTrue(_chunk.TryAddObject(MapGenerator.WorldToLocalIdxBuild(CellOf(6, 6)), new ObjectInstInfo(Vector3.zero, Meat, 1)));
         Assert.AreEqual(1, Scan(Client));
         byte[] objectsOnly = Receive(Client);
-        Assert.AreEqual(0, objectsOnly[4]);
+        Assert.AreEqual(2, objectsOnly[4]);
 
         Assert.IsTrue(ChunkSnapshotCodec.TryApply(replica, objectsOnly, out bool terrain));
         Assert.IsFalse(terrain);
@@ -449,7 +468,7 @@ public class WorldSnapshotSchedulerTests
         byte[] light = ChunkSnapshotCodec.Capture(_chunk, false);
         using var target = new ChunkData();
         byte[] flags = (byte[])light.Clone();
-        flags[4] = 2;
+        flags[4] = 4;
         Assert.IsFalse(ChunkSnapshotCodec.TryApply(target, flags));
         Assert.IsFalse(ChunkSnapshotCodec.TryApply(target, new[] { light[0], light[1], light[2], light[3], (byte)0 }));
         var truncated = new byte[light.Length - 1];

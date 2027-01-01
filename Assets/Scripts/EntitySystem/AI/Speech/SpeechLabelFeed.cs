@@ -151,7 +151,7 @@ public sealed class SpeechLabelFeed : MonoBehaviour
 
     private bool TryResolveView()
     {
-        if (_camera == null || !_camera.isActiveAndEnabled) _camera = Camera.main;
+        _camera = Camera.main;
         if (_map == null) ServiceLocator.Services.TryGet(out _map);
         return _camera != null && _map != null;
     }

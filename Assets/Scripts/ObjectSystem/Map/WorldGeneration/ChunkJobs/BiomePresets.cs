@@ -1,14 +1,7 @@
 using TheRavine.Generator;
+using UnityEngine;
 
-// Координаты биомов в пространстве (temperature, moisture) — схема Whittaker:
-//
-//  moisture
-//  1.0 │ Tundra  Taiga   TempRain  TropRain
-//  0.7 │ Tundra  TempFor TempFor   TropFor
-//  0.4 │ Steppe  Steppe  Savanna   Savanna
-//  0.0 │ Tundra  Desert  Desert    Desert
-//      └────────────────────────────────── temperature
-//        0.0     0.25    0.55      0.85
+// Biome coordinates are (temperature, moisture) on the Whittaker scheme.
 
 public static class BiomePresets
 {   
@@ -44,17 +37,23 @@ public static class BiomePresets
         riverBedHeight    = 0.08f
     };
 
-    public static BiomeSettings Tundra => new()
+    // Cold ground without snow, also the slopes of the mountains below the snow line.
+    public static BiomeSettings HeatherMoor => new()
     {
-        name             = "Tundra",
+        name             = "Heather Moor",
         minTemperature   = 0.00f,
         maxTemperature   = 0.25f,
         minMoisture      = 0.00f,
         maxMoisture      = 1.00f,
-        heightScale      = 0.50f,
-        heightOffset     = 0.18f,
-        hasRivers        = false,
-        riverBlend       = default
+        heightScale      = 0.85f,
+        heightOffset     = 0.08f,
+        hasRivers        = true,
+        riverBlend       = NarrowRiver,
+        relief           = new BiomeRelief { hills = 20f, crags = 32f },
+        rocks            = 0.5f,
+        albedoLayer      = 2,
+        tint             = new Color(0.86f, 0.68f, 0.84f, 1f),
+        grassTint        = new Color(0.78f, 0.42f, 0.72f, 1f)
     };
 
     public static BiomeSettings BorealForest => new()
@@ -67,7 +66,9 @@ public static class BiomePresets
         heightScale      = 0.75f,
         heightOffset     = 0.08f,
         hasRivers        = true,
-        riverBlend       = NarrowRiver
+        riverBlend       = NarrowRiver,
+        relief           = new BiomeRelief { hills = 38f, crags = 34f },
+        albedoLayer      = 2
     };
 
     public static BiomeSettings Steppe => new()
@@ -80,7 +81,9 @@ public static class BiomePresets
         heightScale      = 0.65f,
         heightOffset     = 0.10f,
         hasRivers        = true,
-        riverBlend       = NarrowRiver
+        riverBlend       = NarrowRiver,
+        relief           = new BiomeRelief { hills = 8f, gullies = 24f },
+        albedoLayer      = 1
     };
 
     public static BiomeSettings TemperateForest => new()
@@ -93,7 +96,9 @@ public static class BiomePresets
         heightScale      = 0.90f,
         heightOffset     = 0.06f,
         hasRivers        = true,
-        riverBlend       = WideRiver
+        riverBlend       = WideRiver,
+        relief           = new BiomeRelief { hills = 48f, crags = 16f },
+        albedoLayer      = 3
     };
 
     public static BiomeSettings TemperateRainforest => new()
@@ -106,7 +111,9 @@ public static class BiomePresets
         heightScale      = 1.10f,
         heightOffset     = 0.04f,
         hasRivers        = true,
-        riverBlend       = WideRiver
+        riverBlend       = WideRiver,
+        relief           = new BiomeRelief { hills = 26f, crags = 45f, gullies = 24f },
+        albedoLayer      = 4
     };
 
     public static BiomeSettings Desert => new()
@@ -119,7 +126,10 @@ public static class BiomePresets
         heightScale      = 0.55f,
         heightOffset     = 0.12f,
         hasRivers        = true,
-        riverBlend       = WadiRiver
+        riverBlend       = WadiRiver,
+        relief           = new BiomeRelief { mesas = 48f, dunes = 14f },
+        rocks            = 0.6f,
+        albedoLayer      = 8
     };
 
     public static BiomeSettings Savanna => new()
@@ -132,7 +142,10 @@ public static class BiomePresets
         heightScale      = 0.62f,
         heightOffset     = 0.09f,
         hasRivers        = true,
-        riverBlend       = NarrowRiver
+        riverBlend       = NarrowRiver,
+        relief           = new BiomeRelief { hills = 6f, crags = 26f, mesas = 36f },
+        rocks            = 0.3f,
+        albedoLayer      = 0
     };
 
     public static BiomeSettings TropicalForest => new()
@@ -145,7 +158,9 @@ public static class BiomePresets
         heightScale      = 0.85f,
         heightOffset     = 0.07f,
         hasRivers        = true,
-        riverBlend       = WideRiver
+        riverBlend       = WideRiver,
+        relief           = new BiomeRelief { hills = 42f, gullies = 32f },
+        albedoLayer      = 5
     };
 
     public static BiomeSettings TropicalRainforest => new()
@@ -158,7 +173,9 @@ public static class BiomePresets
         heightScale      = 1.15f,
         heightOffset     = 0.05f,
         hasRivers        = true,
-        riverBlend       = WideRiver
+        riverBlend       = WideRiver,
+        relief           = new BiomeRelief { hills = 18f, crags = 75f },
+        albedoLayer      = 6
     };
 
     public static BiomeSettings Wetlands => new()
@@ -171,12 +188,14 @@ public static class BiomePresets
         heightScale      = 0.45f,
         heightOffset     = 0.05f,
         hasRivers        = true,
-        riverBlend       = SwampRiver
+        riverBlend       = SwampRiver,
+        relief           = new BiomeRelief { hills = 5f, pools = 1f },
+        albedoLayer      = 9
     };
 
     public readonly static BiomeSettings[] All = new[]
     {
-        Tundra,
+        HeatherMoor,
         BorealForest,
         Steppe,
         TemperateForest,

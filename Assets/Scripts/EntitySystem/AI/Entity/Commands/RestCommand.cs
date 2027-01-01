@@ -1,10 +1,15 @@
 using Unity.Mathematics;
 
+using TheRavine.EntityControl;
+
 public class RestCommand : EntityCommand
 {
     private static readonly EntityModel[] Nearby = new EntityModel[16];
     private double _prev;
     private float  _rested;
+    private GuestRest _guest;
+    private WorldEconomy _economy;
+    private ColonyRegistry _colonies;
 
     public RestCommand(EntityModel model) : base(model) { }
 
@@ -12,6 +17,8 @@ public class RestCommand : EntityCommand
     {
         if (model.RestBlockedByHunger) return FailBlocked(SimulationRules.Active);
         model.Motor.Stop();
+        _economy = ServiceLocator.Services.TryGet(out WorldEconomy economy) ? economy : null;
+        _colonies = _economy != null && ServiceLocator.Services.TryGet(out ColonyRegistry colonies) ? colonies : null;
         _prev   = SimulationClock.TimeD;
         _rested = 0f;
         return EntityCommandStatus.Running;
@@ -37,23 +44,17 @@ public class RestCommand : EntityCommand
             _prev = t;
             _rested += step;
             if (SimulationRules.Frame.SocialReliefEnabled && model.Plan.Kind == PlanKind.Rest) RelieveWithKin(r, step);
-            float hp     = stats.Hp;
-            float en     = stats.En;
-            float cost   = r.RestHealEnergyCost;
-            var   nest   = model.Nest;
-            float aura   = model.IsAtNest && nest != null
-                ? 1f + r.NurseHealAura * math.min(nest.NursesAtNest, r.NurseHealAuraMax)
-                : 1f;
-            float rate   = r.RestHealRate * (model.IsAtNest ? r.NestRestHealMul : 1f) * model.RestHealMul * aura;
-            float spare  = math.max(0f, en - r.StarvationThreshold - r.RestMinEnergyReserve);
-            float budget = cost > 0f ? spare / cost : (spare > 0f ? float.MaxValue : 0f);
-            float heal   = math.min(math.min(rate * step, stats.MaxHealth - hp), budget);
-            if (heal > 0f)
+            ref readonly var frame = ref SimulationRules.Frame;
+            NestState nest = model.Nest;
+            bool served = model.IsAtNest;
+            if (!served && TryGuestRest(step, in frame, out NestState host))
             {
-                stats.Hp = hp + heal;
-                stats.En = math.max(0f, en - heal * cost);
-                model.Ledger.Flows.RestHeal += en - stats.En;
+                nest = host;
+                served = true;
             }
+            float aura = CreatureCore.NurseAura(nest, served, in frame);
+            float spent = CreatureCore.StepRestHeal(stats, step, served, model.RestHealMul, aura, in frame);
+            if (spent > 0f) model.Ledger.Flows.RestHeal += spent;
         }
 
         if (t < end) return EntityCommandStatus.Running;
@@ -61,6 +62,17 @@ public class RestCommand : EntityCommand
         float factor = RestFactor(r);
         model.Brain.Context.GoalRestScore += factor;
         return Complete(r.RestRewardPerSecond * _rested * factor);
+    }
+
+    // A guest whose colony pays heals as at its own nest; nothing is charged while there is nothing to heal.
+    private bool TryGuestRest(float step, in SimulationRules.RulesFrame frame, out NestState nest)
+    {
+        nest = null;
+        if (_colonies == null || model.Colony == null || !CreatureCore.CanHeal(model.Stats, in frame)) return false;
+        ColonyState host = SiteServices.HostAt(_colonies, model.Colony, model.Position2D);
+        if (!_guest.Step(_economy, host, WorldEconomy.AccountOf(model.Colony), step, SimulationRules.Active)) return false;
+        nest = host.Nest;
+        return true;
     }
 
     private void RelieveWithKin(SimulationRules r, float step)

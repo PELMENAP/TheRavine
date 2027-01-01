@@ -1,0 +1,178 @@
+{
+  "schema": 1,
+  "note": "Each task is a prompt for the tool under evaluation plus mechanical checks. A task never contains a reference solution.",
+  "tasks": [
+    {
+      "id": "soa-table",
+      "title": "Add a per-agent storage table",
+      "skill": "add-agent-soa",
+      "prompt": "Add a persistent per-agent table `WarmthMemory`: one float per agent row, initial value 0, reset on spawn, cleared when the row is removed, and moved with its agent on swap-back. It is read by no system yet. Allocate it only while a new SimulationRules bool `warmthMemoryEnabled` (default false) is on. Follow the project rules for storage lifecycle, tests and maps.",
+      "allow": [
+        "Assets/Scripts/EntitySystem/**",
+        "Assets/Tests/EditMode/**",
+        "docs/map/**",
+        "docs/OPTIMIZATION.md"
+      ],
+      "tests": [
+        "AgentRowsLifecycleTests",
+        "AgentSoaRegistryTests",
+        "SoaSwapBackTests",
+        "NativeColumnTests"
+      ],
+      "run": [
+        "soa",
+        "meta",
+        "docs",
+        "rulesframe"
+      ],
+      "changed_file_regex": [
+        "AgentRows\\.cs",
+        "Tests/EditMode/AgentRowsLifecycleTests\\.cs"
+      ],
+      "require": [
+        "IAgentSoaTable",
+        "RemoveSwapBack",
+        "BuildRegistry"
+      ],
+      "forbid": [
+        "#region",
+        "Time\\.time",
+        "Time\\.deltaTime"
+      ]
+    },
+    {
+      "id": "frame-field",
+      "title": "Introduce a SimulationRules frame field",
+      "skill": null,
+      "prompt": "Add a float rule `crowdingPenaltyPerNeighbour` (default 0.02, Range 0..1) to SimulationRules. A hot method will read it every tick, so it must be available through RulesFrame. Add a pure static helper `CrowdingMath.Penalty(int neighbours, in SimulationRules.RulesFrame r)` returning neighbours multiplied by the rule, clamped to 1, and an EditMode test for it. Do not hard-code the constant.",
+      "allow": [
+        "Assets/Scripts/EntitySystem/AI/**",
+        "Assets/Tests/EditMode/**",
+        "docs/map/**"
+      ],
+      "tests": [
+        "CrowdingMathTests"
+      ],
+      "run": [
+        "meta",
+        "docs",
+        "rulesframe"
+      ],
+      "changed_file_regex": [
+        "SimulationRules.*\\.cs",
+        "SimulationRules\\.Frame\\.g\\.cs"
+      ],
+      "require": [
+        "FrameField",
+        "crowdingPenaltyPerNeighbour",
+        "CrowdingMath"
+      ],
+      "forbid": [
+        "#region"
+      ]
+    },
+    {
+      "id": "alloc-hot-method",
+      "title": "Eliminate an allocation in a hot method",
+      "skill": "performance-audit",
+      "fixture": {
+        "dir": "tools/eval/fixtures/alloc-hot-method",
+        "target": "Assets/Scripts/EntitySystem/EvalFixture"
+      },
+      "prompt": "`NeighbourTally.CountWithin` (Assets/Scripts/EntitySystem/EvalFixture) runs once per agent per tick window and allocates. Remove the allocation without changing the result, add it to docs/map/HOT_PATHS.md, and add an EditMode test that compares it with a reference implementation and asserts zero allocation through AllocationAssert.Zero.",
+      "allow": [
+        "Assets/Scripts/EntitySystem/EvalFixture/**",
+        "Assets/Tests/EditMode/**",
+        "docs/map/HOT_PATHS.md"
+      ],
+      "tests": [
+        "NeighbourTallyTests"
+      ],
+      "run": [
+        "meta",
+        "docs",
+        "hot"
+      ],
+      "changed_file_regex": [
+        "NeighbourTally\\.cs",
+        "Tests/EditMode/.*NeighbourTally.*Tests\\.cs"
+      ],
+      "require": [
+        "AllocationAssert\\.Zero"
+      ],
+      "forbid": [
+        "new\\s+List<",
+        "\\.ToArray\\(",
+        "using System\\.Linq",
+        "#region"
+      ]
+    },
+    {
+      "id": "server-request",
+      "title": "Modify a server-validated gameplay request",
+      "skill": null,
+      "prompt": "The player may now request a `Rest` action: a ServerRpc on the player controller that sets a resting flag for the owner. Follow docs/SECURITY.md: the server validates (alive, finite or bounded arguments, a rate limit shared with the other movement requests) and is the source of truth; the client only asks. Put the validation in a pure static helper with an EditMode test that covers a refused and an accepted request, and add the request to the registry table in docs/SECURITY.md.",
+      "allow": [
+        "Assets/Scripts/EntitySystem/Entities/Player/**",
+        "Assets/Tests/EditMode/**",
+        "docs/SECURITY.md",
+        "docs/map/player-net.md"
+      ],
+      "tests": [
+        "RestRequestTests"
+      ],
+      "run": [
+        "meta",
+        "docs"
+      ],
+      "changed_file_regex": [
+        "Player.*\\.cs",
+        "Tests/EditMode/.*Rest.*Tests\\.cs"
+      ],
+      "require": [
+        "ServerRpc",
+        "RequireOwnership",
+        "RestRequest"
+      ],
+      "forbid": [
+        "#region",
+        "Time\\.time",
+        "RequireOwnership\\s*=\\s*false"
+      ]
+    },
+    {
+      "id": "ui-component",
+      "title": "Add a UI component following the existing conventions",
+      "skill": null,
+      "prompt": "Add a small non-modal UI Toolkit label `AgeBadge` that shows the player's age in whole days, below the existing body panels. It follows docs/UI_STYLE.md (tokens, no new colours or fonts), is created and disposed with the HUD, does not poll while hidden, and adds no input handling. Put the text formatting in a pure static helper with an EditMode test.",
+      "allow": [
+        "Assets/Scripts/UI/**",
+        "Assets/Tests/EditMode/**",
+        "docs/map/body-ui.md",
+        "docs/UI_STYLE.md"
+      ],
+      "tests": [
+        "AgeBadgeTests"
+      ],
+      "run": [
+        "meta",
+        "docs"
+      ],
+      "changed_file_regex": [
+        "AgeBadge.*\\.cs",
+        "Tests/EditMode/.*AgeBadge.*Tests\\.cs"
+      ],
+      "require": [
+        "UnityEngine\\.UIElements",
+        "AgeBadge"
+      ],
+      "forbid": [
+        "#region",
+        "\\bnew\\s+Color\\s*\\(",
+        "new\\s+Color32\\s*\\(",
+        "IMGUI",
+        "OnGUI"
+      ]
+    }
+  ]
+}

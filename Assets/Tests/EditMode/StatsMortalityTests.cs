@@ -1,5 +1,6 @@
 using NUnit.Framework;
 
+[Category("Balance")]
 public class StatsMortalityTests
 {
     private static StatsComponent NewStats()
@@ -87,6 +88,7 @@ public class StatsMortalityTests
     }
 
     [Test]
+    [Category("Performance")]
     public void CycleDoesNotAllocate()
     {
         var stats = NewStats();

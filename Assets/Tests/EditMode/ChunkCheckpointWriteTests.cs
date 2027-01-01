@@ -10,6 +10,7 @@ using TheRavine.Generator;
 using TheRavine.ObjectControl;
 using UnityEngine;
 
+[Category("Regression")]
 public class ChunkCheckpointWriteTests
 {
     private const int Seed = 42;
@@ -70,6 +71,47 @@ public class ChunkCheckpointWriteTests
         Assert.AreEqual(0, failed.Count);
         Assert.IsTrue(_store.TryRestore(key, _restored));
         Assert.IsTrue(_restored.TryGetObject(10, out _));
+    }
+
+    [Test]
+    public void AnImageKeepsTheMomentOfTheCaptureAndWritesTheSameBytes()
+    {
+        long key = Position2Int.Pack(1, 2);
+        long other = Position2Int.Pack(3, 2);
+        Assert.IsTrue(_source.TryAddObject(10, Info(1)));
+        _source.Ecology = new ChunkEcology { Fertility = 0.5f, SoilEnergy = 3f };
+        byte[] expected = _store.Serialize(key, _source);
+
+        var images = new ChunkImages();
+        images.Clear();
+        images.Add(other, _restored);
+        int row = images.Add(key, _source);
+        Assert.IsTrue(_source.TryAddObject(20, Info(2)));
+
+        var failed = new List<long>();
+        var batch = new List<ChunkStore.Capture> { new ChunkStore.Capture(key, images, row) };
+        _store.BeginWrites(batch);
+        Task.Run(() => _store.WriteCaptured(batch, failed)).Wait();
+
+        Assert.AreEqual(0, failed.Count);
+        CollectionAssert.AreEqual(expected, File.ReadAllBytes(FileOf(key)));
+    }
+
+    [Test]
+    public void AnEmptyChunkAfterAFullObjectBufferDoesNotThrow()
+    {
+        for (int i = 0; i < 64; i++) Assert.IsTrue(_source.TryAddObject(i, Info(i + 1)));
+
+        var images = new ChunkImages();
+        images.Add(Position2Int.Pack(1, 2), _source);
+        int emptyRow = images.Add(Position2Int.Pack(3, 2), _restored);
+
+        var batch = new List<ChunkStore.Capture> { new ChunkStore.Capture(Position2Int.Pack(3, 2), images, emptyRow) };
+        var failed = new List<long>();
+        _store.BeginWrites(batch);
+        Task.Run(() => _store.WriteCaptured(batch, failed)).Wait();
+
+        Assert.AreEqual(0, failed.Count);
     }
 
     [Test]

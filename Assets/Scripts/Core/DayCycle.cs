@@ -1,17 +1,17 @@
 using System;
 using System.Threading;
 using Cysharp.Threading.Tasks;
-using R3;
 using Unity.Netcode;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace TheRavine.Base
 {
     [RequireComponent(typeof(Light))]
     public class DayCycle : NetworkBehaviour, ISetAble
     {
-        public ReadOnlyReactiveProperty<bool> IsDay => isDay;
-        public ReadOnlyReactiveProperty<float> NormalizedTime => normalizedTime;
+        public IReadOnlyValue<bool> IsDay => isDay;
+        public IReadOnlyValue<float> NormalizedTime => normalizedTime;
 
         [SerializeField] private float speed = 1f;
         [SerializeField] private Gradient sunGradient;
@@ -20,18 +20,26 @@ namespace TheRavine.Base
         [SerializeField] private Transform secondSun;
         [SerializeField] private Material skyboxMaterial;
         [SerializeField, Range(0f, 1f)] private float cloudDim = 0.6f;
+        [Tooltip("Ambient light of the sky in the shadows, in gamma space: 0.6 is about a third of the sky. Zero leaves them black.")]
+        [SerializeField, Range(0f, 1.5f)] private float skyAmbient = 0.6f;
         private static readonly int WorldNightBlendId = Shader.PropertyToID("_WorldNightBlend");
-        private readonly static int nightBlendId = Shader.PropertyToID("_NightBlend");
+        private static readonly int nightBlendId = Shader.PropertyToID("_NightBlend");
+        private static readonly int MoonDirectionId = Shader.PropertyToID("_MoonDirection");
+        private static readonly int SunDirectionId = Shader.PropertyToID("_SunDirection");
+        private static readonly int SunLightColorId = Shader.PropertyToID("_SunLightColor");
+        private static readonly int LightningFlashId = Shader.PropertyToID("_LightningFlash");
+        private const float FlashCutoff = 0.01f;
         [SerializeField] private int awakeDelay = 1000;
         [SerializeField, Min(0.1f)] private float environmentUpdateInterval = 1.5f;
         private float nextEnvironmentUpdate;
         private readonly float rotationSpeedX = 360f;
 
         private readonly NetworkVariable<float> serverTime = new(0f, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
-        private readonly ReactiveProperty<bool> isDay = new(false);
-        private readonly ReactiveProperty<float> normalizedTime = new(0f);
+        private readonly ObservableValue<bool> isDay = new(false);
+        private readonly ObservableValue<float> normalizedTime = new(0f);
 
-        private Light sun;
+        private Light sun, oppositeLight;
+        private float oppositeIntensity;
         private CancellationTokenSource cts;
         private float localTime;
         private bool wasDay;
@@ -41,6 +49,12 @@ namespace TheRavine.Base
             ServiceLocator.Register(this);
             sun = GetComponent<Light>();
             WorldDayPhase.Sun = sun;
+            if (secondSun != null && secondSun.TryGetComponent(out Light other) && other.type == LightType.Directional)
+            {
+                oppositeLight = other;
+                oppositeIntensity = other.intensity;
+            }
+            PublishRate();
             cts = CancellationTokenSource.CreateLinkedTokenSource(token);
 
             if (IsServer)
@@ -48,6 +62,13 @@ namespace TheRavine.Base
 
             ClientLoop(cts.Token).Forget();
             return UniTask.CompletedTask;
+        }
+
+        public bool SetPhase(float phase)
+        {
+            if (disposed || !IsSpawned || !IsServer || !float.IsFinite(phase)) return false;
+            serverTime.Value = Mathf.Repeat(phase, 1f);
+            return true;
         }
 
         public void BreakUp()
@@ -60,7 +81,12 @@ namespace TheRavine.Base
             if (disposed) return;
             disposed = true;
             WorldDayPhase.Clear();
-            if (GraphicsDeviceAvailability.HasDevice) Shader.SetGlobalFloat(WorldNightBlendId, 0f);
+            if (GraphicsDeviceAvailability.HasDevice)
+            {
+                Shader.SetGlobalFloat(WorldNightBlendId, 0f);
+                Shader.SetGlobalVector(SunDirectionId, Vector4.zero);
+                Shader.SetGlobalVector(SunLightColorId, Vector4.zero);
+            }
 
             serverTime?.Dispose();
             isDay?.Dispose();
@@ -75,16 +101,25 @@ namespace TheRavine.Base
             try
             {
                 await UniTask.Delay(awakeDelay, cancellationToken: token);
+                double seen = SimulationClock.TimeD;
+                bool simulated = false;
                 while (!token.IsCancellationRequested)
                 {
-                    float t = (serverTime.Value + DayConstants.DeltaTime / DayConstants.TimeScale * speed) % 1f;
+                    // Menu and standalone scenes may not run EntityManager, the only caller of SimulationClock.Advance.
+                    double now = SimulationClock.TimeD;
+                    if (now > 0d || SimulationClock.DeltaTime > 0f) simulated = true;
+                    else if (now == 0d) simulated = false;
+                    float dt = simulated ? Mathf.Max((float)(now - seen), 0f) : Time.deltaTime;
+                    seen = now;
+
+                    float t = DayConstants.NextPhase(serverTime.Value, dt, speed);
                     serverTime.Value = t;
 
-                    bool nowDay = t >= DayConstants.DayStart && t <= DayConstants.DayEnd;
+                    bool nowDay = DayConstants.IsDay(t);
                     if (wasDay != nowDay)
                         wasDay = nowDay;
 
-                    await UniTask.WaitForFixedUpdate(cancellationToken: token);
+                    await UniTask.Yield(PlayerLoopTiming.Update, token);
                 }
             }
             catch (OperationCanceledException) { }
@@ -105,8 +140,9 @@ namespace TheRavine.Base
                     localTime = Mathf.Repeat(localTime + diff * Mathf.Min(dt * 5f, 1f), 1f);
                     normalizedTime.Value = localTime;
                     WorldDayPhase.Value = localTime;
+                    PublishRate();
 
-                    bool nowDay = localTime >= DayConstants.DayStart && localTime <= DayConstants.DayEnd;
+                    bool nowDay = DayConstants.IsDay(localTime);
                     isDay.Value = nowDay;
 
                     if (GraphicsDeviceAvailability.HasDevice) ApplyVisuals(localTime);
@@ -117,22 +153,39 @@ namespace TheRavine.Base
             catch (OperationCanceledException) { }
         }
 
+        private void PublishRate() => WorldDayPhase.Rate = Mathf.Max(speed, 0f) / DayConstants.TimeScale;
+
         private void ApplyVisuals(float t)
         {
+#if UNITY_EDITOR
+            if (SkyCover.CaptureCamera != null) return;
+#endif
             float xAngle = t * rotationSpeedX;
             transform.localRotation = Quaternion.Euler(xAngle, 0, 0);
-            secondSun.localRotation = Quaternion.Euler(xAngle - 180f, 0, 0);
+            if (secondSun != null) secondSun.localRotation = Quaternion.Euler(xAngle - 180f, 0, 0);
+            if (oppositeLight != null)
+                oppositeLight.intensity = oppositeIntensity * DayConstants.HorizonGain(-oppositeLight.transform.forward.y);
 
             sun.color = sunGradient.Evaluate(t);
-            sun.intensity = intensityCurve.Evaluate(t) * (1f - SkyCover.Value * cloudDim);
+            sun.intensity = Mathf.Max(0f, intensityCurve.Evaluate(t) * (1f - SkyCover.Value * cloudDim))
+                * DayConstants.HorizonGain(-sun.transform.forward.y);
 
             float nightBlend = nightBlendCurve.Evaluate(t);
+            Vector3 sunDir = -sun.transform.forward;
+            Vector3 moonDir = secondSun != null ? -secondSun.forward : -sunDir;
             skyboxMaterial.SetFloat(nightBlendId, nightBlend);
+            skyboxMaterial.SetVector(MoonDirectionId, new Vector4(moonDir.x, moonDir.y, moonDir.z, 0f));
+            Shader.SetGlobalVector(SunDirectionId, new Vector4(sunDir.x, sunDir.y, sunDir.z, 1f));
+            Color sunLinear = sun.color.linear;
+            Shader.SetGlobalVector(SunLightColorId, new Vector4(sunLinear.r, sunLinear.g, sunLinear.b, 1f));
             Shader.SetGlobalFloat(WorldNightBlendId, nightBlend);
 
-            if (Time.unscaledTime >= nextEnvironmentUpdate)
+            // A flash caught by the update would light every shadow until the next one.
+            if (Time.unscaledTime >= nextEnvironmentUpdate && Shader.GetGlobalFloat(LightningFlashId) < FlashCutoff)
             {
                 nextEnvironmentUpdate = Time.unscaledTime + environmentUpdateInterval;
+                if (RenderSettings.ambientMode == AmbientMode.Skybox) RenderSettings.ambientIntensity = skyAmbient;
+                SkyGlobals.Publish(skyboxMaterial);
                 DynamicGI.UpdateEnvironment();
             }
         }
@@ -141,8 +194,16 @@ namespace TheRavine.Base
     public static class DayConstants
     {
         public const float TimeScale = 600f;
-        public const float DayStart = 0.55f;
-        public const float DayEnd = 0.95f;
-        public const float DeltaTime = 0.02f;
+        // The sun of DayCycle rises at phase 0, stands highest at 0.25 and sets at 0.5.
+        public const float DayStart = 0f;
+        public const float DayEnd = 0.5f;
+
+        public static float HorizonGain(float elevation) =>
+            Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0f, 0.05f, elevation));
+
+        public static bool IsDay(float phase) => phase >= DayStart && phase <= DayEnd;
+
+        public static float NextPhase(float phase, float dt, float speed)
+            => Mathf.Repeat(phase + dt / TimeScale * speed, 1f);
     }
 }

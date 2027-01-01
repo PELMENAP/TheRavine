@@ -1,7 +1,9 @@
+using System.Linq;
 using System.IO;
 using NUnit.Framework;
 using Unity.Mathematics;
 
+[Category("Core")]
 public class PlanTerminationTests
 {
     private SimulationRules _rules;
@@ -136,7 +138,10 @@ public class PlanTerminationTests
         Assert.IsFalse(off.Contains("perf_"));
         Assert.IsTrue(on.StartsWith(off));
         var extra = on.Substring(off.Length).TrimStart(',').Split(',');
-        CollectionAssert.AreEqual(PerfRecorders.Columns, extra);
-        Assert.AreEqual(PerfRecorders.Markers.Length, PerfRecorders.Columns.Length);
+        Assert.AreEqual(PerfRecorders.Columns.Length + SchedulingCounters.Columns.Length, extra.Length);
+        CollectionAssert.AreEqual(PerfRecorders.Columns, extra.Take(PerfRecorders.Columns.Length).ToArray());
+        CollectionAssert.AreEqual(SchedulingCounters.Columns, extra.Skip(PerfRecorders.Columns.Length).ToArray());
+        foreach (string marker in PerfRecorders.Markers)
+            Assert.Contains("perf_" + PerfRecorders.Snake(marker) + "_ms", PerfRecorders.Columns, marker);
     }
 }

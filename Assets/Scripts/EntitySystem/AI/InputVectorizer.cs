@@ -34,6 +34,8 @@ public struct VectorizerFrame
     public float  FoodInfected;
     public float  Carrying;
     public float  HeldObject;
+    public float  BuildNeed;
+    public float  HeldMaterial;
     public float  NestStorage;
     public float  LocalDanger;
     public float  Alarm;
@@ -51,6 +53,7 @@ public struct VectorizerFrame
     public int    Caste;
     public float[] SpeechBag;
     public float[] Predisposition;
+    public float[] Skills;
     public float2 SpeechDir;
     public float  SpeechDist;
     public float  SpeechKin;
@@ -60,6 +63,10 @@ public struct VectorizerFrame
     public float[] PlanRewardEma;
     public float  Season;
     public float  WinterApproach;
+    public ObjectTraits SeenThing;
+    public ObjectTraits HeldThing;
+    public float3 Belief;
+    public CraftSense Craft;
 }
 
 public class InputVectorizer : IDisposable
@@ -70,14 +77,27 @@ public class InputVectorizer : IDisposable
     public const int DirectionOffset = TraceOffset + ActionCount;
     public const int DirectionSlots  = 16;
     public const int StateOffset     = DirectionOffset + DirectionSlots;
-    public const int StateSlots      = 14;
+    public const int StateSlots      = 16;
     public const int TailOffset      = StateOffset + StateSlots;
     public const int SpeechSlots     = SimulationRules.SpeechVocab + 5;
     public const int TailSlots       = 45 + SpeechSlots;
     public const int PlanEmaOffset   = TailOffset + TailSlots;
     public const int SeasonOffset    = PlanEmaOffset + PlanCatalog.Count;
     public const int PredispositionOffset = SeasonOffset + 2;
-    public const int VectorSize      = PredispositionOffset + SimulationRules.PredispositionSize;
+    public const int SkillOffset     = PredispositionOffset + SimulationRules.PredispositionSize;
+    public const int SkillSlots      = (int)SkillChannel.Count - 1;
+    public const int TraitOffset     = SkillOffset + SkillSlots;
+    public const int TraitSlots      = 5;
+    // Force of the reflexes that press on the body, by InstinctBits.GroupOf. Written after the instinct job, by EntityModel.ApplyInstinct.
+    public const int DemandOffset    = TraitOffset + 2 * TraitSlots;
+    public const int DemandSlots     = InstinctBits.GroupCount;
+    // What the creature's own formula says (KnowledgeSystem.Belief): now, the gain of being at the nest, whether there is one.
+    public const int BeliefOffset    = DemandOffset + DemandSlots;
+    public const int BeliefSlots     = 3;
+    // The last attempt at making a thing (match, six errors), hearth, frost, what the present mix promises.
+    public const int CraftOffset     = BeliefOffset + BeliefSlots;
+    public const int CraftSlots      = MaterialVector.Axes + 4;
+    public const int VectorSize      = CraftOffset + CraftSlots;
 
     private float _maxHealth;
     private float _maxEnergy;
@@ -157,7 +177,9 @@ public class InputVectorizer : IDisposable
         v[s + 10] = f.AtNest;
         v[s + 11] = f.NeighborViralLoad;
         v[s + 12] = rules.MaskStressInput ? 0f : f.Stress;
-        v[s + 13] = f.HeldObject;
+        v[s + 13] = f.BuildNeed;
+        v[s + 14] = f.HeldMaterial;
+        v[s + 15] = f.HeldObject;
 
         int idx = TailOffset;
         v[idx++] = math.saturate(f.InDanger);
@@ -214,7 +236,33 @@ public class InputVectorizer : IDisposable
         var pre = f.Predisposition;
         for (int i = 0; i < SimulationRules.PredispositionSize; i++)
             v[PredispositionOffset + i] = pre != null && i < pre.Length ? pre[i] : 0f;
+
+        var skills = f.Skills;
+        for (int i = 0; i < SkillSlots; i++)
+            v[SkillOffset + i] = skills != null && i < skills.Length ? skills[i] : 0f;
+
+        WriteThing(in f.SeenThing, TraitOffset);
+        WriteThing(in f.HeldThing, TraitOffset + TraitSlots);
+        for (int i = 0; i < DemandSlots; i++) v[DemandOffset + i] = 0f;
+        for (int i = 0; i < BeliefSlots; i++) v[BeliefOffset + i] = f.Belief[i];
+
+        int craft = CraftOffset;
+        v[craft++] = f.Craft.Match;
+        for (int i = 0; i < MaterialVector.Axes; i++) v[craft++] = f.Craft.Error[i];
+        v[craft++] = f.Craft.Hearth;
+        v[craft++] = f.Craft.Frost;
+        v[craft]   = f.Craft.Expected;
         return v;
+    }
+
+    private void WriteThing(in ObjectTraits t, int idx)
+    {
+        var v = _vector;
+        v[idx]     = t.Weight;
+        v[idx + 1] = t.Burn;
+        v[idx + 2] = t.Nutrition;
+        v[idx + 3] = t.Toxicity;
+        v[idx + 4] = t.Solid ? 1f : 0f;
     }
 
     private void WriteTerrain(in TerrainSample t, ref int idx)

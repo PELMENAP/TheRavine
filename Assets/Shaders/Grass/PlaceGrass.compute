@@ -1,6 +1,7 @@
 #pragma kernel PlaceGrass
 
 #include "Assets/Shaders/Include/BiomeCommon.hlsl"
+#include "Assets/Shaders/Include/SnowLine.hlsl"
 
 struct InstanceData
 {
@@ -52,7 +53,7 @@ float terrainInvHeight;
 float4 climateTemperatureRange;
 float4 climateMoistureRange;
 
-float4 cullPlanes[4];
+float4 cullPlanes[6];
 float3 viewOrigin;
 float4 grassFade;
 float cullMargin;
@@ -212,7 +213,7 @@ void PlaceGrass(uint3 id : SV_DispatchThreadID)
         if (keep <= 0.0) return;
 
         [unroll]
-        for (int plane = 0; plane < 4; plane++)
+        for (int plane = 0; plane < 6; plane++)
         {
             if (dot(cullPlanes[plane].xyz, blade) + cullPlanes[plane].w < -cullMargin) return;
         }
@@ -227,6 +228,7 @@ void PlaceGrass(uint3 id : SV_DispatchThreadID)
     float climateDensity = ClimateRange(climate.x, climateTemperatureRange) * ClimateRange(climate.y, climateMoistureRange);
 
     float densityMultiplier = smoothstep(densityMinThreshold, densityMaxThreshold, noiseValue) * climateDensity;
+    densityMultiplier *= 1.0 - SnowAtHeight(float3(worldX, height, worldZ), 0.0);
     float finalDensity = density * densityMultiplier;
 
     InstanceData instance;

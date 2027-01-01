@@ -5,6 +5,7 @@ using UnityEngine;
 using TheRavine.EntityControl;
 using TheRavine.Inventory;
 
+[Category("Core")]
 public class PlayerEatingTests
 {
     private const BindingFlags Flags = BindingFlags.Instance | BindingFlags.NonPublic;
@@ -30,7 +31,7 @@ public class PlayerEatingTests
         stats.FillComponent(100f, 100f);
         var mortality = new MortalityComponent(stats);
         _body = new PlayerBody();
-        var genes = GeneticParameters.Default;
+        var genes = GeneticParameters.Neutral;
         genes.SatedFill = 0.5f;
         _body.Configure(in genes, 0f, 0u, stats, mortality, null, SimulationRules.Active);
         _digestion = new DigestionComponent();
@@ -52,8 +53,7 @@ public class PlayerEatingTests
     {
         var info = ScriptableObject.CreateInstance<ObjectInfo>();
         typeof(ObjectInfo).GetField("id", Flags).SetValue(info, id);
-        typeof(ObjectInfo).GetField("isFood", Flags).SetValue(info, food);
-        typeof(ObjectInfo).GetField("foodKind", Flags).SetValue(info, kind);
+        info.ConfigureFoodForTests(kind, food);
         if (!withItem) return info;
         var item = ScriptableObject.CreateInstance<InventoryItemInfo>();
         typeof(InventoryItemInfo).GetField("_id", Flags).SetValue(item, name);

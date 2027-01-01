@@ -1,6 +1,6 @@
 using NUnit.Framework;
-using Unity.Mathematics;
 
+[Category("Balance")]
 public class PredispositionTests
 {
     [SetUp]
@@ -8,7 +8,7 @@ public class PredispositionTests
 
     private static GeneticParameters Parent(float a, float b, float c)
     {
-        var p = GeneticParameters.Default;
+        var p = GeneticParameters.Neutral;
         p.MutationChance = 0f;
         p.Predisposition0 = a;
         p.Predisposition1 = b;
@@ -90,7 +90,7 @@ public class PredispositionTests
         };
 
         var v = vectorizer.Vectorize(in frame, times, in TerrainSample.Invalid);
-        Assert.AreEqual(InputVectorizer.PredispositionOffset + SimulationRules.PredispositionSize, v.Length);
+        Assert.AreEqual(InputVectorizer.VectorSize, v.Length);
         Assert.AreEqual(0.25f, v[InputVectorizer.PredispositionOffset]);
         Assert.AreEqual(-0.5f, v[InputVectorizer.PredispositionOffset + 1]);
         Assert.AreEqual(0.75f, v[InputVectorizer.PredispositionOffset + 2]);

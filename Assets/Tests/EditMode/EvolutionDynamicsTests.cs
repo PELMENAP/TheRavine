@@ -3,6 +3,7 @@ using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
 
+[Category("Balance")]
 public class EvolutionDynamicsTests
 {
     private const int K = (int)VarianceAxis.Count;
@@ -108,6 +109,7 @@ public class EvolutionDynamicsTests
     [Test]
     public void ReseedDonorIsChosenInsideTheSameArm()
     {
+        SetField(_baseRules, "linkedCrossoverFraction", 0f);
         SimulationRules.Bind(_baseRules);
         var registry = new ColonyRegistry();
         try

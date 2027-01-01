@@ -2,6 +2,7 @@ using NUnit.Framework;
 using TheRavine.Generator;
 using TheRavine.ViewControl;
 
+[Category("Core")]
 public class GrassLodBandsTests
 {
     private const int Window = 384;

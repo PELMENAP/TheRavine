@@ -2,26 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
-using System.Runtime.CompilerServices;
-using Unity.Collections;
-using Unity.Collections.LowLevel.Unsafe;
-using UnityEngine;
-using UnityEngine.Events;
-
-using TheRavine.Extensions;
+using Unity.Profiling;
 using TheRavine.Base;
-using TheRavine.ObjectControl;
-using TheRavine.EntityControl;
-using TheRavine.Events;
-using TheRavine.ViewControl;
-using R3;
+using TheRavine.Generator.EndlessGenerators;
 
 namespace TheRavine.Generator
 {
-    using EndlessGenerators;
-    using TheRavine.Base;
-    using Unity.Mathematics;
-
     public partial class MapGenerator
     {
         private void FlushDirty()
@@ -43,6 +29,7 @@ namespace TheRavine.Generator
             boundRegistry = registry;
             boundWorldId = registry.GetCurrentWorldId();
             chunkStore = ChunkStore.ForWorld(boundWorldId, seed, Ravine);
+            if (registry.InScene && WorldAuthority.IsAuthority) chunkStore.BeginSession();
             registry.WorldRenamed += OnWorldRenamed;
         }
 
@@ -61,7 +48,7 @@ namespace TheRavine.Generator
         private bool CanPersistChunks()
         {
             if (WorldAuthority.IsRemoteClient) replicaWorld = true;
-            return !replicaWorld;
+            return !replicaWorld && (boundRegistry == null || boundRegistry.CanWriteSession);
         }
 
         public void BindChunkEcology(Action<long, ChunkData> capture, Action<long> restore)
@@ -73,50 +60,74 @@ namespace TheRavine.Generator
         }
 
         private readonly List<ChunkCapture> capturedChunks = new();
+        private readonly List<ChunkStore.Capture> checkpointBatch = new();
+        private readonly ChunkImages checkpointImages = new();
+        private static readonly ProfilerMarker CheckpointMarker = new("MapGenerator.CaptureChunks");
 
         private async UniTask CheckpointChunksAsync(CancellationToken ct)
         {
             if (chunkStore == null || !CanPersistChunks()) return;
             ct.ThrowIfCancellationRequested();
+            string stage = boundRegistry?.CheckpointStage;
+            if (stage == null) SaveExplored();
+            else if (explored != null) explored.Stage(stage, seed, boundRegistry);
 
-            var batch = new List<ChunkStore.Capture>();
+            var batch = checkpointBatch;
+            batch.Clear();
             capturedChunks.Clear();
-            foreach (var kv in mapData)
-            {
-                ChunkData cd = kv.Value;
-                if (!cd.NeedsSave) continue;
+            checkpointImages.Clear();
+            using (CheckpointMarker.Auto())
+                foreach (var kv in mapData)
+                {
+                    ChunkData cd = kv.Value;
+                    if (!cd.NeedsSave) continue;
 
-                CaptureChunkEcology?.Invoke(kv.Key, cd);
-                randomTicks?.StampActive(kv.Key, cd);
-                batch.Add(new ChunkStore.Capture(kv.Key, chunkStore.Serialize(kv.Key, cd)));
-                capturedChunks.Add(new ChunkCapture(kv.Key, cd));
-            }
-            if (batch.Count == 0) return;
+                    CaptureChunkEcology?.Invoke(kv.Key, cd);
+                    randomTicks?.StampActive(kv.Key, cd);
+                    batch.Add(new ChunkStore.Capture(kv.Key, checkpointImages, checkpointImages.Add(kv.Key, cd)));
+                    capturedChunks.Add(new ChunkCapture(kv.Key, cd));
+                }
+            if (batch.Count == 0 && stage == null) return;
 
             ChunkStore store = chunkStore;
-            // The dirty flags of a captured chunk stay set until its own write is confirmed; the chunk therefore keeps an owner
-            // of its changes (the next checkpoint or the eviction save) if the worker fails or aborts.
+            // Dirty flags of a captured chunk stay set until its own write is confirmed.
+            // A failed or aborted worker therefore leaves the changes to the next checkpoint or eviction.
             var failed = new List<long>();
             var committed = new HashSet<long>();
             int expected = capturedChunks.Count;
             store.BeginWrites(batch);
             try
             {
-                await UniTask.RunOnThreadPool(() => store.WriteCaptured(batch, failed, committed));
+                await UniTask.RunOnThreadPool(() =>
+                {
+                    if (batch.Count != 0) store.WriteCaptured(batch, failed, committed, stage);
+                    if (stage != null) store.StageEvictions(stage);
+                });
             }
             finally
             {
                 await UniTask.SwitchToMainThread();
-                ChunkCaptureLedger.Acknowledge(capturedChunks, committed, LiveChunk);
+                // Only the ledger is needed for deferred acknowledgement.
+                batch.Clear();
+                checkpointImages.Clear();
+                if (stage == null) ChunkCaptureLedger.Acknowledge(capturedChunks, committed, LiveChunk);
+                else if (boundRegistry != null)
+                {
+                    boundRegistry.AfterCheckpoint(store.CommitEvictions);
+                    boundRegistry.AfterCheckpoint(() => ChunkCaptureLedger.Acknowledge(capturedChunks, committed, LiveChunk));
+                }
             }
             if (committed.Count != expected) throw new System.IO.IOException($"Failed to save {expected - committed.Count} chunks");
         }
 
+        private void SaveExplored() => explored?.Save(ExploredRelief.PathFor(boundWorldId), seed);
+
         private ChunkData LiveChunk(long key) => mapData.TryGetValue(key, out ChunkData chunk) ? chunk : null;
 
-        private void SaveModifiedChunks(bool checkpoint = false)
+        internal void SaveModifiedChunks(bool checkpoint = false)
         {
             if (chunkStore == null || !CanPersistChunks()) return;
+            SaveExplored();
 
             foreach (var kv in mapData)
             {

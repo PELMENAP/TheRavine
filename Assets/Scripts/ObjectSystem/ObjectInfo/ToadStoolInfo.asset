@@ -25,6 +25,7 @@ MonoBehaviour:
   foodKind: 0
   evolutionStep: {fileID: 11400000}
   additionalOccupiedCells: []
+  buildGrid: 0
   placementKind: 0
   onDeathPattern: {fileID: 0}
   onPickUpPattern: {fileID: 0}
@@ -39,3 +40,22 @@ MonoBehaviour:
   collisionSteps: {x: 1, y: 1, z: 1}
   collisionOffsetSteps: {x: 0, y: 0, z: 0}
   objectCanBurn: 1
+  woodKind: 0
+  emitsWhenHeld: 0
+  flameSeconds: 0
+  strikeMul: 1
+  expectedUses: 0
+  weight: 0
+  stoneSize: 0
+  needsTool: 0
+  mineSpeed: 0
+  isMaterial: 1
+  material:
+    hardness: 0.1
+    binding: 0.15
+    energy: 0.35
+    conductivity: 0.1
+    bioactivity: 0.95
+    mass: 0.2
+  yieldMul: 1
+  isCrafted: 0

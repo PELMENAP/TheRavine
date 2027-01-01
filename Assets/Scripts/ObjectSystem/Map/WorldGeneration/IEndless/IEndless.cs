@@ -1,4 +1,5 @@
 using System;
+using TheRavine.Generator;
 using TheRavine.ViewControl;
 
 public interface IEndless : IDisposable
@@ -12,4 +13,9 @@ public interface IEndless : IDisposable
 public interface IViewDirectional
 {
     void SetSector(ViewSector sector);
+}
+
+public interface ISunCaster
+{
+    void SetSunReach(SunReach reach);
 }

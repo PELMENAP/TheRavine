@@ -1,10 +1,7 @@
 using System;
 using System.IO;
-using Unity.Collections;
 using Unity.Mathematics;
 using UnityEngine;
-
-using TheRavine.ObjectControl;
 
 namespace TheRavine.Generator
 {
@@ -12,27 +9,29 @@ namespace TheRavine.Generator
     {
         private const int Magic = 0x53565243;
         private const byte HeightsFlag = 1;
-        public const int MaxBytes = 4 + 1 + ChunkData.TerrainCells * (4 + 8) + ChunkData.BuildCells * ObjectInfo.MaxLevels * 64 + 8;
+        private const byte AppearanceFlag = 2;
+        public const int MaxBytes = 4 + 1 + ChunkData.TerrainCells * (4 + 8) + ChunkData.MaxObjects * 65 + 8;
 
-        public static unsafe byte[] Capture(ChunkData chunk, bool includeHeights = true)
+        public static byte[] Capture(ChunkData chunk, bool includeHeights = true)
         {
             using var stream = new MemoryStream(includeHeights ? ChunkData.TerrainCells * sizeof(float) + 1024 : 1024);
             using var writer = new BinaryWriter(stream);
+            Write(writer, chunk, includeHeights);
+            return stream.ToArray();
+        }
+
+        internal static unsafe void Write(BinaryWriter writer, ChunkData chunk, bool includeHeights)
+        {
             writer.Write(Magic);
-            writer.Write(includeHeights ? HeightsFlag : (byte)0);
+            writer.Write((byte)(AppearanceFlag | (includeHeights ? HeightsFlag : 0)));
             if (includeHeights)
                 for (int i = 0; i < ChunkData.TerrainCells; i++) writer.Write(chunk.HeightRaw[i]);
-            var edits = chunk.HeightEdits.GetKeyValueArrays(Allocator.Temp);
-            try
+            writer.Write(chunk.HeightEdits.Count);
+            foreach (var edit in chunk.HeightEdits)
             {
-                writer.Write(edits.Length);
-                for (int i = 0; i < edits.Length; i++)
-                {
-                    writer.Write(edits.Keys[i]);
-                    writer.Write(edits.Values[i]);
-                }
+                writer.Write(edit.Key);
+                writer.Write(edit.Value);
             }
-            finally { edits.Dispose(); }
             writer.Write(chunk.Objects.Length);
             for (int i = 0; i < chunk.Objects.Length; i++)
             {
@@ -47,25 +46,35 @@ namespace TheRavine.Generator
                 writer.Write(obj.BaseLevel);
                 writer.Write(obj.Levels);
                 writer.Write((byte)obj.SecondaryCount);
-                for (int j = 0; j < obj.SecondaryCount; j++) writer.Write(obj.SecondaryIdxs[j]);
+                writer.Write(obj.AppearanceId);
+                for (int j = 0; j < obj.SecondaryCount; j++) writer.Write((int)obj.SecondaryIdxs[j]);
             }
-            return stream.ToArray();
         }
 
         public static bool TryApply(ChunkData chunk, byte[] payload) => TryApply(chunk, payload, out _);
 
-        public static unsafe bool TryApply(ChunkData chunk, byte[] payload, out bool terrainChanged)
+        public static bool TryApply(ChunkData chunk, byte[] payload, out bool terrainChanged)
         {
             terrainChanged = false;
             if (chunk == null || payload == null || payload.Length > MaxBytes) return false;
             using var staged = new ChunkData();
+            return TryApply(chunk, payload, staged, out terrainChanged);
+        }
+
+        internal static unsafe bool TryApply(ChunkData chunk, byte[] payload, ChunkData staged, out bool terrainChanged)
+        {
+            terrainChanged = false;
+            if (payload == null || payload.Length > MaxBytes) return false;
+            if (staged.Objects.Length != 0) staged.ClearObjects();
+            staged.HeightEdits.Clear();
             try
             {
                 using var stream = new MemoryStream(payload, false);
                 using var reader = new BinaryReader(stream);
                 if (reader.ReadInt32() != Magic) return false;
                 byte flags = reader.ReadByte();
-                if ((flags & ~HeightsFlag) != 0) return false;
+                if ((flags & ~(HeightsFlag | AppearanceFlag)) != 0) return false;
+                bool appearances = (flags & AppearanceFlag) != 0;
                 bool heights = (flags & HeightsFlag) != 0;
                 if (heights)
                 {
@@ -83,11 +92,11 @@ namespace TheRavine.Generator
                     int cell = reader.ReadInt32();
                     float height = reader.ReadSingle();
                     if ((uint)cell >= ChunkData.TerrainCells || !math.isfinite(height) ||
-                        staged.HeightEdits.ContainsKey(cell) || (heights && height != staged.HeightRaw[cell])) return false;
-                    staged.HeightEdits[cell] = height;
+                        (heights && height != staged.HeightRaw[cell]) || !staged.HeightEdits.TryAdd(cell, height)) return false;
                 }
                 int objects = reader.ReadInt32();
-                if (objects < 0 || objects > ChunkData.BuildCells * ObjectInfo.MaxLevels) return false;
+                if (objects < 0 || objects > ChunkData.MaxObjects) return false;
+                Span<int> secondaryBuf = stackalloc int[ObjectInstInfo.MaxSecondary];
                 for (int i = 0; i < objects; i++)
                 {
                     int prefab = reader.ReadInt32();
@@ -98,40 +107,38 @@ namespace TheRavine.Generator
                     var obj = new ObjectInstInfo(new Vector3(x, y, z), prefab, amount)
                     {
                         PrimaryIdx = primary, SpawnConfig = spawn, BaseLevel = baseLevel, Levels = levels,
-                        SecondaryCount = secondary
+                        SecondaryCount = secondary, AppearanceId = appearances ? reader.ReadUInt16() : (ushort)0
                     };
-                    for (int j = 0; j < secondary; j++) obj.SecondaryIdxs[j] = reader.ReadInt32();
-                    if (!staged.TryAddObject(primary, in obj, new ReadOnlySpan<int>(obj.SecondaryIdxs, secondary), levels, baseLevel)) return false;
+                    for (int j = 0; j < secondary; j++)
+                    {
+                        int sec = reader.ReadInt32();
+                        if ((uint)sec >= ChunkData.BuildCells) return false;
+                        obj.SecondaryIdxs[j] = (ushort)sec;
+                        secondaryBuf[j] = sec;
+                    }
+                    if (!staged.TryAddObject(primary, in obj, secondaryBuf[..secondary], levels, baseLevel)) return false;
                 }
                 if (stream.Position != stream.Length) return false;
                 chunk.ClearObjects();
-                var staging = staged.HeightEdits.GetKeyValueArrays(Allocator.Temp);
-                try
+                if (heights)
                 {
-                    if (heights)
-                    {
-                        chunk.HeightEdits.Clear();
-                        for (int i = 0; i < ChunkData.TerrainCells; i++) chunk.HeightRaw[i] = staged.HeightRaw[i];
-                        for (int i = 0; i < staging.Length; i++) chunk.RestoreHeight(staging.Keys[i], staging.Values[i]);
-                        chunk.WaterRingStamp = 0;
-                        terrainChanged = true;
-                    }
-                    else
-                    {
-                        for (int i = 0; i < staging.Length; i++)
-                        {
-                            int cell = staging.Keys[i];
-                            if (chunk.HeightRaw[cell] == staging.Values[i] && chunk.HeightEdits.ContainsKey(cell)) continue;
-                            chunk.RestoreHeight(cell, staging.Values[i]);
-                            terrainChanged = true;
-                        }
-                    }
+                    chunk.HeightEdits.Clear();
+                    chunk.HeightRaw.CopyFrom(staged.HeightRaw);
+                    chunk.HeightsReplaced();
+                    terrainChanged = true;
                 }
-                finally { staging.Dispose(); }
+                foreach (var edit in staged.HeightEdits)
+                {
+                    int cell = edit.Key;
+                    if (!heights && chunk.HeightRaw[cell] == edit.Value && chunk.HeightEdits.ContainsKey(cell)) continue;
+                    chunk.RestoreHeight(cell, edit.Value);
+                    terrainChanged = true;
+                }
                 for (int i = 0; i < staged.Objects.Length; i++)
                 {
                     ObjectInstInfo obj = staged.Objects[i];
-                    chunk.TryAddObject(obj.PrimaryIdx, in obj, new ReadOnlySpan<int>(obj.SecondaryIdxs, obj.SecondaryCount), obj.Levels, obj.BaseLevel);
+                    for (int j = 0; j < obj.SecondaryCount; j++) secondaryBuf[j] = obj.SecondaryIdxs[j];
+                    chunk.TryAddObject(obj.PrimaryIdx, in obj, secondaryBuf[..obj.SecondaryCount], obj.Levels, obj.BaseLevel);
                 }
                 return true;
             }

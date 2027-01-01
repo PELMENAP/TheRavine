@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using TheRavine.EntityControl.Virology;
 
+[Category("Core")]
 public class ViralPayloadPoolTests
 {
     [Test]

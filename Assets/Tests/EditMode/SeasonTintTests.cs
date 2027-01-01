@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using UnityEngine;
 
+[Category("Core")]
 public class SeasonTintTests
 {
     private SimulationRules _rules;

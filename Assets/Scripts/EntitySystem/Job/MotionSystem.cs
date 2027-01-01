@@ -1,9 +1,11 @@
 using System;
+using System.Collections.Generic;
 using Unity.Burst;
 using Unity.Collections;
 using Unity.Collections.LowLevel.Unsafe;
 using Unity.Jobs;
 using Unity.Mathematics;
+using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.Jobs;
 using TheRavine.Extensions;
@@ -34,6 +36,9 @@ public struct MotionState
     public float  PathCost;
     public float  Energy;
     public float  Pending;
+    public float3 PracticeSeconds;
+    public float SlopePenalty;
+    public byte Running;
     public int    Frame;
     public byte   Done;
     public byte   Arrived;
@@ -214,9 +219,9 @@ public struct MotionJob : IJobParallelFor
 
         if (s.Frame == 0)
         {
-            s.SpeedModifier = Atlas.SpeedModifier(pos.x, pos.z, dir);
+            s.SpeedModifier = SkillPractice.Ground(Atlas.SpeedModifier(pos.x, pos.z, dir), s.SlopePenalty);
             float aboveWater = MapGenerator.AboveWater(in Ravine, Atlas.SampleHeight(pos.x, pos.z), pos.z, WaterLevel);
-            s.WaterSpeed = MapGenerator.WaterModifier(aboveWater, WaterSpeedMul);
+            s.WaterSpeed = SkillPractice.Ground(MapGenerator.WaterModifier(aboveWater, WaterSpeedMul), s.SlopePenalty);
             s.WaterDrain = MapGenerator.WaterModifier(aboveWater, WaterDrainMul);
         }
         if (++s.Frame >= SpeedResampleFrames) s.Frame = 0;
@@ -276,6 +281,7 @@ public struct MotionJob : IJobParallelFor
         Positions[owner] = pos;
 
         float len = math.length(step);
+        if (len > 0f) s.PracticeSeconds += new float3(Dt, s.Running != 0 ? Dt : 0f, s.SpeedModifier < 1f || s.WaterSpeed < 1f ? Dt : 0f);
         if (SoundStride > 0f && len > 0f && math.distancesq(pos, SoundListener) < SoundRadiusSq)
         {
             float travelled = SoundTravel[owner] + math.min(len, SoundStride);
@@ -326,21 +332,36 @@ public sealed unsafe class MotionSystem : IDisposable
     private const int   JobBatch            = 16;
 
     private static readonly int4 Unwindowed = new int4(int.MinValue);
+    private static readonly ProfilerMarker AtlasMarker = new("MotionSystem.SyncAtlas");
 
     private NativeList<MotionState>          _states;
     private NativeList<int>                  _owners;
     private NativeArray<float3>              _positions;
     private NativeArray<int>                 _motionOf;
+    private readonly ulong[]                 _activeSlots;
     private NativeArray<float>               _soundTravel;
     private TransformAccessArray             _transforms;
     private NativeParallelHashMap<long, int> _atlasIndex;
     private NativeList<HeightChunk>          _atlasChunks;
+    private readonly List<ChunkData>         _atlasSources;
     private NativeArray<CollisionShape>      _noShapes;
 
     private SurfaceMotor[] _motors;
     private int4[]         _windows;
+    private Knockback[]    _knockbacks;
+    private int            _knockbackCount;
     private int            _atlasStamp;
-    private int            _lastTouchFrame;
+
+    private struct Knockback
+    {
+        public int       Slot;
+        public Transform Transform;
+        public float2    Velocity;
+        public float     Left;
+        public float     Duration;
+        public float     HeightOffset;
+    }
+    private int            _lastTouchFrame = -1;
     private MapGenerator   _map;
     private int    _count;
     private double _lastTime;
@@ -360,14 +381,17 @@ public sealed unsafe class MotionSystem : IDisposable
         _owners      = new NativeList<int>(capacity, Allocator.Persistent);
         _positions   = new NativeArray<float3>(capacity, Allocator.Persistent);
         _motionOf    = new NativeArray<int>(capacity, Allocator.Persistent);
+        _activeSlots = new ulong[(capacity - 1) / 64 + 1];
         _soundTravel = new NativeArray<float>(capacity, Allocator.Persistent);
         for (int i = 0; i < capacity; i++) _motionOf[i] = -1;
         _transforms  = new TransformAccessArray(capacity);
         _atlasIndex  = new NativeParallelHashMap<long, int>(capacity, Allocator.Persistent);
         _atlasChunks = new NativeList<HeightChunk>(capacity, Allocator.Persistent);
+        _atlasSources = new List<ChunkData>(capacity);
         _noShapes    = new NativeArray<CollisionShape>(1, Allocator.Persistent);
         _motors      = new SurfaceMotor[capacity];
         _windows     = new int4[capacity];
+        _knockbacks  = new Knockback[16];
         _lastTime    = SimulationClock.TimeD;
     }
 
@@ -375,9 +399,11 @@ public sealed unsafe class MotionSystem : IDisposable
     {
         _map        = map;
         _atlasStamp = int.MinValue;
+        _lastTouchFrame = -1;
     }
 
     public NativeArray<float3> Positions => _positions;
+    internal ReadOnlySpan<ulong> ActiveSlots => _activeSlots;
 
     public float3 PositionOf(int slot)
         => _positions.IsCreated && (uint)slot < (uint)_positions.Length ? _positions[slot] : float3.zero;
@@ -397,6 +423,7 @@ public sealed unsafe class MotionSystem : IDisposable
 
         int moving = _motionOf[index];
         if (moving >= 0) Finish(moving);
+        RemapKnockback(index, last);
 
         if (index != last)
         {
@@ -404,9 +431,14 @@ public sealed unsafe class MotionSystem : IDisposable
             _soundTravel[index] = _soundTravel[last];
             int movedMotion = _motionOf[last];
             _motionOf[index] = movedMotion;
-            if (movedMotion >= 0) _owners[movedMotion] = index;
+            if (movedMotion >= 0)
+            {
+                _owners[movedMotion] = index;
+                _activeSlots[index >> 6] |= 1ul << (index & 63);
+            }
         }
         _motionOf[last]  = -1;
+        _activeSlots[last >> 6] &= ~(1ul << (last & 63));
         _positions[last] = default;
         _soundTravel[last] = 0f;
     }
@@ -422,6 +454,7 @@ public sealed unsafe class MotionSystem : IDisposable
             var s = state;
             var prev = _states[idx];
             s.Pending     += prev.Pending;
+            s.PracticeSeconds += prev.PracticeSeconds;
             s.CurrentSpeed = prev.CurrentSpeed;
             _states[idx] = s;
             return true;
@@ -438,6 +471,7 @@ public sealed unsafe class MotionSystem : IDisposable
         _owners.Add(slot);
         _transforms.Add(tr);
         _motionOf[slot] = _count;
+        _activeSlots[slot >> 6] |= 1ul << (slot & 63);
         _motors[_count] = motor;
         _windows[_count] = Unwindowed;
         motor.MotionIndex = _count;
@@ -459,11 +493,27 @@ public sealed unsafe class MotionSystem : IDisposable
     internal float2 VelocityOf(int index)
         => (uint)index < (uint)_count ? _states[index].Velocity : float2.zero;
 
+    internal bool WaitingForTerrain(int slot)
+    {
+        if (!_motionOf.IsCreated || (uint)slot >= (uint)_motionOf.Length) return false;
+        int motion = _motionOf[slot];
+        return (uint)motion < (uint)_count && _states[motion].Held != 0;
+    }
+
     public float2 VelocityBySlot(int slot)
     {
         if (!_motionOf.IsCreated || (uint)slot >= (uint)_motionOf.Length) return float2.zero;
         int motion = _motionOf[slot];
         return (uint)motion < (uint)_count ? _states[motion].Velocity : float2.zero;
+    }
+
+    internal float3 TakePractice(int index)
+    {
+        var state = _states[index];
+        float3 seconds = state.PracticeSeconds;
+        state.PracticeSeconds = default;
+        _states[index] = state;
+        return seconds;
     }
 
     internal float TakePending(int index)
@@ -476,74 +526,150 @@ public sealed unsafe class MotionSystem : IDisposable
         return p;
     }
 
+    public void ApplyKnockback(int slot, Transform tr, float heightOffset, float2 direction, float speed, float seconds)
+    {
+        if (_disposed || _map == null || (uint)slot >= (uint)_positions.Length) return;
+        if (!(speed > 0f) || !(seconds > 0f) || math.lengthsq(direction) < 1e-6f) return;
+        float2 velocity = math.normalizesafe(direction) * speed;
+        for (int i = 0; i < _knockbackCount; i++)
+        {
+            if (_knockbacks[i].Slot != slot) continue;
+            _knockbacks[i].Transform = tr;
+            _knockbacks[i].HeightOffset = heightOffset;
+            _knockbacks[i].Velocity = velocity;
+            _knockbacks[i].Duration = seconds;
+            _knockbacks[i].Left = seconds;
+            return;
+        }
+        if (_knockbackCount == _knockbacks.Length)
+            Array.Resize(ref _knockbacks, Math.Max(_knockbacks.Length << 1, 16));
+        _knockbacks[_knockbackCount++] = new Knockback
+        {
+            Slot = slot,
+            Transform = tr,
+            HeightOffset = heightOffset,
+            Velocity = velocity,
+            Duration = seconds,
+            Left = seconds
+        };
+    }
+
+    private void RemapKnockback(int removed, int last)
+    {
+        for (int i = _knockbackCount - 1; i >= 0; i--)
+        {
+            int slot = _knockbacks[i].Slot;
+            if (slot == removed) _knockbacks[i] = _knockbacks[--_knockbackCount];
+            else if (slot == last) _knockbacks[i].Slot = removed;
+        }
+    }
+
+    private void StepKnockbacks(float dt)
+    {
+        const float margin = AtlasMarginCells * MapGenerator.TerrainScale;
+        var obstacles = Obstacles;
+        int touchInterval = _map.EvictionTouchInterval;
+        float bodyRadius = SimulationRules.Frame.AgentBodyRadius;
+        float bodyHeight = SimulationRules.Frame.AgentBodyHeight;
+        float stepUp = SimulationRules.Frame.AgentStepUp;
+        for (int i = _knockbackCount - 1; i >= 0; i--)
+        {
+            ref Knockback k = ref _knockbacks[i];
+            float3 pos = _positions[k.Slot];
+            if (!AppendWindow(WindowOf(pos.x, pos.z, margin), true, touchInterval)) continue;
+            var atlas = new HeightAtlas { Index = _atlasIndex, Chunks = _atlasChunks.AsArray() };
+            float frac = k.Left / math.max(k.Duration, 1e-4f);
+            float2 next = pos.xz + k.Velocity * (frac * dt);
+            float feet = pos.y - k.HeightOffset;
+            if (obstacles.Any)
+                ObstacleQuery.ResolveSwept(ref atlas, in obstacles, pos.xz, ref next, bodyRadius, feet, feet + bodyHeight, stepUp, out _);
+            pos.x = next.x;
+            pos.z = next.y;
+            float groundY = atlas.SampleHeight(pos.x, pos.z);
+            if (ObstacleQuery.Support(ref atlas, in obstacles, next, bodyRadius, feet, stepUp, out float top) && top > groundY)
+                groundY = top;
+            pos.y = groundY + k.HeightOffset;
+            _positions[k.Slot] = pos;
+            if (k.Transform != null) k.Transform.position = pos;
+            k.Left -= dt;
+            if (k.Left <= 0f) _knockbacks[i] = _knockbacks[--_knockbackCount];
+        }
+    }
+
     public void Step(float audioStride = 0f)
     {
         double now = SimulationClock.TimeD;
         float  dt  = (float)(now - _lastTime);
         _lastTime = now;
 
-        if (_disposed || _count == 0 || dt <= 0f) return;
+        if (!IsAlive || (_count == 0 && _knockbackCount == 0) || dt <= 0f) return;
 
         float maxDt = SimulationRules.Frame.MaxCycleDt;
         if (dt > maxDt) dt = maxDt;
 
-        SyncAtlas();
+        SyncAtlas(_map.EvictionTouchInterval);
 
-        var states = _states.AsArray();
-        var director = WorldSoundDirector.Instance;
-        bool audible = audioStride > 0f && director != null && director.HasListener;
-        float radius = audible ? director.MaxHearingRadius : 0f;
-
-        var move = new MotionJob
+        if (_count > 0)
         {
-            States              = states,
-            Owners              = _owners.AsArray(),
-            Positions           = _positions,
-            SoundTravel         = _soundTravel,
-            SoundListener       = audible ? (float3)director.ListenerPosition : default,
-            SoundRadiusSq       = radius * radius,
-            SoundStride         = audible ? audioStride : 0f,
-            Atlas               = new HeightAtlas { Index = _atlasIndex, Chunks = _atlasChunks.AsArray() },
-            Obstacles           = Obstacles,
-            BodyRadius          = SimulationRules.Frame.AgentBodyRadius,
-            BodyHeight          = SimulationRules.Frame.AgentBodyHeight,
-            StepUp              = SimulationRules.Frame.AgentStepUp,
-            CatchUpMul          = SimulationRules.Frame.ObstacleCatchUpMul,
-            Now                 = now,
-            Dt                  = dt,
-            MinSpeedModifier      = MinSpeedModifier,
-            SpeedResampleFrames   = SpeedResampleFrames,
-            BlockedSpeedThreshold = SimulationRules.Frame.BlockedSpeedThreshold,
-            BlockedSeconds        = SimulationRules.Frame.BlockedSeconds,
-            WaterLevel            = SimulationRules.Frame.WaterLevel,
-            Ravine                = _map.Ravine,
-            WaterSpeedMul         = SimulationRules.Frame.WaterSpeedMul,
-            WaterDrainMul         = SimulationRules.Frame.WaterDrainMul,
-        }.Schedule(_count, JobBatch);
+            var states = _states.AsArray();
+            var director = WorldSoundDirector.Instance;
+            bool audible = audioStride > 0f && director != null && director.HasListener;
+            float radius = audible ? director.MaxHearingRadius : 0f;
 
-        new MotionApplyJob { Owners = _owners.AsArray(), Positions = _positions }.Schedule(_transforms, move).Complete();
-
-        for (int i = _count - 1; i >= 0; i--)
-        {
-            MotionState state = _states[i];
-            if (audible && state.SoundStep != 0)
+            var move = new MotionJob
             {
-                float3 source = _positions[_owners[i]];
-                source.y -= state.HeightOffset;
-                float speed = math.saturate(state.CurrentSpeed / math.max(state.Speed, 0.01f));
-                WorldContactAudio.Submit(director, _map, SoundCue.Footstep, (Vector3)source,
-                    state.SoundStep == 2, 1f, speed);
+                States              = states,
+                Owners              = _owners.AsArray(),
+                Positions           = _positions,
+                SoundTravel         = _soundTravel,
+                SoundListener       = audible ? (float3)director.ListenerPosition : default,
+                SoundRadiusSq       = radius * radius,
+                SoundStride         = audible ? audioStride : 0f,
+                Atlas               = new HeightAtlas { Index = _atlasIndex, Chunks = _atlasChunks.AsArray() },
+                Obstacles           = Obstacles,
+                BodyRadius          = SimulationRules.Frame.AgentBodyRadius,
+                BodyHeight          = SimulationRules.Frame.AgentBodyHeight,
+                StepUp              = SimulationRules.Frame.AgentStepUp,
+                CatchUpMul          = SimulationRules.Frame.ObstacleCatchUpMul,
+                Now                 = now,
+                Dt                  = dt,
+                MinSpeedModifier      = MinSpeedModifier,
+                SpeedResampleFrames   = SpeedResampleFrames,
+                BlockedSpeedThreshold = SimulationRules.Frame.BlockedSpeedThreshold,
+                BlockedSeconds        = SimulationRules.Frame.BlockedSeconds,
+                WaterLevel            = SimulationRules.Frame.WaterLevel,
+                Ravine                = _map.Ravine,
+                WaterSpeedMul         = SimulationRules.Frame.WaterSpeedMul,
+                WaterDrainMul         = SimulationRules.Frame.WaterDrainMul,
+            }.Schedule(_count, JobBatch);
+
+            new MotionApplyJob { Owners = _owners.AsArray(), Positions = _positions }.Schedule(_transforms, move).Complete();
+
+            for (int i = _count - 1; i >= 0; i--)
+            {
+                MotionState state = _states[i];
+                if (audible && state.SoundStep != 0)
+                {
+                    float3 source = _positions[_owners[i]];
+                    source.y -= state.HeightOffset;
+                    float speed = math.saturate(state.CurrentSpeed / math.max(state.Speed, 0.01f));
+                    WorldContactAudio.Submit(director, _map, SoundCue.Footstep, (Vector3)source,
+                        state.SoundStep == 2, 1f, speed);
+                }
+                if (state.Done != 0) Finish(i);
             }
-            if (state.Done != 0) Finish(i);
         }
+
+        if (_knockbackCount > 0) StepKnockbacks(dt);
     }
 
     public HeightAtlas PrepareAtlas(float2[] points, int count, float margin)
     {
         if (!_disposed && _map != null)
         {
-            SyncAtlas();
-            for (int i = 0; i < count; i++) AppendWindow(WindowOf(points[i].x, points[i].y, margin), false);
+            int touchInterval = _map.EvictionTouchInterval;
+            SyncAtlas(touchInterval);
+            for (int i = 0; i < count; i++) AppendWindow(WindowOf(points[i].x, points[i].y, margin), false, touchInterval);
         }
         return new HeightAtlas { Index = _atlasIndex, Chunks = _atlasChunks.AsArray() };
     }
@@ -558,14 +684,18 @@ public sealed unsafe class MotionSystem : IDisposable
             (int)math.floor((z + margin) * invChunk));
     }
 
-    private unsafe bool AppendWindow(int4 w, bool request)
+    private unsafe bool AppendWindow(int4 w, bool request, int touchInterval)
     {
         bool complete = true;
         for (int cz = w.y; cz <= w.w; cz++)
         for (int cx = w.x; cx <= w.z; cx++)
         {
             long key = Position2Int.Pack(cx, cz);
-            if (_atlasIndex.ContainsKey(key)) continue;
+            if (_atlasIndex.TryGetValue(key, out int slot))
+            {
+                _map.TouchChunk(_atlasSources[slot], touchInterval);
+                continue;
+            }
 
             if (!_map.TryGetChunk(key, out ChunkData chunk) || chunk == null)
             {
@@ -575,6 +705,8 @@ public sealed unsafe class MotionSystem : IDisposable
             }
 
             _atlasIndex.Add(key, _atlasChunks.Length);
+            _atlasSources.Add(chunk);
+            _map.TouchChunk(chunk, touchInterval);
             _atlasChunks.Add(new HeightChunk
             {
                 Heights   = (float*)chunk.HeightRaw.GetUnsafeReadOnlyPtr(),
@@ -593,9 +725,13 @@ public sealed unsafe class MotionSystem : IDisposable
         _states[motion] = s;
     }
 
-    private void SyncAtlas()
+    private void SyncAtlas(int touchInterval)
     {
+        using var sample = AtlasMarker.Auto();
         const float margin = AtlasMarginCells * MapGenerator.TerrainScale;
+        int frame = Time.frameCount;
+        bool refresh = _lastTouchFrame < 0 || frame - _lastTouchFrame >= touchInterval;
+        if (refresh) _lastTouchFrame = frame;
 
         int stamp;
         do
@@ -606,6 +742,7 @@ public sealed unsafe class MotionSystem : IDisposable
                 _atlasStamp = stamp;
                 _atlasIndex.Clear();
                 _atlasChunks.Clear();
+                _atlasSources.Clear();
                 for (int i = 0; i < _count; i++) _windows[i] = Unwindowed;
             }
 
@@ -613,25 +750,13 @@ public sealed unsafe class MotionSystem : IDisposable
             {
                 float3 p = _positions[_owners[i]];
                 int4 w = WindowOf(p.x, p.z, margin);
-                if (math.all(w == _windows[i])) continue;
-                bool complete = AppendWindow(w, true);
+                if (!refresh && math.all(w == _windows[i])) continue;
+                bool complete = AppendWindow(w, true, touchInterval);
                 _windows[i] = complete ? w : Unwindowed;
                 SetHeld(i, !complete);
             }
         }
         while (stamp != _map.UnloadStamp);
-
-        int frame = Time.frameCount;
-        if (frame - _lastTouchFrame < _map.EvictionTouchInterval) return;
-        _lastTouchFrame = frame;
-        for (int i = 0; i < _count; i++) TouchWindow(_windows[i]);
-    }
-
-    private void TouchWindow(int4 w)
-    {
-        for (int cz = w.y; cz <= w.w; cz++)
-        for (int cx = w.x; cx <= w.z; cx++)
-            _map.TouchChunk(Position2Int.Pack(cx, cz));
     }
 
     private void Finish(int idx)
@@ -640,7 +765,9 @@ public sealed unsafe class MotionSystem : IDisposable
         motor.OnMotionFinished(_states[idx]);
 
         int last = --_count;
-        _motionOf[_owners[idx]] = -1;
+        int owner = _owners[idx];
+        _motionOf[owner] = -1;
+        _activeSlots[owner >> 6] &= ~(1ul << (owner & 63));
         _states.RemoveAtSwapBack(idx);
         _owners.RemoveAtSwapBack(idx);
         _transforms.RemoveAtSwapBack(idx);
@@ -674,6 +801,7 @@ public sealed unsafe class MotionSystem : IDisposable
         if (_transforms.isCreated)   _transforms.Dispose();
         if (_atlasIndex.IsCreated)   _atlasIndex.Dispose();
         if (_atlasChunks.IsCreated)  _atlasChunks.Dispose();
+        _atlasSources.Clear();
         if (_noShapes.IsCreated)     _noShapes.Dispose();
     }
 }

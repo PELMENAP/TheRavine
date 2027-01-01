@@ -1,14 +1,16 @@
-using R3;
 using Unity.Mathematics;
 
 using TheRavine.Base;
 using TheRavine.EntityControl.Virology;
 using TheRavine.Generator;
+using TheRavine.ObjectControl;
 
 namespace TheRavine.EntityControl
 {
-    public class PlayerEntity : AEntity
+    public partial class PlayerEntity : AEntity
     {
+        private static readonly StandingObjects SlotMachines = new(static info => info.IsSlotMachine);
+
         public PlayerControlMode ControlMode { get; private set; }
         private PlayerController playerController;
         private StatsComponent stats;
@@ -18,6 +20,7 @@ namespace TheRavine.EntityControl
         private DigestionComponent digestion;
         private DayCycle dayCycle;
         private TransformComponent transformComponent;
+        private bool harmSounded;
         private MapGenerator map;
         private float immuneUpkeepMul = 1f;
         private PlayerSkillGraph skills;
@@ -29,15 +32,20 @@ namespace TheRavine.EntityControl
         private PlayerBody body;
         private ColonyRegistry colonies;
         private ColonyPopulation population;
+        private WorldEconomy economy;
+        private GuestRest guestRest;
         private int pendingColonyId;
         private bool succeeding;
         private float startHealthFraction;
         private float startEnergyFraction;
-        private float baseMaxHealth;
-        private float baseMaxEnergy;
+        private PlayerRest rest;
+        private readonly LineChronicle chronicle = new();
+        private RecipeMemory lineRecipes;
         private double lastCycleTime;
         private int windStepSeen = -1;
         private int lightningStepSeen = -1;
+        private int tornadoStepSeen = -1;
+        private int fireStepSeen = -1;
         private ulong clientId;
 
         public void AddComponentsToEntity(EntityInfo entityInfo, AEntityViewModel aEntityModelView, ulong clientId)
@@ -62,12 +70,12 @@ namespace TheRavine.EntityControl
             if (savesSkills && ServiceLocator.Services.TryGet(out WorldRegistry registry) && registry.HasLoadedWorld)
                 saved = registry.GetCurrentState().playerSkills;
             skills = PlayerSkillGraph.Create(SkillAtlas.Active, ref genes, saved, WorldAuthority.IsAuthority);
-            baseMaxHealth = rules.BaseMaxHealth;
-            baseMaxEnergy = energyInfo.MaxEnergy;
+            var tuning = PlayerBody.Express(default, in genes, skills);
 
             stats = new StatsComponent();
-            stats.FillComponent(rules.BaseMaxHealth, energyInfo.MaxEnergy);
-            stats.En = math.clamp(energyInfo.Energy, 0f, stats.MaxEnergy);
+            stats.FillComponent(tuning.MaxHealth, tuning.MaxEnergy);
+            float startFraction = energyInfo.MaxEnergy > 0f ? math.saturate(energyInfo.Energy / energyInfo.MaxEnergy) : 1f;
+            stats.En = startFraction * stats.MaxEnergy;
             startHealthFraction = stats.Hp / stats.MaxHealth;
             startEnergyFraction = stats.En / stats.MaxEnergy;
             energy = new EnergyComponent(stats);
@@ -95,7 +103,16 @@ namespace TheRavine.EntityControl
 
         public void AddWorldComponents(WorldRegistry worldRegistry)
         {
-            base.AddComponentToEntity(new CurrencyComponent(worldRegistry.GetCurrentState().currency));
+            if (!HasComponent<CurrencyComponent>())
+                base.AddComponentToEntity(new CurrencyComponent(worldRegistry.GetCurrentState().currency));
+        }
+
+        // The wallet shows the server balance; a remote owner gets its component with the first value.
+        public void MirrorMoney(long balance)
+        {
+            if (IsDisposed) return;
+            if (!HasComponent<CurrencyComponent>()) AddComponentToEntity(new CurrencyComponent());
+            GetEntityComponent<CurrencyComponent>().ApplyServerValue(CurrencyComponent.AccessToken, (int)math.min(balance, int.MaxValue));
         }
 
         public override void Init()
@@ -119,12 +136,16 @@ namespace TheRavine.EntityControl
             RefreshSkillEffects();
             if (ControlMode == PlayerControlMode.Active && playerController.IsOwner)
                 playerController.ProcessInput();
-            base.OnUpdate.Execute(Unit.Default);
+            RaiseUpdate();
         }
 
         private void TickMetabolism()
         {
-            if (stats == null || stats.IsDisposed || mortality.IsDead) return;
+            if (stats == null || stats.IsDisposed || mortality.IsDead)
+            {
+                EndRest(RestResult.Dead);
+                return;
+            }
 
             ref readonly var rules = ref SimulationRules.Frame;
             double now = SimulationClock.TimeD;
@@ -136,7 +157,13 @@ namespace TheRavine.EntityControl
             float2 here = position.xz;
             ResolveSimulation();
             body.SetPosition(position);
-            if (body.StepAge(dt, in rules)) return;
+            if (body.StepAge(dt, in rules))
+            {
+                EndRest(RestResult.Dead);
+                return;
+            }
+            body.StepHunger(digestion);
+            if (rest.Check(body, out RestResult ended)) playerController.NotifyRest((byte)ended, false);
 
             bool night  = CreatureCore.IsNightPhase(CreatureCore.DayPhase(ref dayCycle), in rules);
             bool winter = SeasonClock.IsWinter((float)now);
@@ -154,47 +181,159 @@ namespace TheRavine.EntityControl
             };
             CreatureCore.StepVirology(virology, stats, mortality, dt, in host);
             ref var mods = ref virology.Modifiers;
-            digestion.Tick(stats, dt, false, 1f, mods.RegenMultiplier, in rules, out _, out _);
-
             bool atNest = body.StepAtNest(here, in rules);
+            var tuning = body.Tuning;
+            digestion.Tick(stats, dt, rest.Resting, tuning.DigestionMul, mods.RegenMultiplier, in rules, out _, out _);
+            if (rest.Resting)
+            {
+                NestState nest = body.Nest;
+                bool served = atNest;
+                if (!served && TryGuestRest(here, dt, in rules, out NestState hostNest))
+                {
+                    nest = hostNest;
+                    served = true;
+                }
+                CreatureCore.StepRestHeal(stats, dt, served, body.RestHealMul, CreatureCore.NurseAura(nest, served, in rules), in rules);
+            }
+            CreatureCore.StepPassiveHeal(stats, digestion.WellFed, dt, in rules);
+
             if (map == null) ServiceLocator.Services.TryGet(out map);
+            if (foodIndex == null) ServiceLocator.Services.TryGet(out foodIndex);
             bool sheltered = CreatureCore.Sheltered(map, here, in rules);
-            float environmentMul = CreatureCore.EnvironmentDrainMul(0f, CreatureCore.ExposedAtNight(night, atNest, sheltered), mods.Fever, winter, in rules);
+            float ambientWarmth = CreatureCore.AmbientWarmth(map, foodIndex, here, in rules, body.Practice.ColdResist);
+            float environmentMul = CreatureCore.EnvironmentDrainMul(digestion.WellFed, CreatureCore.ExposedAtNight(night, atNest, sheltered), mods.Fever, winter, in rules, false, ambientWarmth, body.Practice.ColdResist);
+            stats.FamiliarityRate = body.Practice.FamiliarityRate;
+            body.PracticeTime.Live(body, dt, rest.Resting, winter, body.Hand.IsFlame, stress.Stress > 0f, stats.LastEncounter > SimulationClock.TimeD - dt);
             StepStress(dt, environmentMul, night || winter, in rules);
-            float basalMul = environmentMul * CreatureCore.StressDrainMul(stress.Effect, in rules) * immuneUpkeepMul * body.UpkeepMul(in rules);
+            float basalMul = tuning.BasalDrainMul * environmentMul * CreatureCore.StressDrainMul(stress.Effect, in rules) * immuneUpkeepMul * body.UpkeepMul(in rules);
             if (warmth == null) ServiceLocator.Services.TryGet(out warmth);
             CreatureCore.StepWarmth(warmth, here, stats, mortality, dt, 0f, mods.MetabolismMultiplier, basalMul,
                 in rules, out float metabolismCredit, out _, out _, out _, out _, out _, out _);
             virology.CreditDurableEffects(0f, metabolismCredit, stats.MaxEnergy);
-            if (playerController.HoldsFlame)
+            if (body.Hand.IsFlame)
             {
                 if (energyLedger == null) ServiceLocator.Services.TryGet(out energyLedger);
-                CreatureCore.EmitHeld(warmth, energyLedger, here, rules.HeldFlameHeatPerSecond, dt);
+                body.StepFlame(warmth, energyLedger, here, dt, in rules);
             }
-            float burn = BurnDamage(dt);
+            float burn = BurnDamage(dt) * body.Practice.HazardResist;
             if (burn > 0f)
             {
                 mortality.NoteHarm(DeathCause.Burn, stats.Hp - burn);
                 stats.Hp -= burn;
+                SoundHarm(DeathCause.Burn, burn);
             }
-            float gust = WindDamage(dt);
+            float gust = (WindDamage(dt) + TornadoDamage()) * body.Practice.HazardResist;
             if (gust > 0f)
             {
                 mortality.NoteHarm(DeathCause.Wind, stats.Hp - gust);
                 stats.Hp -= gust;
+                SoundHarm(DeathCause.Wind, gust);
             }
-            float bolt = LightningDamage();
+            float bolt = LightningDamage() * body.Practice.HazardResist;
+            if (bolt + burn + gust > 0f) body.PracticeTime.Hazard(body);
             if (bolt > 0f)
             {
                 mortality.NoteHarm(DeathCause.Lightning, stats.Hp - bolt);
                 stats.Hp -= bolt;
+                SoundHarm(DeathCause.Lightning, bolt);
             }
             if (burn > 0f) body.MarkHazard(here, 1f, in rules);
             float harm = burn + gust + bolt;
             if (harm > 0f) body.MarkHarm(here, harm, in rules);
+            body.StepWill(here, dt, stress.Stress, stress.Effect, in rules, out float willStress);
+            stress.Add(willStress * body.Practice.StressGain, in rules);
             stats.Commit();
             energy.Sync();
             StepColony(here, dt, in rules);
+            StepChronicle(here, dt, winter, in rules);
+        }
+
+        public LineChronicle Chronicle => chronicle;
+
+        public RecipeMemory LineRecipes => lineRecipes;
+
+        // What the line knows and what the present colony knows. Kept by the server; a client reads what its controller was told.
+        public RecipeMemory KnownRecipes
+        {
+            get
+            {
+                RecipeMemory known = lineRecipes;
+                if (body?.Colony != null) known.Join(body.Colony.Recipes);
+                return known;
+            }
+        }
+
+        public RecipeMemory ToldRecipes => playerController != null ? playerController.KnownRecipes : default;
+
+        public CraftSurroundings ToldSurroundings => playerController != null ? playerController.Surroundings : default;
+
+        public void LearnRecipe(int number)
+        {
+            lineRecipes.Learn(number);
+            body?.Colony?.Recipes.Learn(number);
+        }
+
+        // An attempt of a member counts for the colony whoever makes it; the reward is for brains.
+        public void NoteCraft(in CraftOutcome outcome)
+        {
+            if (outcome.Teaches) lineRecipes.Learn(outcome.Number);
+            body?.Colony?.NoteCraft(in outcome, in SimulationRules.Frame);
+        }
+
+        public void RestoreLineRecipes(ulong bits) => lineRecipes = new RecipeMemory(bits);
+
+        private void StepChronicle(float2 here, float dt, bool winter, in SimulationRules.RulesFrame rules)
+        {
+            if (mortality.IsDead) return;
+            NestState nest = body.Nest;
+            virology.TryGetViralInputs(out float load, out _, out _);
+            var step = new ChronicleStep
+            {
+                Dt = dt,
+                HpFraction = stats.Hp / stats.MaxHealth,
+                NestDistance = nest != null ? math.distance(here, nest.Position) : 0f,
+                HasNest = nest != null,
+                AtNest = body.AtNest,
+                Winter = winter,
+                Sick = ColonyMarks.IsSick(virology.Modifiers.Fever, load, in rules),
+            };
+            chronicle.Step(in step, SimulationRules.Active);
+        }
+
+        public HeirPreview PreviewHeir()
+        {
+            ResolveSimulation();
+            if (body == null || population == null || transformComponent == null) return default;
+            return population.PreviewHeir(body.EntityId, (float3)transformComponent.GetEntityPosition());
+        }
+
+        public bool Resting => rest.Resting;
+
+        // A guest that pays heals as at its own nest; nothing is charged while there is nothing to heal.
+        private bool TryGuestRest(float2 here, float dt, in SimulationRules.RulesFrame rules, out NestState nest)
+        {
+            nest = null;
+            if (colonies == null || !CreatureCore.CanHeal(stats, in rules)) return false;
+            if (economy == null && !ServiceLocator.Services.TryGet(out economy)) return false;
+            ColonyState host = SiteServices.HostAt(colonies, body.Colony, here);
+            if (!guestRest.Step(economy, host, CodexAuthor.ForPlayer(playerController.OwnerClientId), dt, SimulationRules.Active)) return false;
+            nest = host.Nest;
+            return true;
+        }
+
+        public RestResult ToggleRest()
+        {
+            if (IsDisposed || !IsActive.Value || stats == null || stats.IsDisposed) return RestResult.NotReady;
+            return rest.Toggle(body);
+        }
+
+        public bool NoteMoveRequest(float speed, float minimum) => rest.NoteMove(speed, minimum);
+
+        private void EndRest(RestResult reason)
+        {
+            if (!rest.Resting) return;
+            rest.Clear();
+            playerController.NotifyRest((byte)reason, false);
         }
 
         private void ResolveSimulation()
@@ -225,7 +364,7 @@ namespace TheRavine.EntityControl
                 && (grid != null || ServiceLocator.Services.TryGet(out grid)))
                 alarmed = grid.CountAlarmed(transformComponent.GetEntityPosition(), rules.StressContagionRadius, out near);
             float energyFraction = stats.MaxEnergy > 0f ? stats.En / stats.MaxEnergy : 1f;
-            stress.Step(dt, energyFraction, environmentMul, exposed, alarmed, near, in rules);
+            stress.Step(dt, energyFraction, environmentMul, exposed, alarmed, near, in rules, body.Practice.StressGain);
         }
 
         public PlayerStress Stress => stress;
@@ -235,8 +374,13 @@ namespace TheRavine.EntityControl
             skills.Refresh();
             if (!skills.ConsumeModifiersChanged() || stats == null || stats.IsDisposed) return;
 
-            ref readonly var mods = ref skills.Modifiers;
-            stats.Rescale(baseMaxHealth * mods.Health, baseMaxEnergy * mods.EnergyCapacity);
+            RescaleBudget();
+        }
+
+        private void RescaleBudget()
+        {
+            var tuning = body.Tuning;
+            stats.Rescale(tuning.MaxHealth, tuning.MaxEnergy);
             digestion.Resize(stats.MaxEnergy * SimulationRules.Active.StomachCapacityFraction);
             energy.Sync();
         }
@@ -287,6 +431,7 @@ namespace TheRavine.EntityControl
             AdoptGenes(in genes);
             body.Configure(in genes, save.Age, save.MateLoci, stats, mortality, virology, SimulationRules.Active);
             body.BindSkills(skills);
+            RescaleBudget();
             body.SetLineage(save.ParentId, save.MateId, save.MateLoci);
             body.AssignId(save.BodyId);
             pendingColonyId = save.ColonyId;
@@ -314,6 +459,71 @@ namespace TheRavine.EntityControl
             return result;
         }
 
+        public float StaminaRatio => playerController != null ? playerController.StaminaRatio : 0f;
+        public bool HasStartedFallingOrLanded => playerController != null && playerController.HasStartedFallingOrLanded;
+
+        // The nearest food within the detection radius of the body, by the same search agents use.
+        public bool TrySenseFood(out float2 at, out float distance)
+        {
+            at = float2.zero;
+            distance = -1f;
+            if (body == null || transformComponent == null || (foodIndex == null && !ServiceLocator.Services.TryGet(out foodIndex))) return false;
+
+            float2 here = ((float3)transformComponent.GetEntityPosition()).xz;
+            int colonyId = body.Colony != null ? body.Colony.ColonyId : 0;
+            if (!foodIndex.TryFindNearestFood(here.x, here.y, body.DetectionRadius, out long cell, out distance, colonyId)) return false;
+            at = ChunkFoodIndex.CellCenter(cell);
+            return true;
+        }
+
+        // Fuel when it is the nearest thing the body could carry, by the same search and radius agents use.
+        public bool TrySenseFuel(out float2 at)
+        {
+            at = float2.zero;
+            if (transformComponent == null || !ServiceLocator.Services.TryGet(out ObjectSystem objects)) return false;
+            if (map == null && !ServiceLocator.Services.TryGet(out map)) return false;
+
+            float2 here = ((float3)transformComponent.GetEntityPosition()).xz;
+            return ObjectSensor.TryFindNearest(map, objects.infoRegistry, in here, SimulationRules.Frame.ObjectSenseRadius, out at, out _, out int prefabId)
+                && ObjectSensor.IsFuel(objects.GetInfo(prefabId));
+        }
+
+        public bool AtMarketTerminal()
+        {
+            if (transformComponent == null || !ServiceLocator.Services.TryGet(out ObjectSystem objects)) return false;
+            if (map == null && !ServiceLocator.Services.TryGet(out map)) return false;
+            return MarketTerminals.IsNear(map, objects.infoRegistry, transformComponent.GetEntityPosition(), SimulationRules.Active);
+        }
+
+        // The slot machine within reach of the hand; cell and level name it to the server.
+        public bool TryFindSlotMachine(out long cell, out byte level)
+        {
+            cell = 0;
+            level = 0;
+            if (IsDisposed || !IsActive.Value || mortality == null || mortality.IsDead || playerController == null || transformComponent == null ||
+                !ServiceLocator.Services.TryGet(out ObjectSystem objects)) return false;
+            if (map == null && !ServiceLocator.Services.TryGet(out map)) return false;
+
+            float3 here = transformComponent.GetEntityPosition();
+            float reach = playerController.HandReach;
+            if (!SlotMachines.TryFindNearest(map, objects.infoRegistry, here, reach, out cell, out ObjectInstInfo nearest) ||
+                !WorldEdits.InReach(here.xz, cell, reach)) return false;
+            level = nearest.BaseLevel;
+            return true;
+        }
+
+        public bool TryReadNeeds(out ColonyNeedsReading reading)
+        {
+            reading = default;
+            return playerController != null && !IsDisposed && IsActive.Value && playerController.TryReadNeeds(out reading);
+        }
+
+        public System.ReadOnlySpan<BoardPlace> BoardPlaces => playerController != null && !IsDisposed ? playerController.BoardPlaces : default;
+        public float BoardReach => playerController != null ? playerController.BoardReach : 0f;
+        public bool RequestBoardWatch(bool open) => playerController != null && playerController.RequestBoardWatch(open);
+
+        public bool RequestChronicleWatch(bool open) => playerController != null && playerController.RequestChronicleWatch(open);
+
         public BodyReadStatus TryRead(BodyReading into)
         {
             if (into == null) return BodyReadStatus.NotReady;
@@ -329,6 +539,7 @@ namespace TheRavine.EntityControl
             ResolveSimulation();
             if (map == null) ServiceLocator.Services.TryGet(out map);
             if (warmth == null) ServiceLocator.Services.TryGet(out warmth);
+            if (foodIndex == null) ServiceLocator.Services.TryGet(out foodIndex);
             ref readonly var r = ref SimulationRules.Frame;
             double now = SimulationClock.TimeD;
             float2 here = transformComponent != null ? ((float3)transformComponent.GetEntityPosition()).xz : float2.zero;
@@ -337,7 +548,7 @@ namespace TheRavine.EntityControl
             {
                 WellFed = 0f,
                 Fever = virology != null ? virology.Modifiers.Fever : 0f,
-                Warmth = warmth != null ? warmth.Read(warmth.Index(here)) : 0f,
+                Warmth = CreatureCore.ReadWarmth(warmth, map, foodIndex, here, in r),
                 Night = CreatureCore.IsNightPhase(CreatureCore.DayPhase(ref dayCycle), in r),
                 AtNest = body.AtNest,
                 Sheltered = CreatureCore.Sheltered(map, here, in r),
@@ -346,7 +557,17 @@ namespace TheRavine.EntityControl
             };
             var colony = body.Colony;
             bool civil = colony != null && !colony.IsWild;
-            var court = CourtInput.Of(body, civil && population != null && population.HasFreeSlot(colony), body.ResidenceSeconds, SimulationRules.Active);
+            bool freeSlot;
+            if (civil)
+                freeSlot = population != null && population.HasFreeSlot(colony);
+            else if (body.ResidenceSeconds >= r.ColonyJoinSeconds)
+            {
+                var waiting = colonies != null ? colonies.NestAt(here) : null;
+                freeSlot = waiting != null && !waiting.IsWild && (population == null || population.HasFreeSlot(waiting));
+            }
+            else
+                freeSlot = false;
+            var court = CourtInput.Of(body, freeSlot, body.ResidenceSeconds, SimulationRules.Active);
 
             CreatureCore.ReadVitals(stats, virology, out into.Health, out into.Energy, out _);
             into.Stress = stress.Smooth;
@@ -363,6 +584,7 @@ namespace TheRavine.EntityControl
 
         private void ReportBirth(byte outcome)
         {
+            if (outcome == BirthOutcome.Born) chronicle.Note(Deed.Child);
             if (playerController != null) playerController.NotifyCourtOutcome(outcome);
         }
 
@@ -390,6 +612,13 @@ namespace TheRavine.EntityControl
             if (stats == null || stats.IsDisposed || body == null) return;
 
             DeathCause cause = mortality.Cause;
+            // With an heir the account stays with the player, who also takes what the heir had; without one the money stays with
+            // the dead body's colony or the vault.
+            if (ServiceLocator.Services.TryGet(out WorldEconomy economy))
+            {
+                if (heir.Found) economy.CreatureBecomes(heir.EntityId, CodexAuthor.ForPlayer(clientId));
+                else economy.Inherit(CodexAuthor.ForPlayer(clientId), body.Colony);
+            }
 
             var rules = SimulationRules.Active;
             GeneticParameters genes = heir.Found ? heir.Genes : PlayerBodyGenes.NewBody();
@@ -408,13 +637,18 @@ namespace TheRavine.EntityControl
                 body.AssignId(0);
                 body.SetColony(null);
             }
+            if (heir.Found) chronicle.Pass(cause == DeathCause.Age, rules);
+            else chronicle.End();
+            lineRecipes = lineRecipes.Passed(heir.Found);
             body.BindSkills(skills);
             pendingColonyId = 0;
             ResolveSimulation();
             population?.EnrollBody(body);
 
             mortality.Revive();
-            stats.Rescale(baseMaxHealth * skills.Modifiers.Health, baseMaxEnergy * skills.Modifiers.EnergyCapacity);
+            rest.Clear();
+            var budget = body.Tuning;
+            stats.Rescale(budget.MaxHealth, budget.MaxEnergy);
             float health = heir.Found ? heir.HealthFraction : startHealthFraction;
             float stored = heir.Found ? math.min(heir.Energy, stats.MaxEnergy) : startEnergyFraction * stats.MaxEnergy;
             stats.En = stored;
@@ -432,7 +666,15 @@ namespace TheRavine.EntityControl
             if (fire == null || fire.BurningCount == 0 || transformComponent == null) return 0f;
 
             var p = transformComponent.GetEntityPosition();
-            return fire.HeatDamageAt(new float2(p.x, p.z)) * dt;
+            var at = new float2(p.x, p.z);
+            if (fire.StepIndex != fireStepSeen)
+            {
+                fireStepSeen = fire.StepIndex;
+                ref readonly var r = ref SimulationRules.Frame;
+                if (r.FireSenseRadius > 0 && fire.TryFindNearestBurning(at, r.FireSenseRadius, out float2 source, out _))
+                    body.ReportHazard(source, in r);
+            }
+            return fire.HeatDamageAt(at) * dt;
         }
 
         private float WindDamage(float dt)
@@ -460,21 +702,41 @@ namespace TheRavine.EntityControl
             lightningStepSeen = weather.StepIndex;
 
             float3 p = transformComponent.GetEntityPosition();
+            ref readonly var r = ref SimulationRules.Frame;
+            float sense = r.FireSenseRadius * MapGenerator.TerrainScale;
+            if (sense > 0f && weather.StepGroundStrikes > 0 && weather.TryFindNearestStrike(p.xz, sense, out float2 source, out _))
+                body.ReportHazard(source, in r);
             return weather.LightningDamageAt(p.xz);
+        }
+
+        private float TornadoDamage()
+        {
+            if (map == null && !ServiceLocator.Services.TryGet(out map)) return 0f;
+            WeatherEvent weather = map.Events?.Weather;
+            if (weather == null || weather.IsDisposed || transformComponent == null) return 0f;
+            if (weather.StepIndex == tornadoStepSeen) return 0f;
+            tornadoStepSeen = weather.StepIndex;
+            float3 p = transformComponent.GetEntityPosition();
+            if (weather.TornadoCount > 0 && weather.TryFindNearestTornado(p.xz, weather.Rules.tornadoSenseRadius, out float2 source, out _))
+                body.ReportHazard(source, in SimulationRules.Frame);
+            return weather.TornadoDamageAt(p);
         }
 
         private void OnDied()
         {
             RavineLog.Warning($"Player {clientId} died: {mortality.Cause}");
+            EndRest(RestResult.Dead);
             if (!WorldAuthority.IsAuthority || succeeding || body == null) return;
             succeeding = true;
+            // The dead body's lots end at once: goods come back to the inventory it drops, money to the account.
+            playerController.CancelMarketLots();
             float3 position = transformComponent != null ? (float3)transformComponent.GetEntityPosition() : float3.zero;
             ResolveSimulation();
             if (population != null) population.QueueSuccession(body, position, mortality.Cause, ApplySuccession);
             else ApplySuccession(default);
         }
 
-        public bool Teleport(float x, float z) => playerController != null && playerController.TeleportTo(x, z);
+        public bool Teleport(float x, float z, float? y = null) => playerController != null && playerController.TeleportTo(x, z, y);
 
         public bool IsRemoteOwner => playerController.IsOwner && !playerController.IsServer;
         public bool ProfileFailed { get; internal set; }
@@ -482,13 +744,38 @@ namespace TheRavine.EntityControl
         public SerializableInventorySlot[] ProfileInventory => playerController.ProfileInventory;
         public bool ProfileHasInventoryLayout => playerController.ProfileHasInventoryLayout;
 
-        public bool RequestEat(int objectId) => playerController != null && playerController.RequestEat(objectId);
+        public bool RequestEat(int objectId, int sourceSlot, ItemQuality quality) => playerController != null && playerController.RequestEat(objectId, sourceSlot, quality);
 
-        public EatResult TryEat(ObjectInfo info, PlayerItemLedger ledger)
+        public bool RequestMarketOrder(int objectId, OrderSide side, int quantity, long price)
+            => playerController != null && playerController.RequestMarketOrder(objectId, side, quantity, price);
+        public bool RequestMarketCancel(int lotId) => playerController != null && playerController.RequestMarketCancel(lotId);
+        public bool RequestMarketQuote(int objectId) => playerController != null && playerController.RequestMarketQuote(objectId);
+        public bool RequestMarketWatch(int objectId) => playerController != null && playerController.RequestMarketWatch(objectId);
+        public bool RequestCasino(CasinoVerb verb, long cell, byte level, int lines, int coins)
+            => playerController != null && playerController.RequestCasino(verb, cell, level, lines, coins);
+        public bool RequestDeal(in DealRequest request) => playerController != null && playerController.RequestDeal(in request);
+        public bool RequestDealView(int tab, bool keep) => playerController != null && playerController.RequestDealView(tab, keep);
+        public void BeginCodexRead() => playerController?.WatchCodex(true);
+        public void EndCodexRead() => playerController?.WatchCodex(false);
+        public TheRavine.EntitySystem.AI.Codex.CodexReading ReadCodex() => playerController != null ? playerController.ReadCodex() : null;
+        public long LawsMoney => playerController != null ? playerController.LawsMoney : -1;
+        public bool LawsPending => playerController != null && playerController.LawsPending;
+        public bool RequestLawPayment(LobbyAction action, int target, float[] delta, float energy, long offer, int colony)
+            => playerController != null && playerController.RequestLawPayment(action, target, delta, energy, offer, colony);
+        public bool TakeLawResult(out LobbyResultEvent result)
+        {
+            result = default;
+            return playerController != null && playerController.TakeLawResult(out result);
+        }
+
+        public bool RequestLobby(LobbyAction action, int target, float[] delta, float energy, long offer)
+            => playerController != null && playerController.RequestLobby(action, target, delta, energy, offer);
+
+        public EatResult TryEat(ObjectInfo info, PlayerItemLedger ledger, ItemQuality quality = default, float roll = 1f)
         {
             if (IsDisposed || !IsActive.Value || stats == null || stats.IsDisposed || mortality.IsDead) return EatResult.Dead;
 
-            EatResult result = PlayerEating.Try(body, digestion, info, ledger, in SimulationRules.Frame, out _, out float damage);
+            EatResult result = PlayerEating.Try(body, digestion, info, ledger, in SimulationRules.Frame, out _, out float damage, quality, roll);
             if (result == EatResult.Ok && damage > 0f)
             {
                 mortality.NoteHarm(DeathCause.Toxic, stats.Hp - damage);
@@ -497,9 +784,54 @@ namespace TheRavine.EntityControl
             return result;
         }
 
+        public ForageResult TryForage()
+        {
+            if (IsDisposed || !IsActive.Value || stats == null || stats.IsDisposed || mortality.IsDead) return ForageResult.Dead;
+
+            ResolveSimulation();
+            if (foodIndex == null) ServiceLocator.Services.TryGet(out foodIndex);
+            if (energyLedger == null) ServiceLocator.Services.TryGet(out energyLedger);
+            ServiceLocator.Services.TryGet(out InfectionService infection);
+            float2 here = transformComponent != null ? ((float3)transformComponent.GetEntityPosition()).xz : float2.zero;
+            ForageResult result = PlayerForaging.Try(body, digestion, foodIndex, colonies, infection, energyLedger, here, in SimulationRules.Frame, out float damage);
+            if (result == ForageResult.Hunted) chronicle.Note(Deed.Hunt);
+            if (damage > 0f)
+            {
+                mortality.NoteHarm(DeathCause.Toxic, stats.Hp - damage);
+                stats.Hp -= damage;
+            }
+            return result;
+        }
+
+        private void SoundHarm(DeathCause cause, float amount)
+        {
+            if (!(amount > 0f) || transformComponent == null) return;
+            EntityModel.SubmitDamageCue(cause, transformComponent.GetEntityTransform().position, amount, stats.MaxHealth);
+            harmSounded = true;
+        }
+
+        // True when harm since the last call already had its sound: on a host the owner's feedback must not repeat it.
+        internal bool TakeHarmSounded()
+        {
+            bool sounded = harmSounded;
+            harmSounded = false;
+            return sounded;
+        }
+
+        public ulong ClientId => playerController != null ? playerController.OwnerClientId : 0ul;
+
+        // A server-side bite of a caravan in reach.
+        public DealResult RaidCaravan(CaravanTrade trade, int account, int id)
+        {
+            if (IsDisposed || !IsActive.Value || stats == null || stats.IsDisposed || mortality.IsDead) return DealResult.Dead;
+            var at = body.Position;
+            return CaravanRaid.Try(body, digestion, trade, new float2(at.x, at.z), account, id, in SimulationRules.Frame, out _);
+        }
+
         public bool RequestPlace(long position, int objectId, byte level = 0) => playerController.RequestPlace(position, objectId, level);
         public bool RequestPickUp(long position, byte level = 0) => playerController.RequestPickUp(position, level);
-        public bool RequestCraft(int recipeIndex) => playerController.RequestCraft(recipeIndex);
+        public bool RequestCraft(in CraftMix mix, CraftAmbient ambient) => playerController != null && playerController.RequestCraft(in mix, ambient);
+        public bool RequestTakeApart(int objectId, ItemQuality quality) => playerController != null && playerController.RequestTakeApart(objectId, quality);
         public ulong RequestInventoryLayout(SerializableInventorySlot[] slots) => playerController.RequestInventoryLayout(slots);
         public bool IsInventoryLayoutAcknowledged(ulong sequence) => playerController.IsInventoryLayoutAcknowledged(sequence);
 

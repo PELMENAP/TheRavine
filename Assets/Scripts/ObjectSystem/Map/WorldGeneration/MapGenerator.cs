@@ -2,9 +2,6 @@ using System.Threading;
 using Cysharp.Threading.Tasks;
 using System;
 using System.Collections.Generic;
-using System.Runtime.CompilerServices;
-using Unity.Collections;
-using Unity.Collections.LowLevel.Unsafe;
 using UnityEngine;
 using UnityEngine.Events;
 
@@ -12,15 +9,18 @@ using TheRavine.Extensions;
 using TheRavine.Base;
 using TheRavine.ObjectControl;
 using TheRavine.EntityControl;
-using TheRavine.Events;
 using TheRavine.ViewControl;
-using R3;
+
+#if UNITY_EDITOR
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("EntitySystem.Tests.EditMode")]
+#endif
 
 namespace TheRavine.Generator
 {
     using EndlessGenerators;
-    using TheRavine.Base;
     using Unity.Mathematics;
+
+    public enum WeatherKind : byte { Rain, Thunderstorm, DryThunderstorm }
 
     public partial class MapGenerator : MonoBehaviour, ISetAble, IWorldCommandTarget
     {
@@ -40,8 +40,8 @@ namespace TheRavine.Generator
         public const int WindowSide = 2 * chunkScale + 1;
         public const float InvTerrainScale = 1f / TerrainScale;
         public const float InvChunkSize = 1f / chunkSize;
-        // The ripple window follows the viewer inside the central water block. The block spans WindowSide chunks around the viewer's
-        // chunk, so the viewer may sit up to half a chunk off its centre: a window wider than this would leave the block.
+        // The viewer may sit up to half a chunk off the centre of the central water block;
+        // a window wider than this would leave the block.
         public const float RippleWindowLimit = (WindowSide - 1) * chunkSize;
 
         public const int BuildScale = 1;
@@ -58,6 +58,44 @@ namespace TheRavine.Generator
         private const int ShiftCheck = 1 / ((1 << TerrainShift) == TerrainScale && (1 << TerrainRowShift) == TerrainSide && (1 << ChunkShift) == chunkSize ? 1 : 0);
         private const int BuildShiftCheck = 1 / ((1 << BuildShift) == BuildScale && (1 << BuildSubShift) == BuildSub && (1 << BuildRowShift) == BuildSide && BuildScale * BuildSide == chunkSize && BuildSub * BuildScale == TerrainScale ? 1 : 0);
 
+#if UNITY_EDITOR
+        private FarObjectRenderer CaptureForest => endless != null && endless.Length > 3 ? endless[3] as FarObjectRenderer : null;
+        public bool CaptureWorldAlive => ready && !disposed && hasWindow;
+        public string OriginalCaptureError => CaptureForest?.CaptureError;
+        public string OriginalCaptureReport => CaptureForest?.CaptureReport;
+
+        public void BeginOriginalCapture(Camera camera, int ring, int instances, long triangles, int attempt)
+        {
+            var forest = CaptureForest ?? throw new InvalidOperationException("No distant object renderer in this world.");
+            forest.BeginCapture(camera, objectSystem.infoRegistry, ring, instances, triangles, attempt);
+        }
+
+        public string ValidateOriginalFrame() => (CaptureForest ??
+            throw new InvalidOperationException("Distant renderer lost during capture.")).ValidateCapture();
+        public void AcceptOriginalReference() => CaptureForest.AcceptReference();
+
+        public void EndOriginalCapture() => CaptureForest?.EndCapture();
+
+        public string BackdropTrace => endless != null && endless.Length > 4 && endless[4] is RavineBackdrop ridge
+            ? ridge.Trace : "no backdrop";
+
+        public string CaptureWaitReason(Camera camera)
+        {
+            if (endless == null || endless.Length < 5 || endless[0] is not EndlessTerrain terrain || !terrain.CaptureReady)
+                return "terrain streaming";
+            if (endless[3] is FarObjectRenderer forest && !forest.CaptureReady)
+                return forest.CaptureReport ?? "distant object chunks";
+            if (Ravine.IsFlat) return null;
+            return endless[4] is RavineBackdrop backdrop ? backdrop.WaitReason(camera) : "missing ravine backdrop";
+        }
+
+        internal LongDictionary<ChunkData> TestChunks => mapData;
+        internal Stack<ChunkData> TestChunkPool => chunkPool;
+        internal void SetTestStore(ChunkStore store) => chunkStore = store;
+        internal void SetTestSettings(ChunkGenerationSettings settings) => chunkGenerationSettings = settings;
+        internal void SetTestObservers(IEndless[] observers) => endless = observers;
+        internal void NotifyTestChunksChanged() => chunkSetVersion++;
+#endif
         private LongDictionary<ChunkData> mapData = new();
         private readonly Stack<ChunkData> chunkPool = new(64);
         private long[] evictBuffer = new long[256];
@@ -83,9 +121,12 @@ namespace TheRavine.Generator
 
         public ChunkGenerationSettings Settings => activeSettings ?? chunkGenerationSettings;
         public RavineProfile Ravine { get; private set; }
+        // Highest relief above the ravine elevation; maxTerrainHeight is only the unit of relief.
+        public float ReliefHeight { get; private set; } = maxTerrainHeight;
         private static readonly int RavineProfileId = Shader.PropertyToID("_RavineProfile");
         public long WindowCenter => windowCenter;
         public ViewSector Sector => sector;
+        public SunReach SunReach { get; private set; }
         public int TerrainBuiltBlocks => (endless != null ? endless[0] as EndlessTerrain : null)?.BuiltBlocks ?? 0;
         public int TerrainActiveBlocks => (endless != null ? endless[0] as EndlessTerrain : null)?.ActiveBlocks ?? 0;
         public int LodRingCount => lodRingCount;
@@ -106,6 +147,7 @@ namespace TheRavine.Generator
 
         private readonly ChunkData[] waterNeighborhood = new ChunkData[9];
         private int chunkSetVersion;
+        public int ChunkSetVersion => chunkSetVersion;
         private int streamedChunks;
         private int lookaheadDx, lookaheadDz;
         private int lookaheadVersion = -1;
@@ -153,6 +195,7 @@ namespace TheRavine.Generator
         [SerializeField] private Material ravineBackdropMaterial;
 
         public int ViewRingCount => math.min(lodRingCount, ObjectInfo.MaxVisibleRings);
+        public AltitudeSoil AltitudeSoil => tickRules != null ? tickRules.altitudeSoil : AltitudeSoil.Default;
         public int NalRingCount => tickRules != null ? math.min(ViewRingCount, tickRules.nalRings) : ViewRingCount;
         public int NalReach => NalRingCount * WindowSide + chunkScale;
         public RandomTickService RandomTicks => randomTicks;
@@ -162,11 +205,84 @@ namespace TheRavine.Generator
         public WorldCommandStats CommandStats { get; } = new();
         public WorldCommandStats ImmediateStats { get; } = new();
 
-        public ChunkGenerator chunkGenerator;
+        [NonSerialized] public ChunkGenerator chunkGenerator;
         private ChunkGenerator plateauGenerator;
+        private RavineRidge ridge;
+        private ExploredRelief explored;
         public Vector3 waterOffset;
 
         private IEndless[] endless;
+        private TerrainHorizonOcclusion terrainHorizon;
+        private int horizonLastFrame = -1;
+        private Camera horizonOwner;
+        private CameraFrustumState horizonCamera;
+
+        public TerrainHorizonOcclusion TerrainHorizon
+        {
+            get
+            {
+                Camera camera = Camera.main;
+                return camera != null && horizonOwner == camera ? terrainHorizon : null;
+            }
+        }
+
+        // Returns a conservative opaque-terrain horizon buffer for the camera when enabled and available.
+        // Never uses water, grass, foliage, props, or unloaded chunks as occluders.
+        public bool TryGetTerrainHorizon(Camera cam, out TerrainHorizonOcclusion horizon)
+        {
+            horizon = null;
+            if (!GraphicsDeviceAvailability.HasDevice || cam == null || cam.orthographic || !hasWindow) return false;
+            ref readonly var eff = ref VisibilityRuntime.Effective;
+            if (!eff.TerrainHorizonOcclusion) return false;
+
+            terrainHorizon ??= new TerrainHorizonOcclusion();
+            int currentFrame = Time.frameCount;
+            if (horizonLastFrame == currentFrame && horizonOwner == cam)
+            {
+                horizon = terrainHorizon.IsValid ? terrainHorizon : null;
+                return horizon != null;
+            }
+            if (horizonOwner != cam) terrainHorizon.Invalidate();
+            horizonLastFrame = currentFrame;
+            horizonOwner = cam;
+
+            ref readonly var cfg = ref VisibilityRuntime.Config;
+            float maxDist = math.max(WindowSide * chunkSize, (math.max(lodRingCount, 1) * WindowSide + 0.5f) * chunkSize);
+            float minDist = math.max(TerrainScale * 8f, chunkSize * 0.25f);
+            horizonCamera.Update(cam, 1f);
+            float3 camPos = horizonCamera.Valid ? horizonCamera.Position : (float3)cam.transform.position;
+
+            if (terrainHorizon.NeedsRebuild(camPos, cfg.HorizonAzimuthBins, cfg.HorizonRings, minDist, maxDist,
+                cfg.HorizonMoveRebuildMeters, cfg.HorizonHeightMargin))
+            {
+                long start = VisibilityDiagnostics.Enabled ? System.Diagnostics.Stopwatch.GetTimestamp() : 0L;
+                using (VisibilityDiagnostics.HorizonBuildMarker.Auto())
+                {
+                    var sampler = new ConservativeTerrainSampler(this);
+                    // Opaque terrain ridges sampled at a conservative cell stride matching LOD steps.
+                    float cellStep = TerrainScale;
+                    terrainHorizon.Rebuild(ref sampler, camPos, cfg.HorizonAzimuthBins, cfg.HorizonRings,
+                        minDist, maxDist, cellStep, cfg.HorizonHeightMargin, cfg.HorizonMaxSamplesPerRebuild);
+                }
+                if (VisibilityDiagnostics.Enabled)
+                {
+                    VisibilityDiagnostics.EnsureFrame(currentFrame);
+                    VisibilityDiagnostics.Current.CpuHorizonMs +=
+                        (System.Diagnostics.Stopwatch.GetTimestamp() - start) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+                }
+            }
+
+            if (!terrainHorizon.IsValid) return false;
+            terrainHorizon.SetViewPosition(camPos);
+            horizon = terrainHorizon;
+            return true;
+        }
+
+        public void InvalidateTerrainHorizon()
+        {
+            terrainHorizon?.Invalidate();
+            horizonLastFrame = -1;
+        }
 
         public UniTask SetUpAsync(CancellationToken token)
         {
@@ -174,6 +290,7 @@ namespace TheRavine.Generator
             ServiceLocator.Register(this);
 
             activeSettings = Settings.ShallowCopy();
+            TerrainRevision.Upgrade(activeSettings, true);
 
             ServiceLocator.Services.TryGet(out WorldRegistry worldRegistry);
             bool worldLoaded = worldRegistry != null && worldRegistry.HasLoadedWorld;
@@ -188,11 +305,18 @@ namespace TheRavine.Generator
 
             objectSystem = ServiceLocator.GetService<ObjectSystem>();
             Ravine = RavineProfile.From(Settings);
-            chunkGenerator = new ChunkGenerator(Settings, Ravine, seed);
-            plateauGenerator = Ravine.IsFlat ? null : new ChunkGenerator(PlateauSettings(), Ravine, seed);
+            if (!Ravine.IsFlat)
+            {
+                ridge = new RavineRidge(Settings, seed);
+                Ravine = Ravine.With(ridge);
+            }
+            ReliefHeight = maxTerrainHeight * Settings.ReliefCeiling;
+            chunkGenerator = new ChunkGenerator(Settings, Ravine, seed, AltitudeSoil);
+            plateauGenerator = Ravine.IsFlat ? null : new ChunkGenerator(PlateauSettings(), Ravine, seed, AltitudeSoil);
             if (GraphicsDeviceAvailability.HasDevice)
             {
-                Shader.SetGlobalVector(RavineProfileId, new Vector4(Ravine.HalfWidth, Ravine.InvRun, Ravine.Height, 0f));
+                Shader.SetGlobalVector(RavineProfileId, new Vector4(Ravine.HalfWidth, Ravine.InvRun, Ravine.Height, Settings.backdropReach));
+                ridge?.Publish();
                 BiomeShaderGlobals.Apply(Settings, biomeAlbedo);
             }
             if (worldLoaded) BindChunkStore(worldRegistry);
@@ -247,8 +371,7 @@ namespace TheRavine.Generator
             int[] steps = Settings.lodSteps;
             lodRingCount = terrain ? math.min(Settings.maxLodRing, steps?.Length ?? 0) : 0;
 
-            endless = new IEndless[5];
-            // Simulation still uses the configured ring count and the same chunk window without any renderers.
+            endless = new IEndless[6];
             if (!GraphicsDeviceAvailability.HasDevice) return;
             if (terrain)
                 endless[0] = new EndlessTerrain(this, Settings);
@@ -262,12 +385,14 @@ namespace TheRavine.Generator
             }
             if (terrain && !Ravine.IsFlat)
                 endless[4] = CreateBackdrop();
+            if (terrain && Settings.fallenLeavesEnabled)
+                endless[5] = new FallenLeavesLayer(this, objectSystem, Settings);
         }
 
         private RavineBackdrop CreateBackdrop()
         {
             if (ravineBackdropMaterial != null)
-                return new RavineBackdrop(this, Settings, ravineBackdropMaterial, false);
+                return new RavineBackdrop(this, Settings, CreateExplored(), ravineBackdropMaterial, false);
 
             Shader shader = ravineBackdropShader != null ? ravineBackdropShader : Shader.Find(RavineBackdrop.ShaderName);
             if (shader == null)
@@ -281,7 +406,14 @@ namespace TheRavine.Generator
                 ? terrainRenderer.sharedMaterial
                 : null;
             if (terrainMaterial != null) material.CopyMatchingPropertiesFromMaterial(terrainMaterial);
-            return new RavineBackdrop(this, Settings, material, true);
+            return new RavineBackdrop(this, Settings, CreateExplored(), material, true);
+        }
+
+        private ExploredRelief CreateExplored()
+        {
+            explored = new ExploredRelief(this);
+            if (chunkStore != null) explored.Load(ExploredRelief.PathFor(boundWorldId), seed);
+            return explored;
         }
 
         private void BindFirstPlayer()
@@ -332,7 +464,26 @@ namespace TheRavine.Generator
             evictionPending = true;
         }
 
-        // The point that selects the window and the central water block: the player MapGenerator itself is bound to.
+        // Mountains and trees out of the view still shade what is in it.
+        private void UpdateSunReach()
+        {
+            if (lodRingCount == 0) return;
+            Light sun = RenderSettings.sun != null ? RenderSettings.sun : WorldDayPhase.Sun;
+            if (sun == null) return;
+
+            float limit = (lodRingCount + 0.5f) * SunReach.BlockWorld;
+            float z = WindowOriginWorld(windowCenter).z + generationSize * 0.5f;
+            float2 span = Ravine.ElevationRange(z - limit, z + limit);
+            SunReach reach = SunReach.From(-sun.transform.forward, ReliefHeight + span.y - span.x,
+                Settings.farShadowDistance + chunkSize * 0.5f, limit);
+            if (reach.Equals(SunReach)) return;
+
+            SunReach = reach;
+            for (int i = 0; i < endless.Length; i++)
+                if (endless[i] is ISunCaster caster)
+                    caster.SetSunReach(reach);
+        }
+
         public bool TryGetViewerPosition(out Vector3 position)
         {
             if (viewer == null)
@@ -372,7 +523,7 @@ namespace TheRavine.Generator
 
         private void Update()
         {
-            if (!ready) return;
+            if (!ready || boundRegistry?.Exiting == true || boundRegistry?.Finalized == true) return;
 
             frame = Time.frameCount;
             long deadline = FrameBudget.Now + budgetTicks;
@@ -392,6 +543,7 @@ namespace TheRavine.Generator
 
             SupplyLookahead(FrameBudget.Now + (deadline - FrameBudget.Now) / 2);
 
+            UpdateSunReach();
             for (int i = 0; i < endless.Length; i++)
                 endless[i]?.Tick(deadline);
 
@@ -415,8 +567,19 @@ namespace TheRavine.Generator
             ChunkGenerationSettings plateau = source.ShallowCopy();
             plateau.endlessFlag = Settings.endlessFlag;
             plateau.isRiver = Settings.isRiver;
+            TerrainRevision.Upgrade(plateau, false);
             return plateau;
         }
+
+#if UNITY_EDITOR
+        public bool EditorUpgradeTerrain()
+        {
+            bool changed = TerrainRevision.Upgrade(chunkGenerationSettings, true);
+            if (plateauSettings?.regions != null && plateauSettings.regions.Length > 0)
+                changed |= TerrainRevision.Upgrade(plateauSettings, false);
+            return changed;
+        }
+#endif
 
         public void BreakUp()
         {
@@ -438,8 +601,8 @@ namespace TheRavine.Generator
             autosaveSubscription?.Dispose();
             autosaveSubscription = null;
             if (boundRegistry != null) boundRegistry.WorldRenamed -= OnWorldRenamed;
+            if (boundRegistry == null || !boundRegistry.InScene) SaveModifiedChunks();
             boundRegistry = null;
-            SaveModifiedChunks();
 
             if (endless != null)
             {
@@ -451,37 +614,52 @@ namespace TheRavine.Generator
         [ContextMenu("Ignite Fire Near Viewer")]
         private void IgniteNearViewer()
         {
-            FireEvent fire = Events?.Fire;
-            if (fire == null || viewer == null) return;
+            if (viewer == null) return;
+            RavineLog.Warning($"[MapGenerator] Ignited {IgniteAround(viewer.position, debugIgniteRadius)} objects near the viewer");
+        }
 
-            Vector3 p = viewer.position;
+        public int IgniteAround(Vector3 p, int radius)
+        {
+            FireEvent fire = Events?.Fire;
+            if (fire == null || !WorldAuthority.IsAuthority) return 0;
+
             long centre = FireEvent.CellOf(p.x, p.z);
             int cx = Position2Int.GetX(centre);
             int cz = Position2Int.GetY(centre);
             int lit = 0;
-            for (int dz = -debugIgniteRadius; dz <= debugIgniteRadius && lit < 5; dz++)
-            for (int dx = -debugIgniteRadius; dx <= debugIgniteRadius && lit < 5; dx++)
+            for (int dz = -radius; dz <= radius && lit < 5; dz++)
+            for (int dx = -radius; dx <= radius && lit < 5; dx++)
                 if (fire.TryIgnite(Position2Int.Pack(cx + dx, cz + dz))) lit++;
-            RavineLog.Warning($"[MapGenerator] Ignited {lit} objects near the viewer");
+            return lit;
         }
 
         [ContextMenu("Spawn Rain Near Viewer")]
-        private void SpawnRainNearViewer() => SpawnWeatherNearViewer(0.8f, 0f, "rain");
+        private void SpawnRainNearViewer() => SpawnWeatherNearViewer(WeatherKind.Rain);
 
         [ContextMenu("Spawn Thunderstorm Near Viewer")]
-        private void SpawnThunderstormNearViewer() => SpawnWeatherNearViewer(0.9f, 0.9f, "thunderstorm");
+        private void SpawnThunderstormNearViewer() => SpawnWeatherNearViewer(WeatherKind.Thunderstorm);
 
         [ContextMenu("Spawn Dry Thunderstorm Near Viewer")]
-        private void SpawnDryThunderstormNearViewer() => SpawnWeatherNearViewer(0.1f, 0.9f, "dry thunderstorm");
+        private void SpawnDryThunderstormNearViewer() => SpawnWeatherNearViewer(WeatherKind.DryThunderstorm);
 
-        private void SpawnWeatherNearViewer(float moisture, float charge, string label)
+        private void SpawnWeatherNearViewer(WeatherKind kind)
+        {
+            if (viewer == null) return;
+            RavineLog.Warning($"[MapGenerator] Spawn {kind} near the viewer: {(SpawnWeather(viewer.position, kind) ? "ok" : "no free cell")}");
+        }
+
+        public bool SpawnWeather(Vector3 p, WeatherKind kind, float radius = 0f)
         {
             WeatherEvent weather = Events?.Weather;
-            if (weather == null || viewer == null || !WorldAuthority.IsAuthority) return;
+            if (weather == null || !WorldAuthority.IsAuthority) return false;
 
-            Vector3 p = viewer.position;
-            bool spawned = weather.Spawn(new float2(p.x, p.z), moisture, charge, debugWeatherRadius, weather.Rules.lifeMax);
-            RavineLog.Warning($"[MapGenerator] Spawn {label} near the viewer: {(spawned ? "ok" : "no free cell")}");
+            float2 load = kind switch
+            {
+                WeatherKind.Rain => new float2(0.8f, 0f),
+                WeatherKind.DryThunderstorm => new float2(0.1f, 0.9f),
+                _ => new float2(0.9f, 0.9f)
+            };
+            return weather.Spawn(new float2(p.x, p.z), load.x, load.y, radius > 0f ? radius : debugWeatherRadius, weather.Rules.lifeMax);
         }
 
         private void OnDestroy()
@@ -489,6 +667,8 @@ namespace TheRavine.Generator
             OnDisable();
             if (nativeReleased) return;
             nativeReleased = true;
+            snapshotStaging?.Dispose();
+            snapshotStaging = null;
 
             UnloadStamp++;
             foreach (var cd in mapData) cd.Value.Dispose();
@@ -513,11 +693,15 @@ namespace TheRavine.Generator
             ownsTickRules = false;
             Commands?.Dispose();
             Commands = null;
+            terrainHorizon = null;
             Collision?.Dispose();
             Collision = null;
             chunkGenerator?.Dispose();
             plateauGenerator?.Dispose();
             plateauGenerator = null;
+            Ravine = Ravine.WithoutRidge();
+            ridge?.Dispose();
+            ridge = null;
         }
     }
 }

@@ -10,8 +10,7 @@ using UnityEngine;
 using UnityEngine.TestTools;
 using GlobalSettings = TheRavine.Base.GlobalSettings;
 
-// The production controller, a ledger and a storage whose writes finish when the test releases them: a delayed write of the
-// owner that is being replaced, a replacement that edits before or after it loads, a reset, and the delayed slider flush.
+[Category("Regression")]
 public class GlobalSettingsHandoverTests
 {
     private sealed class GatedStorage : IAsyncPersistentStorage
@@ -58,13 +57,23 @@ public class GlobalSettingsHandoverTests
     private SettingsLedger _ledger;
     private GatedStorage _storage;
     private RavineLogger _logger;
+    private LogType _previousFilter;
 
     [SetUp]
     public void SetUp()
     {
+        _previousFilter = Debug.unityLogger.filterLogType;
+        Debug.unityLogger.filterLogType = LogType.Warning;
         _ledger = new SettingsLedger();
         _storage = new GatedStorage();
         _logger = new RavineLogger(null, "settings-handover-test.log");
+    }
+
+    [TearDown]
+    public void TearDown()
+    {
+        Debug.unityLogger.filterLogType = _previousFilter;
+        _logger?.Dispose();
     }
 
     private GlobalSettingsController NewController() => new(_storage, _logger, null, _ledger, applyDisplay: false);
@@ -74,7 +83,6 @@ public class GlobalSettingsHandoverTests
         for (int i = 0; i < 40; i++) await Task.Yield();
     }
 
-    // Releases every write that is waiting and every one that starts after it, until the queue has drained.
     private async Task ReleaseAll()
     {
         for (int i = 0; i < 60; i++)
@@ -136,7 +144,6 @@ public class GlobalSettingsHandoverTests
         b.Update(s => s.targetFps = 120);
         await Settle();
 
-        // A's write is the first in the queue and B's waits behind it: the older value is stored first, the newer replaces it.
         await ReleaseAll();
 
         Assert.AreEqual(120, _storage.Stored.targetFps);
@@ -158,7 +165,7 @@ public class GlobalSettingsHandoverTests
         await ReleaseAll();
         await reset;
 
-        Assert.AreEqual((int)GraphicsPreset.Default, _storage.Stored.qualityLevel);
+        Assert.AreEqual((int)GraphicsOptions.Initial, _storage.Stored.qualityLevel);
         Assert.IsFalse(_storage.Stored.vSync);
         Assert.IsFalse(b.GetCurrent().vSync);
         b.Dispose();
@@ -174,7 +181,7 @@ public class GlobalSettingsHandoverTests
         a.Update(s => s.targetFps = 120);
         await Settle();
 
-        Assert.AreEqual((int)GraphicsPreset.Default, _storage.Stored.qualityLevel);
+        Assert.AreEqual((int)GraphicsOptions.Initial, _storage.Stored.qualityLevel);
         Assert.AreEqual(120, _storage.Stored.targetFps);
         a.Dispose();
     }
@@ -225,7 +232,6 @@ public class GlobalSettingsHandoverTests
     [Test]
     public async Task AFailedWriteIsRetriedByTheReplacementFromTheLedger()
     {
-        // The write of the edit fails and so does the flush at disposal; the replacement finds the edit unstored in the ledger.
         _storage.FailWrites = 2;
         LogAssert.Expect(LogType.Error, new Regex("disk full"));
         LogAssert.Expect(LogType.Error, new Regex("disk full"));
@@ -280,8 +286,8 @@ public class GlobalSettingsHandoverTests
         await reset;
         await Settle();
 
-        Assert.AreEqual((int)GraphicsPreset.Default, a.GetCurrent().qualityLevel);
-        Assert.AreEqual((int)GraphicsPreset.Default, _storage.Stored.qualityLevel);
+        Assert.AreEqual((int)GraphicsOptions.Initial, a.GetCurrent().qualityLevel);
+        Assert.AreEqual((int)GraphicsOptions.Initial, _storage.Stored.qualityLevel);
         a.Dispose();
     }
 
@@ -367,7 +373,7 @@ public class GlobalSettingsHandoverTests
         using (var first = NewController())
             first.Update(s => { calls++; s.musicVolume = 0.2f; }, persist: false);
         using var second = NewController();
-        second.Update(s => s.targetFps = 60); // Same as the placeholder, different from storage.
+        second.Update(s => s.targetFps = 60);
         second.Update(s => s.tone = ToneChoice.Neutral);
         Assert.AreEqual(0, _storage.Saves);
 
@@ -412,7 +418,7 @@ public class GlobalSettingsHandoverTests
         controller.Update(s => s.targetFps = 120);
         _storage.ReadGate.TrySetResult();
         await reset;
-        Assert.AreEqual((int)GraphicsPreset.Default, _storage.Stored.qualityLevel);
+        Assert.AreEqual((int)GraphicsOptions.Initial, _storage.Stored.qualityLevel);
         Assert.IsFalse(_storage.Stored.vSync);
         Assert.AreEqual(120, _storage.Stored.targetFps);
     }
@@ -427,5 +433,28 @@ public class GlobalSettingsHandoverTests
         current.Update(s => s.musicVolume = 0.1f);
         await old.SaveAsync();
         Assert.AreEqual(0.1f, _storage.Stored.musicVolume);
+    }
+
+    [Test]
+    public async Task ManualChoicesSurviveSaveAndHandoverWithoutBakingInDefaults()
+    {
+        using var first = NewController();
+        await first.WhenReady();
+        first.Update(s =>
+        {
+            s.SelectPreset(GraphicsPreset.High);
+            s.enableShadows = false;
+            GraphicsOptions.TrySet(s, "scale", "performance");
+            GraphicsOptions.TrySet(s, "ao", "ssao");
+        }, persist: false);
+        Assert.IsTrue(await first.SaveAsync());
+        using var second = NewController();
+        var stored = _storage.Stored;
+        Assert.AreEqual(3, stored.qualityLevel);
+        Assert.AreEqual(ScaleChoice.Performance, stored.scale);
+        Assert.AreEqual(ToneChoice.Preset, stored.tone);
+        Assert.AreEqual(AmbientChoice.SSAO, stored.ambient);
+        Assert.IsFalse(stored.enableShadows);
+        Assert.IsTrue(stored.Equals(second.GetCurrent()));
     }
 }

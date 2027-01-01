@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a1b433fb818141528843ee393d7a46c5, type: 3}
+  m_Name: Ration
+  m_EditorClassIdentifier: ObjectSystem::CraftAttractor
+  number: 1
+  result: {fileID: 11400000, guid: d6c6b7fc1f9293d458408732275287ca, type: 2}
+  target:
+    hardness: 0.13
+    binding: 0.38
+    energy: 0.31
+    conductivity: 0
+    bioactivity: 0.55
+    mass: 0.24
+  axisWeights:
+    hardness: 1
+    binding: 3
+    energy: 2
+    conductivity: 0
+    bioactivity: 3
+    mass: 1
+  radius: 0.11
+  unitWeight: 2.5
+  maxUnits: 4
+  salvage: []

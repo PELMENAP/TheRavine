@@ -1,12 +1,10 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.UI;
 using Unity.Mathematics;
 using Unity.Collections;
 using System.Buffers.Binary;
 using Unity.Netcode;
 using Cysharp.Threading.Tasks;
-using R3;
 
 using System;
 
@@ -17,12 +15,20 @@ using TheRavine.Generator;
 using TheRavine.ObjectControl;
 using TheRavine.ViewControl;
 using TheRavine.Inventory;
-using TMPro;
 
 namespace TheRavine.EntityControl
 {
     public partial class PlayerController
     {
+        [SerializeField, Min(0f)] private float verticalBuildReach = 3f;
+
+        private bool CanReachBuildHeight(float selfY, float targetY) =>
+            AimStand.WithinBuildHeight(TerrainPhysicsResolver.FeetHeight(selfY, characterHalfHeight), targetY, verticalBuildReach);
+
+        private static readonly Func<float> Roll = RavineRandom.RangeFloat;
+        private readonly PlayerHandling handling = new();
+        private ushort constructionAppearance;
+
         private void OnActionStarted(InputAction.CallbackContext ctx) => isHolding = CanControl;
         private void OnActionCanceled(InputAction.CallbackContext ctx) => isHolding = false;
 
@@ -34,8 +40,11 @@ namespace TheRavine.EntityControl
                 return;
             }
 
-            if (map == null) return;
-            UpdateAimLevel();
+            if (map == null || map.Settings == null) return;
+            Vector3 self = transform.position;
+            AimStand stand = StandAt(self);
+            int maxLevel = UpdateAimLevel(in stand);
+            if (currentController is PCController pc) pc.SetAimPlaneY(stand.WorkY + aimRaise * map.Settings.levelHeight);
 
             Vector2 aim = currentController.GetAim();
             Vector2 aimNorm = aim.normalized;
@@ -43,19 +52,30 @@ namespace TheRavine.EntityControl
 
             SetAimAddition(magnitude, aimNorm);
 
-            Vector3 self = transform.position;
-            float2 target = magnitude < aimComponent.CrosshairDistance
-                ? new float2(aim.x + self.x, aim.y + self.z)
-                : new float2(aimNorm.x * aimComponent.CrosshairDistance + self.x, aimNorm.y * aimComponent.CrosshairDistance + self.z);
+            ObjectInstInfo mined = default;
+            bool mining = !aimManual && TryLookAtMineable(in stand, out mined);
+            if (!mining && !TryLookAt(in stand, aimPlaceable != null, maxLevel, aimCell, out aimCell, out aimLevel))
+            {
+                float2 target = magnitude < aimComponent.CrosshairDistance
+                    ? new float2(aim.x + self.x, aim.y + self.z)
+                    : new float2(aimNorm.x * aimComponent.CrosshairDistance + self.x, aimNorm.y * aimComponent.CrosshairDistance + self.z);
+                aimCell = SnapAim(target, aimCell, aimInfo);
+                aimLevel = AimLevelAt(in stand, aimCell, maxLevel);
+            }
 
-            aimCell = AimSnap.Resolve(target, aimCell, aimHysteresis, AimSnap.TerrainAligned(aimInfo));
+            if (!mining) mining = IsMineable(aimCell, aimLevel, out mined);
+            AimMining(mining, in mined);
+
             Vector3 aimPosition = map.GetRealPosition(aimCell);
-            if (aimPlaceable == null && map.TryGetObject(aimCell, aimLevel, out ObjectInstInfo aimObject))
+            if (mining)
+                aimPosition = mined.Position;
+            else if (aimPlaceable == null && map.TryGetObject(aimCell, aimLevel, out ObjectInstInfo aimObject))
                 aimPosition = aimObject.Position;
             else
                 aimPosition.y = map.PlacementY(aimCell, aimInfo, aimLevel);
             crosshair.position = aimPosition;
-            UpdatePlacementPreview(self, aimPosition.y);
+            if (mining) placementOutline?.Hide();
+            else UpdatePlacementPreview(self, aimPosition.y);
 
             crosshair.gameObject.SetActive(true);
             isAccurance = true;
@@ -73,12 +93,46 @@ namespace TheRavine.EntityControl
 
             WorldEditResult edit = WorldEdits.CanPlace(map, aimObjects.infoRegistry, new float2(self.x, self.z),
                 aimComponent.CrosshairDistance + reachTolerance, aimCell, aimLevel, aimInfo.Id, 1, 1, out _);
+            if (!CanReachBuildHeight(self.y, y)) edit = WorldEditResult.Refused;
             placementOutline.Show(aimCell, aimInfo, y, PlacementPreviewRules.Resolve(true, edit));
         }
 
-        private void UpdateAimLevel()
+        private AimStand StandAt(Vector3 self) =>
+            AimStand.Of(map, new float2(self.x, self.z), TerrainPhysicsResolver.FeetHeight(self.y, characterHalfHeight),
+                2f * characterHalfHeight, bodyRadius, maxStepHeight);
+
+        // The cells are drawn around their integer position, the snap counts them from it.
+        private long SnapAim(float2 target, long previousCell, ObjectInfo info) =>
+            AimSnap.Resolve(target + 0.5f * MapGenerator.BuildScale, previousCell, aimHysteresis, AimSnap.TerrainAligned(info));
+
+        private int AimLevelAt(in AimStand stand, long cell, int maxLevel) =>
+            math.clamp(stand.LevelAt(map, cell, aimInfo, maxLevel) + aimRaise, 0, maxLevel);
+
+        private bool TryLookAt(in AimStand stand, bool placing, int maxLevel, long previousCell, out long cell, out int level)
         {
-            if (cameraInput == null && !ServiceLocator.Services.TryGet(out cameraInput)) return;
+            cell = previousCell;
+            level = 0;
+            if (aimObjects == null || currentController is not PCController pc || !pc.TryGetRay(out Ray ray)) return false;
+
+            ObjectInfo info = placing ? aimInfo : null;
+            var trace = new AimTrace
+            {
+                Map = map, Registry = aimObjects.infoRegistry, Stand = stand, Placeable = info, Placing = placing,
+                Manual = aimManual, Raise = aimRaise, MaxLevel = maxLevel
+            };
+            if (!trace.TryTrace(ray, aimComponent.CrosshairDistance, out AimHit hit)) return false;
+
+            cell = hit.OnObject && !placing
+                ? Position2Int.Pack((int)hit.Point.x, (int)hit.Point.y)
+                : SnapAim(hit.Point, previousCell, info);
+            level = hit.OnObject || (!placing && !aimManual) ? hit.Level : AimLevelAt(in stand, cell, maxLevel);
+            return true;
+        }
+
+        private int UpdateAimLevel(in AimStand stand)
+        {
+            if (aimObjects == null) ServiceLocator.Services.TryGet(out aimObjects);
+            if (cameraInput == null && !ServiceLocator.Services.TryGet(out cameraInput)) return ObjectInfo.MaxLevels - 1;
             cameraInput.WheelCaptured = true;
 
             int placeableLevels = 1;
@@ -90,19 +144,26 @@ namespace TheRavine.EntityControl
                 if (placeable != null) placeableLevels = placement.ActivePlaceableLevels;
             }
 
+            int maxAimLevel = math.max(0, ObjectInfo.MaxLevels - placeableLevels);
             if (!ReferenceEquals(placeable, aimPlaceable))
             {
                 aimPlaceable = placeable;
                 aimInfo = null;
                 int aimObjectId = placeable != null ? placement.ActivePlaceableObjectId : -1;
-                if (aimObjectId >= 0 && ServiceLocator.Services.TryGet(out aimObjects))
-                    aimInfo = aimObjects.GetInfo(aimObjectId);
-                aimLevel = 0;
+                if (aimObjectId >= 0 && aimObjects != null) aimInfo = aimObjects.GetInfo(aimObjectId);
                 cameraInput.ConsumeWheelStep();
             }
 
-            int maxAimLevel = math.max(0, ObjectInfo.MaxLevels - placeableLevels);
-            aimLevel = math.clamp(aimLevel + cameraInput.ConsumeWheelStep(), 0, maxAimLevel);
+            int step = cameraInput.ConsumeWheelStep();
+            if (step != 0 && aimCell != AimSnap.NoCell)
+            {
+                int next = math.clamp(aimLevel + step, 0, maxAimLevel);
+                if (aimInfo != null && !CanReachBuildHeight(transform.position.y, map.PlacementY(aimCell, aimInfo, next)))
+                    return maxAimLevel;
+                aimRaise = next - stand.LevelAt(map, aimCell, aimInfo, maxAimLevel);
+                aimManual = true;
+            }
+            return maxAimLevel;
         }
 
         private void SetAimAddition(float magnitude, Vector2 aimNorm)
@@ -132,22 +193,48 @@ namespace TheRavine.EntityControl
             {
                 int currentX = Mathf.RoundToInt(transform.position.x);
                 int currentZ = Mathf.RoundToInt(transform.position.z);
+                if (map == null || map.Settings == null) return;
+                AimStand stand = StandAt(transform.position);
                 for (int xOffset = -aimComponent.PickDistance; xOffset <= aimComponent.PickDistance; xOffset++)
                     for (int zOffset = -aimComponent.PickDistance; zOffset <= aimComponent.PickDistance; zOffset++)
-                        entityEventBus.Invoke(playerEntity, new PickUpEvent { Position = Position2Int.Pack(currentX + xOffset, currentZ + zOffset) });
+                    {
+                        long cell = Position2Int.Pack(currentX + xOffset, currentZ + zOffset);
+                        byte level = (byte)stand.LevelAt(map, cell, null, ObjectInfo.MaxLevels - 1);
+                        entityEventBus.Invoke(playerEntity, new PickUpEvent { Position = cell, Level = level });
+                    }
             }
             else if (aimCell != AimSnap.NoCell)
             {
-                entityEventBus.Invoke(playerEntity, new PickUpEvent { Position = aimCell, Level = (byte)aimLevel });
+                // With a thing to place in hand the aim marks a free cell, so the one to take is looked for again.
+                long cell = aimCell;
+                int level = aimLevel;
+                if (aimPlaceable != null && !aimManual &&
+                    TryLookAt(StandAt(transform.position), false, ObjectInfo.MaxLevels - 1, AimSnap.NoCell, out long seen, out int seenLevel))
+                {
+                    cell = seen;
+                    level = seenLevel;
+                }
+                entityEventBus.Invoke(playerEntity, new PickUpEvent { Position = cell, Level = (byte)level, Aimed = true });
             }
         }
 
-        private void OnViewClick(AEntity sender, ViewClick e) => AimPlace(new InputAction.CallbackContext());
+        // With the aim raised a click works on the world, without it a click is a blow.
+        private void OnViewClick(AEntity sender, ViewClick e)
+        {
+            if (AimRaised)
+            {
+                OnViewPressLost(sender, default);
+                AimPlace(new InputAction.CallbackContext());
+            }
+            else if (!e.OverUi) StrikeClick(e.Position);
+        }
+
+        private bool AimRaised => isHolding || isAimMode || crosshair.gameObject.activeSelf;
 
         private void AimPlace(InputAction.CallbackContext obj)
         {
             if (!CanControl) return;
-            if (crosshair.gameObject.activeSelf && canPlace && aimCell != AimSnap.NoCell)
+            if (crosshair.gameObject.activeSelf && canPlace && !mineAimed && aimCell != AimSnap.NoCell)
                 Placing().Forget();
         }
 
@@ -160,7 +247,7 @@ namespace TheRavine.EntityControl
             if (ServiceLocator.Services.TryGet(out IPlacementSource placement) && placement.HasPlaceableInActiveCell())
                 entityEventBus.Invoke(playerEntity, new PlaceEvent { Position = position, Level = level });
             else
-                entityEventBus.Invoke(playerEntity, new PickUpEvent { Position = position, Level = level });
+                entityEventBus.Invoke(playerEntity, new PickUpEvent { Position = position, Level = level, Aimed = true });
 
             await UniTask.Delay(placeObjectDelay);
             canPlace = true;
@@ -168,9 +255,45 @@ namespace TheRavine.EntityControl
 
         public bool RequestPlace(long position, int objectId, byte level = 0)
         {
+            ushort appearance = 0;
+            if (constructionAppearance != 0 && ServiceLocator.Services.TryGet(out ObjectSystem objects)
+                && ConstructionAppearanceCatalog.Allows(objects.GetInfo(objectId), constructionAppearance))
+                appearance = constructionAppearance;
+            return RequestPlace(position, objectId, level, appearance);
+        }
+
+        public bool RequestPlace(long position, int objectId, byte level, ushort appearance)
+        {
             if (!IsSpawned || !IsOwner) return false;
-            PlaceRequestServerRpc(position, objectId, level);
+            PlaceRequestServerRpc(position, objectId, level, appearance);
             return true;
+        }
+
+        public bool RequestRepaint(long position, byte level, ushort appearance)
+        {
+            if (!IsSpawned || !IsOwner) return false;
+            RepaintRequestServerRpc(position, level, appearance);
+            return true;
+        }
+
+        private void ConstructionPaintInput()
+        {
+            Keyboard keyboard = Keyboard.current;
+            if (keyboard == null || !keyboard.pKey.wasPressedThisFrame || !AimRaised || aimCell == AimSnap.NoCell
+                || map == null || aimObjects == null) return;
+            if (keyboard.leftShiftKey.isPressed || keyboard.rightShiftKey.isPressed)
+            {
+                RequestRepaint(aimCell, (byte)aimLevel, constructionAppearance);
+                return;
+            }
+
+            ObjectInfo type = aimInfo;
+            if (type == null && map.TryGetObject(aimCell, aimLevel, out ObjectInstInfo target))
+                type = aimObjects.GetInfo(target.PrefabID);
+            ushort next = ConstructionAppearanceCatalog.Next(type, ConstructionAppearanceCatalog.ResolveId(type, constructionAppearance));
+            if (next == 0) return;
+            constructionAppearance = next;
+            RavineLog.Info($"[Construction] Appearance {next}");
         }
 
         public bool RequestPickUp(long position, byte level = 0)
@@ -181,22 +304,72 @@ namespace TheRavine.EntityControl
         }
 
         [ServerRpc]
-        private void PlaceRequestServerRpc(long position, int objectId, byte level)
+        private void PlaceRequestServerRpc(long position, int objectId, byte level, ushort appearance)
         {
             WorldEditResult result = WorldEditResult.Refused;
             PlacementResult placement = PlacementResult.Ok;
+            ItemQuality quality = ItemQuality.Sound;
             if (aimComponent != null && TryResolveEditor(position, aimComponent.CrosshairDistance, out MapGenerator generator, out ObjectSystem objects, out float reach))
             {
-                IInventoryItemInfo item = UsesLedger ? objects.GetInfo(objectId)?.InventoryItemInfo : null;
-                Vector3 self = transform.position;
-                result = WorldEdits.TryPlace(generator, objects.infoRegistry, new float2(self.x, self.z), reach,
-                    position, level, objectId, 1, UsesLedger ? ledger.Count(item) : 1, true, out placement);
+                IInventoryItemInfo item = (uint)objectId <= ushort.MaxValue ? objects.GetInfo(objectId)?.InventoryItemInfo : null;
+                if (item != null) ServerStock?.TryWorst(item.id, out quality);
+                int stock = UsesLedger ? ledger.Count(item) : 1;
 
-                if (result == WorldEditResult.Ok && UsesLedger) ledger.TryDebit(item, 1);
-                if (result == WorldEditResult.Ok) skillGraph?.Award(EntityAction.Put, SimulationClock.Time);
+                Vector3 self = transform.position;
+                var at = new float2(self.x, self.z);
+                ObjectInfo target = item != null ? objects.GetInfo(objectId) : null;
+                if (!ConstructionAppearanceCatalog.Allows(target, appearance))
+                {
+                    result = WorldEditResult.InvalidAppearance;
+                    placement = PlacementResult.InvalidAppearance;
+                    Refuse(position, EditRefusal.Place, result, placement);
+                    PlaceResultClientRpc(position, level, objectId, (byte)result, (byte)placement, quality.Flaw, quality.Defect, OwnerTarget());
+                    return;
+                }
+                if (target == null || level >= ObjectInfo.MaxLevels ||
+                    !CanReachBuildHeight(self.y, generator.PlacementY(position, target, level)))
+                {
+                    Refuse(position, EditRefusal.OutOfReach);
+                    PlaceResultClientRpc(position, level, objectId, (byte)result, (byte)placement, quality.Flaw, quality.Defect, OwnerTarget());
+                    return;
+                }
+                result = quality.IsSound
+                    ? WorldEditResult.Ok
+                    : WorldEdits.CanPlace(generator, objects.infoRegistry, at, reach, position, level, objectId, 1, stock, out placement);
+                if (result == WorldEditResult.Ok)
+                    result = CraftLaw.Settle(quality, Roll())
+                        ? WorldEdits.TryPlace(generator, objects.infoRegistry, at, reach, position, level, objectId, 1, stock, true, out placement, appearance)
+                        : WorldEditResult.FellApart;
+
+                if (UsesLedger && (result == WorldEditResult.Ok || result == WorldEditResult.FellApart)) ledger.TryDebit(item, 1, quality);
+                if (result == WorldEditResult.Ok) AwardPut(objectId, new float2(Position2Int.GetX(position), Position2Int.GetY(position)));
                 if (result != WorldEditResult.Ok) Refuse(position, EditRefusal.Place, result, placement);
             }
-            PlaceResultClientRpc(position, level, objectId, (byte)result, (byte)placement, OwnerTarget());
+            PlaceResultClientRpc(position, level, objectId, (byte)result, (byte)placement, quality.Flaw, quality.Defect, OwnerTarget());
+        }
+
+        [ServerRpc]
+        private void RepaintRequestServerRpc(long position, byte level, ushort appearance)
+        {
+            WorldEditResult result = WorldEditResult.Refused;
+            if (aimComponent != null && TryResolveEditor(position, aimComponent.CrosshairDistance,
+                out MapGenerator generator, out ObjectSystem objects, out float reach))
+            {
+                Vector3 self = transform.position;
+                if (!generator.TryGetObject(position, level, out ObjectInstInfo target))
+                    result = WorldEditResult.NoObject;
+                else if (CanReachBuildHeight(self.y, target.Position.y))
+                    result = WorldEdits.TryRepaint(generator, objects.infoRegistry, new float2(self.x, self.z),
+                        reach, position, level, appearance, true);
+                if (result != WorldEditResult.Ok) Refuse(position, EditRefusal.Place, result);
+            }
+            RepaintResultClientRpc((byte)result, OwnerTarget());
+        }
+
+        [ClientRpc]
+        private void RepaintResultClientRpc(byte result, ClientRpcParams rpcParams = default)
+        {
+            if (result != (byte)WorldEditResult.Ok) RavineLog.Warning($"[Construction] Repaint refused ({(WorldEditResult)result})");
         }
 
         [ServerRpc]
@@ -204,28 +377,72 @@ namespace TheRavine.EntityControl
         {
             bool ok = false;
             int prefabId = ObjectInstInfo.PlaceholderId, amount = 0;
-            if (aimComponent != null && TryResolveEditor(position,
-                    math.max(aimComponent.PickDistance * math.SQRT2, aimComponent.CrosshairDistance),
-                    out MapGenerator generator, out ObjectSystem objects, out float reach))
+            if (aimComponent != null && TryResolveEditor(position, PickReach, out MapGenerator generator, out ObjectSystem objects, out float reach))
             {
-                bool canReceive = !(UsesLedger && generator.TryGetObject(position, level, out ObjectInstInfo target) &&
-                    objects.GetInfo(target.PrefabID)?.InventoryItemInfo is IInventoryItemInfo item && !ledger.CanCredit(item, target.Amount));
+                bool harvested = generator.TryGetObject(position, level, out ObjectInstInfo source)
+                    && objects.GetInfo(source.PrefabID)?.CanGather == true;
+                bool canReceive = CanReceive(generator, objects, position, level);
+
                 Vector3 self = transform.position;
                 WorldEditResult result = WorldEdits.TryPickUp(generator, objects.infoRegistry, new float2(self.x, self.z), reach,
                     position, level, canReceive, true, out prefabId, out amount);
                 ok = result == WorldEditResult.Ok;
-                if (ok && UsesLedger) ledger.Credit(objects.GetInfo(prefabId)?.InventoryItemInfo, amount);
-                if (ok) skillGraph?.Award(EntityAction.Take, SimulationClock.Time);
-                if (!ok) Refuse(position, EditRefusal.PickUp, result);
+                if (ok)
+                {
+                    if (harvested && skillGraph != null)
+                    {
+                        amount = SkillPractice.Gather(amount, skillGraph.Modifiers.GatherYield, Roll());
+                        skillGraph.Train(SkillEvent.Gather);
+                    }
+                    Receive(objects, position, level, prefabId, amount, harvested);
+                }
+                else Refuse(position, EditRefusal.PickUp, result);
             }
             PickUpResultClientRpc(position, level, prefabId, amount, ok, OwnerTarget());
         }
 
+        private bool CanReceive(MapGenerator generator, ObjectSystem objects, long position, byte level, bool mined = false)
+        {
+            if (!generator.TryGetObject(position, level, out ObjectInstInfo target)) return true;
+            ObjectInfo info = objects.GetInfo(target.PrefabID);
+            if (info == null) return true;
+            if (SimulationRules.Frame.HandleEnabled && !info.CanGather && !info.NeedsTool)
+            {
+                var traits = ObjectTraitsTable.Of(objects.infoRegistry, info.Id);
+                float grip = skillGraph != null ? skillGraph.Modifiers.HandleWeight : 1f;
+                if (traits.Liftable && traits.Weight > SimulationRules.Frame.HandleMaxWeight * grip) return false;
+            }
+            var item = info.PickupStack(target.Amount, skillGraph != null ? skillGraph.Modifiers.GatherYield : 1f,
+                mined, out int amount);
+            if (item == null || amount <= 0) return false;
+            if (UsesLedger) return ledger.CanCredit(item, amount);
+            return ServiceLocator.Services.TryGet(out EventDrivenInventoryProxy inventory) && inventory.CanFit(item, amount);
+        }
+
+
+
+        // What a thing taken from the ground means for the stock, the skills and the building it was a part of.
+        private void Receive(ObjectSystem objects, long position, byte level, int prefabId, int amount, bool harvested)
+        {
+            if (UsesLedger) ledger.Credit(objects.GetInfo(prefabId)?.InventoryItemInfo, amount);
+            if (SimulationRules.Frame.HandleEnabled) handling.NotePicked(prefabId, amount, position);
+            else skillGraph?.Award(EntityAction.Take, SimulationClock.Time);
+            if (harvested) return;
+            if (ServiceLocator.Services.TryGet(out HandleLog handled))
+                handled.NoteTaken(Footprint.Anchor(objects.GetInfo(prefabId), position), 0);
+            if (SimulationRules.Frame.BuildingsEnabled && ServiceLocator.Services.TryGet(out ColonyRegistry colonies))
+                BuildingWorks.NoteTaken(colonies, position, level, ColonyState.PhenotypeId((playerEntity as PlayerEntity)?.Body?.Colony), in SimulationRules.Frame);
+        }
+
         [ClientRpc]
-        private void PlaceResultClientRpc(long position, byte level, int objectId, byte result, byte placement, ClientRpcParams rpcParams = default)
+        private void PlaceResultClientRpc(long position, byte level, int objectId, byte result, byte placement, byte flaw, byte defect,
+            ClientRpcParams rpcParams = default)
         {
             bool ok = result == (byte)WorldEditResult.Ok;
-            entityEventBus?.Invoke(playerEntity, new PlaceResultEvent { Position = position, Level = level, Ok = ok, Edit = result, Placement = placement });
+            entityEventBus?.Invoke(playerEntity, new PlaceResultEvent
+            {
+                Position = position, Level = level, Ok = ok, Edit = result, Placement = placement, Flaw = flaw, Defect = defect
+            });
         }
 
         [ClientRpc]
@@ -250,6 +467,7 @@ namespace TheRavine.EntityControl
             MortalityComponent mortality = mortalityComponent ??= playerEntity.GetEntityComponent<MortalityComponent>();
             if (mortality != null && mortality.IsDead)
                 return Refuse(position, EditRefusal.Dead);
+
 
             Vector3 self = transform.position;
             limit = reach + reachTolerance + LatencyCompensation();

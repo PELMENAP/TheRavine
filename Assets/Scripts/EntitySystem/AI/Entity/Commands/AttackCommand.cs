@@ -1,4 +1,5 @@
 using Unity.Mathematics;
+using TheRavine.EntitySystem.AI.Perception;
 
 public class AttackCommand : EntityCommand
 {
@@ -9,6 +10,8 @@ public class AttackCommand : EntityCommand
     private Phase       _phase;
     private AttackStyle _style;
     private double _recoverEnd;
+    private double _windStart;
+    private float  _patience;
     private double _lurkStart;
     private double _lurkEnd;
     private double _lurkSeen;
@@ -21,6 +24,9 @@ public class AttackCommand : EntityCommand
     private bool   _dashed;
     private bool   _ambushed;
     private bool   _closing;
+    private bool _waiting;
+    private float2 _chaseStart, _chaseAim;
+    protected override bool WaitingForRoute => _waiting;
 
     public AttackCommand(EntityModel model) : base(model) { }
 
@@ -44,19 +50,22 @@ public class AttackCommand : EntityCommand
         get
         {
             var r = SimulationRules.Active;
-            float dash = r.DashDistance / math.max(model.Tuning.RunSpeed * r.DashMul * model.SpeedMul, r.TimingMinSpeed);
+            float dash = r.DashDistance / math.max(model.Tuning.RunSpeed * r.DashMul * model.Practice.DashReach * model.SpeedMul, r.TimingMinSpeed);
             return r.AttackMoveMaxDuration + dash + 2f * r.DashRecovery;
         }
     }
 
     protected override EntityCommandStatus OnBegin()
     {
+        _waiting = false;
         _target         = model.CachedHuntTarget;
         _damageShare    = 0f;
         _dashed         = false;
         _ambushed       = false;
         _closing        = false;
         _approachCredit = 0f;
+        _windStart      = SimulationClock.TimeD;
+        _patience       = Patience();
         if (!_target.IsValid)
         {
             model.Colony?.Stats.RecordAttackFailNoTarget();
@@ -116,18 +125,25 @@ public class AttackCommand : EntityCommand
 
             case Phase.Ready:
                 if (d > range) return Engage(r);
-                return model.AttackReady ? Strike(r) : Contact(r, d, range);
+                return CanRelease(r) ? Strike(r) : Contact(r, d, range);
 
             case Phase.Approach:
                 _approachCredit += math.max(0f, _approachDist - d) * r.ApproachRewardWeight;
                 _approachDist    = d;
                 if (d <= range || (d <= range + _trigger && CanDash(r))) return Engage(r);
-                if (!TryFinishMove(out _, out bool cutChase))
+                if (_waiting) return Approach(r);
+                if (!TryFinishMove(out var chase, out bool cutChase))
                 {
-                    if (math.distance(_chaseGoal, _target.Position2D) > r.DashDistance) return Approach(r);
+                    if (math.distance(_chaseGoal, _target.Position2D) > r.DashDistance)
+                    {
+                        StopLeg();
+                        return Approach(r);
+                    }
                     return EntityCommandStatus.Running;
                 }
-                return cutChase ? Interrupted() : Approach(r);
+                if (cutChase || chase.Unavailable) return Interrupted();
+                model.Memory?.Outcome(_chaseStart, model.Position2D, _chaseAim, in chase);
+                return Approach(r);
 
             default:
                 if (!TryFinishMove(out _, out bool cut)) return d <= range ? Engage(r) : EntityCommandStatus.Running;
@@ -150,6 +166,8 @@ public class AttackCommand : EntityCommand
 
     private EntityCommandStatus Engage(SimulationRules r)
     {
+        if (_waiting) model.Memory?.Invalidate();
+        _waiting = false;
         _closing = false;
         float d     = DistanceToTarget();
         float range = model.Tuning.AttackRange;
@@ -157,14 +175,29 @@ public class AttackCommand : EntityCommand
         {
             model.Motor.Stop();
             _phase = Phase.Ready;
-            return model.AttackReady ? Strike(r) : Contact(r, d, range);
+            return CanRelease(r) ? Strike(r) : Contact(r, d, range);
         }
         return d <= range + _trigger && CanDash(r) ? BeginDash(r) : Approach(r);
     }
 
+    // How long the brain holds this blow, as a share of the curve: the duration it chose between the limits of the act.
+    private float Patience()
+    {
+        float min = ActionDurationTable.Min((int)EntityAction.Attack);
+        float max = ActionDurationTable.Max((int)EntityAction.Attack);
+        return math.saturate((decision.Duration - min) / math.max(max - min, 1e-3f));
+    }
+
+    private float HoldSeconds(SimulationRules r)
+        => r.StrikeChargeEnabled ? _patience * r.ChargeOf(_dashed, model.Held.IsWeapon).seconds / model.Practice.ChargeRate : 0f;
+
+    // The blow is held from the start of the attack, on the way as well, as a player can.
+    private bool CanRelease(SimulationRules r) => model.AttackReady && Elapsed(_windStart + HoldSeconds(r));
+
     private EntityCommandStatus Contact(SimulationRules r, float d, float range)
     {
-        ExtendWatchdog(model.AttackReadyTime);
+        ExtendWatchdog(math.max(model.AttackReadyTime, _windStart + HoldSeconds(r)));
+        if (_style != AttackStyle.Pursue) model.Brace(_style == AttackStyle.Stalk ? Stance.Guard : Stance.Dodge);
         bool far = d > range * r.AttackContactFraction;
         if (_closing)
         {
@@ -185,11 +218,33 @@ public class AttackCommand : EntityCommand
 
     private EntityCommandStatus Approach(SimulationRules r)
     {
-        _phase        = Phase.Approach;
-        _chaseGoal    = _target.Position2D;
+        if (!_waiting || math.distance(_chaseGoal, _target.Position2D) > r.DashDistance)
+            _chaseGoal = _target.Position2D;
+        _phase = Phase.Approach;
         _approachDist = DistanceToTarget();
         bool walk     = _style == AttackStyle.Stalk;
-        StartMove(_target.Position, walk ? model.Tuning.MoveSpeed : model.Tuning.RunSpeed, r.AttackMoveMaxDuration,
+        var destination = _target.Position;
+        _chaseStart = model.Position2D;
+        _waiting = false;
+        if (model.Memory != null)
+        {
+            var result = model.Memory.Route(_chaseStart, _chaseGoal, MoveIntent.ApproachFood, out float2 waypoint, model.IsHungry);
+            if (result == SpatialMemory.Result.Searching)
+            {
+                _waiting = true;
+                model.Motor.Stop();
+                return EntityCommandStatus.Running;
+            }
+            if (result == SpatialMemory.Result.Unreachable || model.Memory.Avoid(_chaseStart, waypoint))
+            {
+                model.Memory.Reject(_chaseGoal);
+                return FailCredited();
+            }
+            destination.x = waypoint.x;
+            destination.z = waypoint.y;
+        }
+        _chaseAim = new float2(destination.x, destination.z);
+        StartMove(destination, walk ? model.Tuning.MoveSpeed : model.Tuning.RunSpeed, r.AttackMoveMaxDuration,
             walk ? model.Tuning.EnergyCostMoving : model.Tuning.EnergyCostRunning);
         return EntityCommandStatus.Running;
     }
@@ -206,7 +261,8 @@ public class AttackCommand : EntityCommand
         _phase  = Phase.Dash;
         _dashed = true;
 
-        float speed = model.Tuning.RunSpeed * r.DashMul;
+        float speed = model.Tuning.RunSpeed * r.DashMul * model.Practice.DashReach;
+        model.Train(SkillEvent.Dash);
         StartMove(_target.Position, speed, r.DashDistance / math.max(speed * model.SpeedMul, r.TimingMinSpeed) + r.DashRecovery,
             model.Tuning.EnergyCostRunning);
         return EntityCommandStatus.Running;
@@ -222,7 +278,8 @@ public class AttackCommand : EntityCommand
         }
 
         var stats = model.Stats;
-        float cost = model.Tuning.AttackEnergyCost;
+        HeldThing held = model.Held;
+        float cost = held.StrikeCost(model.Tuning.AttackEnergyCost);
         if (stats.En < cost)
         {
             model.Colony?.Stats.RecordAttackFailLowEnergy();
@@ -230,26 +287,49 @@ public class AttackCommand : EntityCommand
         }
         if (!model.TryStartAttackCooldown()) return EntityCommandStatus.Running;
 
-        float energyScale = math.max(math.saturate(stats.En / stats.MaxEnergy), r.AttackMinEnergyScale);
+        float energyScale = CombatLaw.EnergyScale(stats, r);
         stats.En -= cost;
         model.Ledger.Flows.Strike += cost;
 
-        float damage = model.Tuning.AttackDamage * model.AttackDamageMul * energyScale;
+        float damage = CombatLaw.Damage(model.Tuning.AttackDamage, model.AttackDamageMul, energyScale, _dashed,
+            model.CasteMods.GroupBonus, CountAllies(in target, r), r, in held);
+        damage *= CombatLaw.ChargeMul(HoldSeconds(r) * model.Practice.ChargeRate, _dashed, held.IsWeapon, r);
         if (model.SinceThreatDisplay < r.SynergyWindow) damage *= r.ThreatenAttackMul;
         if (_ambushed) damage *= r.AmbushDamageMul;
-        if (_dashed)   damage *= r.DashStrikeMul;
         _ambushed = false;
         _dashed   = false;
-        damage *= 1f + r.GroupAttackBonus * model.CasteMods.GroupBonus * CountAllies(in target, r);
 
+        bool landed = false;
         var victim = target.Entity;
+        var director = TheRavine.SFX.Audio.WorldSoundDirector.Instance;
+        if (director != null && model.Motor != null)
+        {
+            var req = TheRavine.SFX.Audio.SoundRequest.Create(TheRavine.SFX.Audio.SoundCue.Attack, model.Motor.Position(), math.saturate(energyScale));
+            director.Submit(in req);
+        }
         if (victim != null)
         {
-            victim.TakeDamage(damage, model);
+            BlowResult blow = victim.TakeBlow(damage, model);
             model.NoteVictim(victim);
-            model.Infection?.TryTransmitBite(model, victim);
+            landed = blow.Outcome != BlowOutcome.Dodged;
+            if (landed) model.Infection?.TryTransmitBite(model, victim);
+            damage *= blow.Factor;
         }
-        else model.Players?.ReportHit(target.Player, damage, model);
+        else if (model.Players != null)
+        {
+            // Taken before the blow: a death may hand the body over to an heir at once.
+            var bitten = model.Players.VirologyOf(target.Player);
+            BlowResult blow = model.Players.ReportHit(target.Player, damage, model);
+            landed = blow.Outcome != BlowOutcome.Dodged;
+            if (landed) model.Infection?.TryTransmitBite(model, bitten);
+            damage *= blow.Factor;
+        }
+        if (landed)
+        {
+            if (HoldSeconds(r) > 0f) model.Train(SkillEvent.Charge);
+            if (held.IsWeapon) model.Train(SkillEvent.Tool);
+            model.WearHeld(held.BlowBreaks(RavineRandom.RangeFloat() / model.Practice.ToolWear));
+        }
         var victimStats = victim != null ? victim.Stats : model.Players?.StatsOf(target.Player);
         bool outside    = victim == null || victim.Colony != model.Colony;
         if (outside && victimStats != null && victimStats.MaxHealth > 0f) _damageShare += damage / victimStats.MaxHealth;
@@ -259,6 +339,7 @@ public class AttackCommand : EntityCommand
 
         _phase      = Phase.Recover;
         _recoverEnd = SimulationClock.TimeD + r.DashRecovery;
+        model.CommitStance(_recoverEnd);
         model.Motor.Stop();
         return EntityCommandStatus.Running;
     }
@@ -270,15 +351,7 @@ public class AttackCommand : EntityCommand
     private int CountAllies(in HuntTarget target, SimulationRules r)
     {
         int found = model.Perception.FindEntitiesInRadius(target.Position, target.Entity ?? model, r.GroupAttackRadius, Allies);
-        int n = 0;
-        for (int i = 0; i < found; i++)
-        {
-            var e = Allies[i];
-            Allies[i] = null;
-            if (e == null || ReferenceEquals(e, model) || e.SinceAction(EntityAction.Attack) > r.GroupAttackWindow) continue;
-            n++;
-        }
-        return math.min(n, r.GroupAttackMaxCount);
+        return CombatLaw.CountAllies(Allies, found, model, r);
     }
 
     protected override void OnCancel()

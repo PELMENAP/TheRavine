@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Reflection;
 using NUnit.Framework;
 using TheRavine.EntityControl;
 using TheRavine.Extensions;
@@ -8,6 +7,7 @@ using TheRavine.ObjectControl;
 using Unity.Mathematics;
 using UnityEngine;
 
+[Category("Core")]
 public class BuildGridEditTests
 {
     private const int Block = 1;
@@ -28,12 +28,11 @@ public class BuildGridEditTests
     {
         _go = new GameObject("build grid edits");
         _map = _go.AddComponent<MapGenerator>();
-        var flags = BindingFlags.Instance | BindingFlags.NonPublic;
-        typeof(MapGenerator).GetField("chunkGenerationSettings", flags).SetValue(_map, new ChunkGenerationSettings());
-        _chunks = (LongDictionary<ChunkData>)typeof(MapGenerator).GetField("mapData", flags).GetValue(_map);
+        _map.SetTestSettings(new ChunkGenerationSettings());
+        _chunks = _map.TestChunks;
         _key = Position2Int.Pack(0, 0);
         _chunk = new ChunkData();
-        typeof(ChunkData).GetProperty("DetailLevel").SetValue(_chunk, (byte)0);
+        _chunk.DetailLevel = 0;
         _chunks[_key] = _chunk;
         _registry = ScriptableObject.CreateInstance<ObjectInfoRegistry>();
         foreach (var info in new[] { BlueprintFixtures.MakeObject(Block), BlueprintFixtures.MakeObject(Tree, 1, true, null, false) })
@@ -63,6 +62,48 @@ public class BuildGridEditTests
         int n = 0;
         for (int i = 0; i < ChunkData.BuildCells; i++) if (_chunk.Occupancy[i] != 0) n++;
         return n;
+    }
+
+    [Test]
+    public void CosmeticEditsReplicateAndRejectInvalidRequestsWithoutChangingRows()
+    {
+        BlueprintFixtures.EnableConstructionAppearance(_registry.Get(Block));
+        long position = Position2Int.Pack(20, 20);
+        int start = _chunk.Version;
+
+        Assert.AreEqual(WorldEditResult.InvalidAppearance, WorldEdits.TryPlace(_map, _registry, _self, 100f,
+            position, 0, Block, 1, 1, true, out _, ushort.MaxValue));
+        Assert.AreEqual(WorldEditResult.InvalidAppearance, WorldEdits.TryPlace(_map, _registry, _self, 100f,
+            position, 0, Tree, 1, 1, true, out _, 2));
+        Assert.AreEqual(start, _chunk.Version);
+        Assert.AreEqual(0, _chunk.Objects.Length);
+
+        Assert.AreEqual(WorldEditResult.Ok, WorldEdits.TryPlace(_map, _registry, _self, 100f,
+            position, 0, Block, 1, 1, true, out _, 2));
+        using var connectedClient = new ChunkData();
+        using var lateClient = new ChunkData();
+        Assert.IsTrue(ChunkSnapshotCodec.TryApply(connectedClient, ChunkSnapshotCodec.Capture(_chunk)));
+        Assert.AreEqual(2, connectedClient.Objects[0].AppearanceId);
+
+        int beforePaint = _chunk.Version;
+        Assert.AreEqual(WorldEditResult.InvalidAppearance,
+            WorldEdits.TryRepaint(_map, _registry, _self, 100f, position, 0, ushort.MaxValue, true));
+        Assert.AreEqual(WorldEditResult.Refused,
+            WorldEdits.TryRepaint(_map, _registry, _self + 200f, 10f, position, 0, 3, true));
+        Assert.AreEqual(beforePaint, _chunk.Version);
+        Assert.AreEqual(2, _chunk.Objects[0].AppearanceId);
+
+        Assert.AreEqual(WorldEditResult.Ok, WorldEdits.TryRepaint(_map, _registry, _self, 100f, position, 0, 3, true));
+        Assert.AreEqual(beforePaint + 1, _chunk.Version);
+        Assert.IsTrue(_chunk.NeedsSave);
+        Assert.AreEqual(1, Occupied());
+        Assert.IsTrue(ChunkSnapshotCodec.TryApply(connectedClient, ChunkSnapshotCodec.Capture(_chunk, includeHeights: false)));
+        Assert.IsTrue(ChunkSnapshotCodec.TryApply(lateClient, ChunkSnapshotCodec.Capture(_chunk)));
+        Assert.AreEqual(3, _chunk.Objects[0].AppearanceId);
+        Assert.AreEqual(3, connectedClient.Objects[0].AppearanceId);
+        Assert.AreEqual(3, lateClient.Objects[0].AppearanceId);
+        Assert.AreEqual(_chunk.Objects[0].PrefabID, lateClient.Objects[0].PrefabID);
+        Assert.AreEqual(_chunk.Objects[0].Position, lateClient.Objects[0].Position);
     }
 
     [Test]
@@ -97,6 +138,17 @@ public class BuildGridEditTests
         Assert.IsFalse(AimSnap.TerrainAligned(null));
         Assert.IsFalse(AimSnap.TerrainAligned(_infos[0]));
         Assert.IsTrue(AimSnap.TerrainAligned(_infos[1]));
+    }
+
+    [Test]
+    public void LevelOfInvertsSnapYAndClampsToValidLevels()
+    {
+        Assert.AreEqual(0, LevelSpace.LevelOf(0f, 0f, 2f, 7));
+        Assert.AreEqual(1, LevelSpace.LevelOf(0f, 2f, 2f, 7));
+        Assert.AreEqual(3, LevelSpace.LevelOf(0f, 5.98f, 2f, 7));
+        Assert.AreEqual(0, LevelSpace.LevelOf(2.1f, 2.1f, 2f, 7));
+        Assert.AreEqual(1, LevelSpace.LevelOf(2.1f, 6f, 2f, 7));
+        Assert.AreEqual(7, LevelSpace.LevelOf(0f, 30f, 2f, 7));
     }
 
     [Test]

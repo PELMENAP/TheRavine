@@ -1,13 +1,5 @@
-using System.Collections.Generic;
-using Cysharp.Threading.Tasks;
 using UnityEngine;
-using UnityEngine.UI;
-using UnityEngine.EventSystems;
-using UnityEngine.InputSystem;
-using Touch = UnityEngine.InputSystem.EnhancedTouch.Touch;
-using TouchPhase = UnityEngine.InputSystem.TouchPhase;
-using TMPro;
-
+using UnityEngine.UIElements;
 using TheRavine.Base;
 using TheRavine.EntityControl;
 using TheRavine.InventoryElements;
@@ -17,216 +9,200 @@ namespace TheRavine.Inventory
 {
     public class UIDragger : MonoBehaviour
     {
-        [SerializeField] private InputActionReference point, leftclick, rightClick;
         [SerializeField] private UIInventory _uiInventory;
         [SerializeField] private UIItemContextMenu contextMenu;
-        [SerializeField] private TextMeshProUGUI text, title;
-        [SerializeField] private Image image;
         [SerializeField] private ItemDescriptionRules _rules = new();
-        private EventSystem eventSystem;
-        private Mouse mouse;
-        private bool isDragging = false;
-        private bool pressStartedOnMenu;
-        private readonly List<RaycastResult> results = new(10);
-        private PointerEventData eventData;
-        private UIInventorySlot lastSlot;
-        private ControlType registeredControlType;
+        [SerializeField, Min(0)] private float dragThreshold = 6f;
+        private Vector2 pressPoint;
+        private bool dragging;
         private EventDrivenInventoryProxy inventoryModel;
         private ItemDescriptionRegistry descriptionRegistry;
         private MainComponent playerMainComponent;
+        private VisualElement root;
+        private Image ghost, image;
+        private Label text, title, stack;
+        private ScrollView inspection;
+        private UIInventorySlot selected;
+        private IInventoryItem inspected, pressedItem;
+        private ItemQuality inspectedQuality;
+        private int shownAmount;
+        private UIInventorySlot source, destination;
+        private int pointer = -1;
 
-        public void SetUp(
-            EventDrivenInventoryProxy inventoryModel,
-            MainComponent playerMainComponent,
-            AEntity entity = null)
+        public void Build(VisualElement root, ScrollView detail, UIInventory owner)
+        {
+            this.root = root;
+            _uiInventory = owner;
+            inspection = detail;
+            var summary = UiKit.Box(detail, "inventory-summary");
+            image = UiKit.Add(summary, new Image { scaleMode = ScaleMode.ScaleToFit }, "inventory-preview");
+            var caption = UiKit.Box(summary, "inventory-caption");
+            title = UiKit.Text(caption, "", "inventory-name");
+            stack = UiKit.Text(caption, "", "inventory-amount");
+            text = UiStyle.Reading(UiKit.Text(detail, "", "reading"));
+            ghost = UiKit.Add(root, new Image { pickingMode = PickingMode.Ignore }, "inventory-ghost");
+            UiKit.Show(ghost, false);
+            if (contextMenu == null) contextMenu = gameObject.AddComponent<UIItemContextMenu>();
+            contextMenu.Build(root);
+            root.RegisterCallback<PointerDownEvent>(Down, TrickleDown.TrickleDown);
+            root.RegisterCallback<PointerMoveEvent>(Move);
+            root.RegisterCallback<PointerUpEvent>(Up);
+            root.RegisterCallback<PointerCancelEvent>(e => { if (pointer == e.pointerId) Cancel(); });
+            root.RegisterCallback<PointerCaptureOutEvent>(e => { if (pointer == e.pointerId) Cancel(); });
+        }
+
+        public void SetUp(EventDrivenInventoryProxy inventoryModel, MainComponent playerMainComponent, AEntity entity = null)
         {
             var describer = new ItemDescriber(new ExpertiseKnowledgeSource(_rules), _rules, new FolkloreMemory(), RavineRandom.RangeInt);
             descriptionRegistry = new ItemDescriptionRegistry()
+                .WithQuality(HudText.Quality)
                 .WithDescriber(describer, new ItemLoreRepository(new ResourcesLoreSource(), _rules.cacheSize));
-
             this.inventoryModel = inventoryModel;
             this.playerMainComponent = playerMainComponent;
-            if (contextMenu != null) contextMenu.SetUp(inventoryModel, entity);
-
-            registeredControlType = ServiceLocator.GetService<GlobalSettingsController>().GetCurrent().controlType;
-            eventSystem = EventSystem.current;
-            eventData = new PointerEventData(eventSystem);
-            mouse = Mouse.current;
-
-            switch (registeredControlType)
-            {
-                case ControlType.Personal:
-                    leftclick.action.performed += OnDragPC;
-                    if (rightClick != null) rightClick.action.performed += OnRightClickPC;
-                    break;
-                case ControlType.Mobile:
-                    point.action.performed += OnDragMobile;
-                    break;
-            }
+            contextMenu.SetUp(inventoryModel, entity, _uiInventory);
         }
 
-        private void ShowItemInfo(UIInventorySlot slot)
+        public void RefreshInspection(UIInventorySlot fallback)
         {
-            var item = slot.slot.item;
-
-            title.text = item.info.title;
-            image.sprite = item.info.infoSprite;
-            text.text = descriptionRegistry.Get(item, playerMainComponent.GetClientID(), playerMainComponent.GetPlayerContext());
+            Inspect(selected?.slot?.isEmpty == false ? selected : fallback);
         }
 
-
-        private void OnDragPC(InputAction.CallbackContext context)
+        private void Inspect(UIInventorySlot cell)
         {
-            if(_uiInventory == null) return;
-            if (contextMenu != null)
+            if (selected != cell)
             {
-                if (mouse.leftButton.wasPressedThisFrame && contextMenu.ContainsScreenPoint(mouse.position.ReadValue()))
-                {
-                    pressStartedOnMenu = true;
-                    isDragging = false;
-                    lastSlot = null;
-                    return;
-                }
-                if (pressStartedOnMenu)
-                {
-                    if (mouse.leftButton.wasReleasedThisFrame) pressStartedOnMenu = false;
-                    return;
-                }
+                selected?.View.RemoveFromClassList("inventory-inspected");
+                selected = cell;
+                selected?.View.AddToClassList("inventory-inspected");
+                inspection.scrollOffset = Vector2.zero;
             }
-            if (mouse.leftButton.wasReleasedThisFrame && lastSlot != null)
+            var item = cell?.slot?.item;
+            if (item == null)
             {
-                isDragging = false;
-                results.Clear();
-                eventData.position = mouse.position.ReadValue();
-                eventSystem.RaycastAll(eventData, results);
-                for (int i = 0; i < results.Count; i++)
-                {
-                    var otherSlotUI = (UIInventorySlot)results[i].gameObject.GetComponent("UIInventorySlot");
-                    if (otherSlotUI == null) continue;
-                    if(_uiInventory == null) return;
-                    inventoryModel.TransitFromSlotToSlot(this, lastSlot.slot, otherSlotUI.slot);
-                    lastSlot.Refresh();
-                    otherSlotUI.Refresh();
-                    break;
-                }
-                lastSlot._uiInventoryItem.transform.localPosition = Vector3.zero;
-                lastSlot._uiInventoryItem._canvasGroup.blocksRaycasts = true;
-            }
-            else
-            {
-                isDragging = true;
-                eventData.position = mouse.position.ReadValue();
-                eventSystem.RaycastAll(eventData, results);
-                for (int i = 0; i < results.Count; i++)
-                {
-                    // Debug.Log("Hit UI element: " + result.gameObject);
-                    lastSlot = (UIInventorySlot)results[i].gameObject.GetComponent("UIInventorySlot");
-                    if (lastSlot == null || lastSlot.slot.isEmpty) continue;
-                    if(_uiInventory == null) return;
-                    var slotTransform = lastSlot._uiInventoryItem._rectTransform.parent;
-                    slotTransform.SetAsLastSibling();
-                    lastSlot._uiInventoryItem._canvasGroup.blocksRaycasts = false;
-                    Dragging().Forget();
-                    ShowItemInfo(lastSlot);
-                    image.sprite = lastSlot.slot.item.info.infoSprite;
-                    break;
-                }
-            }
-        }
-
-        private void OnRightClickPC(InputAction.CallbackContext context)
-        {
-            if (_uiInventory == null || contextMenu == null || !mouse.rightButton.wasPressedThisFrame) return;
-            if (contextMenu.ContainsScreenPoint(mouse.position.ReadValue())) return;
-            results.Clear();
-            eventData.position = mouse.position.ReadValue();
-            eventSystem.RaycastAll(eventData, results);
-            for (int i = 0; i < results.Count; i++)
-            {
-                var slotUI = (UIInventorySlot)results[i].gameObject.GetComponent("UIInventorySlot");
-                if (slotUI == null || slotUI.slot == null || slotUI.slot.isEmpty) continue;
-                contextMenu.Open(slotUI, eventData.position);
+                inspected = null;
+                image.sprite = null;
+                UiKit.Show(image, false);
+                UiKit.Set(title, Loc.Get("inventory.no_items"));
+                UiKit.Set(text, "");
+                UiKit.Set(stack, "");
                 return;
             }
+            if (inspected != item || !inspectedQuality.Equals(cell.slot.quality))
+            {
+                inspected = item;
+                inspectedQuality = cell.slot.quality;
+                shownAmount = -1;
+                UiKit.Set(title, string.IsNullOrEmpty(item.info.title) ? item.info.id : item.info.title, 80);
+                image.sprite = item.info.infoSprite != null ? item.info.infoSprite : item.info.spriteIcon;
+                UiKit.Show(image, image.sprite != null);
+                UiKit.Set(text, descriptionRegistry.Get(item, playerMainComponent.GetClientID(), playerMainComponent.GetPlayerContext()), 2048);
+            }
+            if (shownAmount == cell.slot.amount) return;
+            shownAmount = cell.slot.amount;
+            UiKit.Set(stack, $"{shownAmount} / {cell.slot.capacity}");
+        }
+
+        private void Down(PointerDownEvent e)
+        {
+            if (pointer >= 0 || contextMenu.IsOpen || inventoryModel == null || !_uiInventory.IsOpen || e.button != 0 && e.button != 1) return;
+            if ((e.target as VisualElement)?.userData is not UIInventorySlot cell || cell.slot == null || cell.slot.isEmpty) return;
+            Inspect(cell);
+            if (e.button == 1)
+            {
+                contextMenu.Open(cell, e.position);
+                return;
+            }
+            source = cell;
+            pressedItem = cell.slot.item;
+            pointer = e.pointerId;
+            root.CapturePointer(pointer);
+            pressPoint = e.position;
+            e.StopPropagation();
+        }
+
+        private void Position(Vector2 position)
+        {
+            Vector2 local = root.WorldToLocal(position);
+            ghost.style.left = local.x;
+            ghost.style.top = local.y;
+        }
+
+        private void Move(PointerMoveEvent e)
+        {
+            if (pointer != e.pointerId) return;
+            if (!dragging)
+            {
+                if (((Vector2)e.position - pressPoint).sqrMagnitude < dragThreshold * dragThreshold) return;
+                if (!ReferenceEquals(source.slot?.item, pressedItem)) { Cancel(); return; }
+                dragging = true;
+                ghost.sprite = source.slot.item.info.spriteIcon;
+                UiKit.Show(ghost, true);
+            }
+            Position(e.position);
+            var over = root.panel.Pick(e.position)?.userData as UIInventorySlot;
+            SetDestination(over == source ? null : over);
+        }
+
+        private void SetDestination(UIInventorySlot next)
+        {
+            if (destination == next) return;
+            destination?.View.RemoveFromClassList("inventory-drop");
+            destination = next;
+            destination?.View.AddToClassList("inventory-drop");
+        }
+
+        private void Up(PointerUpEvent e)
+        {
+            if (pointer != e.pointerId || source == null) return;
+            if (!ReferenceEquals(source.slot?.item, pressedItem)) { Cancel(); return; }
+            bool moved = dragging;
+            var from = source;
+            var to = root.panel.Pick(e.position)?.userData as UIInventorySlot;
+            Cancel();
+            if (to == null || from.slot.isEmpty) return;
+            if (to == from)
+            {
+                if (!moved && e.pointerType == UnityEngine.UIElements.PointerType.touch) contextMenu.Open(from, e.position);
+                return;
+            }
+            if (moved && inventoryModel.TransitFromSlotToSlot(this, from.slot, to.slot)) Inspect(to);
+        }
+
+        public void HideInspection()
+        {
+            Cancel();
+            selected?.View.RemoveFromClassList("inventory-inspected");
+            selected = null;
+            inspected = null;
+        }
+
+        public bool DismissChild()
+        {
+            if (pointer < 0 && !contextMenu.IsOpen) return false;
+            Cancel();
+            return true;
+        }
+
+        public void Cancel()
+        {
+            SetDestination(null);
+            int id = pointer;
+            pointer = -1;
+            source = null;
+            pressedItem = null;
+            dragging = false;
+            if (id >= 0 && root.HasPointerCapture(id)) root.ReleasePointer(id);
+            UiKit.Show(ghost, false);
             contextMenu.Close();
-        }
-
-        private void OnDragMobile(InputAction.CallbackContext context)
-        {
-            foreach (Touch touch in Touch.activeTouches)
-            {
-                switch (touch.phase)
-                {
-                    case TouchPhase.Began:
-                        results.Clear();
-                        eventData.position = touch.screenPosition;
-                        eventSystem.RaycastAll(eventData, results);
-                        for (int i = 0; i < results.Count; i++)
-                        {
-                            // Debug.Log("Hit UI element: " + result.gameObject);
-                            lastSlot = (UIInventorySlot)results[i].gameObject.GetComponent("UIInventorySlot");
-                            if (lastSlot == null || lastSlot.slot.isEmpty) continue;
-                            if(_uiInventory == null) return;
-                            var slotTransform = lastSlot._uiInventoryItem._rectTransform.parent;
-                            slotTransform.SetAsLastSibling();
-                            lastSlot._uiInventoryItem._canvasGroup.blocksRaycasts = false;
-                            ShowItemInfo(lastSlot);
-                            image.sprite = lastSlot.slot.item.info.infoSprite;
-                            break;
-                        }
-                        break;
-                    case TouchPhase.Moved:
-                        if (lastSlot == null) return;
-                        if(_uiInventory == null) return;
-                        lastSlot._uiInventoryItem._rectTransform.position = touch.screenPosition;
-                        break;
-                    case TouchPhase.Ended:
-                        if (lastSlot == null) return;
-                        if(_uiInventory == null) return;
-                        eventData.position = touch.screenPosition;
-                        eventSystem.RaycastAll(eventData, results);
-                        for (int i = 0; i < results.Count; i++)
-                        {
-                            var otherSlotUI = (UIInventorySlot)results[i].gameObject.GetComponent("UIInventorySlot");
-                            if (otherSlotUI == null)
-                                continue;
-                            inventoryModel.TransitFromSlotToSlot(this, lastSlot.slot, otherSlotUI.slot);
-                            lastSlot.Refresh();
-                            otherSlotUI.Refresh();
-                            break;
-                        }
-                        lastSlot._uiInventoryItem.transform.localPosition = Vector3.zero;
-                        lastSlot._uiInventoryItem._canvasGroup.blocksRaycasts = true;
-                        break;
-                }
-            }
-        }
-
-        private async UniTaskVoid Dragging()
-        {
-            while (isDragging && lastSlot != null)
-            {
-                lastSlot._uiInventoryItem._rectTransform.position = mouse.position.ReadValue();
-                await UniTask.WaitForFixedUpdate();
-            }
-            await UniTask.WaitForFixedUpdate();
         }
 
         public void BreakUp()
         {
-            pressStartedOnMenu = false;
-            if (contextMenu != null) contextMenu.TearDown();
-
-            switch (registeredControlType)
-            {
-                case ControlType.Personal:
-                    leftclick.action.performed -= OnDragPC;
-                    if (rightClick != null) rightClick.action.performed -= OnRightClickPC;
-                    break;
-                case ControlType.Mobile:
-                    point.action.performed -= OnDragMobile;
-                    break;
-            }
+            Cancel();
+            contextMenu.TearDown();
+            inventoryModel = null;
+            playerMainComponent = null;
+            Inspect(null);
         }
     }
 }

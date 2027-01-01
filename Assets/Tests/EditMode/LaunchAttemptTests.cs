@@ -3,8 +3,7 @@ using System.Collections.Generic;
 using NUnit.Framework;
 using TheRavine.Base;
 
-// The menu launch as an ordered sequence of callbacks: the button, the fade, the scene activation, the game scene asking for
-// the network, the end of the attempt. Cancellation belongs to the attempt that was cancelled.
+[Category("Regression")]
 public class LaunchAttemptTests
 {
     private int _starts;
@@ -258,12 +257,43 @@ public class LaunchAttemptTests
     }
 
     [Test]
+    public void TenHostLaunchesRejectDoubleClicksAndIgnorePreviousDisconnects()
+    {
+        LaunchAttempt previous = null;
+        for (int i = 0; i < 10; i++)
+        {
+            var next = Begin(LaunchKind.Host);
+            Assert.IsFalse(LaunchGate.Cancel(previous));
+            Assert.IsFalse(LaunchGate.TryBegin(LaunchKind.Client, Start, out _));
+            Assert.IsTrue(next.TryStart());
+            Assert.IsFalse(next.TryStart());
+            Assert.IsTrue(LaunchGate.End(next, true));
+            Assert.IsFalse(LaunchGate.ReleaseScene(previous));
+            Assert.IsTrue(LaunchGate.ReleaseScene(next));
+            Assert.IsFalse(LaunchGate.Busy);
+            previous = next;
+        }
+        Assert.AreEqual(10, _starts);
+    }
+
+    [Test]
+    public void NetworkLaunchCannotReloadMenuAsGame()
+    {
+        var manager = Type.GetType("NetworkConnectionManager, Assembly-CSharp", true);
+        var result = (Cysharp.Threading.Tasks.UniTask<bool>)manager.GetMethod("LaunchLocalAsync")
+            .Invoke(null, new object[] { 0 });
+        Assert.IsFalse(result.GetAwaiter().GetResult());
+        Assert.IsFalse(LaunchGate.Busy);
+        Assert.IsFalse(SceneLoader.IsLoading);
+    }
+
+    [Test]
     public void MissingGameSceneLeavesTheMenuAndLaunchSlotAvailable()
     {
         var manager = Type.GetType("NetworkConnectionManager, Assembly-CSharp", true);
         var launch = manager.GetMethod("LaunchLocalAsync");
         Assert.IsNotNull(launch);
-        var result = (Cysharp.Threading.Tasks.UniTask<bool>)launch.Invoke(null, new object[] { int.MaxValue, false });
+        var result = (Cysharp.Threading.Tasks.UniTask<bool>)launch.Invoke(null, new object[] { int.MaxValue });
         Assert.IsFalse(result.GetAwaiter().GetResult());
         Assert.IsFalse(SceneLoader.IsLoading);
         Assert.IsFalse(LaunchGate.Busy);

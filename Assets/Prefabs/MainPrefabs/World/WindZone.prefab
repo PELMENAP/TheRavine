@@ -61,7 +61,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: MTree.Runtime::MtreeWind
   windZone: {fileID: 196158797454246836}
-  windStrength: 0.33
+  windStrength: 0
   windDirection: 0
   windPulse: 0
   windTurbulence: 0
@@ -84,3 +84,4 @@ MonoBehaviour:
   mtreeWind: {fileID: 8496710106785266827}
   grassMaterial: {fileID: 2100000, guid: 36571ee1032acddecaf946f49784b2d6, type: 2}
   phaseScale: 0.1
+  treeWindMax: 1.2

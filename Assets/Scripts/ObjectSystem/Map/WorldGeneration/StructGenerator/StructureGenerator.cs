@@ -1,70 +1,64 @@
-using System.Collections.Generic;
+using Unity.Collections;
 using UnityEngine;
-using Cysharp.Threading.Tasks;
-using System.Threading;
 
 namespace TheRavine.Generator
 {
+    // Editor preview of one structure preset: the collapsed grid drawn as gizmos, one colour per tile.
+    // Structures in the world come from ChunkGenerationSettings.structurePresets; this component places nothing.
     public class StructureGenerator : MonoBehaviour
     {
-        [SerializeField] private readonly GenerationSettingsSO _settings;
+        [SerializeField] private GenerationSettingsSO preset;
         [SerializeField] private Vector2Int startPoint;
-        [SerializeField] private readonly TilePatternSO initialPattern;
-        private WaveFunctionCollapseAlgorithm _algorithm;
-        private readonly Dictionary<Vector2Int, GameObject> _generatedObjects = new();
-        private CancellationTokenSource _cancellationTokenSource;
-        
-        private void StartGeneration()
-        {
-            if(_algorithm == null) _algorithm = new WaveFunctionCollapseAlgorithm(_settings);
-            Generate(startPoint, initialPattern).Forget();
-        }
-        
-        private void OnDestroy()
-        {
-            _cancellationTokenSource?.Cancel();
-            _cancellationTokenSource?.Dispose();
-        }
-        
-        public async UniTask<Dictionary<Vector2Int, GameObject>> Generate(Vector2Int triggerPosition, TilePatternSO initialPattern, TileRuleSO initialTile = null)
-        {
-            _cancellationTokenSource?.Cancel();
-            _cancellationTokenSource?.Dispose();
-            _cancellationTokenSource = new CancellationTokenSource();
-            
-            ClearGeneration();
+        [SerializeField] private uint previewSeed = 1;
 
-            var result = await _algorithm.Generate(_cancellationTokenSource.Token, triggerPosition, initialTile, initialPattern);
+        private int[] preview;
+        private Vector2Int previewSize;
 
-            foreach (var item in result)
-            {
-                var position = new Vector3(item.Key.x, item.Key.y, 0);
-                var prefab = item.Value;
-                
-                if (prefab != null)
-                {
-                    var instance = Instantiate(prefab, position, Quaternion.identity, transform);
-                    _generatedObjects[item.Key] = instance;
-                }
-            }
-            
-            return _generatedObjects;
-        }
-        
-        public void ClearGeneration()
+        private void OnValidate() => preview = null;
+
+        [ContextMenu("Reroll Preview")]
+        private void Reroll()
         {
-            foreach (var obj in _generatedObjects.Values)
+            previewSeed++;
+            preview = null;
+        }
+
+        private void OnDrawGizmosSelected()
+        {
+            if (preset == null) return;
+            preview ??= Collapse(preset, previewSeed, out previewSize);
+            if (preview == null) return;
+
+            float step = MapGenerator.TerrainScale;
+            Vector3 origin = transform.position + new Vector3(startPoint.x, 0f, startPoint.y);
+            for (int i = 0; i < preview.Length; i++)
             {
-                if (obj != null)
-                {
-                    if (Application.isPlaying)
-                        Destroy(obj);
-                    else
-                        DestroyImmediate(obj);
-                }
+                int tile = preview[i];
+                if (tile < 0) continue;
+
+                Gizmos.color = Color.HSVToRGB(tile * 0.618034f % 1f, 0.65f, 0.95f);
+                Vector3 centre = origin + new Vector3((i % previewSize.x + 0.5f) * step, 0.5f * step, (i / previewSize.x + 0.5f) * step);
+                Gizmos.DrawCube(centre, Vector3.one * (step * 0.9f));
             }
-            
-            _generatedObjects.Clear();
+        }
+
+        private static int[] Collapse(GenerationSettingsSO source, uint seed, out Vector2Int size)
+        {
+            size = default;
+            using StructureTable table = StructureTable.Bake(new[] { source }, Allocator.TempJob);
+            if (table.Count == 0) return null;
+
+            StructurePreset p = table.Presets[0];
+            StructureCollapse collapse = StructureCollapse.Create(Allocator.TempJob);
+            var rng = new FastRandom(seed);
+            int cells = collapse.Run(p, table.Allow, table.Weights, table.Seeds, ref rng);
+
+            var result = new int[cells];
+            for (int i = 0; i < cells; i++) result[i] = collapse.Result[i];
+            collapse.Dispose();
+
+            size = new Vector2Int(p.Size.x, p.Size.y);
+            return result;
         }
     }
 }

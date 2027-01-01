@@ -17,11 +17,31 @@ public sealed class ColonyStats
     public readonly int[] PlansStarted    = new int[PlanCatalog.Count];
     public readonly int[] PlansCompleted  = new int[PlanCatalog.Count];
     public readonly int[] PlansFailed     = new int[PlanCatalog.Count];
+    public int PlansAgainstAdvice;
+    // Things and loads put away from the nest by the free choice, and what became of them (HandleLog).
+    public int ThingsPut;
+    public double ThingsMovedDistance;
+    public int ThingsRetakenSelf;
+    public int ThingsRetakenOther;
+    public int PilesEatenCritter;
+    // Attempts of creatures at making a thing: the scrap, the flawed and the sound ones are all of them.
+    public int CraftAttempts;
+    public int CraftsScrap;
+    public int CraftsFlawed;
+    public int CraftsSound;
+    // Coins creatures put into slot machines and what they have won less what they paid.
+    public int SlotSpins;
+    public long SlotNet;
     public readonly int[] PlansInterrupted = new int[PlanCatalog.Count * (int)InterruptCause.Count];
     public readonly double[] PlanPlannedSeconds     = new double[PlanCatalog.Count];
     public readonly double[] PlanActualSeconds      = new double[PlanCatalog.Count];
     public readonly double[] PlanAchievedIdleSeconds = new double[PlanCatalog.Count];
     public readonly int[] Attacks         = new int[(int)AttackTarget.Count];
+    public readonly double[] HungryPlanSeconds = new double[PlanCatalog.Count];
+    public double HungryTotalSeconds;
+    public double HungryIdleSeconds;
+    public double HungryNoFoodKnownSeconds;
+    public int SeekFailLegs;
     public readonly int[] ActionsStarted  = new int[ActionCatalog.Count];
     public const int PhaseBins = 50;
     public readonly int[] GoalsStarted    = new int[SharedHierarchicalBrain.GoalCount];
@@ -41,6 +61,9 @@ public sealed class ColonyStats
     public int   ForeignHarmTicks;
     public int   WarmthDrawTicks;
     public int   Relocations;
+    public int   SiteVotesOutsideMigrate;
+    public int   Buds;
+    public int   BudMembersMoved;
     public int   AttackFailNoTarget;
     public int   AttackFailTargetLost;
     public int   AttackFailLowEnergy;
@@ -50,9 +73,24 @@ public sealed class ColonyStats
     public int   BirthsSexual;
     public int   BirthsClonal;
     public int   RestFailBlocked;
+    public int   StressedCommands;
+    public int   StressedInstinctCommands;
+    public int   CalmCommands;
+    public int   CalmInstinctCommands;
 
     public float StorageEaten;
+    public float StorageStolen;
     public float StorageStored;
+    public int   CellsPlaced;
+    public int   CellsDecayed;
+    public int   CellsTaken;
+    public int   SitesStarted;
+    // Money earned by serving others and energy spent keeping the buildings.
+    public long   PostIncome;
+    public long   RestIncome;
+    public double BuildEnergy;
+    public double NightSeconds;
+    public double NightShelteredSeconds;
     public float MeanFill;
     public float RestAtNestShare;
     public float StorageShare;
@@ -81,7 +119,7 @@ public sealed class ColonyStats
 
     public void RecordInteraction(Interaction kind, double amount = 1d) => Interactions[(int)kind] += amount;
 
-    public enum StressSource : byte { Threat, Hunger, Cold, Lonely, Task, Contagion, Count }
+    public enum StressSource : byte { Threat, Hunger, Cold, Lonely, Task, Contagion, Will, Count }
 
     public readonly double[] StressAdded = new double[(int)StressSource.Count];
     public double StressSeconds;
@@ -98,6 +136,17 @@ public sealed class ColonyStats
     public void RecordRelief(ReliefKind kind, float amount) => ReliefSum[(int)kind] += amount;
     public void RecordComfortStarted() => ComfortStarted++;
     public void RecordComfortCompleted() => ComfortCompleted++;
+
+    // Seconds a creature must live after it held a panic back to count as a survivor.
+    public const float WillSurvivalSeconds = 30f;
+
+    // Reflexes the brain was asked about and those it held back, by InstinctBits.GroupOf.
+    public readonly int[] WillContests = new int[InstinctBits.GroupCount];
+    public readonly int[] WillHeld     = new int[InstinctBits.GroupCount];
+    public double WillEnergy;
+    public int    WillHeldDeaths;
+    public int    WillPanicSurvived;
+    public int    WillPanicDied;
 
     public void RecordStress(StressSource source, float amount) => StressAdded[(int)source] += amount;
 
@@ -154,6 +203,8 @@ public sealed class ColonyStats
     public void RecordFailed(int action) { if ((uint)action < (uint)ActionsFailed.Length) ActionsFailed[action]++; }
     public void RecordInterrupted(int action) { if ((uint)action < (uint)ActionsInterrupted.Length) ActionsInterrupted[action]++; }
     public void RecordRelocation() => Relocations++;
+    public void RecordOutsideVote() => SiteVotesOutsideMigrate++;
+    public void RecordBud(int membersMoved) { Buds++; BudMembersMoved += membersMoved; }
     public void RecordAttackFailNoTarget()    => AttackFailNoTarget++;
     public void RecordAttackFailTargetLost()  => AttackFailTargetLost++;
     public void RecordAttackFailLowEnergy()   => AttackFailLowEnergy++;
@@ -182,6 +233,45 @@ public sealed class ColonyStats
         return best < 0 ? PlanKind.Count : (PlanKind)best;
     }
     public void RecordStorageEaten(float amount)  => StorageEaten  += amount;
+    public void RecordStorageStolen(float amount) => StorageStolen += amount;
+    public void RecordCellPlaced() => CellsPlaced++;
+    public void RecordCellDecayed() => CellsDecayed++;
+    public void RecordCellTaken() => CellsTaken++;
+    public void RecordSiteStarted() => SitesStarted++;
+
+    public void RecordNight(float dt, bool sheltered)
+    {
+        NightSeconds += dt;
+        if (sheltered) NightShelteredSeconds += dt;
+    }
+    public void RecordThingPut(float moved)
+    {
+        ThingsPut++;
+        ThingsMovedDistance += math.max(moved, 0f);
+    }
+
+    public void RecordCraft(in CraftOutcome outcome)
+    {
+        CraftAttempts++;
+        if (!outcome.Made) CraftsScrap++;
+        else if (outcome.Quality.IsSound) CraftsSound++;
+        else CraftsFlawed++;
+    }
+
+    public void RecordSpin(long net)
+    {
+        SlotSpins++;
+        SlotNet += net;
+    }
+
+    public void RecordThingRetaken(bool self)
+    {
+        if (self) ThingsRetakenSelf++;
+        else ThingsRetakenOther++;
+    }
+
+    public void RecordPileEatenByCritter() => PilesEatenCritter++;
+
     public void RecordFoodEaten(float amount)     => FoodEatenEnergy += amount;
     public void RecordStorageStored(float amount) => StorageStored += amount;
 
@@ -208,11 +298,20 @@ public sealed class ColonyStats
 
     public void RecordCommand(CommandSource source) => CommandsBySource[(int)source]++;
 
-    public void RecordPlan(PlanKind plan, EntityCommandStatus status, InterruptCause cause, float plannedSeconds, float actualSeconds, float achievedIdleSeconds)
+    public void RecordCommandStress(bool stressed, CommandSource source)
+    {
+        bool instinct = source == CommandSource.Instinct;
+        if (stressed) { StressedCommands++; if (instinct) StressedInstinctCommands++; }
+        else { CalmCommands++; if (instinct) CalmInstinctCommands++; }
+    }
+
+    public void RecordPlan(PlanKind plan, EntityCommandStatus status, InterruptCause cause, float plannedSeconds, float actualSeconds, float achievedIdleSeconds,
+        bool againstAdvice = false)
     {
         if (plan >= PlanKind.Count) return;
         int p = (int)plan;
         PlansStarted[p]++;
+        if (againstAdvice) PlansAgainstAdvice++;
         if (status == EntityCommandStatus.Completed) PlansCompleted[p]++;
         else if (status == EntityCommandStatus.Failed) PlansFailed[p]++;
         else if (status == EntityCommandStatus.Interrupted && cause < InterruptCause.Count) PlansInterrupted[p * (int)InterruptCause.Count + (int)cause]++;

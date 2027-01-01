@@ -1,59 +1,113 @@
-.skill-panel {
-    position: absolute;
-    left: 0;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    flex-direction: column;
+.skill-side {
+    width: 320px;
+    margin-left: 16px;
+    padding: 12px;
+    flex-shrink: 0;
     background-color: var(--ravine-surface-panel);
-    color: var(--ravine-ink-primary);
-    font-size: 14px;
 }
+.window.skill-portrait { height: 960px; }
+.skill-portrait .window__body { flex-direction: column; }
+.skill-portrait .skill-side { width: 100%; height: 40%; margin: 12px 0 0 0; }
+.skill-heading, .skill-tools { flex-direction: row; align-items: center; }
+.skill-heading { margin-bottom: 8px; }
+.skill-tree { width: 24px; height: 24px; margin-right: 8px; color: var(--ravine-amulet-gold); }
+.skill-budget { font-size: 14px; color: var(--ravine-ink-primary); }
+.skill-reading { flex-grow: 1; flex-basis: 0; min-height: 0; }
+.skill-reading .ui-scroll-content { padding-right: 8px; }
+.skill-tools { justify-content: space-between; margin-top: 8px; flex-wrap: wrap; }
+.skill-side .button { min-height: 32px; }
+.skill-tools .button { padding: 4px 8px; }
+.skill-side .meter__fill { background-color: var(--ravine-zone-craft); }
 
-.skill-panel__header {
-    flex-direction: row;
-    align-items: center;
-    padding: 8px 16px;
-    background-color: var(--ravine-surface-elevated);
-    border-bottom-width: 1px;
-    border-bottom-color: var(--ravine-border-subtle);
-}
-
-.skill-panel__title {
-    font-size: 14px;
-    -unity-font-style: bold;
-    letter-spacing: 1px;
-    margin-right: 24px;
-}
-
-.skill-panel__budget {
-    flex-grow: 1;
-    color: var(--ravine-ink-secondary);
-}
-
-.skill-panel__body {
-    flex-grow: 1;
-    flex-direction: row;
+.skill-meter {
+    margin-bottom: 16px;
 }
 
 .skill-card {
-    width: 280px;
-    padding: 12px;
-    background-color: var(--ravine-surface-elevated);
-    border-left-width: 1px;
-    border-left-color: var(--ravine-border-subtle);
+    padding-top: 16px;
+    border-top-width: 1px;
+    border-top-color: var(--ravine-border-subtle);
 }
 
 .skill-card__title {
-    font-size: 14px;
-    -unity-font-style: bold;
-    letter-spacing: 1px;
-    margin-bottom: 8px;
+    color: var(--ravine-amulet-gold);
+    font-size: 16px;
+    margin-bottom: 4px;
 }
 
-.skill-card__body {
-    white-space: normal;
+.skill-card__state {
+    margin-bottom: 8px;
     color: var(--ravine-ink-secondary);
+}
+
+.skill-card__effect {
+    margin-bottom: 12px;
+    white-space: normal;
+}
+
+.skill-card__button {
+    align-self: flex-start;
+    margin-top: 16px;
+}
+
+.skill-card__numbers {
+    margin-top: 12px;
+    font-size: 12px;
+    color: var(--ravine-ink-secondary);
+    white-space: normal;
+}
+
+.skill-legend {
+    margin-top: 16px;
+}
+
+.skill-legend__row {
+    flex-direction: row;
+    align-items: center;
+    height: 24px;
+}
+
+.skill-legend__mark {
+    width: 12px;
+    height: 12px;
+    margin-right: 8px;
+    border-radius: 6px;
+    border-width: 1px;
+    border-color: var(--ravine-border-frame);
+}
+
+.skill-legend__mark--open {
+    background-color: var(--ravine-node-open);
+    border-color: var(--ravine-reticle-bracket);
+}
+
+.skill-legend__mark--available {
+    background-color: var(--ravine-node-available);
+}
+
+.skill-legend__mark--silhouette {
+    background-color: var(--ravine-node-base);
+    opacity: 0.7;
+}
+
+.skill-legend__mark--pruned {
+    background-color: var(--ravine-node-pruned);
+    opacity: 0.65;
+}
+
+.skill-legend__text {
+    font-size: 12px;
+    color: var(--ravine-ink-secondary);
+}
+
+.skill-canvas--plain .skill-node__badge {
+    display: none;
+}
+
+.skill-menu__note {
+    margin-top: 8px;
+    white-space: normal;
+    color: var(--ravine-signal-refusal);
 }
 
 .skill-confirm {
@@ -76,6 +130,10 @@
     max-width: 360px;
 }
 
+.skill-confirm__row .button {
+    margin-left: 8px;
+}
+
 .skill-confirm__row {
     flex-direction: row;
     justify-content: flex-end;
@@ -85,6 +143,18 @@
 .skill-canvas {
     background-color: var(--ravine-surface-canvas);
     overflow: hidden;
+}
+
+.skill-canvas__fit {
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    min-height: 32px;
+    padding: 4px 12px;
+    font-size: 12px;
+    background-color: var(--ravine-surface-panel);
+    border-width: 1px;
+    border-color: var(--ravine-border-frame);
 }
 
 .skill-node {
@@ -103,7 +173,7 @@
 }
 
 .skill-node--silhouette {
-    opacity: 0.4;
+    opacity: 0.7;
 }
 
 .skill-node--island {
@@ -116,10 +186,24 @@
     background-color: var(--ravine-node-pruned);
 }
 
+.skill-node--focused {
+    opacity: 1;
+    border-width: 2px;
+    border-color: var(--ravine-reticle-active);
+}
+.skill-node--hovered {
+    opacity: 1;
+    border-width: 1px;
+    border-color: var(--ravine-reticle-bracket);
+}
 .skill-node__level {
-    font-size: 16px;
+    position: absolute;
+    bottom: -4px;
+    right: 0;
+    font-size: 11px;
     -unity-font-style: bold;
     color: var(--ravine-ink-primary);
+    background-color: var(--ravine-node-base);
 }
 
 .skill-node__badge {
@@ -134,45 +218,9 @@
 }
 
 .skill-node__badge--decay {
-    left: -4px;
-    bottom: -4px;
+    left: -6px;
+    top: -4px;
     color: var(--ravine-graph-badge-decay);
-}
-
-.skill-button {
-    margin-left: 8px;
-    padding: 4px 12px;
-    color: var(--ravine-ink-primary);
-    background-color: var(--ravine-surface-elevated);
-    border-width: 1px;
-    border-color: var(--ravine-border-frame);
-    border-radius: 0;
-}
-
-.skill-button:hover {
-    background-color: var(--ravine-surface-hover);
-    border-color: var(--ravine-reticle-bracket);
-}
-
-.skill-node__name {
-    position: absolute;
-    font-size: 11px;
-    color: var(--ravine-ink-secondary);
-    -unity-text-align: upper-center;
-    white-space: normal;
-}
-
-.skill-stats {
-    position: absolute;
-    left: 16px;
-    bottom: 16px;
-    padding: 8px 12px;
-    background-color: var(--ravine-surface-panel);
-    border-radius: 0;
-    border-width: 1px;
-    border-color: var(--ravine-border-subtle);
-    color: var(--ravine-ink-secondary);
-    font-size: 12px;
 }
 
 .skill-menu {
@@ -200,15 +248,4 @@
 .skill-menu__option {
     margin-left: 0;
     margin-top: 4px;
-}
-
-.skill-menu__note {
-    white-space: normal;
-    color: var(--ravine-signal-refusal);
-    font-size: 12px;
-    margin-top: 8px;
-}
-
-.skill-button:disabled {
-    opacity: 0.45;
 }

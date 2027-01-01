@@ -1,13 +1,14 @@
 # AI experiments: arms, ablations, instrumentation
 
 Root: `Assets/Scripts/EntitySystem/AI/`. Assembly: `EntitySystem`. Agent and colony map: `docs/map/ai.md`.
-Tests: `Assets/Tests/EditMode/` — `ExperimentArmTests`, `ExperimentScenarioTests`, `AnomalyDetectorTests`, `LtcNeuronTests`, `NoveltyProgressTests`, `ReservoirMemoryCapacityTests`.
-Log columns: `docs/simulation_log.md`. Analysis: `tools/simlog_analyze.py`.
+Tests: `Assets/Tests/EditMode/` — `ExperimentArmTests`, `SkillInputTests`, `ExperimentScenarioTests`, `AnomalyDetectorTests`, `LtcNeuronTests`, `NoveltyProgressTests`, `ReservoirMemoryCapacityTests`.
+Log columns: `docs/simulation_log.md`. Analysis: `tools/simlog_analyze.py`. Paired navigation cases and the separate CSV: `docs/map/spatial.md`, `tools/navigation_cases.py`.
 
 ## Brain modes and arms
 
 - Null policy: when `SharedHierarchicalBrain.NullPolicy` is set (colony arm `NullPolicy`),
-  `RunDecisions` replaces the sampled plan by a uniform draw over `PlanCatalog.IsFeasible` plans and the sampled executor verb by a uniform draw over the verbs of `ctx.ExecMask`;
+  `RunDecisions` replaces the sampled plan by a uniform draw over `PlanCatalog.IsAdmissible` plans (law and opinion together)
+  and the sampled executor verb by a uniform draw over the verbs of `ctx.ExecMask` without `ctx.ExecAgainst`;
   direction, heading and speech tokens still come from the brain's outputs.
   Both tickets are created with `Trained = true`, so no critic update and no gradient ticket follows, and `_rnd.Collect` is skipped; instincts, plans and rules are untouched.
 - Gradient conflict (diagnostic, `SimulationRules.gradientConflictEnabled`, interval `gradientConflictInterval` applications):
@@ -29,14 +30,30 @@ Log columns: `docs/simulation_log.md`. Analysis: `tools/simlog_analyze.py`.
 - Reservoir init: the arm `OrthogonalReservoir` replaces the recurrent block of each gate of a newly created `LSTMMemory` by a random orthogonal matrix scaled to `reservoirSpectralRadius`
   (`LSTMMemory.OrthogonalizeRecurrent`);
   a brain loaded from a file keeps its saved reservoir.
-- Experiment arm (`ColonyArm` in `Assets/Scripts/EntitySystem/AI/Colony/ColonyArm.cs`):
-  `Control`, `SpeechMuted`, `SpeechShuffled`, `NullPolicy`, `BoundedLtc`, `ProgressNovelty`, `OrthogonalReservoir`.
+- Neuron recycling (`Assets/Scripts/EntitySystem/AI/DelayedPerceptron/NeuronRecycler.cs`, `DelayedPerceptron.Plasticity.cs`):
+  with `PlasticitySettings.Track` (`simulationLogEnabled` or the arm `NeuronRecycling`) `PerceptronApplyJob` writes for each neuron the mean absolute gradient of its parameters
+  over the applied contributions (`GradMag`, untouched neurons 0); `DelayedPerceptron.StepPlasticity` keeps an EMA per hidden neuron (`plasticityUtilityDecay`) and its age in applications.
+  Every `plasticityCheckInterval` applications a hidden neuron whose EMA is at most `plasticityDormantRatio` times its layer mean is dormant (`DormantNeurons`; a layer with zero mean is not judged).
+  In the arm `NeuronRecycling` at most `ceil(plasticityRecycleShare × layer size)` dormant neurons of at least `plasticityMaturity` applications per layer, lowest EMA first,
+  are recycled (`NeuronRecycler.Recycle`): incoming weights and τ weights redrawn from the initial distribution (`InitIncoming`, also used at construction), bias redrawn, τ bias 0,
+  outgoing weights and τ weights of the next layer zeroed; age 0, `NeuronsRecycled`, `WeightVersion` incremented.
+  A neuron whose next layer is residual still passes its output through the residual connection.
+  Output neurons, the reservoir, the critics and the RND net are never recycled. Utility and age are not saved; the coordinator and the four executors are covered.
+  `SharedHierarchicalBrain.DormantShare` (−1 before any check) and `TakeNeuronsRecycled` feed the log columns `dormant_share` and `neurons_recycled`.
+- Experiment arm (`ColonyArm` in `Assets/Scripts/Core/Settings/WorldData/ColonyArm.cs`):
+  `Control`, `SpeechMuted`, `SpeechShuffled`, `NullPolicy`, `BoundedLtc`, `ProgressNovelty`, `OrthogonalReservoir`, `NeuronRecycling`, `SkillBlind`, `KnowledgeBlind`.
   `ColonyState` draws it once in its constructor through `ColonyArms.Draw` from `SimulationRules.arm<Name>Fraction` (`SimulationRules.ArmFraction`;
   all 0: every colony is `Control`);
   the wild colony is always `Control`.
-  Colony state is not saved, so the arm is not either.
+  Population checkpoints store the arm as a byte. Restored colonies keep it. New colonies use `Assets/Scripts/EntitySystem/AI/Colony/ColonyArms.cs` for the draw.
   The arm reaches the speech bus through `SpeechBus.Reset(..., arm)` per agent and the brain through `SharedHierarchicalBrain.SetArm` (called by `ColonyState` for a new brain and by `ReplaceBrain`);
   the log column is `arm`.
+  `SkillBlind` (`skill_blind`, `armSkillBlindFraction`) zeroes the skill slots of the input of every member of the colony (`SkillInput.ForColony`); stats are unchanged.
+  `KnowledgeBlind` (`knowledge_blind`, `armKnowledgeBlindFraction`) does the same to the three belief slots (`BeliefInput.ForColony`); search, teaching and saves go on.
+- Crossover mode (`CrossoverMode` in `Assets/Scripts/Core/Settings/WorldData/CrossoverMode.cs`, `CrossoverModes` in `Assets/Scripts/EntitySystem/AI/Colony/CrossoverModes.cs`):
+  a second factor independent of the arm, so the two combine. `ColonyState.Crossover` (`Uniform` or `Linked`) is drawn once with chance `linkedCrossoverFraction` (0.5; wild is `Uniform`),
+  saved in the colony record (`PopulationSnapshot.Version` 6) and kept by fission. Reseed and fission donors (`ColonyPopulation.PickDonor`, `PickFissionParent`) must match arm and mode.
+  Log columns `crossover` and `recombination_rate`; comparison recipe in `docs/simulation_log.md`, revision 20.
   The older per-agent `speechMuteSampling` (listener deafness) is separate and unchanged.
 - Transplant (`transplantSchedule`, `transplantTrainGuests`): `ColonyPopulation.TickTransplants` from `CloseTickWindow`;
   `EntityModel.GuestOfColonyId`, `ColonyState.GuestCount`, `EntityBrainContext.TrainOff` (read in `RunDecisions` and `EnqueueDecision`), `ColonyStats.Guest*`.
@@ -59,9 +76,11 @@ Log columns: `docs/simulation_log.md`. Analysis: `tools/simlog_analyze.py`.
 
 ## System flags, masks and the control scenario
 
-- `SimulationRules.Systems.cs`: bools `stressSourcesEnabled`, `socialReliefEnabled`, `helpLogEnabled`, `taskBoardEnabled`, `depotsEnabled`, `trailsEnabled`, `huddlingEnabled`,
-  `sheltersEnabled` (all off;
-  the systems themselves are added by later stages) and the ablation masks `maskStressInput`, `maskTaskSignal`.
+- `SimulationRules.Systems.cs`: bools `stressSourcesEnabled`, `socialReliefEnabled`, `sheltersEnabled`, `stressContagionEnabled`,
+  `playerStressEnabled` (on, set per world); `helpLogEnabled` (off); ablation masks `maskStressInput`, `maskTaskSignal` (off).
+  World switches: `EntityManager.Awake` applies the `WorldConfiguration` fields `featureKnowledge` ... `featurePeriodicGenotype`
+  (main-menu panel `WorldSettingsUI`, on by default) via `ApplyWorldFeatures`; asset values of these flags are ignored in a loaded world.
+  `featureEconomy` only turns flags on (`docs/map/economy.md`); `EntityManager.WorldFeatures` leaves it off without a loaded world.
   `RulesFrame` mirrors only the masks.
   `SystemFlagsLabel()` is the flag set written to the run file.
   The same file holds `stressHighThreshold` and the `anomaly*` rules.
@@ -93,15 +112,20 @@ Log columns: `docs/simulation_log.md`. Analysis: `tools/simlog_analyze.py`.
 ## Logs and headless runs
 
 - Headless run: `HeadlessSimulation.Run` (`Assets/Scripts/Editor/HeadlessSimulation.cs`, `-batchmode -nographics -executeMethod`) plays a scene, flushes `SimulationLog` and stores it per replicate;
-  wrapper `tools/headless_run.sh`.
-- Debug, off the hot path: `SimulationDebugDashboard`, `SimulationLog`, `BehaviourDescriptorLog`, `NestDebugView` in `Assets/Scripts/EntitySystem/AI/Debug/`.
+  wrapper `tools/headless_run.sh`; `-simSet` overrides and `-simMeta` metadata: [benchmarks](benchmarks.md). It turns `lifeLeversEnabled` off unless `-simSet` names it.
+- Profiler marker EntityManager.SimulationLogSample covers navigation, collection, row formatting, synchronous writes and flush outside the agent tick.
+- `NestDebugView.Group` shares a runtime material among generated rings. Prefab rings keep their materials.
+- Debug, off the hot path: `ColonyDebugSettings`, `SimulationLog`, `BehaviourDescriptorLog`, `NestDebugView` in `Assets/Scripts/EntitySystem/AI/Debug/`.
+  Logs and `ColonyCanvas` exports write to `worlds/{worldId}/debug/` (`NeuralModelStorage.DebugDirectory`) when a world is loaded.
+- `PerfAggregation` (`Assets/Scripts/EntitySystem/AI/Debug/PerfAggregation.cs`): mean per invocation, p95 and max per frame.
+- Tests: `PerfAggregationTests`, `BoundedTopKTests`.
 - `SimulationLog` writes `h_saturated_<arm>` (share of hidden states with `|h| > 0.95` over the coordinator and executor contexts of the agents of each arm,
   via `PerceptronContext.CountSaturated`) and `predisposition_dist` (`EvolutionService.MeanPredispositionDistance`).
 - `LifeEventLog` (flag `lifeLogEnabled`, independent of `simulationLogEnabled`): created by `EntityManager`, held by `ColonyPopulation.LifeLog`;
   one row per birth (`SpawnEntity`, with parent and mate ids) and per death (`ProcessPendingDeaths`) in `life_log_<stamp>.csv`.
 - `VirologyCensus` (`Assets/Scripts/EntitySystem/AI/Debug/VirologyCensus.cs`): strain, lineage and immunity census over the host list at log time;
   event counters come from `VirologyEvents` (`docs/map/virology.md`).
-- `BehaviourDescriptorLog` (flag `behaviourDescriptorsEnabled`, needs `simulationLogEnabled`): created by `EntityManager` only when both are on and registered in the `ServiceLocator`;
+- `BehaviourDescriptorLog` (flag `behaviourDescriptorsEnabled`, needs `simulationLogEnabled`): created by `EntityManager` (`AgentExperimentLogs`) when both are on, registered in the `ServiceLocator`;
   per-agent window counters in SoA `NativeArray` by `ManagerIndex` (actions started, goal at start, path length from `RunCycleTail`, utterances, strikes, foods eaten),
   fed from `EntityModel.NoteCommandStart`, `Emit`, `RegisterFitnessEvent`;
   `SimulationLog.Sample` calls `Sample`, which writes one row per living agent to `behaviour_descriptors_<same stamp>.csv` and clears the counters.
@@ -109,10 +133,10 @@ Log columns: `docs/simulation_log.md`. Analysis: `tools/simlog_analyze.py`.
 - `ColonySpeechTableLog` (flag `colonySpeechTableEnabled`) and `BrainDistanceLog` (flag `brainDistanceEnabled`, `SharedHierarchicalBrain.ExecutorDot`,
   `ExecutorNormSq`) are created by `SimulationLog` and written in `Sample` before the speech tables are cleared;
   files and analysis: `docs/simulation_log.md`.
-- `BehaviourMotifLog` (flag `motifTopK` above 0, needs `simulationLogEnabled`): created by `EntityManager`, registered in the `ServiceLocator`;
+- `BehaviourMotifLog` (flag `motifTopK` above 0, needs `simulationLogEnabled`): created by `EntityManager` (`AgentExperimentLogs`, only the enabled logs), registered in the `ServiceLocator`;
   per-agent SoA by `ManagerIndex` (last two actions, buckets, 32-slot motif hash), fed from `EntityModel.NoteCommandStart`, written by `SimulationLog.Sample` to `behaviour_motifs_<stamp>.csv`.
-- `ColonyCanvas` (`Assets/Scripts/EntitySystem/AI/Debug/ColonyCanvas.cs`) and `ColonyCanvasView` (IMGUI window, off by default, component next to `SimulationDebugDashboard`):
-  observer view of each civil colony, a 100×100 RGBA image rebuilt in `SimulationLog.Sample` only while the view is open or `canvasExportEnabled` is on (`ColonyCanvas.IsActive`);
+- `ColonyCanvas` (`Assets/Scripts/EntitySystem/AI/Debug/ColonyCanvas.cs`):
+  observer view of each civil colony, a 100×100 RGBA image rebuilt in `SimulationLog.Sample` only while `canvasExportEnabled` is on (`ColonyCanvas.IsActive`);
   nothing runs otherwise.
   Inputs: `ColonySpeechTables` window counts, `ColonyStats` (`ActionsStarted`, `GoalsStarted`, `ActionBigrams`, `GoalPhase`, filled in `EntityModel.NoteCommandStart`) and `NestState` fields.
   Layout and numbers: `docs/simulation_log.md`.
@@ -120,7 +144,7 @@ Log columns: `docs/simulation_log.md`. Analysis: `tools/simlog_analyze.py`.
 - Revision 14 (stage 1): `PerceptionCounters` (sensor call counters, reset by `SimulationLog` per sample), `PerfRecorders` (`ProfilerRecorder` per marker, only with `perfColumnsEnabled`).
   `NestState.ExploredShare` feeds `coverage`; `ColonyStats.RecordPlan` and `FoodEatenEnergy` feed the plan termination and `food_eaten_energy` columns;
   `SharedHierarchicalBrain.ExplorationDecayNow` feeds `exploration_scale`. Tests: `PlanTerminationTests`. Analysis: `--perturb-at`, `--self-check` of `tools/simlog_analyze.py`.
-- Reproduction variants: menu `Tools/Ravine/Rules/Create Reproduction Variants` (`Assets/Scripts/Editor/ReproductionRulesMenu.cs`) writes `SimulationRules.ConsentLow` (`mateConsentMinEnergy` 0.3)
-  and `SimulationRules.ConsentOff` (`mateConsentEnabled` false) next to the main asset, via `SerializedObject`.
-  Columns `birth_sexual`, `birth_clonal`, `rest_fail_blocked`; recipe: `docs/simulation_log.md`.
+- Comparison runs take the rules asset with `--set "rules.<field>=<value>"` (`tools/headless_run.sh`, `HeadlessSimulation.ApplyOverrides`); no rules variants are kept. Recipes per topic
+  (consent, stress habit, life load, budding, food, pursuit): `docs/simulation_log.md`. Tests: `StressHabitTests`.
 - Log columns: `docs/simulation_log.md`.
+- Ecology matrix, logs and selection: [ecology experiments](../ECOLOGY_EXPERIMENTS.md).

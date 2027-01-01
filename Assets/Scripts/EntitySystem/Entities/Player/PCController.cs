@@ -9,6 +9,16 @@ public class PCController : IController
     private readonly Transform playerTransform;
     private readonly float aimPlaneHeight;
     private readonly float maxAimDistance;
+    private bool hasAimPlaneY;
+    private float aimPlaneY;
+
+    public void SetAimPlaneY(float worldY)
+    {
+        hasAimPlaneY = true;
+        aimPlaneY = worldY;
+    }
+
+    public void ClearAimPlaneY() => hasAimPlaneY = false;
 
     public PCController(InputActionReference _MovementRef, Camera camera, Transform _playerTransform, float crosshairDistance, float planeHeightOffset = 0f)
     {
@@ -22,14 +32,20 @@ public class PCController : IController
 
     public Vector2 GetMove() => MovementRef.action.ReadValue<Vector2>();
 
+    public bool TryGetRay(out Ray ray)
+    {
+        ray = default;
+        if (cam == null || mouse == null) return false;
+        ray = cam.ScreenPointToRay(mouse.position.ReadValue());
+        return true;
+    }
+
     public Vector2 GetAim()
     {
-        if (cam == null || mouse == null) return Vector2.zero;
+        if (!TryGetRay(out Ray ray)) return Vector2.zero;
         Vector3 playerPos = playerTransform.position;
-        float planeY = playerPos.y + aimPlaneHeight;
-        
-        Ray ray = cam.ScreenPointToRay(mouse.position.ReadValue());
-        
+        float planeY = hasAimPlaneY ? aimPlaneY : playerPos.y + aimPlaneHeight;
+
         float denominator = ray.direction.y;
         if (Mathf.Abs(denominator) < 0.0001f) return Vector2.zero;
 

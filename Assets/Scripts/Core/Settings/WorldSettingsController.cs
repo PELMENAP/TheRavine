@@ -1,6 +1,5 @@
 using System;
 using Cysharp.Threading.Tasks;
-using R3;
 
 namespace TheRavine.Base
 {
@@ -9,10 +8,9 @@ namespace TheRavine.Base
         private readonly WorldRegistry _worldRegistry;
         private readonly AutosaveCoordinator _autosave;
         private readonly RavineLogger _logger;
-        private readonly ReactiveProperty<WorldConfiguration> _config;
-        private readonly CompositeDisposable _disposables = new();
+        private readonly ObservableValue<WorldConfiguration> _config;
 
-        public ReadOnlyReactiveProperty<WorldConfiguration> Config { get; }
+        public IReadOnlyValue<WorldConfiguration> Config { get; }
 
         public WorldSettingsController(
             WorldRegistry worldRegistry,
@@ -23,27 +21,22 @@ namespace TheRavine.Base
             _autosave = autosave;
             _logger = logger;
 
-            _config = new ReactiveProperty<WorldConfiguration>(new WorldConfiguration());
-            Config = _config.ToReadOnlyReactiveProperty();
+            _config = new ObservableValue<WorldConfiguration>(new WorldConfiguration());
+            Config = _config;
 
             SubscribeToWorldChanges();
         }
 
         private void SubscribeToWorldChanges()
         {
-            _worldRegistry.CurrentWorldId
-                .Subscribe(worldId =>
-                {
-                    if (string.IsNullOrEmpty(worldId))
-                    {
-                        Publish(new WorldConfiguration());
-                    }
-                    else
-                    {
-                        LoadCurrentWorldConfig();
-                    }
-                })
-                .AddTo(_disposables);
+            _worldRegistry.CurrentWorldId.Changed += WorldChanged;
+            WorldChanged(_worldRegistry.CurrentWorldId.CurrentValue);
+        }
+
+        private void WorldChanged(string worldId)
+        {
+            if (string.IsNullOrEmpty(worldId)) Publish(new WorldConfiguration());
+            else LoadCurrentWorldConfig();
         }
 
         private void LoadCurrentWorldConfig()
@@ -61,25 +54,25 @@ namespace TheRavine.Base
 
         }
 
-        public void Update(Action<WorldConfiguration> modifier)
+        public async UniTask<bool> UpdateAsync(Action<WorldConfiguration> modifier)
         {
             if (modifier == null)
             {
                 _logger.LogWarning("[WorldSettings] Null модификатор");
-                return;
+                return false;
             }
 
             if (!_worldRegistry.HasLoadedWorld)
             {
                 _logger.LogWarning("[WorldSettings] Нет загруженного мира");
-                return;
+                return false;
             }
 
             _worldRegistry.UpdateConfig(modifier);
             
             Publish(_worldRegistry.GetCurrentConfig());
 
-            SaveAsync().Forget();
+            return await SaveAsync();
         }
 
         private void Publish(WorldConfiguration config)
@@ -133,7 +126,7 @@ namespace TheRavine.Base
 
         public void Dispose()
         {
-            _disposables?.Dispose();
+            _worldRegistry.CurrentWorldId.Changed -= WorldChanged;
             _config?.Dispose();
         }
     }

@@ -6,7 +6,7 @@ public static class ItemPipelineStubs
 {
     public const string Folder = "Assets/Prefabs/Stubs";
     public const string PrefabPath = Folder + "/MissingObjectStub.prefab";
-    public const string IconPath = Folder + "/MissingIcon.png";
+    public const string IconPath = TheRavine.Editor.ItemIconBaker.Folder + "/MissingIcon.png";
     private const int IconSize = 16;
 
     public static bool IsStub(GameObject prefab) => prefab != null && AssetDatabase.GetAssetPath(prefab) == PrefabPath;
@@ -18,7 +18,7 @@ public static class ItemPipelineStubs
         Sprite icon = AssetDatabase.LoadAssetAtPath<Sprite>(IconPath);
         if (icon != null) return icon;
 
-        EnsureFolder();
+        RemainsMenu.EnsureFolder("Assets/Sprites/UI", "Items");
         var texture = new Texture2D(IconSize, IconSize, TextureFormat.RGBA32, false);
         var magenta = new Color32(255, 0, 255, 255);
         var black = new Color32(0, 0, 0, 255);
@@ -45,6 +45,7 @@ public static class ItemPipelineStubs
         GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
         if (prefab != null) return prefab;
 
+        EnsureFolder();
         Sprite icon = GetIcon();
         var root = new GameObject("MissingObjectStub");
         var view = new GameObject("View");

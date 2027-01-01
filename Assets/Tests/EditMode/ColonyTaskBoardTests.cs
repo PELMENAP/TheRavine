@@ -3,6 +3,7 @@ using Unity.Mathematics;
 
 using TheRavine.EntityControl;
 
+[Category("Core")]
 public class ColonyTaskBoardTests
 {
     private SimulationRules _rules;
@@ -29,7 +30,7 @@ public class ColonyTaskBoardTests
         stats.FillComponent(100f, 100f);
         var mortality = new MortalityComponent(stats);
         var body = new PlayerBody();
-        var genes = GeneticParameters.Default;
+        var genes = GeneticParameters.Neutral;
         body.Configure(in genes, 0f, 0u, stats, mortality, null, SimulationRules.Active);
         body.SetColony(colony);
         return body;
@@ -293,6 +294,7 @@ public class ColonyTaskBoardTests
     }
 
     [Test]
+    [Category("Performance")]
     public void BoardOperationsAllocateNothing()
     {
         var board = new ColonyTaskBoard(8);

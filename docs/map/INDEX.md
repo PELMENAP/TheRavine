@@ -9,115 +9,137 @@ Files and lines of `.cs` directly in the folder.
 
 | Folder | Files | Lines |
 |---|---|---|
-| `Assets/Scripts/Core` | 22 | 1726 |
-| `Assets/Scripts/Core/Lighting` | 4 | 479 |
-| `Assets/Scripts/Core/NewInputSystem` | 2 | 2129 |
-| `Assets/Scripts/Core/ServiceLocator` | 3 | 351 |
-| `Assets/Scripts/Core/Settings` | 8 | 1330 |
-| `Assets/Scripts/Core/Settings/GameSettings` | 2 | 146 |
-| `Assets/Scripts/Core/Settings/WorldData` | 14 | 1564 |
-| `Assets/Scripts/Core/Settings/WorldSettings` | 2 | 142 |
-| `Assets/Scripts/Core/Storage` | 5 | 352 |
-| `Assets/Scripts/Core/Utilities` | 9 | 852 |
+| `Assets/Scripts/Core` | 33 | 3452 |
+| `Assets/Scripts/Core/Interface` | 1 | 174 |
+| `Assets/Scripts/Core/Lighting` | 4 | 447 |
+| `Assets/Scripts/Core/Menu` | 8 | 1162 |
+| `Assets/Scripts/Core/NewInputSystem` | 2 | 2128 |
+| `Assets/Scripts/Core/Rendering` | 6 | 1843 |
+| `Assets/Scripts/Core/ServiceLocator` | 3 | 400 |
+| `Assets/Scripts/Core/Settings` | 10 | 1748 |
+| `Assets/Scripts/Core/Settings/GameSettings` | 2 | 142 |
+| `Assets/Scripts/Core/Settings/WorldData` | 18 | 2488 |
+| `Assets/Scripts/Core/Settings/WorldSettings` | 2 | 180 |
+| `Assets/Scripts/Core/Storage` | 7 | 1058 |
+| `Assets/Scripts/Core/Utilities` | 10 | 973 |
 | `Assets/Scripts/DialogueSystem` | 2 | 38 |
-| `Assets/Scripts/Editor` | 29 | 4321 |
-| `Assets/Scripts/EntitySystem` | 8 | 1052 |
-| `Assets/Scripts/EntitySystem/AI` | 12 | 2819 |
-| `Assets/Scripts/EntitySystem/AI/Biosphere` | 15 | 1862 |
-| `Assets/Scripts/EntitySystem/AI/Caste` | 1 | 49 |
-| `Assets/Scripts/EntitySystem/AI/Codex` | 10 | 939 |
-| `Assets/Scripts/EntitySystem/AI/Colony` | 12 | 1306 |
-| `Assets/Scripts/EntitySystem/AI/Debug` | 14 | 4567 |
-| `Assets/Scripts/EntitySystem/AI/DelayedPerceptron` | 3 | 966 |
-| `Assets/Scripts/EntitySystem/AI/Entity` | 26 | 3770 |
-| `Assets/Scripts/EntitySystem/AI/Entity/Commands` | 14 | 1618 |
-| `Assets/Scripts/EntitySystem/AI/Entity/Components` | 9 | 716 |
-| `Assets/Scripts/EntitySystem/AI/Flock` | 1 | 230 |
-| `Assets/Scripts/EntitySystem/AI/Instinct` | 1 | 441 |
-| `Assets/Scripts/EntitySystem/AI/Knowledge` | 2 | 444 |
+| `Assets/Scripts/Editor` | 51 | 10024 |
+| `Assets/Scripts/Editor/Menu` | 7 | 2762 |
+| `Assets/Scripts/EntitySystem` | 10 | 1449 |
+| `Assets/Scripts/EntitySystem/AI` | 19 | 4625 |
+| `Assets/Scripts/EntitySystem/AI/Biosphere` | 19 | 4153 |
+| `Assets/Scripts/EntitySystem/AI/Buildings` | 9 | 899 |
+| `Assets/Scripts/EntitySystem/AI/Caste` | 1 | 39 |
+| `Assets/Scripts/EntitySystem/AI/Codex` | 12 | 1281 |
+| `Assets/Scripts/EntitySystem/AI/Colony` | 18 | 2659 |
+| `Assets/Scripts/EntitySystem/AI/Craft` | 9 | 814 |
+| `Assets/Scripts/EntitySystem/AI/Critters` | 16 | 3899 |
+| `Assets/Scripts/EntitySystem/AI/Debug` | 26 | 6101 |
+| `Assets/Scripts/EntitySystem/AI/DelayedPerceptron` | 5 | 1180 |
+| `Assets/Scripts/EntitySystem/AI/Entity` | 38 | 5794 |
+| `Assets/Scripts/EntitySystem/AI/Entity/Commands` | 16 | 2258 |
+| `Assets/Scripts/EntitySystem/AI/Entity/Components` | 9 | 803 |
+| `Assets/Scripts/EntitySystem/AI/Flock` | 2 | 258 |
+| `Assets/Scripts/EntitySystem/AI/Instinct` | 1 | 637 |
+| `Assets/Scripts/EntitySystem/AI/Knowledge` | 3 | 629 |
 | `Assets/Scripts/EntitySystem/AI/LSTM` | 2 | 257 |
 | `Assets/Scripts/EntitySystem/AI/Lineage` | 3 | 239 |
-| `Assets/Scripts/EntitySystem/AI/Nest` | 3 | 507 |
-| `Assets/Scripts/EntitySystem/AI/Perception` | 11 | 2758 |
-| `Assets/Scripts/EntitySystem/AI/Plans` | 2 | 600 |
-| `Assets/Scripts/EntitySystem/AI/Population` | 14 | 2139 |
-| `Assets/Scripts/EntitySystem/AI/Rules` | 20 | 4373 |
-| `Assets/Scripts/EntitySystem/AI/SharedAI` | 26 | 3824 |
-| `Assets/Scripts/EntitySystem/AI/Skills` | 20 | 2212 |
+| `Assets/Scripts/EntitySystem/AI/Nest` | 4 | 542 |
+| `Assets/Scripts/EntitySystem/AI/Perception` | 26 | 5975 |
+| `Assets/Scripts/EntitySystem/AI/Plans` | 3 | 814 |
+| `Assets/Scripts/EntitySystem/AI/Population` | 23 | 4105 |
+| `Assets/Scripts/EntitySystem/AI/Rules` | 31 | 6986 |
+| `Assets/Scripts/EntitySystem/AI/SharedAI` | 27 | 4126 |
+| `Assets/Scripts/EntitySystem/AI/Skills` | 24 | 2824 |
 | `Assets/Scripts/EntitySystem/AI/Social` | 2 | 302 |
 | `Assets/Scripts/EntitySystem/AI/Speech` | 8 | 1736 |
-| `Assets/Scripts/EntitySystem/AI/Utility` | 1 | 113 |
-| `Assets/Scripts/EntitySystem/Casino` | 4 | 806 |
-| `Assets/Scripts/EntitySystem/Entities` | 1 | 115 |
-| `Assets/Scripts/EntitySystem/Entities/Mimic/Scripts` | 10 | 986 |
-| `Assets/Scripts/EntitySystem/Entities/Mob` | 4 | 457 |
-| `Assets/Scripts/EntitySystem/Entities/Player` | 22 | 3434 |
-| `Assets/Scripts/EntitySystem/Entities/Player/Components` | 18 | 1759 |
-| `Assets/Scripts/EntitySystem/Entities/Player/JoystickPack` | 2 | 125 |
-| `Assets/Scripts/EntitySystem/Entities/Player/Mind` | 6 | 163 |
+| `Assets/Scripts/EntitySystem/AI/Storage` | 3 | 157 |
+| `Assets/Scripts/EntitySystem/AI/Utility` | 1 | 135 |
+| `Assets/Scripts/EntitySystem/Casino` | 4 | 455 |
+| `Assets/Scripts/EntitySystem/Economy` | 32 | 7382 |
+| `Assets/Scripts/EntitySystem/Entities` | 1 | 154 |
+| `Assets/Scripts/EntitySystem/Entities/Mimic/Scripts` | 10 | 1027 |
+| `Assets/Scripts/EntitySystem/Entities/Mob` | 4 | 394 |
+| `Assets/Scripts/EntitySystem/Entities/Player` | 38 | 7117 |
+| `Assets/Scripts/EntitySystem/Entities/Player/Components` | 32 | 3260 |
+| `Assets/Scripts/EntitySystem/Entities/Player/JoystickPack` | 2 | 144 |
+| `Assets/Scripts/EntitySystem/Entities/Player/Mind` | 6 | 198 |
 | `Assets/Scripts/EntitySystem/Info` | 1 | 24 |
 | `Assets/Scripts/EntitySystem/Info/InteractionComponent` | 1 | 8 |
-| `Assets/Scripts/EntitySystem/Job` | 9 | 3208 |
-| `Assets/Scripts/EntitySystem/Virology` | 17 | 2553 |
-| `Assets/Scripts/GameSceneManagerSystem` | 9 | 1471 |
-| `Assets/Scripts/GameSceneManagerSystem/MainSceneManagerSystem` | 2 | 319 |
-| `Assets/Scripts/GameSceneManagerSystem/Menu` | 2 | 364 |
-| `Assets/Scripts/GameSceneManagerSystem/StateMachine` | 2 | 321 |
-| `Assets/Scripts/Model/ActionsEvents` | 3 | 64 |
-| `Assets/Scripts/Model/BehavioursMap` | 4 | 126 |
+| `Assets/Scripts/EntitySystem/Job` | 9 | 3426 |
+| `Assets/Scripts/EntitySystem/Virology` | 17 | 2572 |
+| `Assets/Scripts/GameSceneManagerSystem` | 10 | 1855 |
+| `Assets/Scripts/GameSceneManagerSystem/MainSceneManagerSystem` | 2 | 435 |
+| `Assets/Scripts/GameSceneManagerSystem/Menu` | 3 | 1160 |
+| `Assets/Scripts/GameSceneManagerSystem/StateMachine` | 2 | 432 |
+| `Assets/Scripts/Model/ActionsEvents` | 3 | 85 |
+| `Assets/Scripts/Model/BehavioursMap` | 6 | 215 |
 | `Assets/Scripts/Model/BehavioursMap/Aim` | 2 | 35 |
-| `Assets/Scripts/Model/BehavioursMap/Currency` | 2 | 46 |
-| `Assets/Scripts/Model/BehavioursMap/Energy` | 2 | 73 |
+| `Assets/Scripts/Model/BehavioursMap/Currency` | 2 | 45 |
+| `Assets/Scripts/Model/BehavioursMap/Energy` | 2 | 72 |
 | `Assets/Scripts/Model/BehavioursMap/EntityBaseComponents` | 3 | 82 |
 | `Assets/Scripts/Model/BehavioursMap/Movement` | 3 | 43 |
 | `Assets/Scripts/Model/BehavioursMap/Random` | 1 | 111 |
 | `Assets/Scripts/Model/BehavioursMap/View` | 4 | 288 |
 | `Assets/Scripts/Model/EntitySkills` | 1 | 9 |
-| `Assets/Scripts/Model/InventoryModel` | 13 | 1000 |
-| `Assets/Scripts/Model/InventoryModel/IInventory` | 3 | 28 |
-| `Assets/Scripts/ObjectSystem` | 2 | 213 |
-| `Assets/Scripts/ObjectSystem/Map/GlobalEvents` | 3 | 200 |
-| `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire` | 4 | 1302 |
-| `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather` | 9 | 1847 |
-| `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Wind` | 5 | 836 |
-| `Assets/Scripts/ObjectSystem/Map/Tools` | 3 | 2970 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration` | 30 | 6076 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkJobs` | 7 | 954 |
+| `Assets/Scripts/Model/InventoryModel` | 11 | 863 |
+| `Assets/Scripts/Model/InventoryModel/IInventory` | 3 | 29 |
+| `Assets/Scripts/ObjectSystem` | 2 | 219 |
+| `Assets/Scripts/ObjectSystem/Map/GlobalEvents` | 3 | 207 |
+| `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire` | 4 | 1373 |
+| `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather` | 16 | 4069 |
+| `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Wind` | 5 | 859 |
+| `Assets/Scripts/ObjectSystem/Map/Tools` | 3 | 3139 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration` | 35 | 7841 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkJobs` | 10 | 1286 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Collision` | 7 | 397 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator` | 7 | 1162 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless` | 7 | 1542 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ObjectGenerator` | 4 | 417 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering` | 3 | 717 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/RippleSystem` | 3 | 559 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/StructGenerator` | 5 | 446 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Ticks` | 5 | 498 |
-| `Assets/Scripts/ObjectSystem/ObjectInfo` | 4 | 339 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator` | 7 | 1339 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless` | 13 | 3183 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ObjectGenerator` | 4 | 424 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering` | 7 | 3282 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/RippleSystem` | 3 | 616 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/StructGenerator` | 8 | 946 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Ticks` | 5 | 513 |
+| `Assets/Scripts/ObjectSystem/ObjectInfo` | 8 | 922 |
 | `Assets/Scripts/ObjectSystem/ObjectInfo/NAL` | 2 | 20 |
-| `Assets/Scripts/ObjectSystem/TreeGenerator` | 2 | 145 |
-| `Assets/Scripts/ObjectSystem/Wind` | 1 | 181 |
-| `Assets/Scripts/SFX/AmbientSounds` | 9 | 812 |
-| `Assets/Scripts/SFX/Audio` | 19 | 2256 |
-| `Assets/Scripts/SFX/MusicSoudns` | 2 | 189 |
-| `Assets/Scripts/SFX/RadioSounds` | 1 | 87 |
-| `Assets/Scripts/SFX/SFXSounds` | 2 | 234 |
-| `Assets/Scripts/SFX/UISounds` | 3 | 177 |
-| `Assets/Scripts/ScriptableData/Item` | 5 | 164 |
-| `Assets/Scripts/ScriptableData/Item/Description` | 2 | 107 |
+| `Assets/Scripts/ObjectSystem/Particles` | 4 | 1401 |
+| `Assets/Scripts/ObjectSystem/TreeGenerator` | 3 | 210 |
+| `Assets/Scripts/ObjectSystem/Wind` | 1 | 239 |
+| `Assets/Scripts/SFX/AmbientSounds` | 12 | 1338 |
+| `Assets/Scripts/SFX/Audio` | 19 | 2393 |
+| `Assets/Scripts/SFX/MusicSoudns` | 3 | 206 |
+| `Assets/Scripts/SFX/RadioSounds` | 3 | 313 |
+| `Assets/Scripts/SFX/SFXSounds` | 2 | 241 |
+| `Assets/Scripts/SFX/UISounds` | 3 | 198 |
+| `Assets/Scripts/ScriptableData/Item` | 5 | 161 |
+| `Assets/Scripts/ScriptableData/Item/Description` | 2 | 123 |
 | `Assets/Scripts/ScriptableData/Item/Description/Lore` | 8 | 1460 |
-| `Assets/Scripts/Terminal` | 12 | 1350 |
-| `Assets/Scripts/Terminal/PDollar/Scripts` | 7 | 745 |
-| `Assets/Scripts/Terminal/Rive` | 5 | 825 |
-| `Assets/Scripts/Terminal/Rive/Core` | 9 | 2171 |
-| `Assets/Scripts/Test` | 5 | 781 |
-| `Assets/Scripts/UI` | 2 | 171 |
-| `Assets/Scripts/UI/Body` | 8 | 1121 |
-| `Assets/Scripts/UI/Console` | 1 | 14 |
-| `Assets/Scripts/UI/Hints` | 4 | 641 |
-| `Assets/Scripts/UI/Inventory` | 17 | 2052 |
-| `Assets/Scripts/UI/Overlay` | 2 | 222 |
-| `Assets/Scripts/UI/Settings` | 5 | 1069 |
-| `Assets/Scripts/UI/SkillGraph` | 8 | 952 |
-| `Assets/Tests/EditMode` | 157 | 31752 |
+| `Assets/Scripts/Terminal` | 17 | 2934 |
+| `Assets/Scripts/Terminal/PDollar/Scripts` | 8 | 981 |
+| `Assets/Scripts/Terminal/Rive` | 11 | 1742 |
+| `Assets/Scripts/Terminal/Rive/Core` | 13 | 2701 |
+| `Assets/Scripts/UI` | 2 | 315 |
+| `Assets/Scripts/UI/Body` | 10 | 1234 |
+| `Assets/Scripts/UI/Chronicle` | 3 | 196 |
+| `Assets/Scripts/UI/Colony` | 9 | 1025 |
+| `Assets/Scripts/UI/Console` | 1 | 19 |
+| `Assets/Scripts/UI/Craft` | 2 | 356 |
+| `Assets/Scripts/UI/Fight` | 5 | 702 |
+| `Assets/Scripts/UI/Guide` | 10 | 929 |
+| `Assets/Scripts/UI/Hints` | 7 | 900 |
+| `Assets/Scripts/UI/Inventory` | 22 | 2945 |
+| `Assets/Scripts/UI/Laws` | 7 | 1198 |
+| `Assets/Scripts/UI/Log` | 3 | 168 |
+| `Assets/Scripts/UI/Market` | 8 | 1277 |
+| `Assets/Scripts/UI/Overlay` | 2 | 188 |
+| `Assets/Scripts/UI/Settings` | 6 | 961 |
+| `Assets/Scripts/UI/SkillGraph` | 10 | 1433 |
+| `Assets/Scripts/UI/Slot` | 5 | 857 |
+| `Assets/Scripts/UI/View` | 5 | 425 |
+| `Assets/Scripts/UI/Windows` | 2 | 375 |
+| `Assets/Tests/EditMode` | 284 | 65147 |
+| `Assets/Tests/EditMode/Menu` | 1 | 208 |
+| `Assets/Tests/Performance` | 1 | 56 |
 
 ## Assemblies
 
@@ -125,21 +147,22 @@ References are resolved from GUIDs; `+N` is the number of package assemblies out
 
 | Assembly | Root | References |
 |---|---|---|
-| Core | `Assets/Scripts/Core` | BehavioursMap, LitMotion, LitMotion.Extensions, Tayx.Graphy, UniTask, UniTask.Addressables, UniTask.Linq +8 |
-| DialogGraph | `Assets/Scripts/DialogueSystem` | BehavioursMap |
-| EntitySystem | `Assets/Scripts/EntitySystem` | Audio, BehavioursMap, Core, DialogGraph, EventSystem, Inventory, LitMotion, LitMotion.Extensions, ObjectSystem, UniTask, UniTask.Addressables, UniTask.Linq +8 |
+| Core | `Assets/Scripts/Core` | BehavioursMap, UniTask +8 |
+| DialogGraph | `Assets/Scripts/DialogueSystem` | — |
+| EntitySystem | `Assets/Scripts/EntitySystem` | Audio, BehavioursMap, Core, DialogGraph, EventSystem, Inventory, ObjectSystem, UniTask +8 |
 | EventSystem | `Assets/Scripts/Model/ActionsEvents` | BehavioursMap |
 | BehavioursMap | `Assets/Scripts/Model/BehavioursMap` |  +1 |
-| SkillSystem | `Assets/Scripts/Model/EntitySkills` | BehavioursMap, Core +1 |
+| SkillSystem | `Assets/Scripts/Model/EntitySkills` | — |
 | Inventory | `Assets/Scripts/Model/InventoryModel` | BehavioursMap |
-| ObjectSystem | `Assets/Scripts/ObjectSystem` | BehavioursMap, Core, EventSystem, Inventory, LitMotion, LitMotion.Extensions, UniTask, UniTask.Addressables, UniTask.Linq +6 |
-| Audio | `Assets/Scripts/SFX` | BehavioursMap, Core, LitMotion, UniTask |
+| ObjectSystem | `Assets/Scripts/ObjectSystem` | BehavioursMap, Core, EventSystem, Inventory, UniTask +6 |
+| Audio | `Assets/Scripts/SFX` | BehavioursMap, Core, UniTask |
 | Info | `Assets/Scripts/ScriptableData/Item` | BehavioursMap, Inventory |
 | Rive | `Assets/Scripts/Terminal/Rive/Core` | Core, UniTask |
-| UIInventory | `Assets/Scripts/UI` | Audio, BehavioursMap, Core, EntitySystem, EventSystem, Info, Inventory, LitMotion, ObjectSystem, Tayx.Graphy, UniTask, UniTask.Addressables, UniTask.Linq +6 |
-| EntitySystem.Tests.EditMode | `Assets/Tests/EditMode` | Audio, BehavioursMap, Core, EntitySystem, Info, Inventory, LitMotion, ObjectSystem, Rive, UIInventory, UniTask, Unity.Netcode.Runtime +5 |
+| UIInventory | `Assets/Scripts/UI` | Audio, BehavioursMap, Core, EntitySystem, EventSystem, Info, Inventory, ObjectSystem, UniTask +5 |
+| EntitySystem.Tests.EditMode | `Assets/Tests/EditMode` | Audio, BehavioursMap, Core, EntitySystem, EventSystem, Info, Inventory, ObjectSystem, Rive, UIInventory, UniTask, Unity.Netcode.Runtime +5 |
+| EntitySystem.Tests.Performance | `Assets/Tests/Performance` | Core, EntitySystem, Unity.PerformanceTesting +2 |
 
-Folders compiled into `Assembly-CSharp` (no asmdef above them): `Assets/Scripts/Editor`, `Assets/Scripts/GameSceneManagerSystem`, `Assets/Scripts/Terminal`, `Assets/Scripts/Test`.
+Folders compiled into `Assembly-CSharp` (no asmdef above them): `Assets/Scripts/Editor`, `Assets/Scripts/GameSceneManagerSystem`, `Assets/Scripts/Terminal`.
 
 ## Types declared in a file with another name
 
@@ -149,23 +172,38 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 |---|---|---|---|
 | ActionFlags | enum | `Assets/Scripts/EntitySystem/AI/ActionCatalog.cs` | 3 |
 | ActionInfo | struct | `Assets/Scripts/EntitySystem/AI/ActionCatalog.cs` | 14 |
+| AdviceLine | struct | `Assets/Scripts/UI/Body/BodyAdvice.cs` | 3 |
 | AgeMilestoneState | struct | `Assets/Scripts/UI/Body/AgeMilestoneRule.cs` | 3 |
-| AimAddition | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 14 |
-| AmbientChoice | enum | `Assets/Scripts/Core/Settings/GraphicsOptions.cs` | 22 |
+| AgentIdx | struct | `Assets/Scripts/EntitySystem/AI/IndexDomains.cs` | 7 |
+| AimAddition | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 28 |
+| AimHit | struct | `Assets/Scripts/EntitySystem/Entities/Player/AimTrace.cs` | 57 |
+| AimStand | struct | `Assets/Scripts/EntitySystem/Entities/Player/AimTrace.cs` | 11 |
+| AirCells | struct | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/AirField.cs` | 40 |
+| AirClock | struct | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/AirField.cs` | 51 |
+| AirFieldJob | struct | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/AirField.cs` | 229 |
+| AirGrid | struct | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/AirMath.cs` | 8 |
+| AirParams | struct | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/AirField.cs` | 9 |
+| AmbienceLoopVoice | struct | `Assets/Scripts/SFX/AmbientSounds/AmbienceLoop.cs` | 22 |
+| AmbienceScore | class | `Assets/Scripts/SFX/AmbientSounds/LoopVoice.cs` | 7 |
+| AmbientChoice | enum | `Assets/Scripts/Core/Settings/GraphicsOptions.cs` | 37 |
 | AmbientConfig | class | `Assets/Scripts/SFX/AmbientSounds/AmbientLibrary.cs` | 49 |
 | AmbientCues | enum | `Assets/Scripts/UI/Hints/AmbientCue.cs` | 5 |
 | AmbientLayer | class | `Assets/Scripts/SFX/AmbientSounds/AmbientLibrary.cs` | 16 |
 | AmbientType | enum | `Assets/Scripts/SFX/AmbientSounds/AmbientLibrary.cs` | 6 |
-| ArrayLiteralNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 127 |
-| AssignmentNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 63 |
+| ArrayLiteralNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 141 |
+| AssignmentNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 68 |
 | AstNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 11 |
 | AttackStyle | enum | `Assets/Scripts/EntitySystem/AI/SharedAI/BrainDecision.cs` | 6 |
-| AudioChannel | enum | `Assets/Scripts/SFX/Audio/AudioService.cs` | 10 |
-| AudioPlayConfig | struct | `Assets/Scripts/SFX/Audio/AudioService.cs` | 12 |
-| BehaviourType | enum | `Assets/Scripts/ObjectSystem/ObjectInfo/ObjectInfo.cs` | 130 |
+| AudioChannel | enum | `Assets/Scripts/SFX/Audio/AudioService.cs` | 9 |
+| AudioPlayConfig | struct | `Assets/Scripts/SFX/Audio/AudioService.cs` | 11 |
+| BatchIdx | struct | `Assets/Scripts/EntitySystem/AI/IndexDomains.cs` | 27 |
+| BehaviourType | enum | `Assets/Scripts/ObjectSystem/ObjectInfo/ObjectInfo.cs` | 260 |
+| BeliefCount | struct | `Assets/Scripts/EntitySystem/AI/Debug/BeliefCensus.cs` | 4 |
 | BinaryOperator | enum | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 34 |
 | BinaryOpNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 27 |
-| BiomeSettings | struct | `Assets/Scripts/ObjectSystem/Map/Tools/NoiseLayerSettings.cs` | 125 |
+| BiomeRelief | struct | `Assets/Scripts/ObjectSystem/Map/Tools/NoiseLayerSettings.cs` | 148 |
+| BiomeSettings | struct | `Assets/Scripts/ObjectSystem/Map/Tools/NoiseLayerSettings.cs` | 222 |
+| BiosphereStepJob | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/ChunkSlot.cs` | 63 |
 | BirdCanopyStampJob | struct | `Assets/Scripts/EntitySystem/Job/BirdHeightField.cs` | 105 |
 | BirdGrid | struct | `Assets/Scripts/EntitySystem/Job/AccelerationJob.cs` | 10 |
 | BirdGridJob | struct | `Assets/Scripts/EntitySystem/Job/AccelerationJob.cs` | 18 |
@@ -176,289 +214,482 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | BirdSlotJob | struct | `Assets/Scripts/EntitySystem/Job/AccelerationJob.cs` | 45 |
 | BirdState | class | `Assets/Scripts/EntitySystem/Job/BirdData.cs` | 5 |
 | BirthPlan | struct | `Assets/Scripts/EntitySystem/AI/Population/BirthRule.cs` | 3 |
-| BlueprintCell | struct | `Assets/Scripts/ObjectSystem/ObjectInfo/BlueprintInfo.cs` | 21 |
+| BlowOutcome | enum | `Assets/Scripts/EntitySystem/AI/Entity/CombatStance.cs` | 10 |
+| BlowResult | struct | `Assets/Scripts/EntitySystem/AI/Entity/CombatStance.cs` | 18 |
+| BlowWaitsEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 27 |
+| BlueprintCell | struct | `Assets/Scripts/ObjectSystem/ObjectInfo/BlueprintInfo.cs` | 20 |
 | BlueprintOutcome | struct | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerBlueprint.cs` | 19 |
 | BlueprintRefusal | enum | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerBlueprint.cs` | 7 |
-| BlueprintReject | enum | `Assets/Scripts/ObjectSystem/ObjectInfo/BlueprintInfo.cs` | 6 |
-| BlueprintResult | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 246 |
-| BodyChangedEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 18 |
+| BlueprintReject | enum | `Assets/Scripts/ObjectSystem/ObjectInfo/BlueprintInfo.cs` | 5 |
+| BlueprintResult | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 251 |
+| BlueprintRules | class | `Assets/Scripts/ObjectSystem/ObjectInfo/BlueprintSource.cs` | 17 |
+| BoardPlace | struct | `Assets/Scripts/EntitySystem/AI/Colony/ColonyBoard.cs` | 18 |
+| BoardPoi | struct | `Assets/Scripts/EntitySystem/AI/Colony/ColonyBoard.cs` | 42 |
+| BoardSite | struct | `Assets/Scripts/EntitySystem/AI/Colony/ColonyBoard.cs` | 35 |
+| BoardState | enum | `Assets/Scripts/EntitySystem/AI/Colony/ColonyBoard.cs` | 7 |
+| BoardTask | struct | `Assets/Scripts/EntitySystem/AI/Colony/ColonyBoard.cs` | 26 |
+| BodyChangedEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 39 |
 | BodyReadStatus | enum | `Assets/Scripts/EntitySystem/Entities/Player/Components/BodyReading.cs` | 3 |
-| BodyStackOutput | struct | `Assets/Scripts/UI/Body/BodyStackRule.cs` | 45 |
+| BodyScalarState | struct | `Assets/Scripts/UI/Body/BodyStackRule.cs` | 36 |
+| BodyStackOutput | struct | `Assets/Scripts/UI/Body/BodyStackRule.cs` | 55 |
 | BodyStackRow | enum | `Assets/Scripts/UI/Body/BodyStackRule.cs` | 6 |
 | BodyStackSettings | struct | `Assets/Scripts/UI/Body/BodyStackRule.cs` | 13 |
-| BodyStackState | struct | `Assets/Scripts/UI/Body/BodyStackRule.cs` | 34 |
+| BodyStackState | struct | `Assets/Scripts/UI/Body/BodyStackRule.cs` | 44 |
 | BoidAgent | struct | `Assets/Scripts/EntitySystem/AI/Flock/BoidSystem.cs` | 7 |
 | BoidBucketJob | struct | `Assets/Scripts/EntitySystem/AI/Flock/BoidSystem.cs` | 26 |
 | BoidFlockWeights | struct | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Wind/BoidFlockGpu.cs` | 16 |
 | BoidGpu | struct | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Wind/BoidFlockGpu.cs` | 5 |
-| BoidHash | class | `Assets/Scripts/EntitySystem/AI/Flock/BoidSystem.cs` | 63 |
-| BoidJob | struct | `Assets/Scripts/EntitySystem/AI/Flock/BoidSystem.cs` | 68 |
+| BoidGridPoints | struct | `Assets/Scripts/EntitySystem/AI/Flock/BoidSystem.cs` | 44 |
+| BoidHash | class | `Assets/Scripts/EntitySystem/AI/Flock/BoidSystem.cs` | 56 |
+| BoidJob | struct | `Assets/Scripts/EntitySystem/AI/Flock/BoidSystem.cs` | 61 |
 | BoidOutput | struct | `Assets/Scripts/EntitySystem/AI/Flock/BoidSystem.cs` | 18 |
+| BookLot | struct | `Assets/Scripts/EntitySystem/Economy/OrderBook.cs` | 6 |
+| BottleneckThresholds | struct | `Assets/Scripts/EntitySystem/AI/Debug/FrameBottleneckAnalyzer.cs` | 78 |
+| Bounty | struct | `Assets/Scripts/EntitySystem/Economy/BountyBoard.cs` | 3 |
+| BountyCommand | class | `Assets/Scripts/Terminal/DealCommand.cs` | 118 |
 | BrainForwardJob | struct | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralJobs.cs` | 73 |
-| CameraPlace | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 15 |
+| BreakNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 100 |
+| BuildingLimits | struct | `Assets/Scripts/EntitySystem/AI/Buildings/BuildingDevelopment.cs` | 17 |
+| BuildPlan | class | `Assets/Scripts/ObjectSystem/ObjectInfo/BlueprintSource.cs` | 134 |
+| BuildResultEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 21 |
+| CameraFrustumState | struct | `Assets/Scripts/Core/Rendering/FrustumVisibility.cs` | 316 |
+| CameraPlace | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 29 |
+| CaptureChange | enum | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/OriginalCaptureSnapshot.cs` | 53 |
+| CaptureStamp | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/OriginalCaptureSnapshot.cs` | 55 |
+| Caravan | class | `Assets/Scripts/EntitySystem/Economy/CaravanTrade.cs` | 35 |
+| CaravanCommand | class | `Assets/Scripts/Terminal/DealCommand.cs` | 224 |
+| CaravanRaid | class | `Assets/Scripts/EntitySystem/Economy/CaravanTrade.cs` | 775 |
+| CargoKind | enum | `Assets/Scripts/EntitySystem/Economy/CaravanTrade.cs` | 8 |
+| CasinoResult | enum | `Assets/Scripts/EntitySystem/Economy/SlotMachine.cs` | 6 |
+| CasinoResultEvent | struct | `Assets/Scripts/EntitySystem/Economy/SlotPacket.cs` | 73 |
 | CasinoSlotPref | class | `Assets/Scripts/EntitySystem/Casino/CasinoSlotsPref.cs` | 3 |
+| CasinoVerb | enum | `Assets/Scripts/EntitySystem/Economy/SlotMachine.cs` | 4 |
 | Caste | enum | `Assets/Scripts/EntitySystem/AI/Entity/EntityTuning.cs` | 4 |
 | CasteModifiers | struct | `Assets/Scripts/EntitySystem/AI/Entity/EntityTuning.cs` | 13 |
-| Cell | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/StructGenerator/WaveFunctionCollapseAlgorithm.cs` | 17 |
-| CellDecision | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/CellGene.cs` | 31 |
-| CellProgram | class | `Assets/Scripts/EntitySystem/AI/Biosphere/CellGene.cs` | 39 |
-| CellSense | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/CellGene.cs` | 24 |
-| CellTally | class | `Assets/Scripts/EntitySystem/AI/Biosphere/CellTickJob.cs` | 21 |
-| CellTypeDef | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/ChemistryTable.cs` | 18 |
+| CellBond | class | `Assets/Scripts/EntitySystem/AI/Biosphere/CellTickJob.cs` | 41 |
+| CellDecision | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/CellGene.cs` | 71 |
+| CellProgram | class | `Assets/Scripts/EntitySystem/AI/Biosphere/CellGene.cs` | 86 |
+| CellSense | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/CellGene.cs` | 61 |
+| CellTally | class | `Assets/Scripts/EntitySystem/AI/Biosphere/CellTickJob.cs` | 56 |
+| CellTypeDef | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/ChemistryTable.cs` | 20 |
+| ChargeShape | enum | `Assets/Scripts/EntitySystem/AI/Entity/ChargeCurve.cs` | 6 |
 | ChecksumInteractor | class | `Assets/Scripts/Terminal/Rive/Core/RiveInteractors.cs` | 102 |
-| ChemistryDiffusionJob | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/ChemistryJobs.cs` | 25 |
-| ChemistryExchangeJob | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/ChemistryJobs.cs` | 57 |
-| ChemistryReactionJob | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/ChemistryJobs.cs` | 8 |
-| ChemistryView | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/ChemistryTable.cs` | 26 |
+| ChemistryDiffusionJob | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/ChemistryJobs.cs` | 154 |
+| ChemistryKernels | class | `Assets/Scripts/EntitySystem/AI/Biosphere/ChemistryJobs.cs` | 9 |
+| ChemistryView | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/ChemistryTable.cs` | 29 |
+| ChronicleEvent | struct | `Assets/Scripts/EntitySystem/Entities/Player/Components/LineChronicle.cs` | 37 |
+| ChronicleStep | struct | `Assets/Scripts/EntitySystem/Entities/Player/Components/LineChronicle.cs` | 24 |
 | ChunkCapture | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkCaptureLedger.cs` | 8 |
-| ChunkCorpse | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkEcology.cs` | 15 |
-| ChunkEntityData | class | `Assets/Scripts/EntitySystem/MobGenerator.cs` | 250 |
+| ChunkCorpse | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkEcology.cs` | 22 |
+| ChunkEntityData | class | `Assets/Scripts/EntitySystem/MobGenerator.cs` | 251 |
+| ChunkFoodCritterEnvironment | class | `Assets/Scripts/EntitySystem/AI/Critters/ICritterEnvironment.cs` | 40 |
 | ChunkObjects | struct | `Assets/Scripts/EntitySystem/Job/BirdPerchIndex.cs` | 24 |
 | ChunkTickSource | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Ticks/RandomTickJob.cs` | 10 |
 | CircularBuffer | class | `Assets/Scripts/Core/Utilities/PriorityQueue.cs` | 96 |
-| ClearCommand | class | `Assets/Scripts/Terminal/BaseCommands.cs` | 27 |
-| CloseScriptCommand | class | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 368 |
+| ClearCommand | class | `Assets/Scripts/Terminal/BaseCommands.cs` | 29 |
+| CloseScriptCommand | class | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 467 |
+| CloudBend | struct | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/CloudField.cs` | 22 |
+| CloudFieldInput | struct | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/CloudField.cs` | 55 |
+| CloudInstance | struct | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/CloudField.cs` | 9 |
+| CloudMeshes | class | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/CloudMeshBuilder.cs` | 23 |
+| CloudMotion | struct | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherMath.cs` | 9 |
+| CloudStorm | struct | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/CloudField.cs` | 45 |
+| CloudVertex | struct | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/CloudMeshBuilder.cs` | 12 |
 | ClusterSettingsAuthoring | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ObjectGenerator/ObjectGeneratorStructures.cs` | 27 |
 | ColdInput | struct | `Assets/Scripts/EntitySystem/AI/Entity/CreatureReasons.cs` | 31 |
 | CollatzInteractor | class | `Assets/Scripts/Terminal/Rive/Core/RiveInteractors.cs` | 132 |
-| CollectionHelpers | class | `Assets/Scripts/Core/Utilities/CodeHelpers.cs` | 16 |
-| ColonyArms | class | `Assets/Scripts/EntitySystem/AI/Colony/ColonyArm.cs` | 15 |
+| CollectionHelpers | class | `Assets/Scripts/Core/Utilities/CodeHelpers.cs` | 15 |
+| ColonyBoardEvent | struct | `Assets/Scripts/EntitySystem/AI/Colony/ColonyBoard.cs` | 346 |
+| ColonyBoardPacket | class | `Assets/Scripts/EntitySystem/AI/Colony/ColonyBoard.cs` | 130 |
 | ColonyChannel | enum | `Assets/Scripts/EntitySystem/AI/Nest/NestState.cs` | 9 |
-| ColonyFieldDecayJob | struct | `Assets/Scripts/EntitySystem/AI/Nest/NestState.cs` | 56 |
-| ColonyFieldShiftJob | struct | `Assets/Scripts/EntitySystem/AI/Nest/NestState.cs` | 137 |
-| ColonyFieldStats | class | `Assets/Scripts/EntitySystem/AI/Nest/NestState.cs` | 42 |
+| ColonyCommand | class | `Assets/Scripts/Terminal/DebugLifeCommands.cs` | 198 |
+| ColonyFieldDecayJob | struct | `Assets/Scripts/EntitySystem/AI/Nest/NestState.cs` | 62 |
+| ColonyFieldShiftJob | struct | `Assets/Scripts/EntitySystem/AI/Nest/NestState.cs` | 143 |
+| ColonyFieldStats | class | `Assets/Scripts/EntitySystem/AI/Nest/NestState.cs` | 48 |
 | ColonyFieldView | struct | `Assets/Scripts/EntitySystem/AI/Nest/NestState.cs` | 21 |
+| ColonyNeedsCodec | class | `Assets/Scripts/EntitySystem/AI/Colony/ColonyNeedsPacket.cs` | 36 |
+| ColonyNeedsLines | struct | `Assets/Scripts/UI/Colony/ColonyNeedsView.cs` | 34 |
+| ColonyNeedsRow | enum | `Assets/Scripts/UI/Colony/ColonyNeedsView.cs` | 27 |
+| ColonyNeedsSettings | struct | `Assets/Scripts/UI/Colony/ColonyNeedsView.cs` | 4 |
 | ColonyPoi | struct | `Assets/Scripts/EntitySystem/AI/Colony/ColonyPoiBoard.cs` | 3 |
 | ColonyTask | struct | `Assets/Scripts/EntitySystem/AI/Colony/ColonyTaskBoard.cs` | 11 |
 | CommandSource | enum | `Assets/Scripts/EntitySystem/AI/Entity/Commands/EntityCommandRunner.cs` | 1 |
-| ControlHintsState | class | `Assets/Scripts/UI/Hints/ControlHintsView.cs` | 95 |
-| ControlType | enum | `Assets/Scripts/Core/Settings/GameSettings/GlobalSettings.cs` | 117 |
-| CorpseBite | struct | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 39 |
+| ContinueNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 102 |
+| ControlHintsState | class | `Assets/Scripts/UI/Hints/ControlHintsView.cs` | 144 |
+| ControlType | enum | `Assets/Scripts/Core/Settings/GameSettings/GlobalSettings.cs` | 113 |
+| CorpseBite | struct | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 41 |
 | CourtInput | struct | `Assets/Scripts/EntitySystem/AI/Entity/CreatureReasons.cs` | 43 |
-| CourtOutcomeEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 12 |
+| CourtOutcomeEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 19 |
 | CourtResult | enum | `Assets/Scripts/EntitySystem/Entities/Player/Components/CourtGate.cs` | 3 |
-| CourtResultEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 11 |
-| CraftMatch | struct | `Assets/Scripts/Model/InventoryModel/CraftModel.cs` | 10 |
-| CraftRecipe | class | `Assets/Scripts/Model/InventoryModel/CraftModel.cs` | 18 |
-| CraftStack | struct | `Assets/Scripts/Model/InventoryModel/CraftModel.cs` | 4 |
+| CourtResultEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 18 |
+| CraftAmbient | enum | `Assets/Scripts/EntitySystem/AI/Craft/CraftOutcome.cs` | 20 |
+| CraftChannel | enum | `Assets/Scripts/EntitySystem/AI/Craft/CraftLaw.cs` | 5 |
+| CraftClass | enum | `Assets/Scripts/EntitySystem/AI/Craft/CraftOutcome.cs` | 28 |
+| CraftPlace | struct | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerCraft.cs` | 8 |
+| CraftReading | struct | `Assets/Scripts/UI/Craft/CraftView.cs` | 7 |
+| CraftRefusal | enum | `Assets/Scripts/EntitySystem/AI/Craft/CraftOutcome.cs` | 3 |
 | CreatureAct | enum | `Assets/Scripts/EntitySystem/Entities/Player/Mind/CreatureDecision.cs` | 5 |
-| CreatureSenses | struct | `Assets/Scripts/EntitySystem/Entities/Player/Mind/CreatureDecision.cs` | 28 |
-| DayConstants | class | `Assets/Scripts/Core/DayCycle.cs` | 141 |
+| CreatureSenses | struct | `Assets/Scripts/EntitySystem/Entities/Player/Mind/CreatureDecision.cs` | 37 |
+| CreditRecord | struct | `Assets/Scripts/EntitySystem/Economy/LoanBook.cs` | 33 |
+| CritterActJob | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterJobs.cs` | 228 |
+| CritterAfterFeedingJob | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterPassJobs.cs` | 152 |
+| CritterAttackersJob | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterPassJobs.cs` | 11 |
+| CritterClockJob | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterJobs.cs` | 47 |
+| CritterDecideJob | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterJobs.cs` | 213 |
+| CritterEatersJob | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterPassJobs.cs` | 48 |
+| CritterGenes | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterGenome.cs` | 6 |
+| CritterGridJob | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterJobs.cs` | 10 |
+| CritterHeading | class | `Assets/Scripts/EntitySystem/AI/Critters/CritterStore.cs` | 26 |
+| CritterIntent | class | `Assets/Scripts/EntitySystem/AI/Critters/CritterStore.cs` | 18 |
+| CritterLeaversJob | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterPassJobs.cs` | 214 |
+| CritterMeal | class | `Assets/Scripts/EntitySystem/AI/Critters/CritterPassJobs.cs` | 37 |
+| CritterMetabolismJob | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterJobs.cs` | 405 |
+| CritterOutput | class | `Assets/Scripts/EntitySystem/AI/Critters/CritterSense.cs` | 30 |
+| CritterRecountJob | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterPassJobs.cs` | 239 |
+| CritterSenseJob | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterJobs.cs` | 93 |
+| CritterState | class | `Assets/Scripts/EntitySystem/AI/Critters/CritterStore.cs` | 8 |
+| CritterStepJob | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterJobs.cs` | 334 |
+| CritterTotals | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterPassJobs.cs` | 233 |
+| CritterWorldView | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterWorld.cs` | 9 |
+| DayConstants | class | `Assets/Scripts/Core/DayCycle.cs` | 194 |
+| DealActor | struct | `Assets/Scripts/EntitySystem/Economy/Deals.cs` | 49 |
+| DealFlags | enum | `Assets/Scripts/EntitySystem/Economy/DealPacket.cs` | 9 |
+| DealRequest | struct | `Assets/Scripts/EntitySystem/Economy/Deals.cs` | 33 |
+| DealResult | enum | `Assets/Scripts/EntitySystem/Economy/Deals.cs` | 9 |
+| DealResultEvent | struct | `Assets/Scripts/EntitySystem/Economy/DealPacket.cs` | 127 |
+| DealRow | struct | `Assets/Scripts/EntitySystem/Economy/DealPacket.cs` | 13 |
+| DealRowKind | enum | `Assets/Scripts/EntitySystem/Economy/DealPacket.cs` | 7 |
+| DealTab | enum | `Assets/Scripts/EntitySystem/Economy/Deals.cs` | 31 |
+| DealVerb | enum | `Assets/Scripts/EntitySystem/Economy/Deals.cs` | 4 |
+| DealViewEvent | struct | `Assets/Scripts/EntitySystem/Economy/DealPacket.cs` | 126 |
 | DeathCause | enum | `Assets/Scripts/EntitySystem/AI/Entity/Components/MortalityComponent.cs` | 3 |
 | DebugArgError | enum | `Assets/Scripts/Core/Utilities/DebugCommandArgs.cs` | 5 |
-| DebugCommand | class | `Assets/Scripts/Terminal/BaseCommands.cs` | 41 |
-| DebugCommandGate | class | `Assets/Scripts/Terminal/SetPlayerCommand.cs` | 14 |
+| DebugBiosphere | class | `Assets/Scripts/Terminal/DebugLifeCommands.cs` | 84 |
+| DebugCommandGate | class | `Assets/Scripts/Terminal/SetPlayerCommand.cs` | 13 |
 | DebugCommandText | class | `Assets/Scripts/Terminal/DebugWorldCommands.cs` | 12 |
 | DecisionWindow | struct | `Assets/Scripts/EntitySystem/AI/SharedAI/BrainDecision.cs` | 80 |
 | DedicatedLaunchRequest | enum | `Assets/Scripts/Core/DedicatedLaunchArgs.cs` | 5 |
+| Deed | enum | `Assets/Scripts/EntitySystem/Entities/Player/Components/LineChronicle.cs` | 4 |
+| DeedEvent | struct | `Assets/Scripts/EntitySystem/Entities/Player/Components/LineChronicle.cs` | 35 |
 | DelayedItem | class | `Assets/Scripts/EntitySystem/AI/SharedAI/DecisionRing.cs` | 3 |
 | DelayedPerceptron | class | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron/DelayedPerceptronStorage.cs` | 4 |
-| DelegateStock | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 237 |
-| DeleteScriptCommand | class | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 234 |
+| DelegateStock | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 242 |
+| DeleteScriptCommand | class | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 337 |
 | DensityMaskAuthoring | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ObjectGenerator/ObjectGeneratorStructures.cs` | 9 |
-| DepositResultEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 8 |
-| DifficultyLevel | enum | `Assets/Scripts/Core/Settings/WorldSettings/WorldConfiguration.cs` | 106 |
+| DepositResultEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 9 |
+| DepthLevel | struct | `Assets/Scripts/EntitySystem/Economy/MarketPacket.cs` | 7 |
+| DifficultyLevel | enum | `Assets/Scripts/Core/Settings/WorldSettings/WorldConfiguration.cs` | 144 |
 | DigitalLockInteractor | class | `Assets/Scripts/Terminal/Rive/Core/RiveInteractors.cs` | 15 |
-| Direction | enum | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/StructGenerator/WaveFunctionCollapseAlgorithm.cs` | 10 |
-| DirectionKind | enum | `Assets/Scripts/EntitySystem/AI/Plans/PlanCatalog.cs` | 17 |
+| Direction | enum | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/StructGenerator/TileRuleSO.cs` | 6 |
+| DirectionKind | enum | `Assets/Scripts/EntitySystem/AI/Plans/PlanCatalog.cs` | 18 |
 | EatResult | enum | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerEating.cs` | 3 |
-| EatResultEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 9 |
-| EditFileCommand | class | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 105 |
-| EditorCommand | class | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 70 |
+| EatResultEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 15 |
+| EconomyCaravan | class | `Assets/Scripts/Core/Settings/WorldData/EconomySave.cs` | 48 |
+| EconomyCredit | class | `Assets/Scripts/Core/Settings/WorldData/EconomySave.cs` | 36 |
+| EconomyGood | struct | `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Economy.cs` | 5 |
+| EconomyLoan | class | `Assets/Scripts/Core/Settings/WorldData/EconomySave.cs` | 16 |
+| EconomyTrust | class | `Assets/Scripts/Core/Settings/WorldData/EconomySave.cs` | 6 |
+| EditFileCommand | class | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 175 |
+| EditorCommand | class | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 140 |
 | EffectModifiers | struct | `Assets/Scripts/EntitySystem/Virology/Ribosome.cs` | 6 |
+| EmigrantRequest | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/CellTickJob.cs` | 20 |
+| EmitterOverrides | struct | `Assets/Scripts/ObjectSystem/Particles/ParticlePool.cs` | 10 |
 | EnergyFlows | struct | `Assets/Scripts/EntitySystem/AI/Colony/EnergyLedger.cs` | 1 |
 | EntityCommandStatus | enum | `Assets/Scripts/EntitySystem/AI/SharedAI/BrainDecision.cs` | 4 |
 | ErosionBudget | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 15 |
 | ExecuteScriptCommand | class | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 7 |
-| ExecutionAction | enum | `Assets/Scripts/Terminal/Rive/Core/RiveExecutor.cs` | 490 |
-| ExecutionResult | struct | `Assets/Scripts/Terminal/Rive/Core/RiveExecutor.cs` | 473 |
+| ExecutionAction | enum | `Assets/Scripts/Terminal/Rive/Core/RiveExecutor.cs` | 553 |
+| ExecutionResult | struct | `Assets/Scripts/Terminal/Rive/Core/RiveExecutor.cs` | 536 |
 | ExpertiseKnowledgeSource | class | `Assets/Scripts/ScriptableData/Item/Description/Lore/IKnowledgeSource.cs` | 8 |
 | ExpressionNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 15 |
-| ExpressionStatementNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 121 |
+| ExpressionStatementNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 136 |
 | Extension | class | `Assets/Scripts/Core/Utilities/Extentions.cs` | 7 |
 | Facet | class | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreData.cs` | 29 |
-| FaderOnTransit | class | `Assets/Scripts/Core/Fader.cs` | 9 |
-| FamiliarityMath | class | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Social.cs` | 286 |
-| FarBatchMath | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/FarObjectRenderer.cs` | 491 |
-| FarMode | enum | `Assets/Scripts/ObjectSystem/ObjectInfo/ObjectInfo.cs` | 149 |
-| FeedingLatchTests | class | `Assets/Tests/EditMode/StartleTests.cs` | 82 |
-| FillChunkArraysJob | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 698 |
-| FireCell | struct | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 11 |
+| FamiliarityMath | class | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Social.cs` | 342 |
+| FarBatchMath | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/FarObjectRenderer.cs` | 1747 |
+| FarMode | enum | `Assets/Scripts/ObjectSystem/ObjectInfo/ObjectInfo.cs` | 279 |
+| FeedingLatchTests | class | `Assets/Tests/EditMode/StartleTests.cs` | 83 |
+| FightAct | enum | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerFight.cs` | 7 |
+| FightResult | enum | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerFight.cs` | 16 |
+| FightResultEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 25 |
+| FillChunkArraysJob | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 911 |
+| FireCell | struct | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 12 |
 | FireLoop | class | `Assets/Scripts/SFX/AmbientSounds/AmbientLibrary.cs` | 70 |
-| FireRules | class | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/MapEventRules.cs` | 26 |
-| FireSnapshotCell | struct | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 20 |
-| FireViewSettings | class | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireView.cs` | 13 |
+| FireRules | class | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/MapEventRules.cs` | 29 |
+| FireSnapshotCell | struct | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 21 |
+| FireViewSettings | class | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireView.cs` | 14 |
+| FixedObservers | class | `Assets/Tests/EditMode/CritterTestEnvironment.cs` | 8 |
+| FlatProbe | struct | `Assets/Scripts/EntitySystem/AI/Buildings/BuildingDevelopment.cs` | 11 |
 | FolkloreSlot | enum | `Assets/Scripts/ScriptableData/Item/Description/Lore/FolkloreMemory.cs` | 6 |
-| FoodClaim | struct | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 30 |
-| FoodKind | enum | `Assets/Scripts/ObjectSystem/ObjectInfo/ObjectInfo.cs` | 156 |
-| FoodTraits | struct | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 23 |
+| FoodClaim | struct | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 31 |
+| FoodKind | enum | `Assets/Scripts/ObjectSystem/ObjectInfo/ObjectInfo.cs` | 286 |
+| FoodThing | struct | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.Things.cs` | 8 |
+| FoodTraits | struct | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 24 |
 | FoodZone | struct | `Assets/Scripts/EntitySystem/AI/Population/ExperimentScenario.cs` | 17 |
-| ForLoopNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 81 |
+| ForageResult | enum | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerForaging.cs` | 7 |
+| ForageResultEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 16 |
+| ForgetEventCommand | class | `Assets/Scripts/Terminal/Rive/RiveEventCommands.cs` | 60 |
+| ForLoopNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 86 |
 | ForwardItem | struct | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralJobs.cs` | 8 |
-| FruitRequest | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/CellTickJob.cs` | 15 |
+| FounderBuildingEntry | struct | `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Buildings.cs` | 5 |
+| FrameBottleneck | enum | `Assets/Scripts/EntitySystem/AI/Debug/FrameBottleneckAnalyzer.cs` | 5 |
+| FrameSample | struct | `Assets/Scripts/EntitySystem/AI/Debug/FrameBottleneckAnalyzer.cs` | 10 |
+| FrameWindowStats | struct | `Assets/Scripts/EntitySystem/AI/Debug/FrameBottleneckAnalyzer.cs` | 54 |
+| FruitRequest | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/CellTickJob.cs` | 32 |
+| Frustum6 | struct | `Assets/Scripts/Core/Rendering/FrustumVisibility.cs` | 16 |
+| FrustumTestResult | enum | `Assets/Scripts/Core/Rendering/FrustumVisibility.cs` | 7 |
 | FuelDepositResult | enum | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerFuelDeposit.cs` | 5 |
 | FunctionCallNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 41 |
 | GatherHeightsJob | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/TerrainMeshJobs.cs` | 143 |
 | GeneAction | enum | `Assets/Scripts/EntitySystem/AI/Biosphere/CellGene.cs` | 11 |
 | GeneCompare | enum | `Assets/Scripts/EntitySystem/AI/Biosphere/CellGene.cs` | 9 |
-| GenerationTracker | class | `Assets/Scripts/EntitySystem/AI/Debug/SimulationDebugDashboard.cs` | 735 |
+| GeneInstruction | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/CellGene.cs` | 36 |
+| GeneParameters | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/CellGene.cs` | 24 |
 | GeneSensor | enum | `Assets/Scripts/EntitySystem/AI/Biosphere/CellGene.cs` | 7 |
-| Geometry | class | `Assets/Scripts/Terminal/PDollar/Scripts/PointCloudRecognizer.cs` | 101 |
+| Geometry | class | `Assets/Scripts/Terminal/PDollar/Scripts/PointCloudRecognizer.cs` | 130 |
 | GetInputNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 47 |
 | GiveCommand | class | `Assets/Scripts/Terminal/DebugWorldCommands.cs` | 37 |
-| GraphicsPreset | enum | `Assets/Scripts/Core/Settings/GraphicsOptions.cs` | 18 |
-| GrassCullMath | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 503 |
-| GrassTextureArrayFactory | class | `Assets/Scripts/Editor/GrassTextureArrayBaker.cs` | 32 |
+| GraphicsPreset | enum | `Assets/Scripts/Core/Settings/GraphicsOptions.cs` | 33 |
+| GrassCullMath | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 572 |
 | GrassTrampleSettings | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassTrampleField.cs` | 8 |
-| HeightAtlas | struct | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 53 |
-| HeightChunk | struct | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 47 |
-| HeightFromReliefJob | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 686 |
+| GrazeRequest | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/Graze.cs` | 6 |
+| GrazeResult | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/Graze.cs` | 12 |
+| GridSlot | struct | `Assets/Scripts/EntitySystem/AI/IndexDomains.cs` | 47 |
+| GuardSlot | struct | `Assets/Scripts/EntitySystem/Economy/CaravanTrade.cs` | 26 |
+| GuestRest | struct | `Assets/Scripts/EntitySystem/Economy/SiteServices.cs` | 69 |
+| GuideTopic | enum | `Assets/Scripts/UI/Guide/GuideLesson.cs` | 2 |
+| HandleEventCommand | class | `Assets/Scripts/Terminal/Rive/RiveEventCommands.cs` | 7 |
+| HeightAtlas | struct | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 58 |
+| HeightChunk | struct | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 52 |
+| HeightFromReliefJob | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 899 |
 | HeightWindow | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/TerrainMeshJobs.cs` | 12 |
+| HeirPreview | struct | `Assets/Scripts/EntitySystem/AI/Population/BodyHeir.cs` | 24 |
 | HeldFlameResult | enum | `Assets/Scripts/EntitySystem/Entities/Player/Components/HeldFlame.cs` | 5 |
-| HelpCommand | class | `Assets/Scripts/Terminal/BaseCommands.cs` | 11 |
+| HelpCommand | class | `Assets/Scripts/Terminal/BaseCommands.cs` | 10 |
 | HelpEntry | struct | `Assets/Scripts/EntitySystem/AI/Social/HelpLog.cs` | 5 |
-| HintAction | enum | `Assets/Scripts/UI/Hints/ControlHintsView.cs` | 3 |
+| HierarchicalBounds | struct | `Assets/Scripts/Core/Rendering/FrustumVisibility.cs` | 258 |
+| HintAction | enum | `Assets/Scripts/UI/Hints/ControlHintsView.cs` | 5 |
+| HintGroup | enum | `Assets/Scripts/UI/Hints/ControlHintsView.cs` | 36 |
 | HostState | struct | `Assets/Scripts/EntitySystem/Virology/Ribosome.cs` | 72 |
-| IBlueprintStock | interface | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 227 |
-| IClientGraphics | interface | `Assets/Scripts/Core/Settings/GraphicsOptions.cs` | 6 |
-| IEnergyComponent | interface | `Assets/Scripts/Model/BehavioursMap/Energy/EnergyComponent.cs` | 4 |
-| IEnergyStore | interface | `Assets/Scripts/Model/BehavioursMap/Energy/EnergyComponent.cs` | 13 |
+| HudGlyph | enum | `Assets/Scripts/UI/View/HudElementGlyphs.cs` | 5 |
+| IBlueprintSource | interface | `Assets/Scripts/ObjectSystem/ObjectInfo/BlueprintSource.cs` | 7 |
+| IBlueprintStock | interface | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 232 |
+| IBuildProbe | interface | `Assets/Scripts/EntitySystem/AI/Buildings/BuildingDevelopment.cs` | 5 |
+| ICaravanWorld | interface | `Assets/Scripts/EntitySystem/Economy/CaravanTrade.cs` | 14 |
+| ICellGrazeReceiver | interface | `Assets/Scripts/EntitySystem/AI/Biosphere/Graze.cs` | 21 |
+| IClientGraphics | interface | `Assets/Scripts/Core/Settings/GraphicsOptions.cs` | 16 |
+| IDealBook | interface | `Assets/Scripts/EntitySystem/Economy/Deals.cs` | 65 |
+| IEnergyComponent | interface | `Assets/Scripts/Model/BehavioursMap/Energy/EnergyComponent.cs` | 3 |
+| IEnergyStore | interface | `Assets/Scripts/Model/BehavioursMap/Energy/EnergyComponent.cs` | 12 |
 | IEntityCommand | interface | `Assets/Scripts/EntitySystem/AI/Entity/Commands/EntityCommand.cs` | 5 |
-| IEntityDeathHandler | interface | `Assets/Scripts/EntitySystem/AI/Entity/IEntityInterfaces.cs` | 15 |
+| IEntityDeathHandler | interface | `Assets/Scripts/EntitySystem/AI/Entity/IEntityInterfaces.cs` | 16 |
 | IEntityMotor | interface | `Assets/Scripts/EntitySystem/AI/Entity/IEntityInterfaces.cs` | 3 |
-| IfNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 74 |
-| IFoodReceiver | interface | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 10 |
+| IfNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 79 |
+| IFoodReceiver | interface | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 11 |
 | IGameEvent | interface | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 2 |
-| IGeneticPhenotype | interface | `Assets/Scripts/EntitySystem/AI/GeneticParameters.cs` | 7 |
-| IHintStore | interface | `Assets/Scripts/UI/Hints/ControlHintsView.cs` | 89 |
+| IgniteCommand | class | `Assets/Scripts/Terminal/DebugEventCommands.cs` | 107 |
+| IGrazeSite | interface | `Assets/Scripts/EntitySystem/AI/Biosphere/Graze.cs` | 26 |
+| IGridPoints | interface | `Assets/Scripts/EntitySystem/AI/Flock/PointGrid.cs` | 4 |
 | IInteractor | interface | `Assets/Scripts/Terminal/Rive/Core/RiveInteractors.cs` | 7 |
+| IIntStore | interface | `Assets/Scripts/Core/Interface/UiElements.cs` | 82 |
 | IInventoryDrain | interface | `Assets/Scripts/Model/InventoryModel/InventoryModel.cs` | 12 |
 | IInventoryGrant | interface | `Assets/Scripts/Model/InventoryModel/InventoryModel.cs` | 17 |
 | IInventoryLayoutRules | interface | `Assets/Scripts/Model/InventoryModel/InventoryModel.cs` | 6 |
 | IItemLoreSource | interface | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreRepository.cs` | 8 |
-| IItemUse | interface | `Assets/Scripts/Model/InventoryModel/InventoryModel.cs` | 22 |
+| ILessonWorld | interface | `Assets/Scripts/EntitySystem/Economy/LessonBook.cs` | 6 |
 | IMapSeason | interface | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/IMapEvent.cs` | 12 |
 | Impression | class | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreData.cs` | 42 |
-| IndexAccessNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 132 |
-| IndexAssignNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 138 |
+| IndexAccessNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 146 |
+| IndexAssignNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 152 |
 | INeuralModelFactory | interface | `Assets/Scripts/EntitySystem/AI/NeuralModelStorage.cs` | 13 |
+| INewsWorld | interface | `Assets/Scripts/EntitySystem/Economy/NewsMarket.cs` | 7 |
+| InfectCommand | class | `Assets/Scripts/Terminal/DebugLifeCommands.cs` | 15 |
 | InputCommand | class | `Assets/Scripts/Terminal/Rive/InteractorCommands.cs` | 66 |
-| InstanceType | enum | `Assets/Scripts/ObjectSystem/ObjectInfo/ObjectInfo.cs` | 143 |
+| InstanceType | enum | `Assets/Scripts/ObjectSystem/ObjectInfo/ObjectInfo.cs` | 273 |
+| InstinctAnswer | struct | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 153 |
 | InstinctBits | class | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 7 |
-| InstinctGenes | struct | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 68 |
-| InstinctInput | struct | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 29 |
-| InstinctJob | struct | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 164 |
-| InstinctOutput | struct | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 105 |
-| InstinctRules | struct | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 116 |
-| InstinctState | struct | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 98 |
+| InstinctGenes | struct | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 109 |
+| InstinctInput | struct | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 62 |
+| InstinctJob | struct | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 237 |
+| InstinctOutput | struct | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 162 |
+| InstinctRules | struct | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 181 |
+| InstinctState | struct | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 139 |
 | InteractorListCommand | class | `Assets/Scripts/Terminal/Rive/InteractorCommands.cs` | 6 |
 | InteractorRegistry | class | `Assets/Scripts/Terminal/Rive/Core/RiveInteractors.cs` | 156 |
 | InteractorResetCommand | class | `Assets/Scripts/Terminal/Rive/InteractorCommands.cs` | 36 |
 | InterruptCause | enum | `Assets/Scripts/EntitySystem/AI/Plans/PlanRunner.cs` | 3 |
-| IObjectViewMotionHost | interface | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/ObjectViewMotion.cs` | 17 |
+| IObjectViewMotionHost | interface | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/ObjectViewMotion.cs` | 16 |
+| IPeddlerWorld | interface | `Assets/Scripts/EntitySystem/Economy/PeddlerTrade.cs` | 4 |
+| IReadOnlyValue | interface | `Assets/Scripts/Model/BehavioursMap/ObservableValue.cs` | 4 |
+| IRenderScaleControl | interface | `Assets/Scripts/Core/Settings/GraphicsOptions.cs` | 8 |
+| ISeedSink | interface | `Assets/Scripts/EntitySystem/AI/Perception/FruitOrigin.cs` | 60 |
+| ISeedSite | interface | `Assets/Scripts/EntitySystem/AI/Perception/FruitOrigin.cs` | 65 |
 | ISerializableNeuralModel | interface | `Assets/Scripts/EntitySystem/AI/NeuralModelStorage.cs` | 8 |
+| ISkillPractice | interface | `Assets/Scripts/EntitySystem/AI/Skills/SkillPractice.cs` | 3 |
+| ISunCaster | interface | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/IEndless.cs` | 18 |
 | ItemContext | struct | `Assets/Scripts/Model/BehavioursMap/EntityBaseComponents/Contexts.cs` | 22 |
 | ItemLore | class | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreData.cs` | 49 |
-| ItemLoreValidatorTests | class | `Assets/Tests/EditMode/ItemDescriberTests.cs` | 562 |
+| ItemLoreValidatorTests | class | `Assets/Tests/EditMode/ItemDescriberTests.cs` | 563 |
 | ItemNames | class | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreData.cs` | 15 |
-| IValidatedCommand | interface | `Assets/Scripts/Terminal/ICommand.cs` | 20 |
-| IViewDirectional | interface | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/IEndless.cs` | 12 |
+| ItemStocks | class | `Assets/Scripts/Model/InventoryModel/IItemStock.cs` | 12 |
+| ITerrainHeightSampler | interface | `Assets/Scripts/Core/Rendering/TerrainHorizonOcclusion.cs` | 9 |
+| ITradeParty | interface | `Assets/Scripts/EntitySystem/Economy/ExchangeService.cs` | 22 |
+| IValidatedCommand | interface | `Assets/Scripts/Terminal/ICommand.cs` | 18 |
+| IViewDirectional | interface | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/IEndless.cs` | 13 |
 | IWorldCommandTarget | interface | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 35 |
-| KeyHint | struct | `Assets/Scripts/UI/Hints/ControlHintsView.cs` | 19 |
-| KeyHints | class | `Assets/Scripts/UI/Hints/ControlHintsView.cs` | 39 |
+| JumpCharge | struct | `Assets/Scripts/EntitySystem/Entities/Player/Components/StrikeCharge.cs` | 19 |
+| JumpChargeEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 36 |
+| KeyHint | struct | `Assets/Scripts/UI/Hints/ControlHintsView.cs` | 46 |
+| KeyHints | class | `Assets/Scripts/UI/Hints/ControlHintsView.cs` | 68 |
+| KillSpeciesCommand | class | `Assets/Scripts/Terminal/DebugLifeCommands.cs` | 168 |
 | KnowledgeLevel | enum | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreData.cs` | 5 |
+| LabelState | enum | `Assets/Scripts/EntitySystem/AI/Entity/LabelView.cs` | 3 |
 | LandformParams | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkJobs/LandformBlend.cs` | 6 |
-| LandformSettings | struct | `Assets/Scripts/ObjectSystem/Map/Tools/NoiseLayerSettings.cs` | 148 |
-| LaunchGate | class | `Assets/Scripts/Core/LaunchAttempt.cs` | 57 |
+| LandformSettings | struct | `Assets/Scripts/ObjectSystem/Map/Tools/NoiseLayerSettings.cs` | 250 |
+| LaunchGate | class | `Assets/Scripts/Core/LaunchAttempt.cs` | 51 |
 | LaunchKind | enum | `Assets/Scripts/Core/LaunchAttempt.cs` | 7 |
-| LaunchStep | enum | `Assets/Scripts/Core/LaunchAttempt.cs` | 11 |
-| LedgerStock | struct | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerBlueprint.cs` | 28 |
+| LaunchStep | enum | `Assets/Scripts/Core/LaunchAttempt.cs` | 9 |
+| LedgerStock | struct | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerBlueprint.cs` | 31 |
 | LegParams | struct | `Assets/Scripts/EntitySystem/Entities/Mimic/Scripts/LegStore.cs` | 9 |
 | LegState | enum | `Assets/Scripts/EntitySystem/Entities/Mimic/Scripts/LegStore.cs` | 7 |
 | LensLabel | struct | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemDescriptionRules.cs` | 5 |
+| Lesson | struct | `Assets/Scripts/EntitySystem/Economy/LessonBook.cs` | 24 |
+| LessonCommand | class | `Assets/Scripts/Terminal/DealCommand.cs` | 154 |
+| LessonOffer | struct | `Assets/Scripts/EntitySystem/Economy/LessonBook.cs` | 17 |
+| LessonXp | class | `Assets/Scripts/EntitySystem/Economy/LessonBook.cs` | 294 |
 | LevelCell | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/BuildingVolume.cs` | 3 |
 | LightingCapabilities | struct | `Assets/Scripts/Core/Lighting/LightingMode.cs` | 13 |
 | LightingFallback | enum | `Assets/Scripts/Core/Lighting/LightingMode.cs` | 8 |
-| LightingFallbackGate | class | `Assets/Scripts/Core/Lighting/LightingMode.cs` | 92 |
+| LightingFallbackGate | class | `Assets/Scripts/Core/Lighting/LightingMode.cs` | 90 |
 | LightingResolver | class | `Assets/Scripts/Core/Lighting/LightingMode.cs` | 53 |
 | LightingStatus | struct | `Assets/Scripts/Core/Lighting/LightingMode.cs` | 33 |
 | LightningViewSettings | class | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/LightningView.cs` | 11 |
 | LineageRecord | struct | `Assets/Scripts/EntitySystem/AI/Lineage/LineageStore.cs` | 4 |
+| ListStringExtensions | class | `Assets/Scripts/Editor/Menu/MenuLandscapeCaptureWindow.Inspection.cs` | 244 |
 | LiteralNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 17 |
+| Loan | class | `Assets/Scripts/EntitySystem/Economy/LoanBook.cs` | 7 |
+| LoanCommand | class | `Assets/Scripts/Terminal/DealCommand.cs` | 259 |
+| LobbyAction | enum | `Assets/Scripts/EntitySystem/Economy/Lobby.cs` | 4 |
+| LobbyResult | enum | `Assets/Scripts/EntitySystem/Economy/Lobby.cs` | 6 |
+| LobbyResultEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 14 |
 | LocalProfileStatus | enum | `Assets/Scripts/Core/Settings/WorldData/LocalPlayerProfile.cs` | 15 |
-| LogNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 95 |
+| LocalReliefField | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkJobs/LocalReliefJob.cs` | 9 |
+| LocalReliefSettings | class | `Assets/Scripts/ObjectSystem/Map/Tools/NoiseLayerSettings.cs` | 169 |
+| LogNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 110 |
 | LoreIndex | class | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreData.cs` | 68 |
 | LoreIndexEntry | class | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreData.cs` | 58 |
 | LoreVocabulary | class | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreData.cs` | 74 |
+| LotEnd | enum | `Assets/Scripts/EntitySystem/Economy/ExchangeService.cs` | 4 |
 | LSTMMemory | class | `Assets/Scripts/EntitySystem/AI/LSTM/LSTMMemoryStorage.cs` | 5 |
 | LtcMode | enum | `Assets/Scripts/EntitySystem/AI/SharedAI/LtcNeuron.cs` | 4 |
-| MarkResultEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 10 |
-| MenuSection | enum | `Assets/Scripts/GameSceneManagerSystem/MainSceneManagerSystem/MenuMainScript.cs` | 11 |
-| MenuSectionData | struct | `Assets/Scripts/GameSceneManagerSystem/MainSceneManagerSystem/MenuMainScript.cs` | 18 |
+| MarketAction | enum | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerMarket.cs` | 26 |
+| MarketGoodsEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 12 |
+| MarketLineEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 13 |
+| MarketLineKind | enum | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerMarket.cs` | 28 |
+| MarketResult | enum | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerMarket.cs` | 5 |
+| MarketResultEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 11 |
+| MarketViewEvent | struct | `Assets/Scripts/EntitySystem/Economy/MarketPacket.cs` | 245 |
+| MarkResultEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 17 |
+| MaterialAxis | enum | `Assets/Scripts/ObjectSystem/ObjectInfo/MaterialVector.cs` | 4 |
+| MenuAssetProvenance | class | `Assets/Scripts/Core/Menu/MenuBakedLandscapeData.cs` | 155 |
+| MenuCropRect | struct | `Assets/Scripts/Core/Menu/MenuProjectionMath.cs` | 6 |
+| MenuQualityTier | enum | `Assets/Scripts/Core/Menu/MenuSeasonKind.cs` | 14 |
+| MenuSafeRect | struct | `Assets/Scripts/Core/Menu/MenuSafeArea.cs` | 14 |
+| MenuSafeZoneKind | enum | `Assets/Scripts/Core/Menu/MenuSafeArea.cs` | 5 |
+| MenuSeasonLighting | struct | `Assets/Scripts/Core/Menu/MenuSeasonKind.cs` | 58 |
+| MenuSeasonPlateEntry | class | `Assets/Scripts/Core/Menu/MenuBakedLandscapeData.cs` | 6 |
+| MenuSeasonResolver | class | `Assets/Scripts/Core/Menu/MenuSeasonKind.cs` | 20 |
 | MimicWork | struct | `Assets/Scripts/EntitySystem/Entities/Mimic/Scripts/MimicLegJob.cs` | 6 |
-| MobNAL | class | `Assets/Scripts/EntitySystem/MobGenerator.cs` | 275 |
-| MobPrefabTests | class | `Assets/Tests/EditMode/ServiceContainerTests.cs` | 200 |
-| MobSpawnData | struct | `Assets/Scripts/EntitySystem/MobGenerator.cs` | 268 |
-| MotionApplyJob | struct | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 311 |
-| MotionJob | struct | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 151 |
-| MotionState | struct | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 14 |
+| MineBarStyle | struct | `Assets/Scripts/UI/Inventory/MineBar.cs` | 8 |
+| MineEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 5 |
+| MiningWork | struct | `Assets/Scripts/EntitySystem/AI/Entity/MiningLaw.cs` | 17 |
+| MobNAL | class | `Assets/Scripts/EntitySystem/MobGenerator.cs` | 276 |
+| MobPrefabTests | class | `Assets/Tests/EditMode/ServiceContainerTests.cs` | 345 |
+| MobSpawnData | struct | `Assets/Scripts/EntitySystem/MobGenerator.cs` | 269 |
+| MoneyReason | enum | `Assets/Scripts/EntitySystem/Economy/MoneyLedger.cs` | 1 |
+| MoneyResult | enum | `Assets/Scripts/EntitySystem/Economy/MoneyAccounts.cs` | 4 |
+| MotionApplyJob | struct | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 317 |
+| MotionJob | struct | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 156 |
+| MotionState | struct | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 16 |
 | MoveIntent | enum | `Assets/Scripts/EntitySystem/Job/MovePlanner.cs` | 8 |
-| MoveMobsJob | struct | `Assets/Scripts/EntitySystem/Job/MoveJob.cs` | 253 |
-| MusicTrack | class | `Assets/Scripts/SFX/MusicSoudns/MusicLibrary.cs` | 31 |
-| MusicTrackType | enum | `Assets/Scripts/SFX/MusicSoudns/MusicLibrary.cs` | 42 |
+| MoveMobsJob | struct | `Assets/Scripts/EntitySystem/Job/MoveJob.cs` | 261 |
+| MusicTrack | class | `Assets/Scripts/SFX/MusicSoudns/MusicLibrary.cs` | 44 |
+| MusicTrackType | enum | `Assets/Scripts/SFX/MusicSoudns/MusicLibrary.cs` | 56 |
 | NAlInfo | class | `Assets/Scripts/ObjectSystem/ObjectInfo/NAL/NALInfo.cs` | 2 |
 | NalSpeciesParams | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/NalRules.cs` | 7 |
 | NalStats | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/NAL_PC.cs` | 10 |
 | NalTickHandler | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/NAL_PC.cs` | 27 |
-| NegativePoint | struct | `Assets/Scripts/EntitySystem/AI/Entity/Components/PointsOfInterestComponent.cs` | 10 |
+| NearChunksJob | struct | `Assets/Scripts/EntitySystem/AI/Critters/NearChunks.cs` | 56 |
+| NearObjectVisibility | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/EndlessObjects.cs` | 487 |
+| NegativePoint | struct | `Assets/Scripts/EntitySystem/AI/Entity/Components/PointsOfInterestComponent.cs` | 11 |
 | NestZoneCueSettings | struct | `Assets/Scripts/UI/Body/NestZoneCueRule.cs` | 4 |
 | NestZoneCueState | struct | `Assets/Scripts/UI/Body/NestZoneCueRule.cs` | 19 |
 | NetWeights | struct | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralJobs.cs` | 21 |
-| NewScriptCommand | class | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 329 |
+| NewsCommand | class | `Assets/Scripts/Terminal/DealCommand.cs` | 183 |
+| NewScriptCommand | class | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 428 |
+| NewsKind | enum | `Assets/Scripts/EntitySystem/Economy/NewsMarket.cs` | 4 |
+| NewsOffer | struct | `Assets/Scripts/EntitySystem/Economy/NewsMarket.cs` | 14 |
+| NewsSale | struct | `Assets/Scripts/EntitySystem/Economy/NewsMarket.cs` | 24 |
+| NothingHeldEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 10 |
+| ObjectSighting | struct | `Assets/Scripts/EntitySystem/AI/Perception/ObjectSensor.cs` | 9 |
 | ObjectSpawnConfig | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ObjectGenerator/ObjectGeneratorStructures.cs` | 36 |
-| ObjectViewMotionSettings | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/ObjectViewMotion.cs` | 7 |
-| OwnerDamagedEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 17 |
-| PackLeashTests | class | `Assets/Tests/EditMode/PredatorPressureTests.cs` | 64 |
+| ObjectTraitsTable | class | `Assets/Scripts/EntitySystem/AI/Perception/ObjectTraits.cs` | 63 |
+| ObjectViewMotionSettings | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/ObjectViewMotion.cs` | 6 |
+| OrderResult | enum | `Assets/Scripts/EntitySystem/Economy/ExchangeService.cs` | 6 |
+| OrderSide | enum | `Assets/Scripts/EntitySystem/Economy/OrderBook.cs` | 4 |
+| OriginalCaptureSession | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/OriginalCaptureSnapshot.cs` | 10 |
+| OwnerDamagedEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 38 |
+| OwnLot | struct | `Assets/Scripts/EntitySystem/Economy/MarketPacket.cs` | 13 |
+| PackLeashTests | class | `Assets/Tests/EditMode/PredatorPressureTests.cs` | 65 |
 | Pair | struct | `Assets/Scripts/Core/Utilities/Extentions.cs` | 97 |
+| ParticleBillboardMode | enum | `Assets/Scripts/ObjectSystem/Particles/ParticlePreset.cs` | 8 |
+| ParticleGpuData | struct | `Assets/Scripts/ObjectSystem/Particles/ParticlePreset.cs` | 14 |
+| ParticleSimParams | struct | `Assets/Scripts/ObjectSystem/Particles/ParticlePreset.cs` | 79 |
+| ParticleStepJob | struct | `Assets/Scripts/ObjectSystem/Particles/ParticlePool.cs` | 593 |
+| ParticleStepMath | class | `Assets/Scripts/ObjectSystem/Particles/ParticlePool.cs` | 348 |
+| Peddler | class | `Assets/Scripts/EntitySystem/Economy/PeddlerTrade.cs` | 14 |
+| PendingTeaching | struct | `Assets/Scripts/EntitySystem/Economy/NewsMarket.cs` | 38 |
 | PerceptronApplyJob | struct | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralJobs.cs` | 195 |
 | PerceptronTrainJob | struct | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralJobs.cs` | 132 |
 | PerchBucketJob | struct | `Assets/Scripts/EntitySystem/Job/BirdPerchIndex.cs` | 125 |
 | PerchBuildJob | struct | `Assets/Scripts/EntitySystem/Job/BirdPerchIndex.cs` | 77 |
 | PerchCollectIdsJob | struct | `Assets/Scripts/EntitySystem/Job/BirdPerchIndex.cs` | 56 |
 | PerchRemapJob | struct | `Assets/Scripts/EntitySystem/Job/BirdPerchIndex.cs` | 152 |
-| PeriodicEvent | class | `Assets/Scripts/Test/MarketSimulator.cs` | 54 |
 | PerturbationEntry | struct | `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Variance.cs` | 24 |
 | PickUpEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 4 |
-| PickUpResultEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 6 |
-| PlaceBlueprintResultEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 13 |
-| PlaceEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 5 |
-| PlacementKind | enum | `Assets/Scripts/ObjectSystem/ObjectInfo/ObjectInfo.cs` | 137 |
+| PickUpResultEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 7 |
+| PlaceBlueprintResultEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 20 |
+| PlaceEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 6 |
+| PlacementKind | enum | `Assets/Scripts/ObjectSystem/ObjectInfo/ObjectInfo.cs` | 267 |
 | PlacementPreviewState | enum | `Assets/Scripts/EntitySystem/Entities/Player/PlacementPreviewRules.cs` | 5 |
-| PlaceResultEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 7 |
-| PlanHint | enum | `Assets/Scripts/EntitySystem/AI/Plans/PlanCatalog.cs` | 37 |
-| PlanJob | struct | `Assets/Scripts/EntitySystem/Job/MovePlanner.cs` | 53 |
+| PlaceResultEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 8 |
+| PlanAdviceInput | struct | `Assets/Scripts/EntitySystem/AI/Plans/PlanBias.cs` | 6 |
+| PlanHint | enum | `Assets/Scripts/EntitySystem/AI/Plans/PlanCatalog.cs` | 38 |
+| PlanJob | struct | `Assets/Scripts/EntitySystem/Job/MovePlanner.cs` | 56 |
 | PlanKind | enum | `Assets/Scripts/EntitySystem/AI/Plans/PlanCatalog.cs` | 3 |
-| PlanProgress | struct | `Assets/Scripts/EntitySystem/AI/Plans/PlanCatalog.cs` | 78 |
+| PlanProgress | struct | `Assets/Scripts/EntitySystem/AI/Plans/PlanCatalog.cs` | 90 |
 | PlanRequest | struct | `Assets/Scripts/EntitySystem/Job/MovePlanner.cs` | 10 |
-| PlanResult | struct | `Assets/Scripts/EntitySystem/Job/MovePlanner.cs` | 28 |
-| PlanWeights | struct | `Assets/Scripts/EntitySystem/Job/MovePlanner.cs` | 34 |
+| PlanResult | struct | `Assets/Scripts/EntitySystem/Job/MovePlanner.cs` | 31 |
+| PlanWeights | struct | `Assets/Scripts/EntitySystem/Job/MovePlanner.cs` | 37 |
+| PlasticitySettings | struct | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron/NeuronRecycler.cs` | 3 |
+| PlayerBuildResult | enum | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerBuilding.cs` | 7 |
 | PlayerContext | struct | `Assets/Scripts/Model/BehavioursMap/EntityBaseComponents/Contexts.cs` | 2 |
-| PlayerDialogInput | class | `Assets/Scripts/EntitySystem/Entities/Player/PlayerDialoginput.cs` | 6 |
-| PlayerPrefsHintStore | class | `Assets/Scripts/UI/Hints/ControlHintsLauncher.cs` | 9 |
-| Point | struct | `Assets/Scripts/Terminal/PDollar/Scripts/PointCloudRecognizer.cs` | 76 |
-| PointCloudRecognizerPlus | class | `Assets/Scripts/Terminal/PDollar/Scripts/PointCloudRecognizer.cs` | 5 |
+| PlayerDialogInput | class | `Assets/Scripts/EntitySystem/Entities/Player/PlayerDialoginput.cs` | 7 |
+| PlayerPrefsIntStore | class | `Assets/Scripts/Core/Interface/UiElements.cs` | 88 |
+| Point | struct | `Assets/Scripts/Terminal/PDollar/Scripts/PointCloudRecognizer.cs` | 105 |
+| PointCloudRecognizerPlus | class | `Assets/Scripts/Terminal/PDollar/Scripts/PointCloudRecognizer.cs` | 6 |
 | PointOfInterest | struct | `Assets/Scripts/EntitySystem/AI/Entity/Components/PointsOfInterestComponent.cs` | 3 |
-| PointPathVisualizer | class | `Assets/Scripts/Test/PointDraw.cs` | 6 |
 | PooledAudio | class | `Assets/Scripts/SFX/Audio/AudioService.cs` | 52 |
 | PooledObject | class | `Assets/Scripts/Core/PoolManager.cs` | 8 |
-| PrintCommand | class | `Assets/Scripts/Terminal/BaseCommands.cs` | 74 |
-| ProbeDaylightTests | class | `Assets/Tests/EditMode/LightingModeTests.cs` | 260 |
-| ProgramNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 106 |
+| PriceBucket | struct | `Assets/Scripts/EntitySystem/Economy/PriceHistory.cs` | 4 |
+| PrintCommand | class | `Assets/Scripts/Terminal/BaseCommands.cs` | 42 |
+| ProbeDaylightTests | class | `Assets/Tests/EditMode/LightingModeTests.cs` | 270 |
+| ProgramNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 121 |
+| ProjectedSizePreset | enum | `Assets/Scripts/Core/Rendering/VisibilityConfig.cs` | 16 |
 | ProteinAction | enum | `Assets/Scripts/EntitySystem/Virology/ProteinTable.cs` | 6 |
 | ProteinDescriptor | struct | `Assets/Scripts/EntitySystem/Virology/ProteinTable.cs` | 57 |
-| RadioInstance | class | `Assets/Scripts/SFX/RadioSounds/RadioLibrary.cs` | 65 |
-| RadioMood | enum | `Assets/Scripts/SFX/RadioSounds/RadioLibrary.cs` | 5 |
-| RadioMoodClips | class | `Assets/Scripts/SFX/RadioSounds/RadioLibrary.cs` | 12 |
+| RadioMood | enum | `Assets/Scripts/SFX/RadioSounds/RadioLibrary.cs` | 4 |
+| RadioMoodClips | class | `Assets/Scripts/SFX/RadioSounds/RadioLibrary.cs` | 11 |
 | RandomTickEvent | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Ticks/IRandomTickHandler.cs` | 5 |
 | RandomTickStats | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Ticks/RandomTickService.cs` | 13 |
 | RavineRandom | class | `Assets/Scripts/Model/BehavioursMap/Random/FastRandom.cs` | 69 |
@@ -466,145 +697,217 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | Reason | struct | `Assets/Scripts/EntitySystem/AI/Entity/CreatureReasons.cs` | 23 |
 | ReasonKind | enum | `Assets/Scripts/EntitySystem/AI/Entity/CreatureReasons.cs` | 4 |
 | ReasonQuantity | enum | `Assets/Scripts/UI/Body/BodyReasonsView.cs` | 6 |
-| ReflectionCapabilities | struct | `Assets/Scripts/Core/Lighting/ReflectionPlan.cs` | 68 |
-| ReflectionChoice | enum | `Assets/Scripts/Core/Settings/GraphicsOptions.cs` | 19 |
-| ReflectionFallback | enum | `Assets/Scripts/Core/Lighting/ReflectionPlan.cs` | 13 |
-| ReflectionResolver | class | `Assets/Scripts/Core/Lighting/ReflectionPlan.cs` | 111 |
-| ReflectionSelection | class | `Assets/Scripts/Core/Lighting/ReflectionPlan.cs` | 149 |
-| ReflectionSurfaces | enum | `Assets/Scripts/Core/Lighting/ReflectionPlan.cs` | 6 |
-| ReliefFromHeightJob | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 674 |
+| ReflectionCapabilities | struct | `Assets/Scripts/Core/Lighting/ReflectionPlan.cs` | 59 |
+| ReflectionChoice | enum | `Assets/Scripts/Core/Settings/GraphicsOptions.cs` | 34 |
+| ReflectionFallback | enum | `Assets/Scripts/Core/Lighting/ReflectionPlan.cs` | 9 |
+| ReflectionResolver | class | `Assets/Scripts/Core/Lighting/ReflectionPlan.cs` | 98 |
+| ReflectionSelection | class | `Assets/Scripts/Core/Lighting/ReflectionPlan.cs` | 133 |
+| ReflectionSurfaces | enum | `Assets/Scripts/Core/Lighting/ReflectionPlan.cs` | 5 |
+| ReliefFromHeightJob | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 887 |
 | ReservoirItem | struct | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralJobs.cs` | 27 |
 | ReservoirJob | struct | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralJobs.cs` | 103 |
 | ResourcesLoreSource | class | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreRepository.cs` | 15 |
-| Result | struct | `Assets/Scripts/Terminal/PDollar/Scripts/PointCloudRecognizer.cs` | 89 |
-| ReturnNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 69 |
-| RichTextExtensions | class | `Assets/Scripts/EntitySystem/AI/Entity/EntityView.cs` | 221 |
-| RingBuffer | class | `Assets/Scripts/EntitySystem/AI/Debug/SimulationDebugDashboard.cs` | 710 |
+| RestResult | enum | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerRest.cs` | 3 |
+| RestResultEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 22 |
+| Result | struct | `Assets/Scripts/Terminal/PDollar/Scripts/PointCloudRecognizer.cs` | 118 |
+| ReturnNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 74 |
+| RichTextExtensions | class | `Assets/Scripts/EntitySystem/AI/Entity/EntityView.cs` | 286 |
+| RidgeBakeJob | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/RavineRidge.cs` | 93 |
 | RippleStampData | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/RippleSystem/RippleStampSystem.cs` | 20 |
-| RippleStampQueue | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/RippleSystem/RippleStampSystem.cs` | 30 |
-| RippleWindowState | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/RippleSystem/RippleStampSystem.cs` | 98 |
-| RiveExtensions | class | `Assets/Scripts/Terminal/Rive/Core/RiveExtentions.cs` | 1 |
-| RiveFrame | class | `Assets/Scripts/Terminal/Rive/Core/RiveRun.cs` | 17 |
-| RiveParseException | class | `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs` | 721 |
-| RiverBlendSettings | struct | `Assets/Scripts/ObjectSystem/Map/Tools/NoiseLayerSettings.cs` | 107 |
-| RiveRuntimeException | class | `Assets/Scripts/Terminal/Rive/Core/RiveRuntime.cs` | 281 |
+| RippleStampQueue | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/RippleSystem/RippleStampSystem.cs` | 29 |
+| RippleWindowState | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/RippleSystem/RippleStampSystem.cs` | 94 |
+| RiveEvent | class | `Assets/Scripts/Terminal/Rive/Core/RiveRuntime.Events.cs` | 8 |
+| RiveEventSettings | class | `Assets/Scripts/Terminal/Rive/RiveWorldEvents.cs` | 9 |
+| RiveExtensions | class | `Assets/Scripts/Terminal/Rive/Core/RiveExtentions.cs` | 3 |
+| RiveFrame | class | `Assets/Scripts/Terminal/Rive/Core/RiveRun.cs` | 19 |
+| RiveHandler | class | `Assets/Scripts/Terminal/Rive/Core/RiveRuntime.Events.cs` | 16 |
+| RiveParseException | class | `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs` | 787 |
+| RiverBlendSettings | struct | `Assets/Scripts/ObjectSystem/Map/Tools/NoiseLayerSettings.cs` | 129 |
+| RiveRuntimeException | class | `Assets/Scripts/Terminal/Rive/Core/RiveRuntime.cs` | 298 |
+| RiveSchedule | class | `Assets/Scripts/Terminal/Rive/Core/RiveRuntime.Schedule.cs` | 8 |
 | RndInferJob | struct | `Assets/Scripts/EntitySystem/AI/SharedAI/RandomNetworkDistillation.cs` | 136 |
 | RndTrainJob | struct | `Assets/Scripts/EntitySystem/AI/SharedAI/RandomNetworkDistillation.cs` | 170 |
-| RotateCommand | class | `Assets/Scripts/Terminal/GeneratorCommands.cs` | 12 |
-| RuntimeProbeSetTests | class | `Assets/Tests/EditMode/LightingModeTests.cs` | 85 |
-| SaveScriptCommand | class | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 286 |
-| ScaleChoice | enum | `Assets/Scripts/Core/Settings/GraphicsOptions.cs` | 20 |
+| RotateCommand | class | `Assets/Scripts/Terminal/GeneratorCommands.cs` | 11 |
+| RuleEdit | enum | `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Access.cs` | 8 |
+| RulesCommand | class | `Assets/Scripts/Terminal/DebugLifeCommands.cs` | 300 |
+| RuntimeProbeSetTests | class | `Assets/Tests/EditMode/LightingModeTests.cs` | 95 |
+| RussianUiTests | class | `Assets/Tests/EditMode/LocTests.cs` | 6 |
+| SalvagePart | struct | `Assets/Scripts/ObjectSystem/ObjectInfo/CraftAttractor.cs` | 50 |
+| SaveScriptCommand | class | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 382 |
+| ScaleChoice | enum | `Assets/Scripts/Core/Settings/GraphicsOptions.cs` | 35 |
 | ScenarioColony | class | `Assets/Scripts/EntitySystem/AI/Population/ExperimentScenario.cs` | 6 |
 | SceneLoader | class | `Assets/Scripts/Core/SceneTransition.cs` | 6 |
-| ScriptInfoCommand | class | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 146 |
-| SeedRequest | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/CellTickJob.cs` | 8 |
+| ScheduleScriptCommand | class | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 70 |
+| ScriptInfoCommand | class | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 216 |
+| SeasonCommand | class | `Assets/Scripts/Terminal/DebugLifeCommands.cs` | 254 |
+| SeedCommand | class | `Assets/Scripts/Terminal/DebugLifeCommands.cs` | 111 |
+| SeedGut | struct | `Assets/Scripts/EntitySystem/AI/Perception/FruitOrigin.cs` | 73 |
+| SeedRequest | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/CellTickJob.cs` | 5 |
 | SendToInteractorNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 49 |
+| SenseNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 55 |
 | SequenceValidatorInteractor | class | `Assets/Scripts/Terminal/Rive/Core/RiveInteractors.cs` | 62 |
-| SerializableInventorySlot | class | `Assets/Scripts/Model/BehavioursMap/SerializableSlot.cs` | 3 |
-| SetValueCommand | class | `Assets/Scripts/Terminal/SetPlayerCommand.cs` | 72 |
-| SFXCollection | class | `Assets/Scripts/SFX/SFXSounds/SFXLibrary.cs` | 126 |
-| SFXType | enum | `Assets/Scripts/SFX/SFXSounds/SFXLibrary.cs` | 143 |
-| SharedBrainSnapshotFactory | class | `Assets/Scripts/EntitySystem/AI/SharedAI/SharedBrainSnapshot.cs` | 142 |
+| SerializableInventorySlot | class | `Assets/Scripts/Model/BehavioursMap/SerializableSlot.cs` | 1 |
+| SetValueCommand | class | `Assets/Scripts/Terminal/SetPlayerCommand.cs` | 68 |
+| SFXCollection | class | `Assets/Scripts/SFX/SFXSounds/SFXLibrary.cs` | 140 |
+| SFXType | enum | `Assets/Scripts/SFX/SFXSounds/SFXLibrary.cs` | 157 |
+| SharedBrainSnapshotFactory | class | `Assets/Scripts/EntitySystem/AI/SharedAI/SharedBrainSnapshot.cs` | 141 |
 | SharedCentroids | class | `Assets/Scripts/EntitySystem/Virology/TranslationTable.cs` | 10 |
-| ShowServiceLocatorCommand | class | `Assets/Scripts/Terminal/BaseCommands.cs` | 94 |
+| ShowServiceLocatorCommand | class | `Assets/Scripts/Terminal/BaseCommands.cs` | 62 |
 | SimpleUnitAnimator | class | `Assets/Scripts/Core/Utilities/SimpleUnitAnimation.cs` | 3 |
+| SizeCurveLut | struct | `Assets/Scripts/ObjectSystem/Particles/ParticlePreset.cs` | 22 |
 | SkillCommandOp | enum | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerSkillGraph.cs` | 7 |
 | SkillEdgeKind | enum | `Assets/Scripts/EntitySystem/AI/Skills/SkillGraphSnapshot.cs` | 13 |
 | SkillVertexState | enum | `Assets/Scripts/EntitySystem/AI/Skills/SkillGraphSnapshot.cs` | 3 |
 | SlotCell | struct | `Assets/Scripts/EntitySystem/Casino/CasinoSlotsPref.cs` | 9 |
-| SlotKindExtensions | class | `Assets/Scripts/Model/InventoryModel/SlotKind.cs` | 31 |
-| SlotLine | struct | `Assets/Scripts/EntitySystem/Casino/CasinoSlots.cs` | 391 |
-| SlotMask | enum | `Assets/Scripts/Model/InventoryModel/SlotKind.cs` | 16 |
+| SlotEvent | enum | `Assets/Scripts/UI/Slot/SlotSpin.cs` | 16 |
+| SlotKindExtensions | class | `Assets/Scripts/Model/InventoryModel/SlotKind.cs` | 34 |
+| SlotLine | struct | `Assets/Scripts/EntitySystem/Casino/CasinoSlots.cs` | 10 |
+| SlotMask | enum | `Assets/Scripts/Model/InventoryModel/SlotKind.cs` | 18 |
+| SlotPhase | enum | `Assets/Scripts/UI/Slot/SlotSpin.cs` | 3 |
+| SlotRole | enum | `Assets/Scripts/EntitySystem/Economy/SlotLaw.cs` | 4 |
+| SlotSet | struct | `Assets/Scripts/EntitySystem/Economy/SlotLaw.cs` | 21 |
+| SlotSymbol | struct | `Assets/Scripts/EntitySystem/Economy/SlotLaw.cs` | 7 |
 | SocialReliefMath | class | `Assets/Scripts/EntitySystem/AI/Social/SocialRelief.cs` | 3 |
 | SoundCandidate | struct | `Assets/Scripts/SFX/Audio/SoundTopK.cs` | 3 |
-| SoundCueChoice | struct | `Assets/Scripts/SFX/Audio/SoundCueData.cs` | 101 |
+| SoundCueChoice | struct | `Assets/Scripts/SFX/Audio/SoundCueData.cs` | 164 |
 | SoundCueEntry | class | `Assets/Scripts/SFX/Audio/SoundCueData.cs` | 6 |
-| SoundCuePlay | struct | `Assets/Scripts/SFX/Audio/SoundCueData.cs` | 109 |
+| SoundCuePlay | struct | `Assets/Scripts/SFX/Audio/SoundCueData.cs` | 172 |
 | SoundCueProfile | class | `Assets/Scripts/SFX/Audio/SoundCueData.cs` | 45 |
-| SoundCues | class | `Assets/Scripts/SFX/Audio/SoundCue.cs` | 7 |
-| SoundSurface | enum | `Assets/Scripts/SFX/Audio/SoundCue.cs` | 5 |
-| SpatialGrid | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ObjectGenerator/SpawnLayerJob.cs` | 208 |
+| SoundCues | class | `Assets/Scripts/SFX/Audio/SoundCue.cs` | 12 |
+| SoundSurface | enum | `Assets/Scripts/SFX/Audio/SoundCue.cs` | 10 |
+| SpatialGrid | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ObjectGenerator/SpawnLayerJob.cs` | 209 |
 | SpawnCommand | class | `Assets/Scripts/Terminal/DebugWorldCommands.cs` | 93 |
 | SpawnLayer | enum | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ObjectGenerator/ObjectGeneratorStructures.cs` | 60 |
-| SpawnPointDataHeight | struct | `Assets/Scripts/EntitySystem/MobGenerator.cs` | 256 |
-| SpawnPointDataTemperatureLevel | struct | `Assets/Scripts/EntitySystem/MobGenerator.cs` | 262 |
+| SpawnPointDataHeight | struct | `Assets/Scripts/EntitySystem/MobGenerator.cs` | 257 |
+| SpawnPointDataTemperatureLevel | struct | `Assets/Scripts/EntitySystem/MobGenerator.cs` | 263 |
 | SpeechCredit | struct | `Assets/Scripts/EntitySystem/AI/Speech/SpeechBus.cs` | 9 |
 | SpeechDeliverJob | struct | `Assets/Scripts/EntitySystem/AI/Speech/SpeechBus.cs` | 20 |
 | SpeechSyllableJob | struct | `Assets/Scripts/EntitySystem/AI/Speech/SpeechVoiceBank.cs` | 7 |
 | SplashEvent | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/RippleSystem/RippleStampSystem.cs` | 5 |
-| StatementNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 55 |
+| Stance | enum | `Assets/Scripts/EntitySystem/AI/Entity/CombatStance.cs` | 3 |
+| StatementNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 60 |
+| StopScriptCommand | class | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 112 |
 | StrideEvent | enum | `Assets/Scripts/EntitySystem/Entities/Player/Components/StrideCycle.cs` | 5 |
-| StringBuilderNumeric | class | `Assets/Scripts/EntitySystem/AI/Debug/NestDebugView.cs` | 333 |
+| StrikeChargeEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 34 |
+| StrikeReport | struct | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerFight.cs` | 30 |
+| StringBuilderNumeric | class | `Assets/Scripts/EntitySystem/AI/Debug/NestDebugView.cs` | 394 |
+| StructurePlacement | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/StructGenerator/StructureSpawnJob.cs` | 8 |
+| StructurePreset | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/StructGenerator/StructureTable.cs` | 8 |
+| StructureSeed | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/StructGenerator/StructureTable.cs` | 42 |
+| StructureTile | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/StructGenerator/StructureTable.cs` | 34 |
 | SubmitResult | enum | `Assets/Scripts/SFX/Audio/SoundRequestQueue.cs` | 3 |
 | SurveyInput | struct | `Assets/Scripts/EntitySystem/AI/Perception/SurveySystem.cs` | 8 |
-| SurveyJob | struct | `Assets/Scripts/EntitySystem/AI/Perception/SurveySystem.cs` | 47 |
+| SurveyJob | struct | `Assets/Scripts/EntitySystem/AI/Perception/SurveySystem.cs` | 50 |
 | SurveyOutput | struct | `Assets/Scripts/EntitySystem/AI/Perception/SurveySystem.cs` | 26 |
 | TaskKind | enum | `Assets/Scripts/EntitySystem/AI/Colony/ColonyTaskBoard.cs` | 3 |
-| TeleportCommand | class | `Assets/Scripts/Terminal/SetPlayerCommand.cs` | 27 |
-| TerminalCommandNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 89 |
+| TeleportCommand | class | `Assets/Scripts/Terminal/SetPlayerCommand.cs` | 26 |
+| TerminalCommandNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 104 |
 | TerrainIndexBuilder | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/TerrainMeshJobs.cs` | 168 |
-| TerrainType | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerationSettings.cs` | 6 |
+| TerrainType | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerationSettings.cs` | 7 |
 | TerrainVertex | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/TerrainMeshJobs.cs` | 62 |
 | TerrainVertexJob | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/TerrainMeshJobs.cs` | 82 |
 | TerrainVertexLayout | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/TerrainMeshJobs.cs` | 71 |
+| ThingBrokeEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 24 |
 | TilePattern | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/StructGenerator/TilePatternSO.cs` | 14 |
-| TileRule | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/StructGenerator/TileRuleSO.cs` | 16 |
-| Token | class | `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs` | 707 |
-| TokenType | enum | `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs` | 696 |
-| ToneChoice | enum | `Assets/Scripts/Core/Settings/GraphicsOptions.cs` | 21 |
-| TradeHistory | class | `Assets/Scripts/Test/MarketCore.cs` | 321 |
-| TradeLot | class | `Assets/Scripts/Test/MarketCore.cs` | 299 |
-| Trader | class | `Assets/Scripts/Test/MarketCore.cs` | 271 |
+| TileRule | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/StructGenerator/TileRuleSO.cs` | 36 |
+| TimeCommand | class | `Assets/Scripts/Terminal/DebugEventCommands.cs` | 143 |
+| Token | class | `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs` | 773 |
+| TokenType | enum | `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs` | 761 |
+| ToneChoice | enum | `Assets/Scripts/Core/Settings/GraphicsOptions.cs` | 36 |
+| Tornado | struct | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherEvent.Tornado.cs` | 9 |
+| TornadoPacket | struct | `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.Weather.cs` | 44 |
+| TradeFee | struct | `Assets/Scripts/EntitySystem/Economy/ExchangeService.cs` | 9 |
 | TrainResult | struct | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralJobs.cs` | 66 |
 | TrainTicket | struct | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralJobs.cs` | 37 |
+| TransitCarriageSave | class | `Assets/Scripts/Core/Settings/WorldData/TransitSave.cs` | 18 |
+| TransitPhase | enum | `Assets/Scripts/EntitySystem/Economy/CaravanTrade.cs` | 11 |
+| TransitResult | enum | `Assets/Scripts/EntitySystem/Economy/TransitService.cs` | 6 |
+| TransitStopSave | class | `Assets/Scripts/Core/Settings/WorldData/TransitSave.cs` | 6 |
 | TranslationLutJob | struct | `Assets/Scripts/EntitySystem/Virology/TranslationTable.cs` | 80 |
 | TranslationResult | struct | `Assets/Scripts/EntitySystem/Virology/Ribosome.cs` | 83 |
 | TranslationTableRegistry | class | `Assets/Scripts/EntitySystem/Virology/TranslationTable.cs` | 116 |
 | TransplantEntry | struct | `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Culture.cs` | 5 |
 | TreePerch | struct | `Assets/Scripts/EntitySystem/Job/BirdPerchIndex.cs` | 15 |
+| TreeSeedCount | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkEcology.cs` | 16 |
+| TweenBuilder | struct | `Assets/Scripts/Core/RavineTween.cs` | 33 |
+| TweenEase | enum | `Assets/Scripts/Core/RavineTween.cs` | 7 |
+| TweenHandle | struct | `Assets/Scripts/Core/RavineTween.cs` | 17 |
+| UiElement | enum | `Assets/Scripts/Core/Interface/UiElements.cs` | 7 |
+| UiElementState | class | `Assets/Scripts/Core/Interface/UiElements.cs` | 104 |
+| UiLook | struct | `Assets/Scripts/Core/Interface/UiElements.cs` | 48 |
+| UiPlace | enum | `Assets/Scripts/Core/Interface/UiElements.cs` | 39 |
 | UISetupHelpers | class | `Assets/Scripts/Core/Utilities/CodeHelpers.cs` | 7 |
-| UISoundData | class | `Assets/Scripts/SFX/UISounds/UISoundLibrary.cs` | 38 |
-| UISoundType | enum | `Assets/Scripts/SFX/UISounds/UISoundLibrary.cs` | 52 |
-| UnaryOperator | enum | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 113 |
-| UnaryOpNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 115 |
-| UnlimitedStock | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 232 |
+| UISoundData | class | `Assets/Scripts/SFX/UISounds/UISoundLibrary.cs` | 43 |
+| UISoundType | enum | `Assets/Scripts/SFX/UISounds/UISoundLibrary.cs` | 57 |
+| UnaryOperator | enum | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 128 |
+| UnaryOpNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 130 |
+| UnlimitedStock | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 237 |
 | UseContext | struct | `Assets/Scripts/ScriptableData/Item/ItemClass.cs` | 7 |
 | UtilityFeatures | struct | `Assets/Scripts/EntitySystem/AI/Utility/UtilityPriorSystem.cs` | 8 |
 | UtilityPriorJob | struct | `Assets/Scripts/EntitySystem/AI/Utility/UtilityPriorSystem.cs` | 26 |
 | ValueType | enum | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 6 |
-| VariableDeclarationNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 57 |
+| VariableDeclarationNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 62 |
 | VariableNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 22 |
 | VarianceAxis | enum | `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Variance.cs` | 5 |
 | VectorizerFrame | struct | `Assets/Scripts/EntitySystem/AI/InputVectorizer.cs` | 5 |
 | ViewBlock | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ViewWedge.cs` | 8 |
-| ViewClick | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 16 |
+| ViewClick | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 37 |
+| ViewGroup | enum | `Assets/Scripts/UI/View/ViewText.cs` | 3 |
 | ViewOrientMode | enum | `Assets/Scripts/Model/BehavioursMap/View/ViewOrientedTransform.cs` | 5 |
-| ViralPayload | struct | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 15 |
+| ViewPress | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 30 |
+| ViewPressLost | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 32 |
+| ViralPayload | struct | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 16 |
+| VisibilityBenchmarkScenario | struct | `Assets/Scripts/EntitySystem/AI/Debug/VisibilityBenchmarkScenarios.cs` | 5 |
+| VisibilityCapabilities | struct | `Assets/Scripts/Core/Rendering/VisibilityConfig.cs` | 179 |
+| VisibilityCategory | enum | `Assets/Scripts/Core/Rendering/VisibilityConfig.cs` | 36 |
+| VisibilityCullReason | enum | `Assets/Scripts/Core/Rendering/VisibilityConfig.cs` | 25 |
+| VisibilityDebugEntry | struct | `Assets/Scripts/Core/Rendering/VisibilityDebugOverlay.cs` | 7 |
+| VisibilityEffective | struct | `Assets/Scripts/Core/Rendering/VisibilityConfig.cs` | 210 |
+| VisibilityFallbackReason | enum | `Assets/Scripts/Core/Rendering/VisibilityConfig.cs` | 49 |
+| VisibilityFeatureMode | enum | `Assets/Scripts/Core/Rendering/VisibilityConfig.cs` | 9 |
+| VisibilityFrameStats | struct | `Assets/Scripts/Core/Rendering/VisibilityDiagnostics.cs` | 7 |
+| VisibilityResolver | class | `Assets/Scripts/Core/Rendering/VisibilityConfig.cs` | 260 |
+| VisibilityRuntime | class | `Assets/Scripts/Core/Rendering/VisibilityConfig.cs` | 598 |
 | VoiceCategory | enum | `Assets/Scripts/SFX/Audio/VoiceBudget.cs` | 5 |
 | VoiceCategoryRule | struct | `Assets/Scripts/SFX/Audio/VoiceBudget.cs` | 11 |
 | VoiceProtection | enum | `Assets/Scripts/SFX/Audio/VoiceBudget.cs` | 7 |
 | VoiceTicket | struct | `Assets/Scripts/SFX/Audio/VoiceBudget.cs` | 30 |
 | VoiceVerdict | enum | `Assets/Scripts/SFX/Audio/VoiceBudget.cs` | 9 |
-| WaitNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 101 |
-| WaterDistanceJob | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 596 |
-| WaterEligibility | class | `Assets/Scripts/Core/Lighting/ReflectionPlan.cs` | 40 |
-| WaterPassFacts | struct | `Assets/Scripts/Core/Lighting/ReflectionPlan.cs` | 22 |
-| WaterSource | enum | `Assets/Scripts/Core/Lighting/ReflectionPlan.cs` | 11 |
+| VortexLoop | class | `Assets/Scripts/SFX/AmbientSounds/AmbientLibrary.cs` | 82 |
+| WaitNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 116 |
+| WaterDistanceJob | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 809 |
+| WaterEligibility | class | `Assets/Scripts/Core/Lighting/ReflectionPlan.cs` | 32 |
+| WaterPassFacts | struct | `Assets/Scripts/Core/Lighting/ReflectionPlan.cs` | 14 |
+| WaterSource | enum | `Assets/Scripts/Core/Lighting/ReflectionPlan.cs` | 7 |
+| Wayfinder | class | `Assets/Scripts/EntitySystem/Economy/Traveller.cs` | 47 |
+| WeatherCommand | class | `Assets/Scripts/Terminal/DebugEventCommands.cs` | 12 |
 | WeatherFieldParams | struct | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherFieldJob.cs` | 8 |
-| WeatherStrike | struct | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherEvent.Lightning.cs` | 8 |
+| WeatherKind | enum | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs` | 23 |
+| WeatherStrike | struct | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherEvent.Lightning.cs` | 9 |
 | WeatherViewSettings | class | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherView.cs` | 13 |
-| WildWindStepJob | struct | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Wind/WildWindEvent.cs` | 186 |
-| WildWindViewSettings | class | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Wind/WildWindView.cs` | 8 |
+| WellbeingSettings | struct | `Assets/Scripts/UI/Body/WellbeingRule.cs` | 5 |
+| WellbeingState | struct | `Assets/Scripts/UI/Body/WellbeingRule.cs` | 27 |
+| WhileNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 94 |
+| WholeStock | struct | `Assets/Scripts/EntitySystem/Entities/Player/Components/BlueprintUnits.cs` | 93 |
+| WildWindStepJob | struct | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Wind/WildWindEvent.cs` | 190 |
+| WildWindViewSettings | class | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Wind/WildWindView.cs` | 9 |
+| WillContestTests | class | `Assets/Tests/EditMode/WillTests.cs` | 254 |
+| WillJobBench | class | `Assets/Tests/EditMode/WillTests.cs` | 202 |
+| WillLearningTests | class | `Assets/Tests/EditMode/WillTests.cs` | 494 |
+| WillPriceTests | class | `Assets/Tests/EditMode/WillTests.cs` | 10 |
 | WindLoop | class | `Assets/Scripts/SFX/AmbientSounds/AmbientLibrary.cs` | 57 |
+| WindowTab | struct | `Assets/Scripts/UI/Windows/WindowTabs.cs` | 6 |
 | WindParams | struct | `Assets/Scripts/ObjectSystem/Wind/WindField.cs` | 9 |
 | WindSampler | struct | `Assets/Scripts/ObjectSystem/Wind/WindField.cs` | 16 |
+| WoodKind | enum | `Assets/Scripts/ObjectSystem/ObjectInfo/ObjectInfo.cs` | 288 |
 | WorldCommand | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 11 |
 | WorldCommandStats | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 29 |
 | WorldEditResult | enum | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 215 |
-| WorldEdits | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 254 |
+| WorldEdits | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 259 |
+| WorldPreviewData | struct | `Assets/Scripts/UI/Settings/WorldPreviewInfo.cs` | 7 |
 | WorldRole | enum | `Assets/Scripts/Core/WorldAuthority.cs` | 6 |
 | WrongBelief | class | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreData.cs` | 22 |
-| XorShift32 | struct | `Assets/Scripts/EntitySystem/AI/GeneticParameters.cs` | 274 |
+| XorShift32 | struct | `Assets/Scripts/EntitySystem/AI/GeneticParameters.cs` | 398 |
 
 ## Files not to read
 

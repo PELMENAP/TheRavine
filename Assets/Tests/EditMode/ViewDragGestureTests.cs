@@ -2,6 +2,7 @@ using NUnit.Framework;
 using Unity.Mathematics;
 using TheRavine.EntityControl;
 
+[Category("Core")]
 public class ViewDragGestureTests
 {
     private static readonly float2 Screen = new(1920f, 1080f);
@@ -47,6 +48,20 @@ public class ViewDragGestureTests
         Assert.IsTrue(gesture.Move(moved + new float2(0f, 4f), Threshold, out delta));
         Assert.AreEqual(4f, delta.y, 1e-4f);
 
+        Assert.IsFalse(gesture.End(false));
+    }
+
+    [Test]
+    public void AHeldPressTurnsTheViewOnlyAfterALongerWayAndWithoutAJump()
+    {
+        var gesture = new ViewDragGesture();
+        gesture.Begin(Center, Screen, false);
+        Assert.IsFalse(gesture.Move(Center + new float2(40f, 0f), 48f, out _, true));
+        Assert.IsFalse(gesture.HasMoved);
+        Assert.IsFalse(gesture.Move(Center + new float2(50f, 0f), 48f, out _, true));
+        Assert.IsTrue(gesture.HasMoved);
+        Assert.IsTrue(gesture.Move(Center + new float2(53f, 0f), 48f, out float2 delta, true));
+        Assert.AreEqual(3f, delta.x, 1e-3f);
         Assert.IsFalse(gesture.End(false));
     }
 

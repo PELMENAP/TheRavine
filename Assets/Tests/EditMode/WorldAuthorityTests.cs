@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using TheRavine.Base;
 
+[Category("Regression")]
 public class WorldAuthorityTests
 {
     [Test]
@@ -13,7 +14,6 @@ public class WorldAuthorityTests
     [TearDown]
     public void TearDown() => WorldAuthority.SetReplicaSession(false);
 
-    // replica session, network exists, listening, server, client
     [TestCase(false, false, false, false, false, WorldRole.Offline, TestName = "NoNetworkIsOffline")]
     [TestCase(false, true, false, false, false, WorldRole.Offline, TestName = "StoppedTransportOfflineSessionStaysAuthority")]
     [TestCase(false, true, true, true, true, WorldRole.Host, TestName = "HostIsAuthority")]
@@ -36,7 +36,6 @@ public class WorldAuthorityTests
         Assert.IsFalse(WorldAuthority.UsesFirstPlayerAsViewer);
     }
 
-    // Peers are told apart by identity: a host lists itself (id 0) among the connected clients, a dedicated server does not.
     [Test]
     public void AHostAloneHasNoRemotePeers()
     {

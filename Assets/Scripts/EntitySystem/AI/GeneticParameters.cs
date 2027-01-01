@@ -1,13 +1,7 @@
-using UnityEngine;
 using System;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Unity.Mathematics;
-
-public interface IGeneticPhenotype
-{
-    void ApplyGeneticPhenotype(GeneticParameters genetics);
-}
 
 [Serializable]
 [StructLayout(LayoutKind.Sequential)]
@@ -56,6 +50,19 @@ public struct GeneticParameters
     public float PlastExplore;
     public float PlastNeed;
     public float Predisposition0, Predisposition1, Predisposition2;
+    public float RecombinationRate;
+    public float BuildRadius;
+    public float BuildElongation;
+    public float BuildWallDensity;
+    public float BuildRoofShare;
+    public float BuildHeight;
+    public float BuildOpenings;
+    public float BuildOpeningAngle;
+    public float BuildStorageShare;
+    public float BuildSymmetry;
+    public float BuildMaterial;
+    public float Obedience;
+    public float HandleBias;
 
     public const int IdxMoveSpeedMul = 0;
     public const int IdxBaseLearningRate = 1;
@@ -102,9 +109,23 @@ public struct GeneticParameters
     public const int IdxPlastNeed = IdxPlastExplore + 1;
     public const int IdxPredisposition0 = IdxPlastNeed + 1;
     public const int PredispositionCount = 3;
+    public const int IdxRecombinationRate = IdxPredisposition0 + PredispositionCount;
+    public const int IdxBuildRadius = IdxRecombinationRate + 1;
+    public const int IdxBuildElongation = IdxBuildRadius + 1;
+    public const int IdxBuildWallDensity = IdxBuildElongation + 1;
+    public const int IdxBuildRoofShare = IdxBuildWallDensity + 1;
+    public const int IdxBuildHeight = IdxBuildRoofShare + 1;
+    public const int IdxBuildOpenings = IdxBuildHeight + 1;
+    public const int IdxBuildOpeningAngle = IdxBuildOpenings + 1;
+    public const int IdxBuildStorageShare = IdxBuildOpeningAngle + 1;
+    public const int IdxBuildSymmetry = IdxBuildStorageShare + 1;
+    public const int IdxBuildMaterial = IdxBuildSymmetry + 1;
+    public const int IdxObedience = IdxBuildMaterial + 1;
+    public const int IdxHandleBias = IdxObedience + 1;
 
     public const float DefaultSkillOrigin = 0.5f;
     public const float DefaultPlasticity = 1f;
+    public const float NeutralObedience = 1f;
 
     public static readonly (float min, float max, float mutationScale)[] ParameterRanges = {
         (0.5f, 2f, 0.08f),
@@ -154,6 +175,19 @@ public struct GeneticParameters
         (-1f, 1f, 0.1f),
         (-1f, 1f, 0.1f),
         (-1f, 1f, 0.1f),
+        (0.02f, 0.5f, 0.05f),
+        (2f, 7f, 0.5f),
+        (0f, 1f, 0.1f),
+        (0.3f, 1f, 0.08f),
+        (0f, 1f, 0.1f),
+        (6f, 12f, 0.5f),
+        (1f, 4f, 0.3f),
+        (0f, 1f, 0.1f),
+        (0f, 1f, 0.1f),
+        (0f, 1f, 0.1f),
+        (0f, 1f, 0.12f),
+        (0f, 2f, 0.1f),
+        (-1.2f, 1.2f, 0.15f),
     };
 
     public static bool IsPhenotypic(int index)
@@ -179,9 +213,47 @@ public struct GeneticParameters
     }
 
     public readonly float PlanBias(int plan)
-        => (uint)plan < PlanBiasCount ? AsReadOnlySpan(in this)[IdxPlanBias0 + plan] : 0f;
+        => (uint)plan < PlanBiasCount ? AsReadOnlySpan(in this)[IdxPlanBias0 + plan]
+         : plan == (int)PlanKind.Handle ? HandleBias : 0f;
 
     public static readonly int GeneCount;
+
+    public static readonly int[][] LinkageGroups =
+    {
+        new[]
+        {
+            IdxBaseLearningRate, IdxMaxGradientNorm, IdxSoftmaxTemperature, IdxEntropyRegularization, IdxEntropyAlpha,
+            IdxGaussianNoise, IdxMutationChance, IdxSharpness, IdxRecombinationRate,
+        },
+        new[]
+        {
+            IdxMoveSpeedMul, IdxMaxEnergyMul, IdxMetabolismMul, IdxDetectionRadiusMul, IdxMaxAgeMul, IdxImmuneInvestment,
+            IdxDietCarnivory,
+        },
+        new[]
+        {
+            IdxHungerOn, IdxHungerOff, IdxSatedFill, IdxPanicHp, IdxPanicDanger, IdxHungryRest, IdxNightRestMul,
+            IdxCarryFullMul, IdxReinterruptMul,
+        },
+        new[] { IdxBoidSeparation, IdxBoidAlignment, IdxBoidCohesion, IdxTetherDrive, IdxHomeDrive, IdxPanicHome },
+        new[]
+        {
+            IdxPlanBias0, IdxPlanBias0 + 1, IdxPlanBias0 + 2, IdxPlanBias0 + 3, IdxPlanBias0 + 4, IdxPlanBias0 + 5,
+            IdxPlanBias0 + 6, IdxPlanBias0 + 7, IdxPlanBias0 + 8, IdxPlanPatience, IdxHuntPersistence, IdxNurseryDrive,
+            IdxObedience, IdxHandleBias,
+        },
+        new[]
+        {
+            IdxCasteAffinityMul, IdxCasteLearnMul, IdxSkillOriginX, IdxSkillOriginY, IdxPlastHebb, IdxPlastStruct,
+            IdxPlastExplore, IdxPlastNeed,
+        },
+        new[]
+        {
+            IdxBuildRadius, IdxBuildElongation, IdxBuildWallDensity, IdxBuildRoofShare, IdxBuildHeight, IdxBuildOpenings,
+            IdxBuildOpeningAngle, IdxBuildStorageShare, IdxBuildSymmetry, IdxBuildMaterial,
+        },
+        new[] { IdxPredisposition0, IdxPredisposition0 + 1, IdxPredisposition0 + 2 },
+    };
 
     static GeneticParameters()
     {
@@ -189,6 +261,17 @@ public struct GeneticParameters
         if (GeneCount != ParameterRanges.Length)
             throw new InvalidOperationException(
                 $"GeneticParameters: GeneCount({GeneCount}) != ParameterRanges({ParameterRanges.Length})");
+
+        var seen = new bool[GeneCount];
+        foreach (var group in LinkageGroups)
+            foreach (int gene in group)
+            {
+                if ((uint)gene >= (uint)GeneCount || seen[gene])
+                    throw new InvalidOperationException($"GeneticParameters: linkage groups are not a partition at gene {gene}");
+                seen[gene] = true;
+            }
+        for (int i = 0; i < seen.Length; i++)
+            if (!seen[i]) throw new InvalidOperationException($"GeneticParameters: gene {i} is in no linkage group");
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -200,6 +283,21 @@ public struct GeneticParameters
     public static ReadOnlySpan<float> AsReadOnlySpan(in GeneticParameters p)
         => MemoryMarshal.CreateReadOnlySpan(
                ref Unsafe.As<GeneticParameters, float>(ref Unsafe.AsRef(in p)), GeneCount);
+
+    internal static GeneticParameters Neutral
+    {
+        get
+        {
+            GeneticParameters p = default;
+            var span = AsSpan(ref p);
+            for (int i = 0; i < span.Length; i++)
+            {
+                var (min, max, _) = ParameterRanges[i];
+                span[i] = (min + max) * 0.5f;
+            }
+            return p;
+        }
+    }
 
     public static GeneticParameters Default
     {
@@ -252,6 +350,32 @@ public struct GeneticParameters
         Mutate(ref child);
     }
 
+    public static void LinkedCrossover(in GeneticParameters a, in GeneticParameters b,
+        out GeneticParameters child, ref XorShift32 rng)
+    {
+        child = default;
+
+        var sa = AsReadOnlySpan(in a);
+        var sb = AsReadOnlySpan(in b);
+        var sc = AsSpan(ref child);
+        float switchChance = 0.5f * (a.RecombinationRate + b.RecombinationRate);
+
+        foreach (var group in LinkageGroups)
+        {
+            bool fromA = (rng.NextUInt() & 1u) == 0u;
+            for (int k = 0; k < group.Length; k++)
+            {
+                if (k > 0 && rng.NextFloat() < switchChance) fromA = !fromA;
+                int gene = group[k];
+                sc[gene] = fromA ? sa[gene] : sb[gene];
+            }
+        }
+        for (int i = 0; i < PredispositionCount; i++)
+            sc[IdxPredisposition0 + i] = 0.5f * (sa[IdxPredisposition0 + i] + sb[IdxPredisposition0 + i]);
+
+        Mutate(ref child);
+    }
+
     public GeneticParameters GetMutatedGeneticParameters()
     {
         var copy = this;
@@ -284,6 +408,8 @@ public struct XorShift32
         state ^= state << 5;
         return state;
     }
+
+    public float NextFloat() => (NextUInt() >> 8) * (1f / 16777216f);
 
     public int Range(int minInclusive, int maxExclusive)
         => minInclusive + (int)(NextUInt() % (uint)(maxExclusive - minInclusive));

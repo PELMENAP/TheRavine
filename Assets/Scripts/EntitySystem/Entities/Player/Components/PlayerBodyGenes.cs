@@ -6,7 +6,13 @@ namespace TheRavine.EntityControl
 {
     public static class PlayerBodyGenes
     {
-        public static GeneticParameters NewBody() => GeneticParameters.Default.GetMutatedGeneticParameters();
+        // A body made from nothing is born as a colony founder is: the building genes of one drawn template, the rest random.
+        public static GeneticParameters NewBody()
+        {
+            var genes = GeneticParameters.Default;
+            SimulationRules.Active.DrawFounderBuilding()?.WriteFounder(ref genes);
+            return genes.GetMutatedGeneticParameters();
+        }
 
         public static float[] Capture(in GeneticParameters genes)
             => GeneticParameters.AsReadOnlySpan(in genes).ToArray();
@@ -14,7 +20,7 @@ namespace TheRavine.EntityControl
         public static bool TryRestore(float[] values, out GeneticParameters genes)
         {
             genes = default;
-            if (values == null || values.Length != GeneticParameters.GeneCount || values.Length > PlayerProfileStore.MaxGenes) return false;
+            if (values == null || values.Length < PopulationSnapshot.GeneCountV8 || values.Length > GeneticParameters.GeneCount) return false;
             for (int i = 0; i < values.Length; i++)
             {
                 var (min, max, _) = GeneticParameters.ParameterRanges[i];
@@ -22,7 +28,8 @@ namespace TheRavine.EntityControl
                 if (!math.isfinite(values[i]) || values[i] < min - margin || values[i] > max + margin) return false;
             }
             var span = GeneticParameters.AsSpan(ref genes);
-            for (int i = 0; i < span.Length; i++) span[i] = values[i];
+            for (int i = 0; i < values.Length; i++) span[i] = values[i];
+            PopulationSnapshot.FillMissingGenes(span, values.Length);
             return true;
         }
 

@@ -28,6 +28,8 @@ public sealed class EntityCommandRunner
     {
         Interrupt();
 
+        _model.Travelling = _model.FamiliarTrip = false;
+        _model.TravelDistance = _model.TravelEnergy = 0f;
         _current  = command;
         _decision = decision;
         _source   = source;
@@ -35,6 +37,7 @@ public sealed class EntityCommandRunner
         _startedBySource[(int)source]++;
         var stats = _model.Colony?.Stats;
         stats?.RecordCommand(source);
+        stats?.RecordCommandStress(_model.StressLevel > CreatureCore.StressCalm, source);
         stats?.RecordAction(decision.Action);
         stats?.RecordActionSource(decision.Action, source);
         if (source == CommandSource.Brain && decision.RareAction)
@@ -55,6 +58,8 @@ public sealed class EntityCommandRunner
         float  dt  = (float)(now - _lastTick);
         _lastTick = now;
 
+        if (command is IdleCommand && _decision.Plan != PlanKind.Rest && _model.Planner != null)
+            _model.Planner.Navigation.IdleSeconds += dt;
         var status = command.Tick(dt);
         if (status != EntityCommandStatus.Running && ReferenceEquals(_current, command))
             Finish(status);
@@ -81,6 +86,26 @@ public sealed class EntityCommandRunner
     {
         var command = _current;
         _current = null;
+        var nav = _model.Planner?.Navigation;
+        if (nav != null && (_model.Travelling || command is MoveToCommand))
+        {
+            if (status == EntityCommandStatus.Completed && _model.TravelDistance > 0f)
+            {
+                nav.Arrivals++;
+                nav.Distance += _model.TravelDistance;
+                nav.Energy += _model.TravelEnergy;
+                if (_model.FamiliarTrip)
+                {
+                    nav.FamiliarArrivals++;
+                    nav.FamiliarDistance += _model.TravelDistance;
+                    nav.FamiliarEnergy += _model.TravelEnergy;
+                }
+            }
+            else if (status == EntityCommandStatus.Failed) nav.Failed++;
+            else if (status == EntityCommandStatus.Interrupted) nav.Interrupted++;
+        }
+        _model.PersonalMemory?.EndTrip();
+        _model.PersonalMemory?.Invalidate();
         var stats = _model.Colony?.Stats;
         if (stats != null)
         {

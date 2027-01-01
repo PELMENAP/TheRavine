@@ -13,6 +13,8 @@ namespace TheRavine.EntityControl
         private int pendingObjectId;
         private byte pendingLevel;
         private byte pendingKind;
+        private float2 pendingAim;
+        private float pendingHeld;
 
         public HumanMind(IController controller, Func<float2, float2> toWorld, Func<bool> sprintHeld = null)
         {
@@ -32,6 +34,14 @@ namespace TheRavine.EntityControl
             pendingKind = kind;
         }
 
+        // The aim is that of the click, not of the moment the act leaves.
+        public void QueueFight(FightAct act, float2 aim, float held = 0f)
+        {
+            QueueAct(CreatureAct.Fight, kind: (byte)act);
+            pendingAim = aim;
+            pendingHeld = held;
+        }
+
         public CreatureDecision Decide(in CreatureSenses senses)
         {
             var decision = new CreatureDecision();
@@ -47,6 +57,11 @@ namespace TheRavine.EntityControl
             decision.ObjectId = pendingObjectId;
             decision.Level = pendingLevel;
             decision.Kind = pendingKind;
+            if (pendingAct == CreatureAct.Fight)
+            {
+                decision.Aim = pendingAim;
+                decision.Held = pendingHeld;
+            }
             pendingAct = CreatureAct.None;
             return decision;
         }

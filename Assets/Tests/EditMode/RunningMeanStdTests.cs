@@ -1,6 +1,7 @@
 using System;
 using NUnit.Framework;
 
+[Category("Core")]
 public class RunningMeanStdTests
 {
     [Test]
@@ -74,6 +75,7 @@ public class RunningMeanStdTests
     }
 
     [Test]
+    [Category("Performance")]
     public void UpdateAndScaleDoesNotAllocate()
     {
         var norm = new RunningMeanStd();

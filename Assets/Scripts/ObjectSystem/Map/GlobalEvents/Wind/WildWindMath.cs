@@ -25,11 +25,7 @@ namespace TheRavine.Generator
             damagePerSecond * Falloff(distance, radius) * bandFade;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static float WallZ(in RavineProfile ravine, float height, float side)
-        {
-            float t = ravine.Height > 0f ? math.saturate(height / ravine.Height) : 1f;
-            return side * (ravine.HalfWidth + t * math.rcp(ravine.InvRun));
-        }
+        public static float WallZ(in RavineProfile ravine, float height, float side) => side * ravine.FaceZ(height);
 
         public static float3 PatrolPosition(in RavineProfile ravine, int index, int count, float originX,
             float reach, float bottom, float top, float clearance)

@@ -37,7 +37,7 @@ namespace TheRavine.EntityControl
 
         public UniTask SetUpAsync(CancellationToken token)
         {
-            ServiceLocator.Register(this);
+            if (!ServiceLocator.Register(this)) throw new InvalidOperationException("Duplicate MobGenerator");
 
             mapGenerator = ServiceLocator.GetService<MapGenerator>();
             mobController = ServiceLocator.GetService<MobController>();
@@ -230,16 +230,17 @@ namespace TheRavine.EntityControl
         public void BreakUp()
         {
             OnDisable();
-            ServiceLocator.Services.Unregister(this);
-            if (mapGenerator != null)
-            {
-                mapGenerator.chunkGenerator.onSpawnPoint -= AddSpawnPoint;
-                mapGenerator.onUpdate -= UpdateChunks;
-            }
         }
 
         private void OnDisable()
         {
+            ServiceLocator.Services.Unregister(this);
+            if (mapGenerator != null)
+            {
+                if (mapGenerator.chunkGenerator != null) mapGenerator.chunkGenerator.onSpawnPoint -= AddSpawnPoint;
+                mapGenerator.onUpdate -= UpdateChunks;
+            }
+            mapGenerator = null;
             mapData.Clear();
             entityChunkLookup.Clear();
             _nalSystem?.Dispose();
@@ -295,8 +296,11 @@ namespace TheRavine.EntityControl
             _nalQueue.Enqueue(new Pair<Vector2Int, Pair<int, int>>(position, heightTempData));
         }
 
+        private int queueVersion;
+
         public void ClearQueues()
         {
+            queueVersion++;
             _nalQueue.Clear();
             _nalSpawnQueue.Clear();
         }
@@ -317,20 +321,25 @@ namespace TheRavine.EntityControl
                     continue;
                 }
 
-                if (countCycle % _step == 0)
+                if (_step > 0 && countCycle % _step == 0)
                 {
                     _nalQueue.Enqueue(_nalQueue.Dequeue());
                     await UniTask.Delay(1000, cancellationToken: _cts.Token);
                     continue;
                 }
 
+                int version = queueVersion;
                 Pair<Vector2Int, Pair<int, int>> current = _nalQueue.Dequeue();
-                MobSpawnData[] currentEntities = _regions[current.Second.First].temperatureLevels[current.Second.Second].entities;
+                if (_regions == null || (uint)current.Second.First >= (uint)_regions.Length) continue;
+                var levels = _regions[current.Second.First].temperatureLevels;
+                if (levels == null || (uint)current.Second.Second >= (uint)levels.Length) continue;
+                MobSpawnData[] currentEntities = levels[current.Second.Second].entities;
+                if (currentEntities == null) continue;
 
                 for (int i = 0; i < currentEntities.Length; i++)
                 {
                     MobSpawnData curMobSpawnData = currentEntities[i];
-                    if (curMobSpawnData.Chance <= 0)
+                    if (curMobSpawnData.Chance <= 0 || curMobSpawnData.info == null || curMobSpawnData.info.Prefab == null)
                         continue;
 
                     if (RavineRandom.Hundred() < curMobSpawnData.Chance)
@@ -341,7 +350,7 @@ namespace TheRavine.EntityControl
                     }
                 }
 
-                _nalQueue.Enqueue(current);
+                if (version == queueVersion) _nalQueue.Enqueue(current);
                 await UniTask.Delay(1000, cancellationToken: _cts.Token);
             }
         }

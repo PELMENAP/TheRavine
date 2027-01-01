@@ -44,6 +44,13 @@ public class DigestionComponent : IComponent
         return s;
     }
 
+    public float Forecast(float seconds, bool resting, float rateMul, float costPerSecond, in SimulationRules.RulesFrame r)
+    {
+        float rate = resting ? r.DigestRateRest : r.DigestRateActive;
+        float efficiency = resting ? r.DigestEffRest : r.DigestEffActive;
+        return math.min(Stomach, seconds * rate * rateMul) * efficiency - seconds * costPerSecond;
+    }
+
     public float Tick(StatsComponent stats, float dt, bool resting, float rateMul, float boostMul,
         in SimulationRules.RulesFrame r, out float boostCredit, out float loss)
     {
@@ -65,7 +72,7 @@ public class DigestionComponent : IComponent
         boostCredit = math.max(0f, moved - math.min(baseMove, moved)) * eff;
         loss        = moved - moved * eff;
 
-        if (resting && Stomach > 0f) WellFed = math.min(1f, WellFed + r.WellFedGainPerSecond * dt);
+        if (Stomach > 0f && (resting || Fill >= r.WellFedActiveFill)) WellFed = math.min(1f, WellFed + r.WellFedGainPerSecond * dt);
         else WellFed = math.max(0f, WellFed - r.WellFedDecayPerSecond * dt);
 
         return moved;

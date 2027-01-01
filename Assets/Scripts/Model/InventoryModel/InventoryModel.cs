@@ -19,18 +19,13 @@ namespace TheRavine.Inventory
         bool TryGrant(IInventoryItemInfo info, int amount);
     }
 
-    public interface IItemUse
-    {
-        bool CanUse(IInventoryItemInfo info);
-        bool TryUse(IInventoryItemInfo info);
-    }
-
     public class InventoryModel
     {
         public int Capacity { get; set; }
         private int storageCapacity;
         private int occupiedStorage;
         public bool IsFull => occupiedStorage >= storageCapacity;
+        public int FreeSlots => Math.Max(storageCapacity - occupiedStorage, 0);
         private SerializableInventorySlot[] _serializableCache;
 
         private readonly List<InventorySlot> _slots;
@@ -67,7 +62,7 @@ namespace TheRavine.Inventory
 
         private static bool CanPlace(IInventoryItemInfo info, SlotKind kind)
         {
-            if (kind == SlotKind.CraftResult) return false;
+            if (kind == SlotKind.CraftResult || kind == SlotKind.CraftSpare) return false;
             return kind.IsStorage() || info.Accepts(kind);
         }
 
@@ -153,7 +148,7 @@ namespace TheRavine.Inventory
             return amount;
         }
 
-        private int FreeRoomCore(IInventoryItemInfo info, InventorySlot skip)
+        private int FreeRoomCore(IInventoryItemInfo info, ItemQuality quality, InventorySlot skip)
         {
             int max = info.maxItemsInInventorySlot;
             int room = 0;
@@ -162,32 +157,33 @@ namespace TheRavine.Inventory
                 var slot = _slots[i];
                 if (slot == skip || !slot.kind.IsStorage()) continue;
                 if (slot.isEmpty) room += max > 0 ? max : 0;
-                else if (!slot.isFull && slot.itemId == info.id) room += slot.capacity - slot.amount;
+                else if (!slot.isFull && slot.Holds(info.id, quality)) room += slot.capacity - slot.amount;
             }
             return room;
         }
 
-        public int FreeRoomFor(IInventoryItemInfo info)
+        public int FreeRoomFor(IInventoryItemInfo info, ItemQuality quality = default)
         {
             if (info == null) return 0;
-            return FreeRoomCore(info, null);
+            return FreeRoomCore(info, quality, null);
         }
 
-        public bool CanFit(IInventoryItemInfo info, int amount)
+        public bool CanFit(IInventoryItemInfo info, int amount, ItemQuality quality = default)
         {
             if (info == null) return false;
             if (amount <= 0) return true;
-            return FreeRoomCore(info, null) >= amount;
+            return FreeRoomCore(info, quality, null) >= amount;
         }
 
         private void AddToStorage(IInventoryItem item, int amount)
         {
             int left = amount;
             var id = item.info.id;
+            var quality = item.state.quality;
             for (int i = 0; i < _slots.Count && left > 0; i++)
             {
                 var slot = _slots[i];
-                if (!slot.kind.IsStorage() || slot.isEmpty || slot.isFull || slot.itemId != id) continue;
+                if (!slot.kind.IsStorage() || slot.isFull || !slot.Holds(id, quality)) continue;
                 int take = Math.Min(left, slot.capacity - slot.amount);
                 slot.item.state.amount += take;
                 left -= take;
@@ -209,34 +205,27 @@ namespace TheRavine.Inventory
         {
             int amount = item.state.amount;
             if (amount <= 0) return false;
-            if (FreeRoomCore(item.info, null) < amount) return false;
+            if (FreeRoomCore(item.info, item.state.quality, null) < amount) return false;
             AddToStorage(item, amount);
             return true;
         }
 
-        public bool TryToAddSlot(InventorySlot slot, IInventoryItem item) => TryToAddSlotCore(slot, item, false);
-
-        public bool TryProduceToSlot(InventorySlot slot, IInventoryItem item) => TryToAddSlotCore(slot, item, true);
-
-        private bool TryToAddSlotCore(InventorySlot slot, IInventoryItem item, bool produce)
+        public bool TryToAddSlot(InventorySlot slot, IInventoryItem item)
         {
+            if (slot == null || !_slots.Contains(slot)) return false;
             int amount = item.state.amount;
             if (amount <= 0) return false;
-            if (produce)
-            {
-                if (slot.kind != SlotKind.CraftResult) return false;
-            }
-            else if (!CanPlace(item.info, slot.kind)) return false;
+            if (!CanPlace(item.info, slot.kind)) return false;
 
             int slotRoom;
             if (slot.isEmpty) slotRoom = item.info.maxItemsInInventorySlot;
-            else if (slot.itemId == item.info.id) slotRoom = slot.capacity - slot.amount;
+            else if (slot.Holds(item.info.id, item.state.quality)) slotRoom = slot.capacity - slot.amount;
             else return false;
             if (slotRoom <= 0) return false;
 
             int put = Math.Min(slotRoom, amount);
             int rest = amount - put;
-            if (rest > 0 && FreeRoomCore(item.info, slot) < rest) return false;
+            if (rest > 0 && FreeRoomCore(item.info, item.state.quality, slot) < rest) return false;
 
             if (slot.isEmpty)
             {
@@ -255,13 +244,14 @@ namespace TheRavine.Inventory
 
         public bool TransitFromSlotToSlot(InventorySlot fromSlot, InventorySlot toSlot)
         {
-            if (fromSlot == toSlot || fromSlot.isEmpty) return false;
+            if (fromSlot == null || toSlot == null || fromSlot == toSlot || fromSlot.isEmpty ||
+                !_slots.Contains(fromSlot) || !_slots.Contains(toSlot)) return false;
             if (!CanPlace(fromSlot.item.info, toSlot.kind)) return false;
 
-            if (toSlot.isEmpty || toSlot.itemId == fromSlot.itemId)
+            if (toSlot.isEmpty || toSlot.Holds(fromSlot.itemId, fromSlot.quality))
             {
                 var currentToAmount = toSlot.isEmpty ? 0 : toSlot.amount;
-                var room = fromSlot.capacity - currentToAmount;
+                var room = (toSlot.isEmpty ? fromSlot.capacity : toSlot.capacity) - currentToAmount;
                 if (room <= 0) return false;
                 var amountToMove = Math.Min(fromSlot.amount, room);
 
@@ -290,7 +280,7 @@ namespace TheRavine.Inventory
 
         public bool ConsumeFromSlot(InventorySlot slot, int amount)
         {
-            if (slot == null || slot.isEmpty || amount <= 0 || amount > slot.amount) return false;
+            if (slot == null || slot.isEmpty || amount <= 0 || amount > slot.amount || !_slots.Contains(slot)) return false;
             slot.item.state.amount -= amount;
             if (slot.amount <= 0) ClearSlot(slot);
             return true;
@@ -299,7 +289,7 @@ namespace TheRavine.Inventory
         public bool TrySplit(InventorySlot from, int amount, out InventorySlot to)
         {
             to = null;
-            if (from == null || from.isEmpty || !from.kind.IsStorage()) return false;
+            if (from == null || from.isEmpty || !from.kind.IsStorage() || !_slots.Contains(from)) return false;
             if (amount <= 0 || amount >= from.amount) return false;
 
             InventorySlot target = null;
@@ -324,7 +314,7 @@ namespace TheRavine.Inventory
 
         public bool TryUnequip(InventorySlot from)
         {
-            if (from == null || from.isEmpty || !from.kind.IsEquipment()) return false;
+            if (from == null || from.isEmpty || !from.kind.IsEquipment() || !_slots.Contains(from)) return false;
             if (!TryToAdd(from.item)) return false;
             ClearSlot(from);
             return true;
@@ -346,6 +336,26 @@ namespace TheRavine.Inventory
             }
             return true;
         }
+
+        // The most flawed units of the item whose quality key is below the given one; -1 when there are none.
+        public int NextWorst(string itemId, int below, out int count)
+        {
+            int worst = -1;
+            count = 0;
+            if (itemId == null) return worst;
+            for (int i = 0; i < _slots.Count; i++)
+            {
+                var slot = _slots[i];
+                if (slot.itemId != itemId) continue;
+                int key = slot.quality.Key;
+                if (key >= below || key < worst) continue;
+                if (key > worst) count = 0;
+                worst = key;
+                count += slot.amount;
+            }
+            return worst;
+        }
+
         public bool HasItem(string itemId, out IInventoryItem item)
         {
             item = GetItem(itemId);
@@ -375,7 +385,7 @@ namespace TheRavine.Inventory
                 if (slot.isEmpty)
                     _serializableCache[i].SetEmpty();
                 else
-                    _serializableCache[i].Set(slot.item.info.id, slot.item.state.amount);
+                    _serializableCache[i].Set(slot.item.info.id, slot.item.state.amount, slot.quality.Flaw, slot.quality.Defect);
             }
             return _serializableCache;
         }

@@ -3,6 +3,7 @@ using Unity.Collections;
 using Unity.Mathematics;
 using UnityEngine;
 
+[Category("Core")]
 public class SkillGraphAgentTests
 {
     private SimulationRules _rules;
@@ -30,7 +31,7 @@ public class SkillGraphAgentTests
 
     private static GeneticParameters Genes()
     {
-        var g = GeneticParameters.Default;
+        var g = GeneticParameters.Neutral;
         g.SkillOriginX = 0.5f;
         g.SkillOriginY = 0.5f;
         return g;
@@ -47,7 +48,9 @@ public class SkillGraphAgentTests
         Assert.AreEqual(1f, g.PlastExplore);
         Assert.AreEqual(1f, g.PlastNeed);
         Assert.AreEqual(GeneticParameters.IdxPlastNeed + 1, GeneticParameters.IdxPredisposition0);
-        Assert.AreEqual(GeneticParameters.IdxPredisposition0 + GeneticParameters.PredispositionCount, GeneticParameters.GeneCount);
+        Assert.AreEqual(GeneticParameters.IdxPredisposition0 + GeneticParameters.PredispositionCount, GeneticParameters.IdxRecombinationRate);
+        Assert.AreEqual(GeneticParameters.IdxBuildMaterial + 1, GeneticParameters.IdxObedience);
+        Assert.AreEqual(GeneticParameters.IdxHandleBias + 1, GeneticParameters.GeneCount);
         Assert.AreEqual(GeneticParameters.GeneCount, GeneticParameters.ParameterRanges.Length);
 
         var origin = GeneticParameters.ParameterRanges[GeneticParameters.IdxSkillOriginX];
@@ -59,8 +62,8 @@ public class SkillGraphAgentTests
     [Test]
     public void SkillGenesStayInRangeAndAreIndividualTraits()
     {
-        var a = GeneticParameters.Default;
-        var b = GeneticParameters.Default;
+        var a = GeneticParameters.Neutral;
+        var b = GeneticParameters.Neutral;
         a.MutationChance = 0.7f;
         b.MutationChance = 0.7f;
         for (int i = 0; i < 200; i++)
@@ -75,8 +78,8 @@ public class SkillGraphAgentTests
         Assert.IsTrue(GeneticParameters.IsPhenotypic(GeneticParameters.IdxSkillOriginX));
         Assert.IsTrue(GeneticParameters.IsPhenotypic(GeneticParameters.IdxPlastNeed));
 
-        var own = GeneticParameters.Default;
-        var donor = GeneticParameters.Default;
+        var own = GeneticParameters.Neutral;
+        var donor = GeneticParameters.Neutral;
         donor.SkillOriginX = 0.1f;
         donor.PlastHebb = 0.2f;
         GeneticParameters.CopyLearningGenes(in donor, ref own);
@@ -227,7 +230,7 @@ public class SkillGraphAgentTests
         int n = _atlas.Count;
         for (int i = 0; i < 3; i++)
         {
-            _store.Reset(i, GeneticParameters.Default, _topology, _atlas);
+            _store.Reset(i, GeneticParameters.Neutral, _topology, _atlas);
             _store.SetColony(i, 0);
             for (int v = 0; v < n; v++) _store.SetLevel(i, v, 40f, 0f);
             _store.ClearDirty(i);
@@ -266,7 +269,7 @@ public class SkillGraphAgentTests
         int n = _atlas.Count;
         for (int i = 0; i < 4; i++)
         {
-            _store.Reset(i, GeneticParameters.Default, _topology, _atlas);
+            _store.Reset(i, GeneticParameters.Neutral, _topology, _atlas);
             _store.SetLevel(i, 0, 40f, 0f);
         }
         var cycle = _store.ColonyCycle;
@@ -304,7 +307,9 @@ public class SkillGraphAgentTests
             int rootEdges = CountEdges(topology);
 
             var solver = new SkillGraphSolver();
-            int changes = solver.Step(colony, _store, _atlas, _rules);
+            _store.SetPool(0, _rules.SkillXpInvestStep, in SimulationRules.Frame);
+            int changes = solver.Step(colony, members, _store, _atlas, _rules);
+            Assert.AreEqual(0f, _store.XpPool(0));
 
             Assert.Greater(changes, 0);
             Assert.Greater(topology.Revision, revision);
@@ -320,6 +325,103 @@ public class SkillGraphAgentTests
     }
 
     [Test]
+    public void BrainFreeMembersRespondToLocalStressAndSharedColdRegardlessOfOrder()
+    {
+        using var registry = new ColonyRegistry();
+        var colony = registry.Add(float2.zero, null, 2);
+        var agents = new[] { new EntityModel { ManagerIndex = 0 }, new EntityModel { ManagerIndex = 1 } };
+        colony.AddMember(agents[1]);
+        colony.AddMember(agents[0]);
+        agents[1].AddStress(1f);
+        colony.Cold = 1f;
+
+        // A connected graph with equal talents isolates the choice from the random forest.
+        var topology = colony.SkillTopology;
+        var packet = SkillTopologyPacket.Allocate(_atlas.Count);
+        for (int v = 0; v < _atlas.Count; v++) packet.Rows[v] = _atlas.PotentialRow(v);
+        Assert.IsTrue(topology.TryApplyState(in packet, false));
+        var solver = new SkillGraphSolver();
+        for (int pass = 0; pass < 2; pass++)
+        {
+            var talents = _store.Talents;
+            for (int i = 0; i < agents.Length; i++)
+            {
+                _store.Reset(i, Genes(), topology, _atlas);
+                _store.SetPool(i, _rules.SkillXpInvestStep, in SimulationRules.Frame);
+                for (int v = 0; v < _atlas.Count; v++)
+                {
+                    _store.SetLevel(i, v, 1f, SimulationClock.Time);
+                    talents[i * _atlas.Count + v] = 1f;
+                }
+            }
+            solver.Step(colony, agents, _store, _atlas, _rules);
+            for (int i = 0; i < agents.Length; i++)
+            {
+                Assert.AreEqual(0f, _store.XpPool(i));
+                int trained = 0;
+                for (int v = 0; v < _atlas.Count; v++)
+                {
+                    if (_store.Level(i, v) <= 1f) continue;
+                    trained++;
+                    var expected = i == 1 ? SkillNeed.Mind : pass == 0 ? SkillNeed.Thermal : SkillNeed.Craft;
+                    Assert.AreEqual(expected, _atlas.SkillAt(v).Need);
+                }
+                Assert.AreEqual(1, trained);
+            }
+            colony.Cold = 0f;
+            colony.Stats.CraftAttempts = colony.Stats.CraftsScrap = 1;
+            colony.RemapMember(0, 0);
+            colony.RemapMember(1, 1);
+        }
+    }
+
+    [Test]
+    public void FuelShortageOpensAThermalSkillWithOneLink()
+    {
+        using var registry = new ColonyRegistry();
+        var colony = registry.Add(float2.zero, null, 1);
+        var agents = new[] { new EntityModel { ManagerIndex = 0 } };
+        colony.AddMember(agents[0]);
+        colony.UnmetFuel = 1f;
+        int target = 0;
+        while (target < _atlas.Count && _atlas.SkillAt(target).Need != SkillNeed.Thermal) target++;
+        Assert.Less(target, _atlas.Count);
+        int root = math.tzcnt(_atlas.PotentialRow(target));
+        var topology = colony.SkillTopology;
+        var packet = SkillTopologyPacket.Allocate(_atlas.Count);
+        packet.PhiPeak = _rules.SkillEdgeCostScale;
+        Assert.IsTrue(topology.TryApplyState(in packet, false));
+        _store.Reset(0, _atlas.PositionOf(root), topology, _atlas);
+        var talents = _store.Talents;
+        for (int v = 0; v < _atlas.Count; v++) talents[v] = 1f;
+        Assert.IsFalse(_store.CanLearn(0, target, topology));
+        Assert.AreEqual(1, new SkillGraphSolver().Step(colony, agents, _store, _atlas, _rules));
+        Assert.IsTrue(_store.CanLearn(0, target, topology));
+        Assert.AreEqual(0, topology.Available(in SimulationRules.Frame));
+    }
+
+    [Test]
+    [Category("Performance")]
+    public void ColonySelectionDoesNotAllocateOrSpendThePlayersPool()
+    {
+        using var registry = new ColonyRegistry();
+        var colony = registry.Add(float2.zero, null, 1);
+        var agents = new[] { new EntityModel { ManagerIndex = 0 } };
+        colony.AddMember(agents[0]);
+        var solver = new SkillGraphSolver();
+        _store.Reset(0, Genes(), colony.SkillTopology, _atlas);
+        _store.SetPool(0, _rules.SkillXpInvestStep, in SimulationRules.Frame);
+        solver.StepSingle(colony.SkillTopology, 0, 0, _store, _atlas, _rules);
+        Assert.AreEqual(_rules.SkillXpInvestStep, _store.XpPool(0));
+        AllocationAssert.Zero(() =>
+        {
+            _store.SetPool(0, _rules.SkillXpInvestStep, in SimulationRules.Frame);
+            solver.Step(colony, agents, _store, _atlas, _rules);
+        }, 20, "SkillGraphSolver.Step");
+        Assert.AreEqual(0f, _store.XpPool(0));
+    }
+
+    [Test]
     public void SolverDoesNothingWithoutMembersOrPoints()
     {
         var registry = new ColonyRegistry();
@@ -327,13 +429,15 @@ public class SkillGraphAgentTests
         {
             var colony = registry.Add(float2.zero, null, 8);
             var solver = new SkillGraphSolver();
+            var members = new EntityModel[1];
             int revision = colony.SkillTopology.Revision;
-            Assert.AreEqual(0, solver.Step(colony, _store, _atlas, _rules));
+            Assert.AreEqual(0, solver.Step(colony, members, _store, _atlas, _rules));
 
             var member = new EntityModel { ManagerIndex = 0 };
+            members[0] = member;
             colony.AddMember(member);
             _store.Reset(0, Genes(), colony.SkillTopology, _atlas);
-            Assert.AreEqual(0, solver.Step(colony, _store, _atlas, _rules));
+            Assert.AreEqual(0, solver.Step(colony, members, _store, _atlas, _rules));
             Assert.AreEqual(revision, colony.SkillTopology.Revision);
         }
         finally
@@ -343,6 +447,7 @@ public class SkillGraphAgentTests
     }
 
     [Test]
+    [Category("Performance")]
     public void XpAwardNeverAllocates()
     {
         _store.Reset(0, Genes(), _topology, _atlas);
@@ -362,7 +467,7 @@ public class SkillGraphAgentTests
     {
         _store.Reset(0, Genes(), _topology, _atlas);
         Assert.AreEqual(0, SkillGraphXp.Award(_store, 0, -1, 1f, _topology, _atlas, in SimulationRules.Frame));
-        Assert.AreEqual(0, SkillGraphXp.Award(_store, 0, ActionCatalog.Count, 1f, _topology, _atlas, in SimulationRules.Frame));
+        Assert.AreEqual(0, SkillGraphXp.Award(_store, 0, (int)SkillEvent.Count, 1f, _topology, _atlas, in SimulationRules.Frame));
         Assert.AreEqual(0, SkillGraphXp.Award(_store, 0, (int)EntityAction.Idle, 1f, _topology, _atlas, in SimulationRules.Frame));
         for (int v = 0; v < _atlas.Count; v++) Assert.AreEqual(0f, _store.Peak(0, v));
     }
@@ -373,7 +478,7 @@ public class SkillGraphAgentTests
         _store.Reset(0, Genes(), _topology, _atlas);
         int root = _store.Root(0);
         int action = -1;
-        for (int a = 0; a < ActionCatalog.Count && action < 0; a++)
+        for (int a = 0; a < (int)SkillEvent.Count && action < 0; a++)
             if (_atlas.TryGetXpRange(a, out int start, out int length))
                 for (int i = 0; i < length; i++)
                     if (_atlas.XpSourceAt(start + i).Skill == root) action = a;
@@ -381,6 +486,7 @@ public class SkillGraphAgentTests
 
         for (int k = 0; k < 30; k++) SkillGraphXp.Award(_store, 0, action, k, _topology, _atlas, in SimulationRules.Frame);
         Assert.Greater(_store.Peak(0, root), 0f);
+        Assert.Greater(_store.XpPool(0), 0f);
     }
 
     private static int CountEdges(SkillGraphTopology t)

@@ -61,6 +61,7 @@
             #pragma target 3.5
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Assets/Shaders/Include/SkyColor.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
                 half3 _SkyTint;
@@ -131,25 +132,30 @@
                     : normalize(_MoonDirection.xyz);
             }
 
-            half3 ACESFilm(half3 x)
+            SkyParams SkyOfMaterial()
             {
-                half a = 2.51h;
-                half b = 0.03h;
-                half c = 2.43h;
-                half d = 0.59h;
-                half e = 0.14h;
-                return saturate((x * (a * x + b)) / (x * (c * x + d) + e));
+                SkyParams sky;
+                sky.tint = _SkyTint;
+                sky.tintUpward = _SkyTintUpward;
+                sky.night = _SkyNightColor;
+                sky.nightTint = _NightTintColor;
+                sky.sunColor = _SunColor;
+                sky.fogColor = _FogColor;
+                sky.atmosphereDensity = _AtmosphereDensity;
+                sky.exposure = _Exposure;
+                sky.mieStrength = _MieStrength;
+                sky.mieAnisotropy = _MieAnisotropy;
+                sky.fogDaylightInfluence = _FogDaylightInfluence;
+                sky.lightningSky = _LightningSky;
+                sky.fogPower = _FogPower;
+                sky.fogHeight = _FogHeight;
+                sky.fogBaseHeight = _FogBaseHeight;
+                sky.fogAmount = _FogAmount;
+                sky.fogMinAmount = _FogMinAmount;
+                sky.fogAlpha = _FogAlpha;
+                sky.nightBlend = _NightBlend;
+                return sky;
             }
-
-			float MiePhase(float mu, float g) 
-            {
-                float gg = g * g;
-                
-                float denom_base = 1.0 + gg - 2.0 * g * mu;
-                float rsub = rsqrt(denom_base);
-                return (0.07957747154 * (1.0 - gg)) * (rsub * rsub * rsub);
-            }
-
 
             v2f vert (appdata v) 
             {
@@ -162,71 +168,29 @@
             half4 frag (v2f i) : SV_Target 
             {
                 float3 ray = normalize(i.ray);
-                float3 sunDir = normalize(_MainLightPosition.xyz);
+                float3 sunDir = SkySunDirection();
 
                 float cosTheta = dot(sunDir, ray);
-                
+                SkyParams sky = SkyOfMaterial();
+                SkyAir air = SkyAirAt(sky, ray, sunDir, SkySunLightColor());
+
                 half xSun = pow(
 					saturate(cosTheta),
 					512.0h
 				);
                 half sunFlare = _SunFlare * xSun;
 
-                half3 skyColor = lerp(
-					_SkyTint,
-					_SkyTintUpward,
-					saturate(ray.y)
-				);
-
-				float mu = dot(ray, sunDir);
-				float horizon = 1.0 - saturate(ray.y);
-				float atmosphereDepth = pow(horizon, _AtmosphereDensity);
-
-				float miePhase = MiePhase(mu, _MieAnisotropy);
-				half3 mieColor =
-					_SunColor *
-					miePhase *
-					atmosphereDepth *
-					_MieStrength;
-
-				skyColor += mieColor;
-
-                float y = ray.y;
-                
-                half fog = saturate(exp(_FogPower * (-y / _FogHeight + _FogBaseHeight)) * _FogAmount + _FogMinAmount);
-                fog *= _FogAlpha;
-
-                half t = saturate((0.25 - sunDir.y) * 4.0);
-				half3 sunsetColor = half3(1.0, 0.45, 0.15);
-
-				skyColor =
-					lerp(
-						skyColor,
-						sunsetColor,
-						t * atmosphereDepth
-					);
-
-				half3 ozoneColor = half3(0.45, 0.25, 0.8);
-				float twilight = saturate(-sunDir.y * 5.0);
-
-				skyColor +=
-					ozoneColor *
-					twilight *
-					atmosphereDepth *
-					1.15;
-
                 half daylight = saturate(1.0 + sunDir.y * 2.0 - (1.0 - cosTheta) * 0.06);
 
                 half nightBlend = _NightBlend;
                 half dayBlend   = 1.0h - nightBlend;
-                skyColor = lerp(_SkyNightColor, skyColor, dayBlend);
 
                 half sunDist = sqrt(saturate(2.0 - 2.0 * cosTheta));
                 half sunIntensity = 1.0 - smoothstep(0.0, _SunSize, sunDist);
 
                 sunIntensity *= 1.5;
                 sunIntensity *= sunIntensity;
-                half3 sunColor = _SunColor;
+                half3 sunColor = air.discColor;
 
                 sunColor *= sunIntensity;
                 half3 moonColor = (half3)0.0;
@@ -261,7 +225,7 @@
 					float sqDist = dot(f, f);
 					float star = smoothstep(_StarBrightness * _StarBrightness, 0.0, sqDist) * br;
 					star *= saturate(1.0 - saturate(frac(br * 10000.0 + _Time.w) - 0.3) * _StarBlinking);
-					star = saturate(star * (1.0 - fog) - moonFlare * 25.0 - dayBlend * dayBlend * 64.0);
+					star = saturate(star * (1.0 - air.fog) - moonFlare * 25.0 - dayBlend * dayBlend * 64.0);
 
 					starColor = star * lerp(_StarDarkColor, _StarBrightColor, br);
 					starColor *= starColor;
@@ -271,18 +235,9 @@
                 sunColor *= sunVisibility;
                 sunFlareColor *= sunVisibility;
 
-                half3 col = skyColor + sunColor + sunFlareColor * 0.5 + (moonColor + starColor) * saturate(ray.y + 0.2);
+                half3 col = air.color + sunColor + sunFlareColor * 0.5 + (moonColor + starColor) * saturate(ray.y + 0.2);
 
-                half3 skyTint = half3(1.0, 1.0, 1.0 - t);
-                skyTint = lerp(_NightTintColor, skyTint, dayBlend);
-                
-                half3 fogColor = _FogColor;
-                half3 fogSkyTint = lerp(1.0, skyTint, _FogDaylightInfluence);
-                col = lerp(col, fogColor * fogSkyTint, fog);
-
-                col += half3(0.55, 0.62, 0.9) * (_LightningFlash * _LightningSky);
-
-                col = ACESFilm(col * _Exposure);
+                col = SkyFinish(sky, air, col, _LightningFlash);
 
                 return half4(col, 1.0);
             }

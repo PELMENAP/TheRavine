@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using Unity.Mathematics;
 
+[Category("Core")]
 public class NestIdleTests
 {
     private SimulationRules _rules;
@@ -86,6 +87,7 @@ public class NestIdleTests
     }
 
     [Test]
+    [Category("Performance")]
     public void IdleNestTickAllocatesNothing()
     {
         var nest = new NestState(float2.zero);

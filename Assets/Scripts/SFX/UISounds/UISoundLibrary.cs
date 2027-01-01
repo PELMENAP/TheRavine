@@ -6,7 +6,11 @@ using UnityEngine;
 public class UISoundLibrary : ScriptableObject
 {
     [SerializeField] private UISoundData[] sounds;
-    
+    [SerializeField, HideInInspector] private int boundRevision;
+
+    // The set of imported clips that SoundBindingSetup has already offered to this library.
+    public int BoundRevision => boundRevision;
+
     private Dictionary<UISoundType, UISoundData> soundMap;
 
     private void OnEnable()
@@ -16,7 +20,8 @@ public class UISoundLibrary : ScriptableObject
 
     private void BuildLookup()
     {
-        soundMap = new Dictionary<UISoundType, UISoundData>(sounds.Length);
+        soundMap = new Dictionary<UISoundType, UISoundData>(sounds != null ? sounds.Length : 0);
+        if (sounds == null) return;
         foreach (var data in sounds)
             soundMap[data.Type] = data;
     }
@@ -30,7 +35,7 @@ public class UISoundLibrary : ScriptableObject
     public AudioClip GetRandomClip(UISoundType type)
     {
         var data = GetData(type);
-        if (data == null || data.Clips.Length == 0) return null;
+        if (data == null || data.Clips == null || data.Clips.Length == 0) return null;
         return data.Clips[UnityEngine.Random.Range(0, data.Clips.Length)];
     }
 }
@@ -60,5 +65,7 @@ public enum UISoundType
     Success,
     Error,
     Notification,
-    Terminal
+    Terminal,
+    Coin,
+    Reward
 }

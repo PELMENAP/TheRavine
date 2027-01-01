@@ -7,5 +7,6 @@ public interface ISkillGraphCommands
     bool Prune(int u, int v);
     bool CanRestore(int u, int v);
     bool Restore(int u, int v);
+    bool Invest(int skill);
     bool ToggleAutoMode();
 }

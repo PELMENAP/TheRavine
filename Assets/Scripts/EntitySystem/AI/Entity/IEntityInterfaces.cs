@@ -10,6 +10,7 @@ public interface IEntityMotor
     MoveResult LastMove { get; }
     float DrainEnergy();
     void Stop();
+    void ApplyKnockback(Unity.Mathematics.float2 direction, float speed, float seconds) { }
 }
 
 public interface IEntityDeathHandler

@@ -90,13 +90,22 @@ public sealed partial class SimulationRules
 
     public static void ReleaseVariant()
     {
-        var active = _active;
-        if (active == null || !active.isVariant) return;
+        if (_active != null) _active.ReleaseOwnedVariant();
+    }
 
-        _active = null;
-        var parent = active.lawBase;
-        Destroy(active);
-        if (parent != null && parent.isVariant) Destroy(parent);
+    internal void ReleaseOwnedVariant()
+    {
+        if (!isVariant) return;
+        if (ReferenceEquals(_active, this)) Bind(null);
+        var parent = lawBase;
+        DestroyVariant(this);
+        if (parent != null && parent.isVariant && !ReferenceEquals(parent, _active)) DestroyVariant(parent);
+    }
+
+    private static void DestroyVariant(SimulationRules variant)
+    {
+        if (Application.isPlaying) Destroy(variant);
+        else DestroyImmediate(variant);
     }
 
     private void ApplyVariance(float[] m)
@@ -111,7 +120,6 @@ public sealed partial class SimulationRules
         eatEnergyFood = math.max(0f, eatEnergyFood * foodValue);
         largeFoodEnergy = math.max(0f, largeFoodEnergy * foodValue);
 
-        seasonAmplitude = math.clamp(seasonAmplitude * m[(int)VarianceAxis.SeasonAmplitude], 0f, 0.9f);
         seasonPeriod = math.max(60f, seasonPeriod * m[(int)VarianceAxis.SeasonPeriod]);
 
         float starvation = m[(int)VarianceAxis.Starvation];

@@ -11,7 +11,7 @@ Shader "The Ravine/Effects/Fire Smoke"
         _SmokeLife ("Life", Float) = 4.5
         _SmokeSizeMin ("Size Min", Float) = 1.0
         _SmokeSizeMax ("Size Max", Float) = 3.6
-        _SmokeDrift ("Wind Drift", Float) = 1.2
+        _SmokeDrift ("Wind Drift", Float) = 0.5
         _SmokeLinger ("Linger Seconds", Float) = 6
         _PuffsPerSize ("Puffs Per Size", Float) = 3
         _SizeStart ("Start From Size", Range(0, 1)) = 0.7

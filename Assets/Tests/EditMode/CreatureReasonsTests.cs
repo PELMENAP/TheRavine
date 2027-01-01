@@ -1,4 +1,3 @@
-using System;
 using System.Reflection;
 using NUnit.Framework;
 using Unity.Mathematics;
@@ -7,6 +6,7 @@ using UnityEngine;
 using TheRavine.EntityControl;
 using TheRavine.EntityControl.Virology;
 
+[Category("Core")]
 public class CreatureReasonsTests
 {
     private SimulationRules _rules;
@@ -61,7 +61,7 @@ public class CreatureReasonsTests
         stats.En = energy;
         stats.Hp = health;
         var body = new PlayerBody();
-        var genes = GeneticParameters.Default;
+        var genes = GeneticParameters.Neutral;
         body.Configure(in genes, 0f, 0u, stats, new MortalityComponent(stats), null, SimulationRules.Active);
         return body;
     }
@@ -251,6 +251,7 @@ public class CreatureReasonsTests
     }
 
     [Test]
+    [Category("Performance")]
     public void FillingAllReasonsAllocatesNothing()
     {
         var registry = new ColonyRegistry();

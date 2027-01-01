@@ -1,25 +1,11 @@
-using System;
-using System.Collections.Generic;
 using System.Runtime.CompilerServices;
-using Unity.Collections;
-using Unity.Collections.LowLevel.Unsafe;
+using Unity.Mathematics;
 using UnityEngine;
-using UnityEngine.Events;
-
 using TheRavine.Extensions;
-using TheRavine.Base;
-using TheRavine.ObjectControl;
-using TheRavine.EntityControl;
-using TheRavine.Events;
 using TheRavine.ViewControl;
-using R3;
 
 namespace TheRavine.Generator
 {
-    using EndlessGenerators;
-    using TheRavine.Base;
-    using Unity.Mathematics;
-
     public partial class MapGenerator
     {
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -141,6 +127,11 @@ namespace TheRavine.Generator
 
         public int ViewRingOfChunk(long chunkKey) =>
             hasWindow ? ViewRingOf(windowCenter, sector, ViewRingCount, chunkKey) : -1;
+
+        public bool CastsIntoView(long chunkKey) =>
+            hasWindow && SunReach.Contains(
+                BlockOfChunkDelta(Position2Int.GetX(chunkKey) - Position2Int.GetX(windowCenter)),
+                BlockOfChunkDelta(Position2Int.GetY(chunkKey) - Position2Int.GetY(windowCenter)));
 
         public int RingOfChunk(long chunkKey) =>
             hasWindow ? SimRingOf(windowCenter, NalRingCount, chunkKey) : -1;

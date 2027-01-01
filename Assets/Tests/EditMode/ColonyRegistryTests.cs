@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using Unity.Mathematics;
 
+[Category("Core")]
 public class ColonyRegistryTests
 {
     private SimulationRules _rules;

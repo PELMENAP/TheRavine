@@ -6,7 +6,8 @@ using TheRavine.Generator;
 public class ObjectInfo : ScriptableObject
 {
     public const int MaxVisibleRings = 4;
-    public const int MaxLevels = 8;
+    public const int LevelShift = 6;
+    public const int MaxLevels = 1 << LevelShift;
 
     [SerializeField] private ushort id;
     [SerializeField] private GameObject objectPrefab;
@@ -34,6 +35,7 @@ public class ObjectInfo : ScriptableObject
     [SerializeField] private Vector2Int[] additionalOccupiedCells;
     [SerializeField] private bool buildGrid;
     [SerializeField] private PlacementKind placementKind;
+    [SerializeField] private ushort defaultAppearanceId;
     [ConditionalField(nameof(behaviourType), BehaviourType.NAL)]
     [SerializeField] private SpreadPattern onDeathPattern;
 
@@ -61,10 +63,93 @@ public class ObjectInfo : ScriptableObject
     [Header("Fire")]
     [SerializeField] private bool objectCanBurn;
 
+    [Header("Wood")]
+    [Tooltip("What a wood eater can gnaw: a living tree, or dead wood that wears faster. None for anything else, burnable or not.")]
+    [SerializeField] private WoodKind woodKind;
+
     [Header("Held")]
     [SerializeField] private bool emitsWhenHeld;
+    [Tooltip("How long a sound flame lasts in the hands on average; 0 for one that never burns out.")]
+    [Min(0f)]
+    [SerializeField] private float flameSeconds;
+    [Tooltip("The blow of a body that holds it against its bare one.")]
+    [Min(0f)]
+    [SerializeField] private float strikeMul = 1f;
+    [Tooltip("Blows and mined blocks a sound one lasts on average; 0 for a thing that does not wear.")]
+    [Min(0f)]
+    [SerializeField] private float expectedUses;
+    [Tooltip("How heavy one body finds it. 0 derives it from the occupied cells, the levels and the stone size by the rules.")]
+    [Min(0f)]
+    [SerializeField] private float weight;
+
+    [Header("Stone")]
+    [Tooltip("Width of a rock in world units; 0 for anything that is not stone. A body lifts stone no wider than the rules' gather limit and the nest turns it into blocks by volume.")]
+    [Min(0f)]
+    [SerializeField] private float stoneSize;
+
+    [Header("Mining")]
+    [Tooltip("Nobody lifts it by hand: it comes off the ground only when it is mined with a tool.")]
+    [SerializeField] private bool needsTool;
+    [Tooltip("How fast this tool mines, 1 for the time of the rules; 0 for anything that is no mining tool.")]
+    [Min(0f)]
+    [SerializeField] private float mineSpeed;
+
+    [Header("Craft")]
+    [Tooltip("Can go into a craft mix. The weight in the mix is the weight a body finds it to have.")]
+    [SerializeField] private bool isMaterial;
+    [SerializeField] private MaterialVector material;
+    [Tooltip("Heat or nutrition of a unit against the plain fuel or food of the rules.")]
+    [Min(0f)]
+    [SerializeField] private float yieldMul = 1f;
+    [Tooltip("Made by hands only: the ground never sprouts it.")]
+    [SerializeField] private bool isCrafted;
+
+    [Header("Sound")]
+    [Tooltip("Plays the station to whoever is near while it stands.")]
+    [SerializeField] private bool isRadio;
+
+    [Header("Slot machine")]
+    [Tooltip("Takes coins from whoever reaches it while it stands, against the house of its cell.")]
+    [SerializeField] private bool isSlotMachine;
+
+    [Header("Trade")]
+    [Tooltip("Whoever stands beside it may trade on the exchange, without a colony near.")]
+    [SerializeField] private bool isMarketTerminal;
+
+    [Header("Harvest")]
+    [Tooltip("Item object a creature can gather from this object without removing it (e.g. branches from a fallen tree).")]
+    [SerializeField] private ObjectInfo gatherYield;
+    [Tooltip("Units gathered per interaction.")]
+    [Min(1)]
+    [SerializeField] private int gatherAmount = 1;
 
     public ushort Id => id;
+    public float StoneSize => stoneSize;
+    public float Weight => weight;
+    public bool NeedsTool => needsTool;
+    public float MineSpeed => mineSpeed;
+    public bool IsMaterial => isMaterial;
+    public MaterialVector Material => material;
+    public float YieldMul => yieldMul;
+    public bool IsCrafted => isCrafted;
+    public bool IsRadio => isRadio;
+    public bool IsSlotMachine => isSlotMachine;
+    public bool IsMarketTerminal => isMarketTerminal;
+    public ObjectInfo GatherYield => gatherYield;
+    public int GatherAmount => gatherAmount;
+
+    public InventoryItemInfo PickupStack(int units, float yieldMultiplier, bool mined, out int maximum)
+    {
+        if (!mined && CanGather)
+        {
+            maximum = Mathf.CeilToInt(gatherAmount * yieldMultiplier);
+            return gatherYield.InventoryItemInfo;
+        }
+        maximum = units;
+        return inventoryItemInfo;
+    }
+    public bool CanGather => gatherYield != null && gatherAmount > 0 && gatherYield.InventoryItemInfo != null;
+    public WoodKind WoodKind => woodKind;
     public ushort DefaultAmount => defaultAmount;
     public ushort InitialPoolSize => initialPoolSize;
     public InstanceType InstanceType => instanceType;
@@ -78,6 +163,23 @@ public class ObjectInfo : ScriptableObject
     public Vector2Int[] AdditionalOccupiedCells => additionalOccupiedCells;
     public bool BuildGrid => buildGrid;
     public PlacementKind PlacementKind => placementKind;
+    public ushort DefaultAppearanceId => ConstructionForm == ConstructionAppearanceCatalog.Forms.None ? (ushort)0
+        : defaultAppearanceId != 0 ? defaultAppearanceId : ConstructionAppearanceCatalog.Stone;
+    public ConstructionAppearanceCatalog.Forms ConstructionForm
+    {
+        get
+        {
+            if (!buildGrid || placementKind != PlacementKind.Construction3D || collisionKind != CollisionKind.Box) return 0;
+            if (defaultAppearanceId == 0 && inventoryItemInfo?.id is not ("SolidBlock" or "SolidBlock2x1x1" or "SolidBlock2x2x2"))
+                return 0;
+            if (levels != collisionSteps.y) return 0;
+            if (collisionSteps == Vector3Int.one) return ConstructionAppearanceCatalog.Forms.Unit;
+            if (collisionSteps == new Vector3Int(2, 1, 1)) return ConstructionAppearanceCatalog.Forms.Long;
+            if (collisionSteps == new Vector3Int(2, 2, 2)) return ConstructionAppearanceCatalog.Forms.Large;
+            return 0;
+        }
+    }
+
     public SpreadPattern OnDeathPattern => onDeathPattern;
     public SpreadPattern OnPickUpPattern => onPickUpPattern;
     public byte VisibleRings => (byte)Mathf.Clamp(visibleRings, 0, MaxVisibleRings);
@@ -89,6 +191,9 @@ public class ObjectInfo : ScriptableObject
     public CollisionKind CollisionKind => collisionKind;
     public bool ObjectCanBurn => objectCanBurn;
     public bool EmitsWhenHeld => emitsWhenHeld;
+    public float FlameSeconds => flameSeconds;
+    public float StrikeMul => strikeMul;
+    public float ExpectedUses => expectedUses;
 
     public CollisionShape BakeCollision(float buildStep, float levelHeight)
     {
@@ -109,21 +214,46 @@ public class ObjectInfo : ScriptableObject
     public bool HasLifecycle => behaviourType == BehaviourType.NAL || behaviourType == BehaviourType.GROW || decaySeconds > 0f;
 
 #if UNITY_EDITOR
-    public void EditorAssignId(ushort value) => id = value;
-
-    public void EditorAssignCollision(CollisionKind kind, float radius, float height, Vector3 offsetSteps)
+    internal void ConfigurePlacementForTests(InventoryItemInfo item, int height = 1, Vector2Int[] extra = null, bool grid = false)
     {
-        collisionKind = kind;
-        collisionRadius = radius;
-        collisionHeight = height;
-        collisionOffsetSteps = offsetSteps;
+        instanceType = InstanceType.Interactable;
+        inventoryItemInfo = item;
+        levels = height;
+        additionalOccupiedCells = extra;
+        buildGrid = grid;
     }
+
+    internal void ConfigureFoodForTests(FoodKind kind, bool edible = true)
+    {
+        isFood = edible;
+        foodKind = kind;
+    }
+
+    internal void ConfigureNaturalFoodForTests(InventoryItemInfo item)
+    {
+        defaultAmount = 1;
+        isFood = true;
+        inventoryItemInfo = item;
+        behaviourType = BehaviourType.NAL;
+    }
+
+    public void EditorAssignId(ushort value) => id = value;
 
     public void EditorAssignCanBurn(bool value) => objectCanBurn = value;
 
     public void EditorAssignEmitsWhenHeld(bool value) => emitsWhenHeld = value;
 
     public void EditorAssignBuildGrid(bool value) => buildGrid = value;
+
+    public void EditorAssignWood(WoodKind value) => woodKind = value;
+
+    public void EditorAssignEvolution(ObjectInfo value) => evolutionStep = value;
+
+    public void EditorAssignGather(ObjectInfo yield, int amount = 1)
+    {
+        gatherYield = yield;
+        gatherAmount = Mathf.Max(1, amount);
+    }
 #endif
 }
 
@@ -154,3 +284,5 @@ public enum FarMode : byte
 }
 
 public enum FoodKind : byte { Plant = 0, Toxic = 1, Large = 2, Meat = 3 }
+
+public enum WoodKind : byte { None = 0, Living = 1, Dead = 2 }

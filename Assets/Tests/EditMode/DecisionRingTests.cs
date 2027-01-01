@@ -1,5 +1,6 @@
 using NUnit.Framework;
 
+[Category("Core")]
 public class DecisionRingTests
 {
     [TestCase(8)]
@@ -90,6 +91,7 @@ public class DecisionRingTests
     }
 
     [Test]
+    [Category("Performance")]
     public void RingOperationsDoNotAllocate()
     {
         var ring = new DecisionRing(16, 8, 4);

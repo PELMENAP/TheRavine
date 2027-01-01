@@ -1,5 +1,6 @@
 using NUnit.Framework;
 
+[Category("Core")]
 public class CorpseBiteTests
 {
     [Test]

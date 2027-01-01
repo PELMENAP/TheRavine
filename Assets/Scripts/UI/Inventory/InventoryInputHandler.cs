@@ -9,19 +9,22 @@ namespace TheRavine.Inventory
 {
     public class InventoryInputHandler : MonoBehaviour
     {
-        [SerializeField] private GameObject grid, mobileInput;
-        [SerializeField] private RectTransform activeCellIndicator;
+        public event Action<bool> ShownChanged;
+        public Func<bool> DismissChild { private get; set; }
         [SerializeField] private InputActionReference enterToggleAction, quitToggleAction, selectSlot;
         private PlayerEntity playerData;
         public int ActiveCellIndex {get; private set;}
         private bool isInventoryActive;
+        private int hotbarSize;
 
         public event Action<int> OnActiveCellChanged;
 
         private ActionMapController actionMapController;
-        public void RegisterInput(PlayerEntity playerData)
+        public void RegisterInput(PlayerEntity playerData, int hotbarSize)
         {
             if (this.playerData != null) UnregisterInput();
+            UiFocus.DismissRequested += Dismiss;
+            FightButtonsLauncher.InventoryRequested += Toggle;
             enterToggleAction.action.performed += ToggleInventory;
             quitToggleAction.action.performed += ToggleInventory;
             selectSlot.action.performed += HandleDigitInput;
@@ -30,39 +33,53 @@ namespace TheRavine.Inventory
 
             this.playerData = playerData;
 
-            ActiveCellIndex = 1;
+            this.hotbarSize = hotbarSize;
+            ActiveCellIndex = hotbarSize == 0 ? 0 : 1;
 
-            grid.SetActive(false);
+            ShownChanged?.Invoke(false);
         }
 
         public void UnregisterInput()
         {
-            if (isInventoryActive)
-            {
-                isInventoryActive = false;
-                if (playerData != null && !playerData.IsDisposed && actionMapController.IsActive("Inventory"))
-                {
-                    actionMapController.SwitchToGameplay();
-                    playerData.SetControlMode(PlayerControlMode.Active);
-                }
-                if (grid != null) grid.SetActive(false);
-                if (mobileInput != null) mobileInput.SetActive(true);
-            }
+            UiFocus.DismissRequested -= Dismiss;
+            Dismiss();
             playerData = null;
+            FightButtonsLauncher.InventoryRequested -= Toggle;
             enterToggleAction.action.performed -= ToggleInventory;
             quitToggleAction.action.performed -= ToggleInventory;
             selectSlot.action.performed -= HandleDigitInput;
+        }
+
+        private void Dismiss()
+        {
+            bool wasOpen = isInventoryActive;
+            isInventoryActive = false;
+            UiFocus.Set(this, false);
+            if (!wasOpen) return;
+            if (UiFocus.Free && actionMapController != null && actionMapController.IsActive("Inventory"))
+            {
+                actionMapController.SwitchToGameplay();
+                if (playerData != null && !playerData.IsDisposed)
+                    playerData.SetControlMode(PlayerControlMode.Active);
+            }
+            ShownChanged?.Invoke(false);
         }
 
         private void OnDestroy() => UnregisterInput();
 
         private void ToggleInventory(InputAction.CallbackContext context)
         {
-            if (playerData == null || playerData.IsDisposed) return;
-            if (!isInventoryActive && (!actionMapController.IsGamePlayActive() ||
-                playerData.ControlMode != PlayerControlMode.Active)) return;
+            if (isInventoryActive && UiFocus.Owns(this) && DismissChild?.Invoke() == true) return;
+            Toggle();
+        }
 
+        public void Toggle()
+        {
+            if (playerData == null || playerData.IsDisposed) return;
+            if (!isInventoryActive && (!actionMapController.IsGameplayActive || playerData.ControlMode != PlayerControlMode.Active)) return;
+            if (isInventoryActive ? !UiFocus.Owns(this) : !UiFocus.Free) return;
             isInventoryActive = !isInventoryActive;
+            UiFocus.Set(this, isInventoryActive);
             if (isInventoryActive)
             {
                 playerData.SetControlMode(PlayerControlMode.Suspended);
@@ -74,26 +91,23 @@ namespace TheRavine.Inventory
                 playerData.SetControlMode(PlayerControlMode.Active);
             }
 
-            if (ServiceLocator.GetService<GlobalSettingsController>().GetCurrent().controlType == ControlType.Mobile)
-                mobileInput.SetActive(!isInventoryActive);
-            
-            grid.SetActive(isInventoryActive);
+            ShownChanged?.Invoke(isInventoryActive);
         }
 
         private void HandleDigitInput(InputAction.CallbackContext context)
         {
-            byte newIndex = (byte)context.ReadValue<float>();
-            if (newIndex == ActiveCellIndex || newIndex < 1 || newIndex > 9) 
+            if (PlayerUiInput.CanPlay(playerData))
+                Select((int)context.ReadValue<float>());
+        }
+
+        public void Select(int newIndex)
+        {
+            if (newIndex == ActiveCellIndex || newIndex < 1 || newIndex > hotbarSize)
                 return;
 
             ActiveCellIndex = newIndex;
-            UpdateActiveCellIndicator();
             OnActiveCellChanged?.Invoke(ActiveCellIndex);
         }
 
-        private void UpdateActiveCellIndicator()
-        {
-            activeCellIndicator.anchoredPosition = new Vector2(55 + 120 * (ActiveCellIndex - 1), -50);
-        }
     }
 }

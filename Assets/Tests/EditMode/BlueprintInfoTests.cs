@@ -3,6 +3,7 @@ using NUnit.Framework;
 using TheRavine.ObjectControl;
 using UnityEngine;
 
+[Category("Core")]
 public class BlueprintInfoTests
 {
     private const int Wall = 1;
@@ -162,8 +163,10 @@ public class BlueprintInfoTests
     public void RegistryFindsABlueprintById()
     {
         var blueprint = Make(8, 2, C(0, 0, 0, Wall));
+        Assert.IsFalse(_registry.HasBlueprints);
         _registry.blueprints.Add(blueprint);
         _registry.Rebuild();
+        Assert.IsTrue(_registry.HasBlueprints);
         Assert.AreSame(blueprint, _registry.GetBlueprint(7));
         Assert.IsNull(_registry.GetBlueprint(8));
         Assert.IsNull(_registry.GetBlueprint(0));

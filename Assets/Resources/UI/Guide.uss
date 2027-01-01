@@ -1,0 +1,29 @@
+.guide-row {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 16px;
+    flex-direction: row;
+    justify-content: center;
+}
+
+.guide {
+    max-width: 480px;
+    padding: 12px 16px;
+    flex-direction: column;
+    background-color: var(--ravine-surface-panel);
+}
+
+.guide__reason {
+    font-size: 12px;
+    white-space: normal;
+    color: var(--ravine-ink-secondary);
+}
+
+.guide__act {
+    margin-top: 4px;
+    font-size: 14px;
+    white-space: normal;
+    color: var(--ravine-ink-primary);
+}
+

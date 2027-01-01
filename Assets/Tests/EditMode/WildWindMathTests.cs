@@ -1,7 +1,12 @@
+using System.Collections.Generic;
+using System.Reflection;
 using NUnit.Framework;
+using Unity.Collections;
 using Unity.Mathematics;
 using TheRavine.Generator;
+using UnityEngine;
 
+[Category("Core")]
 public class WildWindMathTests
 {
     private const float Bottom = 3000f;
@@ -52,6 +57,68 @@ public class WildWindMathTests
         Assert.AreEqual(15f, WildWindMath.GustDamage(0f, 40f, 15f, 1f), 1e-5f);
         Assert.AreEqual(3.75f, WildWindMath.GustDamage(20f, 40f, 15f, 0.5f), 1e-5f);
         Assert.AreEqual(0f, WildWindMath.GustDamage(41f, 40f, 15f, 1f), 1e-6f);
+    }
+
+    [TestCase(1)]
+    [TestCase(24)]
+    public void AgentWindPassMatchesUnfilteredDamageAndKeepsReportOrder(int gusts)
+    {
+        var oldRules = SimulationRules.IsBound ? SimulationRules.Active : null;
+        var simulation = TestRules.Bind();
+        var go = new GameObject("wind pass");
+        var map = go.AddComponent<MapGenerator>();
+        var motor = go.AddComponent<SurfaceMotor>();
+        var rules = new WildWindRules { gustCount = gusts, reportCapacity = 3, lowEntropyDamageMul = 1f, highEntropyDamageMul = 1f };
+        using var wind = new WildWindEvent(map, rules);
+        var flags = BindingFlags.Instance | BindingFlags.NonPublic;
+        typeof(WildWindEvent).GetProperty(nameof(WildWindEvent.Active)).SetValue(wind, true);
+        const float step = 0.1f;
+        typeof(WildWindEvent).GetProperty(nameof(WildWindEvent.LastStep)).SetValue(wind, step);
+        var positions = (NativeArray<float3>)typeof(WildWindEvent).GetField("_position", flags).GetValue(wind);
+        for (int i = 0; i < gusts; i++) positions[i] = new float3(0f, Bottom + Fade, i);
+        var points = new[] { new float3(0f, Bottom - 0.1f, 0f), new float3(0f, Bottom, 0f),
+            new float3(rules.gustRadius, Bottom + Fade, 0f), new float3(1f, Bottom + Fade, 0f),
+            new float3(rules.gustRadius + 0.01f, Bottom + Fade, 0f), new float3(0f, Top, 0f), new float3(0f, Top + 0.1f, 0f) };
+        using var agentPositions = new NativeArray<float3>(points, Allocator.Persistent);
+        var agents = new List<EntityModel>(points.Length);
+        try
+        {
+            for (int i = 0; i < points.Length; i++)
+            {
+                var agent = new EntityModel { ManagerIndex = i };
+                var stats = new StatsComponent();
+                stats.FillComponent(500f, 100f);
+                typeof(EntityModel).GetProperty(nameof(EntityModel.Stats)).SetValue(agent, stats);
+                typeof(EntityModel).GetProperty(nameof(EntityModel.Motor)).SetValue(agent, motor);
+                agents.Add(agent);
+            }
+            EntityManager.ApplyWildWind(wind, agents, agentPositions);
+
+            var reports = (NativeArray<float3>)typeof(WildWindEvent).GetField("_reports", flags).GetValue(wind);
+            Assert.AreEqual(3, typeof(WildWindEvent).GetField("_reportCount", flags).GetValue(wind));
+            for (int i = 0; i < 3; i++) Assert.AreEqual(points[i + 1], reports[i]);
+            for (int i = 0; i < points.Length; i++)
+            {
+                float fade = WildWindMath.BandFade(points[i].y, Bottom, Top, Fade);
+                float damage = 0f;
+                for (int g = 0; g < gusts; g++)
+                    damage += WildWindMath.GustDamage(math.distance(points[i], positions[g]), rules.gustRadius, rules.damagePerSecond, fade);
+                Assert.AreEqual(250f - damage * step, agents[i].Stats.Hp, 1e-5f);
+            }
+
+            typeof(WildWindEvent).GetField("_reportCount", flags).SetValue(wind, 0);
+            rules.bandBottom = Top + 1f;
+            rules.bandTop = Top + 2f;
+            EntityManager.ApplyWildWind(wind, agents, agentPositions);
+            Assert.AreEqual(0, typeof(WildWindEvent).GetField("_reportCount", flags).GetValue(wind));
+        }
+        finally
+        {
+            foreach (var agent in agents) agent.Dispose();
+            UnityEngine.Object.DestroyImmediate(go);
+            SimulationRules.Bind(oldRules);
+            UnityEngine.Object.DestroyImmediate(simulation);
+        }
     }
 
     [Test]

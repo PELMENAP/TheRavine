@@ -18,12 +18,27 @@ public interface INeuralModelFactory<out T> where T : ISerializableNeuralModel
 public static class NeuralModelStorage
 {
     private const string DefaultModelsDirectory = "NeuralModels";
+    private const string WorldBrainsFolder = "brains";
+    private const string WorldDebugFolder = "debug";
     private const string ColonySuffix = "_c";
+    private const string SlotSuffix = "_s";
     public const long MaxModelBytes = 128L * 1024 * 1024;
 
-    public static string BaseDirectory => Path.Combine(Application.persistentDataPath, DefaultModelsDirectory);
+    private static string _worldDirectory;
+
+    public static string WorldDirectory => _worldDirectory;
+    public static string BaseDirectory => string.IsNullOrEmpty(_worldDirectory)
+        ? Path.Combine(Application.persistentDataPath, DefaultModelsDirectory)
+        : Path.Combine(_worldDirectory, WorldBrainsFolder);
+    public static string DebugDirectory => string.IsNullOrEmpty(_worldDirectory)
+        ? Path.Combine(Application.persistentDataPath, DefaultModelsDirectory)
+        : Path.Combine(_worldDirectory, WorldDebugFolder);
+
+    public static void SetWorldDirectory(string worldDirectory) => _worldDirectory = worldDirectory;
+    public static void ClearWorldDirectory() => _worldDirectory = null;
 
     public static string ColonyFileName(string baseName, int colonyId) => $"{baseName}{ColonySuffix}{colonyId}";
+    public static string SlotFileName(string baseName, int slotIndex) => $"{baseName}{SlotSuffix}{slotIndex}";
 
     public static bool TryParseColonyId(string fileName, out int colonyId)
     {
@@ -41,7 +56,7 @@ public static class NeuralModelStorage
     
     private static string GetSavePath(string modelType, string fileName)
     {
-        string directory = Path.Combine(Application.persistentDataPath, DefaultModelsDirectory, modelType);
+        string directory = Path.Combine(BaseDirectory, modelType);
         
         if (!Directory.Exists(directory))
         {
@@ -135,7 +150,7 @@ public static class NeuralModelStorage
     public static List<string> GetAllSavedModels<T>() where T : ISerializableNeuralModel
     {
         string modelType = typeof(T).Name;
-        string directory = Path.Combine(Application.persistentDataPath, DefaultModelsDirectory, modelType);
+        string directory = Path.Combine(BaseDirectory, modelType);
         
         if (!Directory.Exists(directory))
         {
@@ -156,7 +171,7 @@ public static class NeuralModelStorage
     
     public static List<string> GetAllModelTypes()
     {
-        string baseDirectory = Path.Combine(Application.persistentDataPath, DefaultModelsDirectory);
+        string baseDirectory = BaseDirectory;
         
         if (!Directory.Exists(baseDirectory))
         {
@@ -207,7 +222,7 @@ public static class NeuralModelStorage
         return await UniTask.RunOnThreadPool(() =>
         {
             string modelType = typeof(T).Name;
-            string directory = Path.Combine(Application.persistentDataPath, DefaultModelsDirectory, modelType);
+            string directory = Path.Combine(BaseDirectory, modelType);
             
             if (!Directory.Exists(directory))
                 return 0;

@@ -1,5 +1,6 @@
 using System.Threading;
 using UnityEngine;
+using UnityEngine.UIElements;
 using System;
 using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
@@ -15,10 +16,10 @@ using TheRavine.SFX.Audio;
 
 namespace TheRavine.Inventory
 {
-    public class UIInventory : MonoBehaviour, ISetAble, IPlacementSource, IInventoryLayoutRules, IInventoryDrain, IInventoryGrant, IItemUse
+    public sealed partial class UIInventory : MonoBehaviour, ISetAble, IPlacementSource, IInventoryLayoutRules, IInventoryDrain, IInventoryGrant
     {
-        [SerializeField] private UIInventorySlot[] activeCells;
-        [SerializeField] private RectTransform cell;
+        [SerializeField] private List<SlotKind> slotKinds = DefaultSlotKinds();
+        [SerializeField, Min(0)] private int pocketSlots = 10;
         [SerializeField] private DataItems dataItems;
         [SerializeField] private CraftService craftService;
         [SerializeField] private UIDragger uIDragger;
@@ -30,11 +31,10 @@ namespace TheRavine.Inventory
         [SerializeField, Range(0f, 1f)] private float ageMature = 0.30f;
         [SerializeField, Range(0f, 1f)] private float ageOld = 0.70f;
         [SerializeField, Range(0f, 1f)] private float ageNearLimit = 0.90f;
-        [SerializeField, Min(0.5f)] private float nestCueSeconds = 2f;
+        [SerializeField, Min(0.5f)] private float actMessageSeconds = 1.5f;
+        [SerializeField] private MineBarStyle mineBarStyle = MineBarStyle.Default;
         [SerializeField] private NestZoneCueSettings nestCue = NestZoneCueSettings.Default;
-#if UNITY_EDITOR || UNITY_ASSERTIONS || UNITY_ENABLE_CHECKS
-        [SerializeField, Min(0)] private int devBlockCount = 100;
-#endif
+        [SerializeField] private WellbeingSettings wellbeingSettings = WellbeingSettings.Default;
 
         private InventoryTester tester;
         private EventDrivenInventoryProxy eventDrivenInventoryProxy;
@@ -47,11 +47,14 @@ namespace TheRavine.Inventory
         private EventBus playerEventBus;
         private WorldEditFeedback feedback;
         private DamageFlash damageFlash;
+        private MineBar mineBar;
         private HudMessage hudMessage;
         private ColdHintPresenter coldHint;
         private AgeMilestonePresenter ageMilestone;
         private ColonyCuePresenter colonyCue;
-        private UIInventorySlot[] uiSlots;
+        private WellbeingPresenter wellbeing;
+        private ColonyActPresenter colonyAct;
+        private UIInventorySlot[] uiSlots, activeCells;
         private bool layoutDirty;
         private double nextLayoutSend;
         private ulong layoutSequence;
@@ -89,49 +92,33 @@ namespace TheRavine.Inventory
             objectSystem = ServiceLocator.GetService<ObjectSystem>();
             worldRegistry = ServiceLocator.GetService<WorldRegistry>();
 
-            var slotList = new List<UIInventorySlot>();
-            var uiSlot = GetComponentsInChildren<UIInventorySlot>();
-            for (int i = 0; i < uiSlot.Length; i++) AddUniqueSlot(slotList, uiSlot[i]);
-            for (int i = 0; i < activeCells.Length; i++)
-            {
-                if (activeCells[i] == null) continue;
-                activeCells[i].SetKind(SlotKind.Hotbar);
-                AddUniqueSlot(slotList, activeCells[i]);
-            }
-            var craftCells = craftService.CraftCells;
-            for (int i = 0; i < craftCells.Count; i++)
-            {
-                if (craftCells[i] == null) continue;
-                craftCells[i].SetKind(SlotKind.Craft);
-                AddUniqueSlot(slotList, craftCells[i]);
-            }
-            if (craftService.ResultCell != null)
-            {
-                craftService.ResultCell.SetKind(SlotKind.CraftResult);
-                AddUniqueSlot(slotList, craftService.ResultCell);
-            }
-
-            var kinds = new SlotKind[slotList.Count];
-            for (int i = 0; i < kinds.Length; i++) kinds[i] = slotList[i].Kind;
-            SlotKinds = kinds;
-
-            eventDrivenInventoryProxy = new EventDrivenInventoryProxy(kinds);
-            ServiceLocator.Register(eventDrivenInventoryProxy);
-            ServiceLocator.Register<IPlacementSource>(this);
-            ServiceLocator.Register<IInventoryLayoutRules>(this);
-            ServiceLocator.Register<IInventoryDrain>(this);
-            ServiceLocator.Register<IInventoryGrant>(this);
-            ServiceLocator.Register<IItemUse>(this);
+            SlotKinds = slotKinds.ToArray();
+            uiSlots = Array.ConvertAll(SlotKinds, kind => new UIInventorySlot(kind));
+            activeCells = Array.FindAll(uiSlots, cell => cell.Kind == SlotKind.Hotbar);
+            eventDrivenInventoryProxy = new EventDrivenInventoryProxy(SlotKinds);
+            if (!ServiceLocator.Register(eventDrivenInventoryProxy) ||
+                !ServiceLocator.Register<IPlacementSource>(this) ||
+                !ServiceLocator.Register<IInventoryLayoutRules>(this) ||
+                !ServiceLocator.Register<IInventoryDrain>(this) ||
+                !ServiceLocator.Register<IInventoryGrant>(this))
+                throw new InvalidOperationException("Duplicate inventory services");
 
             infoManager = new InfoManager(dataItems);
-            uiSlots = slotList.ToArray();
             tester = new InventoryTester(uiSlots, infoManager, eventDrivenInventoryProxy);
-            feedback = new WorldEditFeedback(generator);
-            damageFlash = new DamageFlash();
-            hudMessage = new HudMessage();
+            // The server needs slot layout rules, but has no local HUD or input.
+            if (!GraphicsDeviceAvailability.HasDevice) return UniTask.CompletedTask;
+            BuildView();
+            var worldCues = UiFocus.GameplayLayer(hud.Root);
+            feedback = new WorldEditFeedback(generator, worldCues);
+            damageFlash = new DamageFlash(hud.Root);
+            mineBar = new MineBar(in mineBarStyle, worldCues);
+            EventJournal.Clear();
+            hudMessage = new HudMessage(hud.Root);
             coldHint = new ColdHintPresenter(hudMessage, hintSeconds);
             ageMilestone = new AgeMilestonePresenter(hudMessage, ageMessageSeconds, new[] { ageMature, ageOld, ageNearLimit });
-            colonyCue = new ColonyCuePresenter(hudMessage, nestCueSeconds, in nestCue);
+            colonyCue = new ColonyCuePresenter(in nestCue);
+            wellbeing = new WellbeingPresenter(in wellbeingSettings);
+            colonyAct = new ColonyActPresenter(hudMessage, actMessageSeconds);
             
 
             eventDrivenInventoryProxy.OnInventoryStateChangedEventOnce += OnInventoryStateChanged;
@@ -150,9 +137,9 @@ namespace TheRavine.Inventory
             if (player != null || !WorldAuthority.TryGetLocalClientId(out ulong localId) || candidate is not PlayerEntity local ||
                 local.IsDisposed || local.GetEntityComponent<MainComponent>()?.GetClientID() != localId) return;
             player = local;
-            inventoryInputHandler.RegisterInput(local);
+            inventoryInputHandler.RegisterInput(local, activeCells.Length);
             uIDragger.SetUp(eventDrivenInventoryProxy, local.GetEntityComponent<MainComponent>(), local);
-            craftService.SetUp(infoManager, eventDrivenInventoryProxy, local);
+            craftService.SetUp(infoManager, eventDrivenInventoryProxy, objectSystem, local, OnCraftOutcome, OnCraftForeseen);
             await LoadInventoryDataAsync(local);
         }
 
@@ -175,12 +162,28 @@ namespace TheRavine.Inventory
                 playerEventBus.Unsubscribe<PlaceResultEvent>(OnPlaceResult);
                 playerEventBus.Unsubscribe<DepositResultEvent>(OnDepositResult);
                 playerEventBus.Unsubscribe<EatResultEvent>(OnEatResult);
+                playerEventBus.Unsubscribe<CraftResultEvent>(OnCraftResult);
+                playerEventBus.Unsubscribe<ThingBrokeEvent>(OnThingBroke);
+                playerEventBus.Unsubscribe<TakeApartResultEvent>(OnTakenApart);
+                playerEventBus.Unsubscribe<ForageResultEvent>(OnForageResult);
+                playerEventBus.Unsubscribe<DeedEvent>(OnDeed);
+                playerEventBus.Unsubscribe<MarketResultEvent>(OnMarketResult);
+                playerEventBus.Unsubscribe<MarketGoodsEvent>(OnMarketGoods);
                 playerEventBus.Unsubscribe<PlaceBlueprintResultEvent>(OnBlueprintResult);
                 playerEventBus.Unsubscribe<PickUpResultEvent>(OnPickUpResult);
+                playerEventBus.Unsubscribe<MineEvent>(OnMine);
                 playerEventBus.Unsubscribe<OwnerDamagedEvent>(OnOwnerDamaged);
+                playerEventBus.Unsubscribe<BuildResultEvent>(OnBuildResult);
+                playerEventBus.Unsubscribe<MarkResultEvent>(OnMarkResult);
+                playerEventBus.Unsubscribe<NothingHeldEvent>(OnNothingHeld);
+                playerEventBus.Unsubscribe<RestResultEvent>(OnRestResult);
+                playerEventBus.Unsubscribe<CourtResultEvent>(OnCourtResult);
+                playerEventBus.Unsubscribe<CourtOutcomeEvent>(OnCourtOutcome);
                 playerEventBus.Unsubscribe<BodyChangedEvent>(OnBodyChanged);
                 playerEventBus = null;
             }
+            wellbeing?.Reset();
+            mineBar?.Hide();
             inventoryInputHandler.UnregisterInput();
             uIDragger.BreakUp();
             craftService.BreakUp();
@@ -191,16 +194,33 @@ namespace TheRavine.Inventory
             tester.SetDataFromSerializableList(Array.Empty<SerializableInventorySlot>());
         }
 
-        private static void AddUniqueSlot(List<UIInventorySlot> list, UIInventorySlot slot)
+        // Indices in existing profiles follow the former Inventory hierarchy, then the hotbar.
+        private static List<SlotKind> DefaultSlotKinds()
         {
-            if (!list.Contains(slot)) list.Add(slot);
+            var kinds = new List<SlotKind> { SlotKind.CraftResult };
+            Add(SlotKind.Craft, CraftMix.MaxParts);
+            Add(SlotKind.CraftSpare, 8 - CraftMix.MaxParts);
+            Add(SlotKind.Bag, 50);
+            Add(SlotKind.Artifact, 8);
+            kinds.Add(SlotKind.Head);
+            kinds.Add(SlotKind.Chest);
+            kinds.Add(SlotKind.Legs);
+            kinds.Add(SlotKind.Boots);
+            Add(SlotKind.Bag, 10);
+            Add(SlotKind.Hotbar, 8);
+            return kinds;
+
+            void Add(SlotKind kind, int count)
+            {
+                for (int i = 0; i < count; i++) kinds.Add(kind);
+            }
         }
 
         private async UniTask LoadInventoryDataAsync(PlayerEntity playerData)
         {
             await UniTask.WaitUntil(() => !ReferenceEquals(player, playerData) || playerData.IsDisposed || playerData.ProfileInventoryReady ||
                 playerData.ProfileFailed, cancellationToken: sessionToken);
-            if (playerData.ProfileFailed) throw new InvalidOperationException("Player profile unavailable");
+            if (playerData.ProfileFailed) throw new InvalidOperationException("Профиль игрока недоступен");
             if (!ReferenceEquals(player, playerData) || playerData.IsDisposed) return;
             if (playerData.IsRemoteOwner)
             {
@@ -208,7 +228,7 @@ namespace TheRavine.Inventory
                     tester.SetDataFromSerializableList(playerData.ProfileInventory);
                 else if (!tester.SetLegacyData(playerData.ProfileInventory))
                 {
-                    throw new InvalidOperationException("Legacy inventory does not fit the available storage");
+                    throw new InvalidOperationException("Недостаточно места для старого инвентаря");
                 }
             }
             else if (worldRegistry.HasLoadedWorld)
@@ -216,24 +236,14 @@ namespace TheRavine.Inventory
                 var state = worldRegistry.GetCurrentState();
                 if (state.starterKitIssued != true)
                 {
-                    tester.FillSlots(true);
-                    worldRegistry.UpdateState(s =>
-                    {
-                        s.starterKitIssued = true;
-                        s.inventory = tester.Serialize();
-                    });
-                    await worldRegistry.SaveCurrentWorldAsync();
-                    sessionToken.ThrowIfCancellationRequested();
-                    if (!ReferenceEquals(player, playerData) || playerData.IsDisposed) return;
-                    logger.LogInfo("[UIInventory] Начальное состояние сохранено");
+                    // Bootstrap persists this together with the profile once the population is ready.
+                    worldRegistry.PrepareStarterInventory(tester.Serialize());
                 }
                 else
                 {
-                    tester.SetDataFromSerializableList(playerData.ProfileInventory ?? state.inventory);
+                    tester.SetDataFromSerializableList(worldRegistry.StarterSavePending
+                        ? state.inventory : playerData.ProfileInventory ?? state.inventory);
                 }
-#if UNITY_EDITOR || UNITY_ASSERTIONS || UNITY_ENABLE_CHECKS
-                GrantDevBlocks();
-#endif
             }
 
             if (!ReferenceEquals(player, playerData) || playerData.IsDisposed) return;
@@ -244,28 +254,27 @@ namespace TheRavine.Inventory
             playerEventBus.Subscribe<PlaceResultEvent>(OnPlaceResult);
             playerEventBus.Subscribe<DepositResultEvent>(OnDepositResult);
             playerEventBus.Subscribe<EatResultEvent>(OnEatResult);
+            playerEventBus.Subscribe<CraftResultEvent>(OnCraftResult);
+            playerEventBus.Subscribe<ThingBrokeEvent>(OnThingBroke);
+            playerEventBus.Subscribe<TakeApartResultEvent>(OnTakenApart);
+            playerEventBus.Subscribe<ForageResultEvent>(OnForageResult);
+            playerEventBus.Subscribe<DeedEvent>(OnDeed);
+            playerEventBus.Subscribe<MarketResultEvent>(OnMarketResult);
+            playerEventBus.Subscribe<MarketGoodsEvent>(OnMarketGoods);
             playerEventBus.Subscribe<PlaceBlueprintResultEvent>(OnBlueprintResult);
             playerEventBus.Subscribe<PickUpResultEvent>(OnPickUpResult);
+            playerEventBus.Subscribe<MineEvent>(OnMine);
             playerEventBus.Subscribe<OwnerDamagedEvent>(OnOwnerDamaged);
             playerEventBus.Subscribe<BodyChangedEvent>(OnBodyChanged);
+            playerEventBus.Subscribe<BuildResultEvent>(OnBuildResult);
+            playerEventBus.Subscribe<MarkResultEvent>(OnMarkResult);
+            playerEventBus.Subscribe<NothingHeldEvent>(OnNothingHeld);
+            playerEventBus.Subscribe<RestResultEvent>(OnRestResult);
+            playerEventBus.Subscribe<CourtResultEvent>(OnCourtResult);
+            playerEventBus.Subscribe<CourtOutcomeEvent>(OnCourtOutcome);
+            craftService.OnInventoryCraftCheck(this);
+            RefreshInspection();
         }
-
-#if UNITY_EDITOR || UNITY_ASSERTIONS || UNITY_ENABLE_CHECKS
-        private void GrantDevBlocks()
-        {
-            if (!Debug.isDebugBuild) return;
-            int index = inventoryInputHandler.ActiveCellIndex - 1;
-            InventorySlot preferred = index >= 0 && index < activeCells.Length && activeCells[index] != null ? activeCells[index].slot : null;
-            for (int i = 0; i < DevBlockGrant.ItemIds.Length; i++)
-            {
-                IInventoryItemInfo info = infoManager.FindInfo(DevBlockGrant.ItemIds[i]);
-                if (info == null) continue;
-
-                int granted = DevBlockGrant.TopUp(eventDrivenInventoryProxy, this, info, amount => infoManager.GetInventoryItem(info.id, amount), devBlockCount, i == 0 ? preferred : null);
-                if (granted > 0) logger.LogInfo($"[UIInventory] Dev grant: {granted} {info.id}");
-            }
-        }
-#endif
 
         private bool TryGetActiveCell(out UIInventorySlot cell)
         {
@@ -277,7 +286,7 @@ namespace TheRavine.Inventory
             }
 
             cell = activeCells[index];
-            return cell != null && cell.slot != null && !cell.slot.isEmpty;
+            return cell.slot != null && !cell.slot.isEmpty;
         }
 
         public bool HasPlaceableInActiveCell() =>
@@ -304,12 +313,63 @@ namespace TheRavine.Inventory
         {
             get
             {
-                if (objectSystem == null || !TryGetActiveCell(out UIInventorySlot cell)) return -1;
-                GameObject prefab = cell.slot.item.info.prefab;
-                if (prefab == null || !objectSystem.TryGetIdByPrefab(prefab, out int objectId)) return -1;
-                ObjectInfo info = objectSystem.GetInfo(objectId);
-                return info != null && info.EmitsWhenHeld ? info.Id : -1;
+                ObjectInfo info = GetActiveInfo();
+                return HeldFlame.HasUse(info) ? info.Id : -1;
             }
+        }
+
+        public int ActiveFoodObjectId =>
+            TryGetActiveCell(out UIInventorySlot cell) && TryResolveEdible(cell.slot.item.info, out int id) ? id : -1;
+
+        public int ActiveSlotIndex => TryGetActiveCell(out UIInventorySlot cell) ? IndexOfSlot(cell.slot) : -1;
+        private int IndexOfSlot(InventorySlot slot)
+        {
+            var slots = eventDrivenInventoryProxy.Slots;
+            for (int i = 0; i < slots.Count; i++)
+                if (ReferenceEquals(slots[i], slot)) return i;
+            return -1;
+        }
+
+        public ItemQuality ActiveHeldQuality => TryGetActiveCell(out UIInventorySlot cell) ? cell.slot.quality : ItemQuality.Sound;
+
+        public int ActiveMinerObjectId
+        {
+            get
+            {
+                ObjectInfo info = GetActiveInfo();
+                return MiningLaw.IsTool(info) ? info.Id : -1;
+            }
+        }
+
+        private ObjectInfo GetActiveInfo()
+        {
+            if (objectSystem == null || !TryGetActiveCell(out UIInventorySlot cell)) return null;
+            GameObject prefab = cell.slot.item.info.prefab;
+            return prefab != null && objectSystem.TryGetIdByPrefab(prefab, out int objectId) ? objectSystem.GetInfo(objectId) : null;
+        }
+
+        public bool HasRoomFor(int objectId, int amount)
+        {
+            IInventoryItemInfo info = objectSystem?.GetInfo(objectId)?.InventoryItemInfo;
+            return info != null && amount <= pickUpReservation.Available(info, eventDrivenInventoryProxy);
+        }
+
+        private void OnMine(AEntity entity, MineEvent e)
+        {
+            if (!(e.Seconds > 0f) || !generator.TryGetObject(e.Position, e.Level, out ObjectInstInfo target))
+            {
+                mineBar?.Hide();
+                return;
+            }
+
+            Vector3 top = target.Position;
+            ObjectInfo info = objectSystem.GetInfo(target.PrefabID);
+            if (info != null && generator.Settings != null)
+            {
+                CollisionShape shape = info.BakeCollision(MapGenerator.BuildScale, generator.Settings.levelHeight);
+                top += new Vector3(shape.Offset.x, shape.Bottom + shape.Height, shape.Offset.y);
+            }
+            mineBar?.Show(top, e.Seconds);
         }
 
         public int ActivePlaceableLevels
@@ -349,16 +409,22 @@ namespace TheRavine.Inventory
                 pendingPlaces.RemoveAt(pendingPlaces.Count - 1);
         }
 
-        private void OnOwnerDamaged(AEntity entity, OwnerDamagedEvent e) => damageFlash?.Show();
+        private void OnOwnerDamaged(AEntity entity, OwnerDamagedEvent e)
+        {
+            ChargePanel.Combat(messageSeconds);
+            damageFlash?.Show();
+            EventJournal.Add(HudText.Hurt);
+        }
 
         private void OnBodyChanged(AEntity entity, BodyChangedEvent e)
         {
             ageMilestone?.Reset();
             colonyCue?.Reset();
-            hudMessage?.Show(HudText.Succession(e.Heir, e.Cause), messageSeconds);
+            wheel?.Succession();
+            hudMessage?.Show(HudText.Succession(e.Heir, e.Cause), messageSeconds, rank: HudMessage.Priority.Danger);
         }
 
-        private void PlayEditSound(SoundCue cue, long position, byte level)
+        private void PlayEditSound(SoundCue cue, long position, byte level, SoundSurface material)
         {
             var director = WorldSoundDirector.Instance;
             if (generator == null || director == null || !director.HasListener) return;
@@ -366,47 +432,75 @@ namespace TheRavine.Inventory
             if (!generator.TrySampleHeightBilinear(x, z, out float height)) return;
             if (generator.Settings != null) height = LevelSpace.SnapY(height, level, generator.Settings.levelHeight);
             var request = SoundRequest.Create(cue, new Vector3(x, height, z))
-                .WithSurface(SoundSurface.Unknown, level);
+                .WithSurface(material, level);
             director.Submit(in request);
         }
 
+        private SoundSurface MaterialOf(IInventoryItemInfo info)
+            => objectSystem.TryGetIdByPrefab(info.prefab, out int objectId)
+                ? WorldContactAudio.MaterialOf(objectSystem.GetInfo(objectId))
+                : SoundSurface.Unknown;
+
         private void OnPlaceResult(AEntity entity, PlaceResultEvent e)
         {
-            if (e.Ok) PlayEditSound(SoundCue.PlaceBlock, e.Position, e.Level);
+            if (e.Ok) PlayEditSound(SoundCue.PlaceBlock, e.Position, e.Level, pendingPlaces.Count > 0 ? MaterialOf(pendingPlaces[0].Item.info) : SoundSurface.Unknown);
             else feedback?.Refused(e.Position, WorldEditFeedback.ReasonOf(e.Edit, e.Placement));
             if (pendingPlaces.Count == 0) return;
 
             PendingPlace pending = pendingPlaces[0];
             pendingPlaces.RemoveAt(0);
-            if (!e.Ok)
+            if (!e.Ok && e.Edit != (byte)WorldEditResult.FellApart)
             {
                 logger.LogInfo($"[UIInventory] Размещение в {Position2Int.UnpackToVector(e.Position)} отклонено: {(WorldEditResult)e.Edit}/{(PlacementResult)e.Placement}");
                 return;
             }
             if (pending.Position != e.Position || pending.Level != e.Level) return;
 
+            // The server named the unit it took; the cell it was placed from gives it when it holds such a one.
+            string id = pending.Item.info.id;
+            var quality = new ItemQuality(e.Flaw, e.Defect);
             InventorySlot slot = pending.Cell.slot;
-            if (slot == null || slot.item != pending.Item) return;
-
-            eventDrivenInventoryProxy.ConsumeFromSlot(this, slot, 1);
+            if (slot != null && slot.Holds(id, quality)) eventDrivenInventoryProxy.ConsumeFromSlot(this, slot, 1);
+            else InventoryMirror.Consume(eventDrivenInventoryProxy, this, id, 1, quality);
         }
 
-        public bool TryReserveObjects(ReadOnlySpan<int> objectIds, ReadOnlySpan<int> counts)
+        public int AvailableSound(int objectId)
+        {
+            if (objectSystem == null || eventDrivenInventoryProxy == null) return -1;
+            string id = ItemIdOf(objectId);
+            if (id == null) return -1;
+            int held = eventDrivenInventoryProxy.GetItemAmount(id);
+            int sound = ItemStocks.CountOf(eventDrivenInventoryProxy, id, ItemQuality.Sound);
+            int low = 0, high = sound;
+            while (low < high)
+            {
+                int middle = high - (high - low) / 2;
+                if (spendReservation.FitsSound(id, middle, held, sound)) low = middle;
+                else high = middle - 1;
+            }
+            return low;
+        }
+
+        public bool TryReserveObjects(ReadOnlySpan<int> objectIds, ReadOnlySpan<int> counts, bool sound = false)
         {
             if (eventDrivenInventoryProxy == null || objectSystem == null) return false;
             for (int i = 0; i < objectIds.Length; i++)
             {
                 string id = ItemIdOf(objectIds[i]);
-                if (!spendReservation.Fits(id, counts[i], eventDrivenInventoryProxy.GetItemAmount(id))) return false;
+                if (id == null) return false;
+                int held = eventDrivenInventoryProxy.GetItemAmount(id);
+                if (sound
+                    ? !spendReservation.FitsSound(id, counts[i], held, ItemStocks.CountOf(eventDrivenInventoryProxy, id, ItemQuality.Sound))
+                    : !spendReservation.Fits(id, counts[i], held)) return false;
             }
-            for (int i = 0; i < objectIds.Length; i++) spendReservation.Reserve(ItemIdOf(objectIds[i]), counts[i]);
+            for (int i = 0; i < objectIds.Length; i++) spendReservation.Reserve(ItemIdOf(objectIds[i]), counts[i], sound);
             return true;
         }
 
-        public void ReleaseObjects(ReadOnlySpan<int> objectIds, ReadOnlySpan<int> counts)
+        public void ReleaseObjects(ReadOnlySpan<int> objectIds, ReadOnlySpan<int> counts, bool sound = false)
         {
             if (objectSystem == null) return;
-            for (int i = 0; i < objectIds.Length; i++) spendReservation.Release(ItemIdOf(objectIds[i]), counts[i]);
+            for (int i = 0; i < objectIds.Length; i++) spendReservation.Release(ItemIdOf(objectIds[i]), counts[i], sound);
         }
 
         private string ItemIdOf(int objectId) => objectSystem.GetInfo(objectId)?.InventoryItemInfo?.id;
@@ -416,13 +510,48 @@ namespace TheRavine.Inventory
             ReadOnlySpan<int> ids = stackalloc int[] { e.ObjectId };
             ReadOnlySpan<int> one = stackalloc int[] { 1 };
             ReleaseObjects(ids, one);
-            InventoryMirror.Consume(eventDrivenInventoryProxy, this, ItemIdOf(e.ObjectId), InventoryMirror.DepositUnits(e.Result));
+            InventoryMirror.Consume(eventDrivenInventoryProxy, this, ItemIdOf(e.ObjectId), InventoryMirror.DepositUnits(e.Result),
+                new ItemQuality(e.Flaw, e.Defect));
+            colonyAct?.OnDeposit(e.Result);
+        }
+
+        private void OnMarketResult(AEntity entity, MarketResultEvent e)
+        {
+            if (e.Action == (byte)MarketAction.Ended) EventJournal.Add(MarketView.Refusal((MarketResult)e.Result));
+            if (e.Reserved <= 0) return;
+            ReadOnlySpan<int> ids = stackalloc int[] { e.ObjectId };
+            ReadOnlySpan<int> counts = stackalloc int[] { e.Reserved };
+            ReleaseObjects(ids, counts, true);
+            InventoryMirror.Consume(eventDrivenInventoryProxy, this, ItemIdOf(e.ObjectId), e.Taken, ItemQuality.Sound);
+        }
+
+        private void OnMarketGoods(AEntity entity, MarketGoodsEvent e)
+        {
+            IInventoryItemInfo info = objectSystem.GetInfo(e.ObjectId)?.InventoryItemInfo;
+            if (info != null && !TryGrant(info, e.Amount))
+                logger.LogWarning($"[UIInventory] Нет места для {info.id} с биржи × {e.Amount}");
         }
 
         public bool CanUse(IInventoryItemInfo info) => TryResolveEdible(info, out _);
 
-        public bool TryUse(IInventoryItemInfo info) =>
-            player != null && TryResolveEdible(info, out int objectId) && player.RequestEat(objectId);
+        public bool TryUse(InventorySlot slot)
+        {
+            if (player == null || slot == null || slot.isEmpty || !TryResolveEdible(slot.item.info, out int id)) return false;
+            int index = IndexOfSlot(slot);
+            return index >= 0 && player.RequestEat(id, index, slot.quality);
+        }
+
+        public bool CanTakeApart(IInventoryItemInfo info) => TryResolveProduct(info, out _);
+
+        public bool TryTakeApart(IInventoryItemInfo info, ItemQuality quality) =>
+            player != null && TryResolveProduct(info, out int objectId) && player.RequestTakeApart(objectId, quality);
+
+        private bool TryResolveProduct(IInventoryItemInfo info, out int objectId)
+        {
+            objectId = -1;
+            return info != null && info.prefab != null && objectSystem != null && SimulationRules.Frame.CraftEnabled &&
+                objectSystem.TryGetIdByPrefab(info.prefab, out objectId) && CraftCatalog.For(objectSystem.infoRegistry).TryByResult(objectId, out _);
+        }
 
         private bool TryResolveEdible(IInventoryItemInfo info, out int objectId)
         {
@@ -431,13 +560,98 @@ namespace TheRavine.Inventory
             return objectSystem.TryGetIdByPrefab(info.prefab, out objectId) && PlayerEating.IsEdible(objectSystem.GetInfo(objectId));
         }
 
+        private void OnBuildResult(AEntity entity, BuildResultEvent e) => colonyAct?.OnBuild(e.Result);
+
+        private void OnMarkResult(AEntity entity, MarkResultEvent e) => colonyAct?.OnMark(e.Kind, e.Ok);
+
+        private void OnNothingHeld(AEntity entity, NothingHeldEvent e) => colonyAct?.OnNothingHeld();
+
+        private void OnRestResult(AEntity entity, RestResultEvent e) => colonyAct?.OnRest(e.Result);
+
+        private void OnCourtResult(AEntity entity, CourtResultEvent e) => colonyAct?.OnCourt(e.Result);
+
+        private void OnCourtOutcome(AEntity entity, CourtOutcomeEvent e) => colonyAct?.OnBirth(e.Outcome);
+
         private void OnEatResult(AEntity entity, EatResultEvent e)
         {
             ReadOnlySpan<int> ids = stackalloc int[] { e.ObjectId };
             ReadOnlySpan<int> one = stackalloc int[] { 1 };
             ReleaseObjects(ids, one);
-            InventoryMirror.Consume(eventDrivenInventoryProxy, this, ItemIdOf(e.ObjectId), InventoryMirror.EatUnits(e.Result));
+            InventoryMirror.Consume(eventDrivenInventoryProxy, this, ItemIdOf(e.ObjectId), InventoryMirror.EatUnits(e.Result),
+                new ItemQuality(e.Flaw, e.Defect), preferred: e.SourceSlot);
             if (e.Result != (byte)EatResult.Ok) hudMessage?.Show(HudText.EatRefusal(e.Result), messageSeconds);
+        }
+
+        private void OnCraftResult(AEntity entity, CraftResultEvent e)
+        {
+            Span<int> ids = stackalloc int[CraftMix.MaxParts];
+            Span<int> counts = stackalloc int[CraftMix.MaxParts];
+            int parts = Mathf.Min(e.Mix.Count, CraftMix.MaxParts);
+            for (int i = 0; i < parts; i++)
+            {
+                ids[i] = e.Mix.IdAt(i);
+                counts[i] = e.Mix.UnitsAt(i);
+            }
+            ReleaseObjects(ids[..parts], counts[..parts], true);
+            if (!e.Outcome.Refused)
+                for (int i = 0; i < parts; i++)
+                    InventoryMirror.Consume(eventDrivenInventoryProxy, this, ItemIdOf(ids[i]), counts[i] - e.Returned.UnitsOf(ids[i]), ItemQuality.Sound, craftFirst: true);
+            craftService.OnResult(in e.Outcome, e.Mix.TotalUnits, e.Returned.TotalUnits);
+        }
+
+        private void OnThingBroke(AEntity entity, ThingBrokeEvent e)
+        {
+            ObjectInfo info = objectSystem.GetInfo(e.ObjectId);
+            if (info == null || info.InventoryItemInfo == null) return;
+            InventoryMirror.Consume(eventDrivenInventoryProxy, this, info.InventoryItemInfo.id, 1, new ItemQuality(e.Flaw, e.Defect));
+            hudMessage?.Show(HudText.WornOut(info.InventoryItemInfo.title, info.EmitsWhenHeld), messageSeconds);
+        }
+
+        private void OnTakenApart(AEntity entity, TakeApartResultEvent e)
+        {
+            ReadOnlySpan<int> ids = stackalloc int[] { e.ObjectId };
+            ReadOnlySpan<int> one = stackalloc int[] { 1 };
+            ReleaseObjects(ids, one);
+            if (e.Refusal != CraftRefusal.None)
+            {
+                hudMessage?.Show(HudText.CraftRefusalText(e.Refusal), messageSeconds);
+                UISoundSystem.Instance?.PlayDeny();
+                return;
+            }
+
+            InventoryMirror.Consume(eventDrivenInventoryProxy, this, ItemIdOf(e.ObjectId), 1, e.Quality);
+            for (int i = 0; i < e.Returned.Count && i < CraftMix.MaxParts; i++)
+            {
+                IInventoryItemInfo part = objectSystem.GetInfo(e.Returned.IdAt(i))?.InventoryItemInfo;
+                int units = e.Returned.UnitsAt(i);
+                if (part != null && units > 0 && !TryGrant(part, units))
+                    logger.LogWarning($"[UIInventory] Нет места для {part.id} после разборки × {units}");
+            }
+            hudMessage?.Show(HudText.TakenApart(objectSystem.GetInfo(e.ObjectId)?.InventoryItemInfo?.title, e.Returned.TotalUnits), messageSeconds);
+        }
+
+        private void OnCraftForeseen(CraftOutcome expected)
+        {
+            CraftCatalog catalog = CraftCatalog.For(objectSystem.infoRegistry);
+            if (!catalog.TryByNumber(expected.Number, out int index)) return;
+            ref readonly CraftCatalog.Attractor recipe = ref catalog.At(index);
+            hudMessage?.Show(HudText.Foreseen(objectSystem.GetInfo(recipe.ResultId)?.InventoryItemInfo?.title, expected.Match, in recipe), messageSeconds, false);
+        }
+
+        private void OnCraftOutcome(CraftOutcome outcome)
+        {
+            string text = HudText.CraftResult(in outcome, objectSystem.GetInfo(outcome.ResultId)?.InventoryItemInfo?.title, in SimulationRules.Frame);
+            // The readout already says it beside the cells.
+            if (!craftService.ReadoutShown) hudMessage?.Show(text, messageSeconds);
+            else if (!outcome.Refused) EventJournal.Add(text);
+        }
+
+        private void OnForageResult(AEntity entity, ForageResultEvent e) => colonyAct?.OnForage(e.Result);
+
+        private void OnDeed(AEntity entity, DeedEvent e)
+        {
+            hudMessage?.Show(ChronicleView.Recorded(e.Deed), messageSeconds);
+            MusicSystem.Instance?.PlayDeed(ChronicleView.IsGreat(e.Deed));
         }
 
         private void OnBlueprintResult(AEntity entity, PlaceBlueprintResultEvent e)
@@ -450,24 +664,28 @@ namespace TheRavine.Inventory
             int kinds = blueprint.Tally(blueprint.CellCount, ids, counts);
             ReleaseObjects(ids[..kinds], counts[..kinds]);
 
-            kinds = blueprint.Tally(e.Placed, ids, counts);
-            for (int i = 0; i < kinds; i++)
-                InventoryMirror.Consume(eventDrivenInventoryProxy, this, ItemIdOf(ids[i]), counts[i]);
+            // In threes: object id, quality key, units.
+            for (int i = 0; e.Spent != null && i + 2 < e.Spent.Length; i += 3)
+                InventoryMirror.Consume(eventDrivenInventoryProxy, this, ItemIdOf(e.Spent[i]), e.Spent[i + 2], ItemQuality.FromKey(e.Spent[i + 1]));
+            if (e.Edit == (byte)WorldEditResult.FellApart) hudMessage?.Show(HudText.FellApart, messageSeconds);
         }
 
         private void OnInventoryStateChanged(object sender)
         {
             if (player == null) return;
             craftService.OnInventoryCraftCheck(sender);
+            RefreshInspection();
             if (player.IsRemoteOwner) { layoutDirty = true; layoutSequence = 0; nextLayoutSend = 0; }
             SaveInventory();
         }
 
         private void LateUpdate()
         {
+            mineBar?.Tick();
             coldHint?.Tick(player, Time.unscaledTimeAsDouble);
             ageMilestone?.Tick(player, Time.unscaledTimeAsDouble);
             colonyCue?.Tick(player, Time.unscaledTimeAsDouble);
+            wellbeing?.Tick(player, Time.unscaledTimeAsDouble);
             if (!layoutDirty || player == null || !player.IsRemoteOwner || !player.ProfileInventoryReady ||
                 Time.unscaledTimeAsDouble < nextLayoutSend) return;
             if (player.IsInventoryLayoutAcknowledged(layoutSequence)) { layoutDirty = false; return; }
@@ -481,11 +699,19 @@ namespace TheRavine.Inventory
             if (!generator.TryGetObject(e.Position, e.Level, out ObjectInstInfo objectInstInfo)) return;
 
             ObjectInfo data = objectSystem.GetInfo(objectInstInfo.PrefabID);
-            if (data == null || data.InventoryItemInfo == null) return;
+            if (data == null) return;
+            if (data.NeedsTool && !data.CanGather)
+            {
+                if (e.Aimed) feedback?.Refused(e.Position, WorldEditFeedback.ToolRefusal);
+                return;
+            }
 
-            IInventoryItemInfo info = data.InventoryItemInfo;
-            int amount = objectInstInfo.Amount;
-            if (!pickUpReservation.TryReserve(info, amount, eventDrivenInventoryProxy.FreeRoomFor(info))) return;
+            var skills = player.SkillGraph;
+            var info = data.PickupStack(objectInstInfo.Amount, skills != null ? skills.Modifiers.GatherYield : 1f,
+                false, out int amount);
+            if (info == null) return;
+            if (amount > pickUpReservation.Available(info, eventDrivenInventoryProxy) ||
+                !pickUpReservation.TryReserve(info, amount, eventDrivenInventoryProxy.FreeRoomFor(info))) return;
 
             pendingPickUps.Add((e.Position, e.Level), new PendingPickUp { Info = info, Amount = amount });
             if (!player.RequestPickUp(e.Position, e.Level))
@@ -504,9 +730,10 @@ namespace TheRavine.Inventory
                 feedback?.Refused(e.Position, WorldEditFeedback.PickUpRefusal);
                 return;
             }
-            PlayEditSound(SoundCue.Gather, e.Position, e.Level);
 
             ObjectInfo data = objectSystem.GetInfo(e.PrefabId);
+            SoundSurface material = WorldContactAudio.MaterialOf(data);
+            PlayEditSound(material != SoundSurface.Unknown ? SoundCue.Break : SoundCue.Gather, e.Position, e.Level, material);
             if (data == null || data.InventoryItemInfo == null) return;
 
             IInventoryItem item = infoManager.GetInventoryItemByInfo(data.InventoryItemInfo, e.Amount);
@@ -517,11 +744,11 @@ namespace TheRavine.Inventory
                 return;
             }
 
-            if (feedback != null && TryFindSlotRect(data.InventoryItemInfo.id, out RectTransform target))
+            if (feedback != null && TryFindSlotRect(data.InventoryItemInfo.id, out VisualElement target))
                 feedback.FlyIcon(e.Position, data.InventoryItemInfo.spriteIcon, target);
         }
 
-        private bool TryFindSlotRect(string itemId, out RectTransform rect)
+        private bool TryFindSlotRect(string itemId, out VisualElement rect)
         {
             rect = null;
             if (uiSlots == null) return false;
@@ -529,11 +756,11 @@ namespace TheRavine.Inventory
             for (int i = 0; i < uiSlots.Length; i++)
             {
                 UIInventorySlot candidate = uiSlots[i];
-                if (candidate == null || candidate.rectTransform == null || candidate.slot == null || candidate.slot.isEmpty) continue;
+                if (candidate == null || candidate.View == null || candidate.slot == null || candidate.slot.isEmpty) continue;
                 if (candidate.Kind != SlotKind.Bag && candidate.Kind != SlotKind.Hotbar) continue;
-                if (!candidate.gameObject.activeInHierarchy || candidate.slot.item.info.id != itemId) continue;
+                if ((!IsOpen && candidate.Kind != SlotKind.Hotbar) || candidate.slot.item.info.id != itemId) continue;
 
-                rect = candidate.rectTransform;
+                rect = candidate.View;
                 return true;
             }
             return false;
@@ -557,7 +784,8 @@ namespace TheRavine.Inventory
 
         public bool TryGrant(IInventoryItemInfo info, int amount)
         {
-            if (info is not InventoryItemInfo concrete || infoManager == null || eventDrivenInventoryProxy == null) return false;
+            // Until the saved inventory is in (the bus is bound after it), a grant would be overwritten.
+            if (info is not InventoryItemInfo concrete || infoManager == null || eventDrivenInventoryProxy == null || playerEventBus == null) return false;
             IInventoryItem item = infoManager.GetInventoryItemByInfo(concrete, amount);
             return item != null && eventDrivenInventoryProxy.TryToAdd(this, item);
         }
@@ -566,6 +794,7 @@ namespace TheRavine.Inventory
         {
             if (tester == null) return Array.Empty<SerializableInventorySlot>();
             var items = tester.Serialize();
+            craftService.Forget();
             tester.SetDataFromSerializableList(Array.Empty<SerializableInventorySlot>());
             return items;
         }
@@ -579,18 +808,22 @@ namespace TheRavine.Inventory
             feedback = null;
             damageFlash?.Dispose();
             damageFlash = null;
+            mineBar?.Dispose();
+            mineBar = null;
             hudMessage?.Dispose();
             hudMessage = null;
+            ReleaseView();
+            tester?.Dispose();
             coldHint = null;
             ageMilestone = null;
             colonyCue = null;
+            colonyAct = null;
             KinObserver.Clear();
 
             ServiceLocator.Services.Unregister<IPlacementSource>(this);
             ServiceLocator.Services.Unregister<IInventoryLayoutRules>(this);
             ServiceLocator.Services.Unregister<IInventoryDrain>(this);
             ServiceLocator.Services.Unregister<IInventoryGrant>(this);
-            ServiceLocator.Services.Unregister<IItemUse>(this);
             if (eventDrivenInventoryProxy == null) return;
             ServiceLocator.Services.Unregister(eventDrivenInventoryProxy);
             eventDrivenInventoryProxy.OnInventoryStateChangedEventOnce -= OnInventoryStateChanged;

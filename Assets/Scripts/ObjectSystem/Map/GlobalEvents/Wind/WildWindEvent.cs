@@ -72,10 +72,16 @@ namespace TheRavine.Generator
             float fade = WildWindMath.BandFade(position.y, _rules.bandBottom, _rules.bandTop, _rules.fadeWidth);
             if (fade <= 0f) return 0f;
 
+            float radius = _rules.gustRadius;
+            float radiusSq = radius * radius;
             float sum = 0f;
             for (int g = 0; g < _count; g++)
-                sum += WildWindMath.GustDamage(math.distance(position, _position[g]), _rules.gustRadius, _rules.damagePerSecond, fade);
-            return sum;
+            {
+                float distanceSq = math.distancesq(position, _position[g]);
+                if (distanceSq > radiusSq) continue;
+                sum += WildWindMath.GustDamage(math.sqrt(distanceSq), radius, _rules.damagePerSecond, fade);
+            }
+            return sum * WorldEntropy.Lerp(_rules.lowEntropyDamageMul, _rules.highEntropyDamageMul, WorldEntropy.Current);
         }
 
         private float Reach => (_map.NalReach + 0.5f) * MapGenerator.chunkSize;
@@ -112,9 +118,7 @@ namespace TheRavine.Generator
             _accumulator = 0f;
 
             if (_wind == null) ServiceLocator.Services.TryGet(out _wind);
-            WindSampler sampler = _wind != null
-                ? _wind.GetSampler((float)now, _windFallback)
-                : WindField.Constant(float2.zero, 0f, (float)now, _windFallback);
+            WindSampler sampler = WindField.Read(_wind, _map.Events?.Weather, (float)now, _windFallback);
 
             float cruise = _rules.patrolSpeed + sampler.Sample(center).x * _rules.driftScale;
             float maxCruise = _rules.gustSpeed * 0.8f;

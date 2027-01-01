@@ -1,10 +1,8 @@
 using UnityEngine;
 using System;
-using MemoryPack;
 
 namespace TheRavine.Base
 {
-    [MemoryPackable]
     public partial class WorldConfiguration : IEquatable<WorldConfiguration>
     {
         public const float MinTimeScale = 0.1f;
@@ -20,12 +18,26 @@ namespace TheRavine.Base
         public float timeScale = 1.0f;
         public int maxEntityCount = 1000;
         public int maxParticleCount = 500;
-        public bool generateStructures = false;
-        public bool generateRivers = false;
+        public bool generateStructures = true;
+        public bool generateRivers = true;
+        public bool featureKnowledge = true;
+        public bool featureFission = true;
+        public bool featureMateLoci = true;
+        public bool featureStressSources = true;
+        public bool featureSocialRelief = true;
+        public bool featureStressContagion = true;
+        public bool featurePlayerStress = true;
+        public bool featureShelters = true;
+        public bool featureBuildings = true;
+        public bool featureTransplantTrainGuests = true;
+        public bool featurePeriodicGenotype = true;
         public DifficultyLevel difficulty = DifficultyLevel.Normal;
         public long createdTime;
         public long lastModifiedTime;
         public string version = "1.0";
+        // Last on purpose: a world saved before this switch reads it as off.
+        public bool featureEconomy = true;
+        public int startingSettlements = 3;
 
         public WorldConfiguration()
         {
@@ -43,10 +55,23 @@ namespace TheRavine.Base
             maxParticleCount = other.maxParticleCount;
             generateStructures = other.generateStructures;
             generateRivers = other.generateRivers;
+            featureKnowledge = other.featureKnowledge;
+            featureFission = other.featureFission;
+            featureMateLoci = other.featureMateLoci;
+            featureStressSources = other.featureStressSources;
+            featureSocialRelief = other.featureSocialRelief;
+            featureStressContagion = other.featureStressContagion;
+            featurePlayerStress = other.featurePlayerStress;
+            featureShelters = other.featureShelters;
+            featureBuildings = other.featureBuildings;
+            featureTransplantTrainGuests = other.featureTransplantTrainGuests;
+            featurePeriodicGenotype = other.featurePeriodicGenotype;
             difficulty = other.difficulty;
             version = other.version;
             createdTime = other.createdTime;
             lastModifiedTime = other.lastModifiedTime;
+            featureEconomy = other.featureEconomy;
+            startingSettlements = other.startingSettlements;
         }
 
         public WorldConfiguration Clone()
@@ -78,6 +103,19 @@ namespace TheRavine.Base
                    maxParticleCount == other.maxParticleCount &&
                    generateStructures == other.generateStructures &&
                    generateRivers == other.generateRivers &&
+                   featureKnowledge == other.featureKnowledge &&
+                   featureFission == other.featureFission &&
+                   featureMateLoci == other.featureMateLoci &&
+                   featureStressSources == other.featureStressSources &&
+                   featureSocialRelief == other.featureSocialRelief &&
+                   featureStressContagion == other.featureStressContagion &&
+                   featurePlayerStress == other.featurePlayerStress &&
+                   featureShelters == other.featureShelters &&
+                   featureBuildings == other.featureBuildings &&
+                   featureTransplantTrainGuests == other.featureTransplantTrainGuests &&
+                   featurePeriodicGenotype == other.featurePeriodicGenotype &&
+                   startingSettlements == other.startingSettlements &&
+                   featureEconomy == other.featureEconomy &&
                    difficulty == other.difficulty;
         }
 

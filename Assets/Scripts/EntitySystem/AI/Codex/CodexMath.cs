@@ -56,6 +56,23 @@ public static class CodexMath
     public static float VoteGain(float energy, float scale)
         => scale * math.sqrt(math.max(energy, 0f));
 
+    // The support that energy adds for an author who already put prior behind the same push: every part of one total
+    // sums to the square root of the total.
+    public static float StakeGain(float prior, float energy, float scale)
+        => (float)(scale * (math.sqrt((double)math.max(prior, 0f) + math.max(energy, 0f)) - math.sqrt((double)math.max(prior, 0f))));
+
+    // A stake is energy behind a support, so it decays twice as fast as the support that is its square root.
+    public static float StakeDecay(float energy, float rate, float dt) => Decay(energy, 2f * rate, dt);
+
+    // The pushes of a law: two per axis, raising and lowering. Returns how many the delta makes.
+    public static int Pushes(ReadOnlySpan<float> delta, Span<int> pushes)
+    {
+        int n = 0;
+        for (int k = 0; k < delta.Length && n < pushes.Length; k++)
+            if (delta[k] != 0f) pushes[n++] = k * 2 + (delta[k] < 0f ? 1 : 0);
+        return n;
+    }
+
     public static float Decay(float support, float rate, float dt)
         => support * math.exp(-math.max(rate, 0f) * math.max(dt, 0f));
 

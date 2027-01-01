@@ -34,7 +34,7 @@ Brute force is acceptable if it is small and smart.
 ## 4. Integers and Thresholds
 
 - Double or scale coordinates so that checks stay in integers.
-- Compare squared distances, no `sqrt`.
+- For a score `distance * weight` with finite nonnegative weights, rank by `distanceSq * weight * weight` and take the square root of the winning distance only (`SurveyJob`). Check the squared range for overflow and underflow. Compare zero weights, ties and near ties against the direct formula.
 - Saturate counters at a threshold: above it the exact value is not needed, and the state space shrinks.
 - Expensive functions with a small domain go into a table (LUT).
 - Estimate the maximum magnitude of a value before choosing its type. `float` holds integers exactly only up to 2²⁴ ≈ 1.7·10⁷; distant coordinates and large counters go into `int` / `long` or get recentered.

@@ -1,7 +1,9 @@
 using NUnit.Framework;
 using Unity.Mathematics;
+using TheRavine.Base;
 using TheRavine.Generator;
 
+[Category("Core")]
 public class WeatherMathTests
 {
     private static WeatherRules Rules() => new();
@@ -30,15 +32,38 @@ public class WeatherMathTests
     }
 
     [Test]
+    public void DispersedCellDissipatesFromItsOwnEnvelope()
+    {
+        foreach (float age in new[] { 1f, 10f, 24f, 40f, 60f, 80f, 99f })
+        {
+            float dispersed = WeatherMath.DispersedAge(age, 100f);
+            Assert.GreaterOrEqual(dispersed, 60f - 1e-3f);
+            Assert.AreEqual(WeatherMath.Envelope(age, 100f), WeatherMath.Envelope(dispersed, 100f), 1e-3f);
+        }
+        Assert.AreEqual(100f, WeatherMath.DispersedAge(0f, 100f), 1e-3f);
+    }
+
+    [Test]
     public void HeatPeaksAtTheConfiguredPhaseAndWrapsAroundMidnight()
     {
         WeatherRules r = Rules();
-        float peak = WeatherMath.Heat(r.heatPeakPhase, 0f, r);
+        float peak = WeatherMath.Heat(r.heatPhase, 0f, r);
         Assert.AreEqual(1f, peak, 1e-5f);
-        Assert.Less(WeatherMath.Heat(r.heatPeakPhase + 0.5f, 0f, r), 0.01f);
+        Assert.Less(WeatherMath.Heat(r.heatPhase + 0.5f, 0f, r), 0.01f);
         Assert.AreEqual(WeatherMath.Heat(0.99f, 0f, r), WeatherMath.Heat(-0.01f, 0f, r), 1e-5f);
-        Assert.Greater(WeatherMath.Heat(r.heatPeakPhase, 1f, r), WeatherMath.Heat(r.heatPeakPhase + 0.1f, -1f, r));
-        Assert.LessOrEqual(WeatherMath.Heat(r.heatPeakPhase, 1f, r), 1f);
+        Assert.Greater(WeatherMath.Heat(r.heatPhase, 1f, r), WeatherMath.Heat(r.heatPhase + 0.1f, -1f, r));
+        Assert.LessOrEqual(WeatherMath.Heat(r.heatPhase, 1f, r), 1f);
+    }
+
+    [Test]
+    public void ThunderstormsGatherByDayAndFogByNight()
+    {
+        WeatherRules r = Rules();
+        const float noon = (DayConstants.DayStart + DayConstants.DayEnd) * 0.5f;
+        Assert.IsTrue(DayConstants.IsDay(r.heatPhase));
+        Assert.Greater(r.heatPhase, noon);
+        Assert.IsFalse(DayConstants.IsDay(r.chillPhase));
+        Assert.Less(WeatherMath.Heat(r.chillPhase, 0f, r), 0.1f);
     }
 
     [Test]
@@ -46,8 +71,8 @@ public class WeatherMathTests
     {
         WeatherRules r = Rules();
         r.convectivePerHour = 0f;
-        float noon = WeatherMath.SpawnRate(r, r.heatPeakPhase, 0f, false);
-        float night = WeatherMath.SpawnRate(r, r.heatPeakPhase + 0.5f, 0f, false);
+        float noon = WeatherMath.SpawnRate(r, r.heatPhase, 0f, false);
+        float night = WeatherMath.SpawnRate(r, r.heatPhase + 0.5f, 0f, false);
         Assert.AreEqual(r.stratiformPerHour, noon, 1e-4f);
         Assert.AreEqual(noon, night, 1e-6f);
     }
@@ -56,13 +81,13 @@ public class WeatherMathTests
     public void ConvectiveRateFollowsHeatAndStopsInWinter()
     {
         WeatherRules r = Rules();
-        float hot = WeatherMath.ConvectiveRate(r, r.heatPeakPhase, 0f, false);
-        float cool = WeatherMath.ConvectiveRate(r, r.heatPeakPhase + 0.5f, 0f, false);
+        float hot = WeatherMath.ConvectiveRate(r, r.heatPhase, 0f, false);
+        float cool = WeatherMath.ConvectiveRate(r, r.heatPhase + 0.5f, 0f, false);
         Assert.Greater(hot, cool);
-        Assert.AreEqual(0f, WeatherMath.ConvectiveRate(r, r.heatPeakPhase, 0f, true), 1e-6f);
+        Assert.AreEqual(0f, WeatherMath.ConvectiveRate(r, r.heatPhase, 0f, true), 1e-6f);
         Assert.AreEqual(0f, WeatherMath.ChargeGrowth(1f, true, r), 1e-6f);
         Assert.AreEqual(r.stratiformPerHour * r.winterPrecipitation,
-            WeatherMath.SpawnRate(r, r.heatPeakPhase, 0f, true), 1e-4f);
+            WeatherMath.SpawnRate(r, r.heatPhase, 0f, true), 1e-4f);
     }
 
     [Test]
@@ -93,40 +118,6 @@ public class WeatherMathTests
         Assert.AreEqual(0f, WeatherMath.GroundRain(0.7f, 1f, 1f, r), 1e-6f);
         Assert.AreEqual(0f, WeatherMath.GroundRain(0.7f, 1f, 1f, 5f), 1e-6f);
         Assert.Less(WeatherMath.GroundRain(0.7f, 0.8f, 0.8f, r), WeatherMath.GroundRain(0.7f, 0.3f, 0.8f, r));
-    }
-
-    [Test]
-    public void PressureIsNegativeAndDeepestAtTheCentre()
-    {
-        Assert.AreEqual(-5f, WeatherMath.Pressure(0f, 100f, 5f), 1e-6f);
-        Assert.Less(WeatherMath.Pressure(50f, 100f, 5f), 0f);
-        Assert.Greater(WeatherMath.Pressure(50f, 100f, 5f), WeatherMath.Pressure(0f, 100f, 5f));
-        Assert.Greater(WeatherMath.Pressure(300f, 100f, 5f), -1e-3f);
-    }
-
-    [Test]
-    public void GustFrontIsZeroAtTheCentreOutwardAndStrongestNearTheRadius()
-    {
-        Assert.AreEqual(0f, math.length(WeatherMath.GustFront(float2.zero, 100f, 2f)), 1e-6f);
-
-        float2 east = WeatherMath.GustFront(new float2(100f, 0f), 100f, 2f);
-        Assert.Greater(east.x, 0f);
-        Assert.AreEqual(0f, east.y, 1e-5f);
-        Assert.AreEqual(2f, math.length(east), 1e-4f);
-
-        float2 west = WeatherMath.GustFront(new float2(-100f, 0f), 100f, 2f);
-        Assert.AreEqual(-east.x, west.x, 1e-5f);
-
-        float inner = math.length(WeatherMath.GustFront(new float2(50f, 0f), 100f, 2f));
-        float edge = math.length(east);
-        float outer = math.length(WeatherMath.GustFront(new float2(180f, 0f), 100f, 2f));
-        Assert.Less(inner, edge);
-        Assert.Less(outer, edge);
-        Assert.AreEqual(0f, math.length(WeatherMath.GustFront(new float2(WeatherMath.GustReach * 100f, 0f), 100f, 2f)), 1e-5f);
-
-        float2 diagonal = WeatherMath.GustFront(new float2(70f, 70f), 100f, 2f);
-        Assert.AreEqual(diagonal.x, diagonal.y, 1e-5f);
-        Assert.Greater(diagonal.x, 0f);
     }
 
     [Test]

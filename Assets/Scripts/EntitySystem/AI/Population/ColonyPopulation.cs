@@ -25,20 +25,20 @@ public sealed partial class ColonyPopulation
 
     private readonly MotionSystem         _motion;
     private readonly InstinctSystem       _instincts;
-    private readonly SurveySystem         _survey;
     private readonly UtilityPriorSystem   _utility;
     private readonly CasteThresholdSystem _thresholds;
     private readonly SkillGraphStore     _skills;
     private readonly BoidSystem           _boids;
     private readonly EnergyLedger         _ledger;
     private readonly SpeechBus            _speech;
-    private readonly BehaviourDescriptorLog _descriptors;
+    private readonly AgentExperimentLogs   _experimentLogs;
     private readonly NoveltyProgressSystem  _novelty;
     private readonly HelpLog _helpLog;
-    private readonly BehaviourMotifLog _motifs;
     private readonly KnowledgeSystem _knowledge;
+    private readonly AgentRows _rows;
 
     public LifeEventLog LifeLog { get; set; }
+    public WorldEconomy Economy { get; set; }
     public LineageStore Lineage { get; } = new(SimulationRules.Active.LineageCapacity);
 
     private struct PendingJoin
@@ -52,6 +52,7 @@ public sealed partial class ColonyPopulation
     private EntityModel[] _deferredDispose = Array.Empty<EntityModel>();
     private int _deferredCount;
     private int _nextEntityId;
+    internal bool WildFounded;
     private double _nextPredatorTime;
 
     private readonly EntityModel[] _witnesses = new EntityModel[InfectionService.MaxNeighbors];
@@ -75,10 +76,9 @@ public sealed partial class ColonyPopulation
 
     public ColonyPopulation(GameObject prefab, Transform parent, EntityTuning tuning, int maxPopulation, int capacity, float spawnRadius,
         List<EntityModel> entities, ColonyRegistry colonies, ColonyState wild, ColonyFood food, EvolutionService evolution,
-        EntitySpatialGrid grid, MotionSystem motion, InstinctSystem instincts, SurveySystem survey, UtilityPriorSystem utility,
+        EntitySpatialGrid grid, MotionSystem motion, InstinctSystem instincts, UtilityPriorSystem utility,
         CasteThresholdSystem thresholds, SkillGraphStore skills, BoidSystem boids, EnergyLedger ledger, SpeechBus speech, bool spawnNetworkObjects,
-        BehaviourDescriptorLog descriptors = null, NoveltyProgressSystem novelty = null, HelpLog helpLog = null, BehaviourMotifLog motifs = null,
-        KnowledgeSystem knowledge = null)
+        AgentExperimentLogs experimentLogs = null, NoveltyProgressSystem novelty = null, HelpLog helpLog = null, KnowledgeSystem knowledge = null)
     {
         _spawnNetworkObjects = spawnNetworkObjects;
         _prefab        = prefab;
@@ -95,18 +95,19 @@ public sealed partial class ColonyPopulation
         _grid          = grid;
         _motion        = motion;
         _instincts     = instincts;
-        _survey        = survey;
         _utility       = utility;
         _thresholds    = thresholds;
         _skills        = skills;
         _boids         = boids;
         _ledger        = ledger;
         _speech        = speech;
-        _descriptors   = descriptors;
+        _experimentLogs = experimentLogs;
         _novelty       = novelty;
         _helpLog       = helpLog;
-        _motifs        = motifs;
         _knowledge     = knowledge;
+        _rows = new AgentRows(entities, motion, grid,
+            AgentRows.BuildRegistry(instincts, boids, utility, thresholds, skills, speech, experimentLogs, novelty, helpLog, knowledge),
+            capacity);
     }
 
     public void StartPredatorClock(double now) => _nextPredatorTime = now;
@@ -132,7 +133,7 @@ public sealed partial class ColonyPopulation
         }
         catch
         {
-            if (_entities.Contains(model)) RemoveEntitySwapBack(model);
+            if (_rows.RowOf(model) >= 0) RemoveEntitySwapBack(model);
             if (model.Brain == null) ctx.Dispose();
             model.Dispose();
             if (go != null) UnityEngine.Object.Destroy(go);
@@ -143,9 +144,6 @@ public sealed partial class ColonyPopulation
     private void RegisterEntity(GameObject go, EntityModel model, Vector3 position, ColonyState colony, EntityBrainContext ctx,
         IBreeder parent, IBreeder mate, float2? birthVitals, TheRavine.Base.PopulationSnapshot.Agent? saved, uint mateLoci)
     {
-        foreach (var expressible in go.GetComponents<IGeneticPhenotype>())
-            expressible.ApplyGeneticPhenotype(ctx.CoordMLP.Params);
-
         var netObj = go.GetComponent<NetworkObject>();
         var network = NetworkManager.Singleton;
         if (_spawnNetworkObjects && netObj != null && network != null && network.IsServer) netObj.Spawn();
@@ -180,16 +178,19 @@ public sealed partial class ColonyPopulation
             parent.Stats.Hp -= healthCost;
             BookBirth(parent, energyCost, startEnergy, birthVitals.HasValue);
         }
-        else _ledger.Flows.SpawnStart += startEnergy;
+        else
+        {
+            _ledger.Flows.SpawnStart += startEnergy;
+            if (colony.IsWild) _ledger.Flows.WildMigration++;
+            else _ledger.Flows.FreeSpawns++;
+        }
 
         model.Mortality.Died += () => HandleEntityDied(model);
         model.OnReproduceRequest += SpawnChild;
         model.OnJoinColony += QueueJoin;
         model.OnUrgentTick += RaiseTickUrgent;
 
-        model.ManagerIndex = _entities.Count;
-        _motion.SetPosition(model.ManagerIndex, position);
-        _entities.Add(model);
+        _rows.Append(model, position);
         colony.AddMember(model);
         model.SyncCount();
         if (!saved.HasValue) colony.Stats.RecordBirth();
@@ -202,12 +203,16 @@ public sealed partial class ColonyPopulation
         bool muted = rules.SpeechMuteSampling && !colony.IsWild && RavineRandom.RangeFloat() < rules.SpeechMuteFraction;
         model.Speech.SetMuted(muted);
         _speech.Reset(model.ManagerIndex, model.ColonyIndex, model.EntityId, muted, colony.Arm);
-        _descriptors?.Reset(model.ManagerIndex);
-        _motifs?.Reset(model.ManagerIndex);
+        _experimentLogs?.Reset(model.ManagerIndex);
         _novelty?.Reset(model.ManagerIndex);
         _helpLog?.Reset(model.ManagerIndex);
         _knowledge?.Reset(model.ManagerIndex);
-        if (saved.HasValue) model.RestoreHelp(saved.Value);
+        if (saved.HasValue)
+        {
+            model.RestoreHelp(saved.Value);
+            model.RestoreBelief(saved.Value);
+            model.Memory?.Restore(saved.Value);
+        }
         Lineage.Birth(model.EntityId, saved?.Parent ?? parent?.EntityId ?? 0, model.MateId,
             SimulationClock.Time - (saved?.Age ?? 0f), model.MateLoci);
         if (!saved.HasValue)
@@ -223,7 +228,9 @@ public sealed partial class ColonyPopulation
     {
         outcome = BirthOutcome.NotAttempted;
         var colony = parent.Colony;
-        if (parent.IsWild || colony == null) return false;
+        if (colony == null) return false;
+        if (parent.IsWild && (!SimulationRules.Frame.WildBirths || !SimulationRules.Active.ReproductionTransferEnabled
+            || parent is EntityModel { IsJuvenile: true })) return false;
         var rules = SimulationRules.Active;
         if (!BirthRule.CheckParent(parent, HasFreeSlot(colony), rules, out var failure)) return RejectBirth(colony, failure, out outcome);
 
@@ -244,6 +251,7 @@ public sealed partial class ColonyPopulation
 
         if (SpawnEntity(pos, colony, childCtx, parent, mate, birthVitals, null, plan.ChildLoci) != null)
         {
+            if (parent.IsWild) _ledger.Flows.WildBorn++;
             colony.Stats.RecordBirthKind(mate != null);
             outcome = BirthOutcome.Born;
             return true;
@@ -322,6 +330,7 @@ public sealed partial class ColonyPopulation
             var cause = model.Mortality != null ? model.Mortality.Cause : DeathCause.Age;
             model.Colony?.Stats.RecordDeath(model.TimeAlive, cause);
             if (model.IsGuest) model.Colony?.Stats.RecordGuestDeath(model.TimeAlive);
+            model.NoteWillAtDeath();
             HandleLeaderDeath(model);
             BroadcastDeath(model.Colony, model.DeathPosition, model.LineageId, model, cause);
             model.DropHeldObject(model.DeathPosition);
@@ -330,6 +339,7 @@ public sealed partial class ColonyPopulation
             LifeLog?.Death(model, cause);
             Lineage.Death(model.EntityId, SimulationClock.Time);
             RemoveEntitySwapBack(model);
+            Economy?.CreatureDied(model.EntityId, model.Colony);
             Died?.Invoke(model);
 
             if (_deferredCount == _deferredDispose.Length)
@@ -400,46 +410,12 @@ public sealed partial class ColonyPopulation
 
     private void RemoveEntitySwapBack(EntityModel model)
     {
-        int idx = model.ManagerIndex;
-        if (idx < 0) return;
-
-        if ((uint)idx >= (uint)_entities.Count || !ReferenceEquals(_entities[idx], model))
+        if (_rows.RowOf(model) >= 0)
         {
-            idx = _entities.IndexOf(model);
-            if (idx < 0) { model.ManagerIndex = -1; return; }
+            model.ClearCount();
+            if (model.IsGuest && model.Colony != null) model.Colony.GuestCount--;
         }
-
-        model.ClearCount();
-        if (model.IsGuest && model.Colony != null) model.Colony.GuestCount--;
-        model.Colony?.RemoveMember(model, _entities);
-        model.Motor.BindSlot(-1);
-
-        int last = _entities.Count - 1;
-        _motion.RemoveSwapBack(idx, last);
-        if (idx != last)
-        {
-            var moved = _entities[last];
-            _entities[idx]    = moved;
-            moved.ManagerIndex = idx;
-            moved.Colony?.RemapMember(moved.ColonySlot, idx);
-        }
-
-        _instincts.RemoveSwapBack(idx, last);
-        _survey.RemoveSwapBack(idx, last);
-        _boids.RemoveSwapBack(idx, last);
-        _utility.RemoveSwapBack(idx, last);
-        _thresholds.RemoveSwapBack(idx, last);
-        _skills.RemoveSwapBack(idx, last);
-        _speech.RemoveSwapBack(idx, last);
-        _descriptors?.RemoveSwapBack(idx, last);
-        _motifs?.RemoveSwapBack(idx, last);
-        _novelty?.RemoveSwapBack(idx, last);
-        _helpLog?.RemoveSwapBack(idx, last);
-        _knowledge?.RemoveSwapBack(idx, last);
-        _grid.MarkStale();
-        _entities.RemoveAt(last);
-        model.ManagerIndex = -1;
-        model.GridSlot = -1;
+        _rows.Remove(model, model.Colony);
     }
 
     public EntityModel ElectLeader(ColonyState colony)
@@ -491,8 +467,10 @@ public sealed partial class ColonyPopulation
                 colony.ExtinctSince = double.NaN;
                 continue;
             }
+            Economy?.ColonyExtinct(colony);
             if (double.IsNaN(colony.ExtinctSince)) { colony.ExtinctSince = now; continue; }
-            if (now - colony.ExtinctSince < r.ColonyRespawnDelay) continue;
+            if (colony.PersistentSite) continue;
+            if (now - colony.ExtinctSince < r.ColonyRespawnDelay + (r.BuddingEnabled ? r.BuddingSlotWait : 0f)) continue;
             var parent = r.FissionEnabled ? PickFissionParent(_colonies, colony, r.FissionMembers) : null;
             ReseedColony(colony, parent ?? PickDonor(_colonies, colony), parent != null);
         }
@@ -505,7 +483,7 @@ public sealed partial class ColonyPopulation
         for (int c = 0; c < colonies.Count; c++)
         {
             var colony = colonies[c];
-            if (colony == exclude || colony.IsWild || colony.Arm != exclude.Arm) continue;
+            if (colony == exclude || colony.IsWild || colony.Arm != exclude.Arm || colony.Crossover != exclude.Crossover) continue;
             int adults = colony.AdultCount;
             if (adults <= bestAdults) continue;
             bestAdults = adults;
@@ -521,7 +499,7 @@ public sealed partial class ColonyPopulation
         for (int c = 0; c < colonies.Count; c++)
         {
             var colony = colonies[c];
-            if (colony == exclude || colony.IsWild || colony.MemberCount == 0 || colony.Arm != exclude.Arm) continue;
+            if (colony == exclude || colony.IsWild || colony.MemberCount == 0 || colony.Arm != exclude.Arm || colony.Crossover != exclude.Crossover) continue;
             float score = colony.Score;
             if (score <= bestScore) continue;
             bestScore = score;
@@ -538,22 +516,11 @@ public sealed partial class ColonyPopulation
         var mode  = rules.ReseedMode;
         colony.ExtinctSince = double.NaN;
         colony.EmaPrimed    = false;
+        colony.FoundedAt    = SimulationClock.TimeD;
         colony.Stats.Reseeds++;
 
-        string origin = (fission ? "fission" : "reseeded") + (mode == ReseedMode.MutatedClone ? "_mutated" : mode == ReseedMode.Fresh ? "_fresh" : "");
-        if (mode == ReseedMode.Fresh)
-        {
-            var old = colony.Brain;
-            colony.ResetGenome();
-            ReplaceColonyBrain(colony, new SharedHierarchicalBrain(old.InputSize, old.LstmHidden, old.WideSocialExecutor), origin, 0);
-        }
-        else if (donor != null)
-        {
-            colony.InheritGenome(donor.Genome);
-            var brain = new SharedHierarchicalBrain(donor.Brain);
-            if (mode == ReseedMode.MutatedClone) brain.AddWeightNoise(rules.ReseedWeightSigma);
-            ReplaceColonyBrain(colony, brain, origin, donor.ColonyId);
-        }
+        AdoptDonor(colony, donor, fission ? "fission" : "reseeded");
+        Economy?.ColonyReseeded(colony);
 
         if (fission && donor != null && MoveFissionShare(donor, colony, rules.FissionShare) > 0) return;
 
@@ -569,11 +536,186 @@ public sealed partial class ColonyPopulation
         }
     }
 
-    private void ReplaceColonyBrain(ColonyState colony, SharedHierarchicalBrain brain, string origin, int donorColonyId)
+    // The brain and colony genome of a colony re-founded from a donor, in the configured reseed mode; origin is "reseeded", "fission" or "bud".
+    private void AdoptDonor(ColonyState colony, ColonyState donor, string kind)
+    {
+        var rules = SimulationRules.Active;
+        var mode  = rules.ReseedMode;
+        string origin = kind + (mode == ReseedMode.MutatedClone ? "_mutated" : mode == ReseedMode.Fresh ? "_fresh" : "");
+        colony.AdoptRecipes(donor, mode);
+        if (!colony.OwnsBrain)
+        {
+            if (mode == ReseedMode.Fresh)
+            {
+                colony.ResetGenome();
+                ReplaceColonyBrain(colony, colony.Brain, origin, 0, disposeOld: false);
+            }
+            else if (donor != null && donor.Brain != null)
+            {
+                colony.InheritGenome(donor.Genome, donor.TradeGenes);
+                colony.BrainSlot = donor.BrainSlot;
+                ReplaceColonyBrain(colony, donor.Brain, origin, donor.ColonyId, disposeOld: false);
+            }
+            return;
+        }
+        if (mode == ReseedMode.Fresh)
+        {
+            var old = colony.Brain;
+            colony.ResetGenome();
+            ReplaceColonyBrain(colony, new SharedHierarchicalBrain(old.InputSize, old.LstmHidden, old.WideSocialExecutor), origin, 0);
+        }
+        else if (donor != null)
+        {
+            colony.InheritGenome(donor.Genome, donor.TradeGenes);
+            var brain = new SharedHierarchicalBrain(donor.Brain);
+            if (mode == ReseedMode.MutatedClone) brain.AddWeightNoise(rules.ReseedWeightSigma);
+            ReplaceColonyBrain(colony, brain, origin, donor.ColonyId);
+        }
+    }
+
+    // Adds a civil colony at runtime (EntityManager: brain, skill topology, views); null when none can be added.
+    public Func<float2, ColonyArm, CrossoverMode, ColonyState> ColonyFactory { get; set; }
+
+    private readonly List<EntityModel> _budAdults = new();
+    private readonly List<EntityModel> _budJuveniles = new();
+
+    // Once per colony window: every civil colony that meets the budding rules founds a daughter colony at its quorum site.
+    public System.Func<float2, float> SurveyBud;
+
+    public int TickBudding()
+    {
+        var rules = SimulationRules.Active;
+        if (!rules.BuddingEnabled || !TheRavine.Base.WorldAuthority.IsAuthority) return 0;
+
+        double now = SimulationClock.TimeD;
+        int buds = 0;
+        int count = _colonies.Count;
+        for (int c = 0; c < count; c++)
+        {
+            var parent = _colonies[c];
+            if (!ColonyBudding.Sustained(parent, now, rules) ||
+                !ColonyBudding.CanBud(parent, now, rules, out float2 site)) continue;
+            int eligible = 0;
+            foreach (int row in parent.Members)
+            {
+                var member = _entities[row];
+                if (!member.IsDisposed && !member.IsDeathPending && !member.IsGuest && !member.IsJuvenile) eligible++;
+            }
+            ColonyBudding.PlanMove(eligible, 0, rules, out int founders, out _);
+            if (eligible < rules.BuddingMinAdults || founders == 0 ||
+                math.distance(site, _colonies.Nearest(site).Nest.Position) < rules.BuddingMinDistance ||
+                (SurveyBud != null && SurveyBud(site) <= 0)) continue;
+
+            var child = ColonyBudding.PickExtinctSlot(_colonies, parent);
+            bool added = false;
+            if (child == null)
+            {
+                if (ColonyFactory == null || !ColonyBudding.HasRoomForNewColony(_colonies, rules)) continue;
+                child = ColonyFactory(site, parent.Arm, parent.Crossover);
+                added = true;
+            }
+            if (child == null) continue;
+
+            Bud(parent, child, site, now, added, rules);
+            buds++;
+        }
+        return buds;
+    }
+
+    private void Bud(ColonyState parent, ColonyState child, float2 site, double now, bool added, SimulationRules rules)
+    {
+        if (!added)
+        {
+            child.ExtinctSince = double.NaN;
+            child.EmaPrimed    = false;
+            child.FoundedAt    = now;
+            child.Found(site, _food != null ? _food.Index : null);
+        }
+        AdoptDonor(child, parent, "bud");
+
+        _budAdults.Clear();
+        _budJuveniles.Clear();
+        var members = parent.Members;
+        for (int i = 0; i < members.Length; i++)
+        {
+            var e = _entities[members[i]];
+            if (e.IsDisposed || e.IsDeathPending || e.IsGuest) continue;
+            (e.IsJuvenile ? _budJuveniles : _budAdults).Add(e);
+        }
+
+        ColonyBudding.PlanMove(_budAdults.Count, _budJuveniles.Count, rules, out int moveAdults, out int moveJuveniles);
+        int moved = MoveShuffled(_budAdults, moveAdults, child) + MoveShuffled(_budJuveniles, moveJuveniles, child);
+        _budAdults.Clear();
+        _budJuveniles.Clear();
+
+        child.ParentColony = parent.ColonyId;
+        child.PersistentSite = true;
+        child.JoinRecipes(parent);
+        parent.PressureSince = double.NaN;
+        float stone = parent.Nest.Stone * rules.BuddingStorageShare;
+        float fuel = parent.Fuel * rules.BuddingStorageShare;
+        parent.Nest.Stone -= stone;
+        child.Nest.Stone += stone;
+        parent.Fuel -= fuel;
+        child.Fuel += fuel;
+        ColonyBudding.MoveStorage(parent, child, rules.BuddingStorageShare);
+        Economy?.ColonyBudded(parent, child, rules.BuddingStorageShare);
+        parent.NoteBud(now);
+        child.NoteBud(now);
+        parent.Stats.RecordBud(moved);
+    }
+
+    // Once per colony window: one member of the smallest dying colony joins the nearest one and walks to its nest; the last one takes the
+    // belongings of the colony. The slot is then an extinct one. Player bodies are not members and stay where they are.
+    public bool TickMerging()
+    {
+        var rules = SimulationRules.Active;
+        if (!rules.ColonyMergeEnabled || !TheRavine.Base.WorldAuthority.IsAuthority) return false;
+
+        var from = ColonyMerging.PickSmall(_colonies, SimulationClock.TimeD, rules);
+        var to = from != null ? ColonyMerging.PickTarget(_colonies, from) : null;
+        if (to == null) return false;
+
+        var members = from.Members;
+        for (int i = 0; i < members.Length; i++)
+        {
+            var model = _entities[members[i]];
+            if (!Transfer(model, from, to, true, false)) continue;
+            if (from.MemberCount == 0) ColonyMerging.MoveBelongings(from, to, Economy);
+            return true;
+        }
+        return false;
+    }
+
+    private int MoveShuffled(List<EntityModel> pool, int want, ColonyState child)
+    {
+        int total = pool.Count;
+        int moved = 0;
+        for (int k = 0; k < want && k < total; k++)
+        {
+            int pick = RavineRandom.RangeInt(k, total);
+            (pool[k], pool[pick]) = (pool[pick], pool[k]);
+            if (MoveMember(pool[k], child, true)) moved++;
+        }
+        return moved;
+    }
+
+    private void ReplaceColonyBrain(ColonyState colony, SharedHierarchicalBrain brain, string origin, int donorColonyId, bool disposeOld = true)
     {
         var old = colony.Brain;
         colony.ReplaceBrain(brain, origin, donorColonyId);
-        if (old == null) return;
+        if (old == null || ReferenceEquals(old, brain)) return;
+
+        if (!disposeOld)
+        {
+            var members = colony.Members;
+            for (int i = 0; i < members.Length; i++)
+            {
+                var e = _entities[members[i]];
+                if (e != null && !e.IsDisposed && e.Brain != null) e.Brain.ReplaceBrain(brain);
+            }
+            return;
+        }
 
         for (int i = 0; i < _entities.Count; i++)
         {
@@ -726,6 +868,8 @@ public sealed partial class ColonyPopulation
         if (wild == null) return;
         var r = SimulationRules.Active;
         double now = SimulationClock.TimeD;
+        if (wild.MemberCount != 0) WildFounded = true;
+        if (SimulationRules.Frame.WildBirths && WildFounded) return;
         if (now < _nextPredatorTime || wild.MemberCount >= r.PredatorCount || CivilCount == 0) return;
         _nextPredatorTime = now + r.PredatorRespawnInterval;
 
@@ -749,6 +893,6 @@ public sealed partial class ColonyPopulation
         var ctx = members.Length > 0
             ? wild.Brain.CreateContext(_entities[members[RavineRandom.RangeInt(0, members.Length)]].Brain.Context.CoordMLP.Params.GetMutatedGeneticParameters())
             : null;
-        SpawnEntity(new Vector3(p.x, _parent.position.y, p.y), wild, ctx);
+        if (SpawnEntity(new Vector3(p.x, _parent.position.y, p.y), wild, ctx) != null) WildFounded = true;
     }
 }

@@ -7,7 +7,7 @@ using TheRavine.EntityControl;
 using Cysharp.Threading.Tasks;
 public sealed class NetworkConnectionManager
 {
-    public const ushort ProtocolVersion = 7;
+    public const ushort ProtocolVersion = 17;
     private static int challengeCapacity;
     private static float challengeLifetime;
     private static float admissionRate;
@@ -21,15 +21,15 @@ public sealed class NetworkConnectionManager
 
     public NetworkConnectionManager(int targetSceneIndex) => this.targetSceneIndex = targetSceneIndex;
 
-    public static UniTask<bool> LaunchLocalAsync(int index, bool test) =>
-        new NetworkConnectionManager(index).StartNetworkModeAsync(test ? LaunchKind.Test : LaunchKind.Host, StartLocalHost);
+    public static UniTask<bool> LaunchLocalAsync(int index) =>
+        new NetworkConnectionManager(index).StartNetworkModeAsync(LaunchKind.Host, StartLocalHost);
 
     private static bool StartLocalHost() => NetworkManager.Singleton.StartHost();
 
     public UniTask<bool> StartHostAsync() => StartNetworkModeAsync(LaunchKind.Host, StartLocalHost);
 
-    // A dedicated server has no player to choose a world and refuses every remote client without one (ApproveConnection), so the
-    // world must already be loaded from the menu. The check runs before anything changes: no scene switch, no transport start.
+    // A dedicated server refuses remote clients unless the world is already loaded from the menu.
+    // The check runs before anything changes: no scene switch, no transport start.
     public static bool TryRequireLoadedWorld(out string error)
     {
         if (ServiceLocator.Services.TryGet(out WorldRegistry registry) && registry.HasLoadedWorld && !registry.IsLoading.CurrentValue)
@@ -124,7 +124,6 @@ public sealed class NetworkConnectionManager
         }
     }
 
-    // Only the activated game scene commits a request, using the settings on its serialized bootstrap.
     public static bool StartGameNetwork(int capacity, float lifetime, float rate, float burst)
     {
         var network = NetworkManager.Singleton;
@@ -216,7 +215,6 @@ public sealed class NetworkConnectionManager
         attempt != null && !attempt.Cancelled && ReferenceEquals(activeClientAttempt, this) &&
         ReferenceEquals(attempt, ownedAttempt) && ReferenceEquals(LaunchGate.Owner, attempt);
 
-    // The admission protocol has one challenge connection and one proof connection.
     private async UniTask RetryClientAsync(NetworkManager network, byte[] request, LaunchAttempt attempt)
     {
         try
@@ -277,14 +275,15 @@ public sealed class NetworkConnectionManager
 
     private async UniTask<bool> StartNetworkModeAsync(LaunchKind kind, Func<bool> startAction)
     {
-        if (SceneLoader.IsLoading || LaunchGate.Busy) return false;
-        if (ServiceLocator.Services.TryGet(out WorldRegistry registry) && registry.IsLoading.CurrentValue) return false;
+        if (targetSceneIndex <= 0 || SceneLoader.IsLoading || LaunchGate.Busy) return false;
+        if (ServiceLocator.Services.TryGet(out WorldRegistry registry) &&
+            (registry.IsLoading.CurrentValue || kind == LaunchKind.Client && registry.HasLoadedWorld)) return false;
         if (!LaunchGate.TryBegin(kind, startAction, out var attempt)) return false;
         ownedAttempt = attempt;
         bool activated = false;
         try
         {
-            activated = await SceneLoader.LoadScene(targetSceneIndex, cancelled: () => attempt.Cancelled, test: kind == LaunchKind.Test);
+            activated = await SceneLoader.LoadScene(targetSceneIndex, cancelled: () => attempt.Cancelled);
             if (!activated || !ReferenceEquals(attempt, LaunchGate.Current)) return false;
 
             var bootstrap = UnityEngine.Object.FindAnyObjectByType<Bootstrap>();
@@ -297,13 +296,14 @@ public sealed class NetworkConnectionManager
                 return false;
             }
 
-            // Start may run on either side of LoadSceneAsync completion. Its result belongs to this exact request.
+            // Start may run on either side of LoadSceneAsync completion; its result belongs to this exact request.
             return await attempt.Started && !attempt.Cancelled && ReferenceEquals(LaunchGate.Owner, attempt);
         }
         catch (Exception ex)
         {
             Debug.LogError($"Failed to start network mode: {ex}");
-            if (LaunchGate.Cancel(attempt) && activated) ReturnToMenuFromGameScene();
+            if (activated) ReturnToMenuFromGameScene();
+            LaunchGate.Cancel(attempt);
             return false;
         }
         finally
@@ -317,6 +317,10 @@ public sealed class NetworkConnectionManager
     {
         if (ownedAttempt == null || !ReferenceEquals(LaunchGate.Owner, ownedAttempt)) return;
         var bootstrap = UnityEngine.Object.FindAnyObjectByType<Bootstrap>();
-        if (bootstrap != null) bootstrap.AbandonLaunch();
+        if (bootstrap == null) return;
+        if (ownedAttempt.Kind == LaunchKind.Client && !ownedAttempt.Cancelled &&
+            ServiceLocator.Services.TryGet(out WorldRegistry registry))
+            registry.ReportLoadError(Loc.Get("menu.could_not_connect"));
+        bootstrap.AbandonLaunch();
     }
 }

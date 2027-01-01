@@ -4,6 +4,7 @@ using UnityEngine;
 using TheRavine.Extensions;
 using TheRavine.Generator;
 
+[Category("Core")]
 public class FootprintTests
 {
     private static readonly Vector2Int[] Offsets = { new(1, 0), new(0, 1), new(-1, -1) };
@@ -150,6 +151,7 @@ public class FootprintTests
     }
 
     [Test]
+    [Category("Performance")]
     public void ResolveDoesNotAllocate()
     {
         AllocationAssert.Zero(() => Footprint.Resolve(Offsets, true, new Vector2Int(3, 7), Buffer), 1000, "Footprint.Resolve build");

@@ -1,40 +1,39 @@
-using System.Reflection;
-using TheRavine.ObjectControl;
 using UnityEngine;
 
 public static class BlueprintFixtures
 {
-    private const BindingFlags Flags = BindingFlags.Instance | BindingFlags.NonPublic;
+    public static void EnableConstructionAppearance(ObjectInfo info, Vector3Int size = default)
+    {
+        if (size == default) size = Vector3Int.one;
+        const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+        var type = typeof(ObjectInfo);
+        type.GetField("placementKind", flags).SetValue(info, PlacementKind.Construction3D);
+        type.GetField("collisionKind", flags).SetValue(info, TheRavine.Generator.CollisionKind.Box);
+        type.GetField("collisionSteps", flags).SetValue(info, size);
+        type.GetField("defaultAppearanceId", flags).SetValue(info, TheRavine.Generator.ConstructionAppearanceCatalog.Stone);
+    }
 
     public static ObjectInfo MakeObject(ushort id, int levels = 1, bool placeable = true, Vector2Int[] extra = null, bool buildGrid = true)
     {
         var info = ScriptableObject.CreateInstance<ObjectInfo>();
-        typeof(ObjectInfo).GetField("id", Flags).SetValue(info, id);
-        typeof(ObjectInfo).GetField("levels", Flags).SetValue(info, levels);
-        typeof(ObjectInfo).GetField("instanceType", Flags).SetValue(info, InstanceType.Interactable);
-        if (extra != null) typeof(ObjectInfo).GetField("additionalOccupiedCells", Flags).SetValue(info, extra);
-        typeof(ObjectInfo).GetField("buildGrid", Flags).SetValue(info, buildGrid);
+        info.EditorAssignId(id);
         var item = ScriptableObject.CreateInstance<InventoryItemInfo>();
-        typeof(InventoryItemInfo).GetField("_isPlaceable", Flags).SetValue(item, placeable);
-        typeof(InventoryItemInfo).GetField("_id", Flags).SetValue(item, "item" + id);
-        typeof(ObjectInfo).GetField("inventoryItemInfo", Flags).SetValue(info, item);
+        item.ConfigureForTests("item" + id, placeable: placeable);
+        info.ConfigurePlacementForTests(item, levels, extra, buildGrid);
         return info;
     }
 
     public static ObjectInfo MakeUnplaceable(ushort id)
     {
         var info = ScriptableObject.CreateInstance<ObjectInfo>();
-        typeof(ObjectInfo).GetField("id", Flags).SetValue(info, id);
+        info.EditorAssignId(id);
         return info;
     }
 
     public static BlueprintInfo MakeBlueprint(ushort id, int maxCells, int maxRadius, params BlueprintCell[] cells)
     {
         var blueprint = ScriptableObject.CreateInstance<BlueprintInfo>();
-        typeof(BlueprintInfo).GetField("id", Flags).SetValue(blueprint, id);
-        typeof(BlueprintInfo).GetField("maxCells", Flags).SetValue(blueprint, maxCells);
-        typeof(BlueprintInfo).GetField("maxRadius", Flags).SetValue(blueprint, maxRadius);
-        typeof(BlueprintInfo).GetField("cells", Flags).SetValue(blueprint, cells);
+        blueprint.ConfigureForTests(id, maxCells, maxRadius, cells);
         return blueprint;
     }
 

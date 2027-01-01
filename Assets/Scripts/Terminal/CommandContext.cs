@@ -1,7 +1,7 @@
 using System;
-using Cysharp.Text;
 using System.Collections.Generic;
-using TMPro;
+using System.Text;
+using UnityEngine.UIElements;
 using UnityEngine;
 
 using TheRavine.Generator;
@@ -11,15 +11,26 @@ namespace TheRavine.Base
 {
     public class CommandContext : IDisposable
     {
-        private const int MaxLines = 50;
-        private readonly Queue<string> _lines = new(MaxLines);
-        private Utf16ValueStringBuilder _sb = ZString.CreateStringBuilder();
-        private bool _disposed = false;
+        private struct Entry
+        {
+            public string Text;
+            public int Lines;
+        }
 
-        public TextMeshProUGUI OutputWindow { get; }
+        private const int MaxLines = 256;
+        private bool _scrollToTop;
+        private int _totalLines;
+        public void BeginReply() => _scrollToTop = true;
+        public void ScrollToTop() => _scrollToTop = true;
+        private const int MaxPlainLength = 512;
+        private readonly List<Entry> _entries = new(MaxLines);
+        private readonly StringBuilder _sb = new();
+        private bool _disposed = false;
+        private bool _dirty;
+
+        public Label OutputWindow { get; }
         public IReadOnlyList<AEntity> PlayersData => ServiceLocator.Players.GetAllPlayers();
         public MapGenerator Generator => ServiceLocator.Services.TryGet(out MapGenerator map) ? map : null;
-        public readonly GameObject Graphy;
         public readonly CommandManager CommandManager;
         public readonly ScriptFileManager scriptFileManager;
 
@@ -27,60 +38,112 @@ namespace TheRavine.Base
         public RiveRuntime ScriptInterpreter { get; private set; }
 
         public CommandContext(
-            TextMeshProUGUI output, 
-            CommandManager commandManager, 
-            GameObject graphy,
+            Label output,
+            CommandManager commandManager,
             ScriptEditorPresenter scriptEditor,
             RiveRuntime scriptInterpreter)
         {
             OutputWindow = output;
-            Graphy = graphy;
             CommandManager = commandManager;
 
             scriptFileManager = new ScriptFileManager(ServiceLocator.GetService<IAsyncPersistentStorage>());
-            
+
             ScriptEditor = scriptEditor;
             ScriptInterpreter = scriptInterpreter;
 
-            if (!string.IsNullOrEmpty(output.text))
-            {
-                var current = output.text.Split('\n');
-                foreach (var line in current)
-                    _lines.Enqueue(line);
-                _sb.Append(output.text);
-            }
         }
 
         public void Display(string message)
         {
-            if (_disposed) return;
-            
-            _lines.Enqueue(message);
-            if (_lines.Count > MaxLines)
-                _lines.Dequeue();
+            if (_disposed || message == null) return;
+            string[] lines = UiKit.Limit(message, MaxLines * MaxPlainLength).Split('\n');
+            int start = Mathf.Max(0, lines.Length - MaxLines);
+            int count = lines.Length - start;
+            string text;
+            if (count == 1)
+            {
+                text = UiKit.Limit(lines[start], MaxPlainLength);
+            }
+            else
+            {
+                _sb.Clear();
+                for (int i = start; i < lines.Length; i++)
+                {
+                    if (i > start) _sb.Append('\n');
+                    _sb.Append(UiKit.Limit(lines[i], MaxPlainLength));
+                }
+                text = _sb.ToString();
+            }
 
-            _sb.Clear();
-            foreach (var line in _lines)
-                _sb.AppendLine(line);
+            _entries.Add(new Entry { Text = text, Lines = count });
+            _totalLines += count;
+            while (_totalLines > MaxLines && _entries.Count > 0)
+            {
+                _totalLines -= _entries[0].Lines;
+                _entries.RemoveAt(0);
+            }
+            _dirty = true;
+        }
 
-            OutputWindow.text = _sb.ToString();
+        public void DisplayPlain(string message) => Display(UiKit.Limit(message, MaxPlainLength));
+
+        // Many lines of one frame build the text once. Newest entries appear at the top; scrolling down reads older ones.
+        public void Flush()
+        {
+            if (_disposed || (!_dirty && !_scrollToTop)) return;
+            var scroll = OutputWindow.GetFirstAncestorOfType<ScrollView>();
+            bool resetScroll = _scrollToTop;
+            _scrollToTop = false;
+
+            if (_dirty)
+            {
+                _dirty = false;
+                _sb.Clear();
+                for (int i = _entries.Count - 1; i >= 0; i--)
+                    _sb.AppendLine(_entries[i].Text);
+
+                string text = _sb.ToString();
+                if (OutputWindow.text != text)
+                    OutputWindow.text = text;
+            }
+
+            if (scroll != null && resetScroll)
+            {
+                scroll.scrollOffset = Vector2.zero;
+                scroll.verticalScroller.value = 0f;
+                scroll.schedule.Execute(() =>
+                {
+                    if (_disposed) return;
+                    scroll.scrollOffset = Vector2.zero;
+                    scroll.verticalScroller.value = 0f;
+                });
+            }
         }
 
         public void Clear()
         {
             if (_disposed) return;
-            
-            _lines.Clear();
-            _sb = ZString.CreateStringBuilder();
+
+            _entries.Clear();
+            _totalLines = 0;
+            _scrollToTop = false;
+            _sb.Clear();
+            _dirty = false;
             OutputWindow.text = string.Empty;
+            var scroll = OutputWindow.GetFirstAncestorOfType<ScrollView>();
+            if (scroll != null)
+            {
+                scroll.scrollOffset = Vector2.zero;
+                scroll.verticalScroller.value = 0f;
+            }
         }
-        
+
 
         public void Dispose()
         {
             if (!_disposed)
             {
-                _sb.Dispose();
+                _sb.Clear();
                 _disposed = true;
             }
         }

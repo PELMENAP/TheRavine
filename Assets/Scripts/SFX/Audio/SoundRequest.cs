@@ -8,6 +8,10 @@ namespace TheRavine.SFX.Audio
         public const byte FlagSize = 2;
         public const byte FlagSpeed = 4;
         public const byte FlagProtected = 8;
+        public const byte FlagHalfVolume = 16;
+        public int BreathSource;
+        public float BreathGain;
+        public float VolumeScale => ((Flags & FlagHalfVolume) != 0 ? 0.5f : 1f) * (BreathSource != 0 ? BreathGain : 1f);
 
         public const float NeutralBody = 0.5f;
 

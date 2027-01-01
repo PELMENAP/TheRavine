@@ -26,6 +26,8 @@ namespace TheRavine.EntityControl
         public BirdParams P;
         public float DeltaTime;
         public float2 Viewer;
+        public bool HasFire;
+        public float2 FirePos;
         public float3 CameraRight;
         public quaternion FlipRotation, BaseRotation;
         public bool RewriteRotations;
@@ -35,6 +37,7 @@ namespace TheRavine.EntityControl
         {
             float dt = DeltaTime;
             float3 p = Pos[i];
+            float3 previousPosition = p;
             float3 v = Vel[i];
             byte s = State[i];
 
@@ -73,7 +76,8 @@ namespace TheRavine.EntityControl
                 transform.rotation = f != 0 ? FlipRotation : BaseRotation;
             }
 
-            transform.position = p;
+            if (s != BirdState.Perched || math.any(p != previousPosition) || RewriteRotations)
+                transform.position = p;
         }
 
         private void Fly(int i, float dt, ref float3 p, ref float3 v, ref byte s)
@@ -131,8 +135,9 @@ namespace TheRavine.EntityControl
             float duration = math.clamp(math.length(toPerch) / P.LandingSpeed, P.LandingDuration.x, P.LandingDuration.y);
 
             float2 approachDir = math.normalizesafe(toPerch.xz, math.normalizesafe(v.xz, new float2(0f, 1f)));
-            float2 windDir = Wind.Params.dir;
-            float bias = math.saturate(Wind.Params.strength * P.LandingWindBias);
+            float2 flow = Wind.Flow(p.xz);
+            float2 windDir = math.normalizesafe(flow);
+            float bias = math.saturate(math.length(flow) * P.LandingWindBias);
             float2 endDir = math.normalizesafe(math.lerp(approachDir, -windDir, bias), approachDir);
             float3 tangent = math.normalize(new float3(endDir.x, -P.LandingDescent, endDir.y)) * P.LandingFinalSpeed;
 
@@ -198,8 +203,9 @@ namespace TheRavine.EntityControl
             if (perchRef >= 0)
             {
                 WindParams w = Wind.Params;
-                float sway = P.SwayAmplitude * Aux[i] * w.strength * math.sin(w.time * w.pulse + Phase[i]);
-                p = perch + new float3(w.dir.x, 0f, w.dir.y) * sway;
+                float2 flow = Wind.Flow(perch.xz);
+                float sway = P.SwayAmplitude * Aux[i] * math.sin(w.time * w.pulse + Phase[i]);
+                p = perch + new float3(flow.x, 0f, flow.y) * sway;
             }
             else
             {
@@ -235,7 +241,9 @@ namespace TheRavine.EntityControl
         {
             var rnd = Random.CreateFromIndex(Seed ^ (uint)i);
             float2 outward;
-            if (perchRef >= 0 && (perchRef >> BirdState.SlotShift) < Trees.Length)
+            if (scared && HasFire && math.distancesq(perch.xz, FirePos) < P.FireScareRadiusSq)
+                outward = math.normalizesafe(perch.xz - FirePos, rnd.NextFloat2Direction());
+            else if (perchRef >= 0 && (perchRef >> BirdState.SlotShift) < Trees.Length)
                 outward = math.normalizesafe(perch.xz - Trees[perchRef >> BirdState.SlotShift].Xz, rnd.NextFloat2Direction());
             else if (scared)
                 outward = math.normalizesafe(perch.xz - Viewer, rnd.NextFloat2Direction());
@@ -285,4 +293,4 @@ namespace TheRavine.EntityControl
             Positions[index] = next;
         }
     }
-}
+}

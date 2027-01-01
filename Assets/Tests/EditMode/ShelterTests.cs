@@ -7,6 +7,7 @@ using TheRavine.ObjectControl;
 using Unity.Mathematics;
 using UnityEngine;
 
+[Category("Core")]
 public class ShelterTests
 {
     private const int Wall = 1;
@@ -31,12 +32,11 @@ public class ShelterTests
         _rules = TestRules.Bind();
         _go = new GameObject("shelter");
         _map = _go.AddComponent<MapGenerator>();
-        var flags = BindingFlags.Instance | BindingFlags.NonPublic;
-        typeof(MapGenerator).GetField("chunkGenerationSettings", flags).SetValue(_map, new ChunkGenerationSettings());
-        _chunks = (LongDictionary<ChunkData>)typeof(MapGenerator).GetField("mapData", flags).GetValue(_map);
+        _map.SetTestSettings(new ChunkGenerationSettings());
+        _chunks = _map.TestChunks;
         _key = Position2Int.Pack(0, 0);
         _chunk = new ChunkData();
-        typeof(ChunkData).GetProperty("DetailLevel").SetValue(_chunk, (byte)0);
+        _chunk.DetailLevel = 0;
         _chunks[_key] = _chunk;
         _registry = ScriptableObject.CreateInstance<ObjectInfoRegistry>();
         foreach (var info in new[]
@@ -91,7 +91,7 @@ public class ShelterTests
     }
 
     [Test]
-    public void LevelMaskMarksTheFootprintCellsOfAnUpperObject()
+    public void UpperCountMarksTheFootprintCellsOfAnUpperObject()
     {
         Place(_cell, WideRoof, 1);
         Assert.IsTrue(_map.HasRoofAt(_cell));
@@ -137,6 +137,7 @@ public class ShelterTests
     }
 
     [Test]
+    [Category("Performance")]
     public void ShelteredDoesNotAllocate()
     {
         Enable(true);

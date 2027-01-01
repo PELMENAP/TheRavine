@@ -127,6 +127,7 @@ public partial class SharedHierarchicalBrain
         float execGamma  = frame.ExecGammaPerSecond;
 
         float maskBias = frame.PlanMaskBias;
+        float hintBias = frame.HintMaskBias;
 
         batch.ClearItems();
         for (int d = 0; d < n; d++)
@@ -139,9 +140,13 @@ public partial class SharedHierarchicalBrain
 
             var row = batch.BiasRow(d);
             row.Clear();
+            float hintCost = hintBias * ctx.HintWeight(in frame);
             for (int p = 0; p < PlanCount; p++)
-                row[p] = ctx.CoordBias[p]
-                       + (PlanCatalog.IsFeasible((PlanKind)p, ctx.PlanHints, ctx.CasteMask) ? 0f : -maskBias);
+            {
+                row[p] = ctx.CoordBias[p];
+                if (!PlanCatalog.IsFeasible((PlanKind)p, ctx.PlanHints, ctx.CasteMask)) row[p] -= maskBias;
+                else if (PlanCatalog.IsAdvisedAgainst((PlanKind)p, ctx.PlanHints)) row[p] -= hintCost;
+            }
 
             var mlp  = ctx.CoordMLP;
             int slot = coordinator.BeginForward(mlp, _dDt[d]);
@@ -194,6 +199,8 @@ public partial class SharedHierarchicalBrain
             planTicket.Duration = DelayedPerceptron.DurationFromLogit(planTicket.DurationLogit + planTicket.DurationNoise,
                 frame.PlanMinSecondsByPlan[(int)plan], frame.PlanMaxSecondsByPlan[(int)plan]);
             ctx.CoordAux = new float2(planTicket.AuxValue[0], planTicket.AuxValue[1]);
+            ctx.Will     = ctx.ReflexAsked ? math.max(0f, planTicket.AuxValue[WillAux]) : 0f;
+            if (!ctx.ReflexAsked) planTicket.AuxNoise[WillAux] = 0f;
             for (int p = 0; p < PlanCount; p++) ctx.PlanProbs[p] = planTicket.Probs[p];
             ctx.CurrentPlan     = plan;
             ctx.CurrentGoal     = PlanCatalog.GoalOf(plan);
@@ -207,12 +214,14 @@ public partial class SharedHierarchicalBrain
         for (int d = 0; d < n; d++)
         {
             var ctx = _dCtx[d];
-            ctx.ExecMask = PlanCatalog.EntryMask(ctx.CurrentPlan, ctx.PlanHints) & ctx.CasteMask;
+            ctx.ExecMask = PlanCatalog.ExecMask(ctx.CurrentPlan, ctx.PlanHints, ctx.CasteMask, out ctx.ExecFrontier);
+            ctx.ExecAgainst = PlanCatalog.ExecAgainst(ctx.CurrentPlan, ctx.PlanHints, ctx.ExecMask);
             if (ctx.ExecMask != 0 && ctx.CurrentPlan < PlanKind.Count) continue;
 
             ctx.SkipExec    = true;
             ctx.GoalBonus  += frame.PlanInfeasibleReward;
             ctx.GoalEndTime = 0f;
+            if (ctx.ReflexAsked) DropWill(ctx);
         }
 
         batch.ClearItems();
@@ -227,11 +236,17 @@ public partial class SharedHierarchicalBrain
             var subset  = ActionSubsets[g];
             var row     = batch.BiasRow(d);
             int allowed = 0;
+            float hintCost = hintBias * ctx.HintWeight(in frame);
             row.Clear();
             for (int j = 0; j < subset.Length; j++)
             {
-                if ((ctx.ExecMask & (1 << subset[j])) != 0) allowed++;
-                else row[j] = -maskBias;
+                int bit = 1 << subset[j];
+                if ((ctx.ExecMask & bit) == 0) row[j] = -maskBias;
+                else
+                {
+                    allowed++;
+                    if ((ctx.ExecAgainst & bit) != 0) row[j] = -hintCost;
+                }
             }
 
             if (allowed == 0)
@@ -239,6 +254,7 @@ public partial class SharedHierarchicalBrain
                 ctx.SkipExec    = true;
                 ctx.GoalBonus  += frame.PlanInfeasibleReward;
                 ctx.GoalEndTime = 0f;
+                if (ctx.ReflexAsked) DropWill(ctx);
                 continue;
             }
             ctx.ExecForced = allowed == 1;
@@ -275,7 +291,7 @@ public partial class SharedHierarchicalBrain
             ctx.ExecMLPs[g].Activation(0).CopyTo(combined);
 
             bool trackRarity = !NullPolicy && frame.RareActionChance > 0f;
-            int rare = trackRarity ? LeastSelectedAction(ctx.CurrentPlan, ctx.ExecMask, ActionSubsets[g]) : -1;
+            int rare = trackRarity ? LeastSelectedAction(ctx.CurrentPlan, ctx.ExecMask & ~ctx.ExecAgainst, ActionSubsets[g]) : -1;
             float rareChance = rare >= 0 ? frame.RareActionChance * EnergySurplus(ctx.EnergyNorm, frame.CuriosityEnergyFloor) : 0f;
             var ticket = executors[g].FinishDecide(combined, ctx.ExecMLPs[g], item.Slot,
                 batch.BiasRow(d).Slice(0, ActionSubsets[g].Length), ExecDelaySteps, execCritics[g], ctx.Gamma(execGamma),
@@ -283,7 +299,7 @@ public partial class SharedHierarchicalBrain
 
             if (NullPolicy)
             {
-                ticket.Predicted = DrawUniformAction(ctx.ExecMask, ActionSubsets[g], ticket.Predicted);
+                ticket.Predicted = DrawUniformAction(ctx.ExecMask & ~ctx.ExecAgainst, ActionSubsets[g], ticket.Predicted);
                 ticket.Trained   = true;
             }
             else if (ctx.TrainOff) ticket.Trained = true;
@@ -318,7 +334,7 @@ public partial class SharedHierarchicalBrain
                 SpeechMetrics.RecordDecode(correct, ctx.DecodeTarget);
             }
 
-            ushort planDirections = PlanCatalog.DirectionMask(ctx.CurrentPlan, ctx.PlanHints);
+            ushort planDirections = PlanCatalog.DirectionMask(ctx.CurrentPlan, ctx.PlanHints, ctx.ExecFrontier);
             ushort availableDirections = (ushort)(ctx.DirectionMask & planDirections);
             if (availableDirections == 0) availableDirections = ctx.DirectionMask;
             direction = PickMasked(ticket, DirectionAux(g), DirectionOutputs, availableDirections);
@@ -356,6 +372,13 @@ public partial class SharedHierarchicalBrain
         ScheduleTraining();
     }
 
+    // The plan could not start, so its will decided nothing and must not learn from what follows.
+    private static void DropWill(EntityBrainContext ctx)
+    {
+        var item = ctx.CoordMLP.Decisions.Find(ctx.CoordDecisionId);
+        if (item != null) item.AuxNoise[WillAux] = 0f;
+    }
+
     private int LeastSelectedAction(PlanKind plan, int mask, int[] subset)
     {
         int offset = (int)plan * ActionCatalog.Count;
@@ -378,13 +401,13 @@ public partial class SharedHierarchicalBrain
     {
         int count = 0;
         for (int p = 0; p < PlanCount; p++)
-            if (PlanCatalog.IsFeasible((PlanKind)p, ctx.PlanHints, ctx.CasteMask)) count++;
+            if (PlanCatalog.IsAdmissible((PlanKind)p, ctx.PlanHints, ctx.CasteMask)) count++;
         if (count == 0) return fallback;
 
         int pick = RavineRandom.RangeInt(0, count);
         for (int p = 0; p < PlanCount; p++)
         {
-            if (!PlanCatalog.IsFeasible((PlanKind)p, ctx.PlanHints, ctx.CasteMask)) continue;
+            if (!PlanCatalog.IsAdmissible((PlanKind)p, ctx.PlanHints, ctx.CasteMask)) continue;
             if (pick-- == 0) return p;
         }
         return fallback;

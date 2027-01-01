@@ -1,5 +1,6 @@
 using NUnit.Framework;
 
+[Category("Core")]
 public class SoilShaderFeedTests
 {
     [Test]
@@ -16,6 +17,7 @@ public class SoilShaderFeedTests
     }
 
     [Test]
+    [Category("Performance")]
     public void PublishDoesNotAllocate()
     {
         var index = new ChunkFoodIndex(null, null);
@@ -27,6 +29,7 @@ public class SoilShaderFeedTests
         finally
         {
             feed.Dispose();
+            GrassSoilBuffer.Release();
         }
     }
 }

@@ -4,6 +4,7 @@ using System;
 using TheRavine.Extensions;
 using TheRavine.Generator;
 
+[Category("Core")]
 public class ChunkPlacementTests
 {
     private ChunkData _chunk;
@@ -15,6 +16,70 @@ public class ChunkPlacementTests
     public void TearDown() => _chunk.Dispose();
 
     private static ObjectInstInfo Info(int prefab = 1) => new ObjectInstInfo(Vector3.zero, prefab, 1);
+
+    [Test]
+    public void StackChangesPersistWithoutInvalidatingScenery()
+    {
+        Assert.IsTrue(_chunk.TryAddObject(12, Info()));
+        int scene = _chunk.SceneryVersion, version = _chunk.Version;
+        Assert.IsTrue(_chunk.TryAddObjectAmount(12, 1, 1, 10, out _));
+        Assert.Greater(_chunk.Version, version);
+        Assert.AreEqual(scene, _chunk.SceneryVersion);
+        Assert.IsTrue(_chunk.RemoveObject(12));
+        Assert.AreNotEqual(scene, _chunk.SceneryVersion);
+        Assert.AreEqual(0, _chunk.Objects.Length);
+    }
+
+    [Test]
+    [Category("Performance")]
+    public void DryCoverageNeedsEveryBorderAndTracksEdits()
+    {
+        var go = new GameObject("coverage");
+        var map = go.AddComponent<MapGenerator>();
+        try
+        {
+            Assert.IsFalse(map.TerrainAbove(0, 0, MapGenerator.chunkSize, 3f));
+            for (int z = -1; z <= 1; z++)
+            for (int x = -1; x <= 1; x++)
+            {
+                var chunk = new ChunkData();
+                map.TestChunks[Position2Int.Pack(x, z)] = chunk;
+                for (int i = 0; i < ChunkData.TerrainCells; i++) chunk.HeightRaw[i] = 4f;
+            }
+            Assert.IsTrue(map.TerrainAbove(0, 0, MapGenerator.chunkSize, 3f));
+            Assert.IsFalse(map.TerrainAbove(0, 0, MapGenerator.chunkSize, 4f));
+            var edge = map.TestChunks[Position2Int.Pack(1, 0)];
+            edge.SetHeight(0, 2f);
+            Assert.IsFalse(map.TerrainAbove(0, 0, MapGenerator.chunkSize, 3f));
+            edge.SetHeight(0, 4f);
+            Assert.IsTrue(map.TerrainAbove(0, 0, MapGenerator.chunkSize, 3f));
+            AllocationAssert.Zero(() => map.TerrainAbove(0, 0, MapGenerator.chunkSize, 3f), 64, "dry coverage");
+        }
+        finally
+        {
+            foreach (var pair in map.TestChunks) pair.Value.Dispose();
+            map.TestChunks.Clear();
+            UnityEngine.Object.DestroyImmediate(go);
+        }
+    }
+
+    [Test]
+    public void HeightRangeMatchesDirectScanAcrossEdits()
+    {
+        var random = new System.Random(737);
+        for (int edit = 0; edit < 40; edit++)
+        {
+            _chunk.SetHeight(random.Next(ChunkData.TerrainCells), random.Next(-100, 100));
+            float low = float.PositiveInfinity, high = float.NegativeInfinity;
+            for (int i = 0; i < ChunkData.TerrainCells; i++)
+            {
+                low = Mathf.Min(low, _chunk.HeightRaw[i]);
+                high = Mathf.Max(high, _chunk.HeightRaw[i]);
+            }
+            Assert.AreEqual(low, _chunk.TerrainRange().x);
+            Assert.AreEqual(high, _chunk.TerrainRange().y);
+        }
+    }
 
     [Test]
     public void SecondaryCellsAreOccupiedAndNeighboursStayFree()
@@ -97,7 +162,7 @@ public class ChunkPlacementTests
     [Test]
     public void UpperLevelIntersectionIsRejected()
     {
-        _chunk.LevelMask[30] = 1 << 2;
+        Assert.IsTrue(_chunk.TryAddObject(30, Info(), default, 1, 2));
 
         Assert.IsFalse(_chunk.TryAddObject(20, Info(), new[] { 30 }, 3, out PlacementResult result));
         Assert.AreEqual(PlacementResult.UpperLevelOccupied, result);

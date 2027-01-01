@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using TheRavine.SFX.Audio;
 
+[Category("Core")]
 public class VoiceBudgetTests
 {
     private static VoiceBudget Default(int capacity = 28) => new(capacity, VoiceBudgetSettings.DefaultRules(), 0.05f);

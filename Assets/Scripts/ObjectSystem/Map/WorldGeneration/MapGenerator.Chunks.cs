@@ -1,39 +1,40 @@
 using System;
-using System.Collections.Generic;
 using System.Runtime.CompilerServices;
-using Unity.Collections;
-using Unity.Collections.LowLevel.Unsafe;
-using UnityEngine;
-using UnityEngine.Events;
-
+using Unity.Mathematics;
 using TheRavine.Extensions;
-using TheRavine.Base;
-using TheRavine.ObjectControl;
-using TheRavine.EntityControl;
-using TheRavine.Events;
-using TheRavine.ViewControl;
-using R3;
 
 namespace TheRavine.Generator
 {
-    using EndlessGenerators;
-    using TheRavine.Base;
-    using Unity.Mathematics;
-
     public partial class MapGenerator
     {
         public event Action<long> ChunkLoaded;
         public event Action<long> ChunkUnloaded;
 
+        private ChunkData snapshotStaging;
+
         public bool ApplyChunkSnapshot(long chunkKey, byte[] payload)
         {
             replicaWorld = true;
-            if (!mapData.TryGetValue(chunkKey, out ChunkData chunk) || !ChunkSnapshotCodec.TryApply(chunk, payload, out bool terrainChanged)) return false;
+            if (!mapData.TryGetValue(chunkKey, out ChunkData chunk)) return false;
+            snapshotStaging ??= new ChunkData();
+            if (!ChunkSnapshotCodec.TryApply(chunk, payload, snapshotStaging, out bool terrainChanged)) return false;
             MarkChunkDirty(chunkKey);
-            if (terrainChanged && endless != null)
-                for (int i = 0; i < endless.Length; i++) endless[i]?.OnTerrainChanged(chunkKey);
+            if (terrainChanged)
+            {
+                InvalidateTerrainHorizon();
+                if (endless != null)
+                    for (int i = 0; i < endless.Length; i++) endless[i]?.OnTerrainChanged(chunkKey);
+            }
             ExtraUpdate();
             return true;
+        }
+
+        public int CopyLoadedChunkKeys(ref long[] buffer)
+        {
+            if (buffer.Length < mapData.Count) buffer = new long[math.ceilpow2(mapData.Count)];
+            int count = 0;
+            foreach (var kv in mapData) buffer[count++] = kv.Key;
+            return count;
         }
 
         public void VisitLoadedChunks(Action<long> visitor)
@@ -49,6 +50,7 @@ namespace TheRavine.Generator
                 if (data.DetailLevel > ring)
                 {
                     GeneratorFor(chunkKey).RaiseDetail(data, chunkKey, ring);
+                    InvalidateTerrainHorizon();
                     streamedChunks++;
                 }
             }
@@ -59,6 +61,7 @@ namespace TheRavine.Generator
                 mapData[chunkKey] = data;
                 if (data.EcologyPending) restoreChunkEcology?.Invoke(chunkKey);
                 ChunkLoaded?.Invoke(chunkKey);
+                InvalidateTerrainHorizon();
                 chunkSetVersion++;
                 streamedChunks++;
             }
@@ -69,8 +72,13 @@ namespace TheRavine.Generator
 
         private ChunkGenerator GeneratorFor(long chunkKey)
         {
+            return GeneratorAt(Position2Int.GetY(chunkKey));
+        }
+
+        public ChunkGenerator GeneratorAt(int chunkZ)
+        {
             if (plateauGenerator == null) return chunkGenerator;
-            float centreZ = (Position2Int.GetY(chunkKey) + 0.5f) * chunkSize;
+            float centreZ = (chunkZ + 0.5f) * chunkSize;
             return RavineProfile.IsPlateau(Ravine.Blend(centreZ)) ? plateauGenerator : chunkGenerator;
         }
 
@@ -94,7 +102,7 @@ namespace TheRavine.Generator
             generator.Generate(data, chunkKey, ring, stored, 0, erosionBudget, out _);
             data.LastTick = (stored - 1) * epochTicks;
             chunkStore.TryRestore(chunkKey, data, worldTick, objectSystem != null ? objectSystem.infoRegistry : null,
-                alignNaturalObjects: true);
+                alignNaturalObjects: true, dryHeight: WaterSurfaceY(Position2Int.GetY(chunkKey) * (float)chunkSize));
 
             if (data.LastTick > worldTick) data.LastTick = worldTick;
             int remaining = ErosionEpochsDue(data.LastTick, worldTick);
@@ -169,9 +177,10 @@ namespace TheRavine.Generator
         public bool TryGetChunk(long chunkKey, out ChunkData data) =>
             mapData.TryGetValue(chunkKey, out data);
 
-        public void TouchChunk(long chunkKey)
+        public void TouchChunk(ChunkData data, int interval)
         {
-            if (mapData.TryGetValue(chunkKey, out ChunkData cd)) cd.LastAccessFrame = frame;
+            // Overlapping consumers share the same access stamp.
+            if (frame - data.LastAccessFrame >= interval) data.LastAccessFrame = frame;
         }
 
         public void EnsureWaterDistance(long chunkKey, ChunkData cd, float level, int ring)
@@ -231,6 +240,8 @@ namespace TheRavine.Generator
         public void UnloadChunk(long chunkKey)
         {
             if (!mapData.TryGetValue(chunkKey, out ChunkData cd)) return;
+            if (cd.NeedsSave && chunkStore != null && boundRegistry != null && !replicaWorld &&
+                (boundRegistry.CheckpointStage != null || boundRegistry.RecoveryPending || boundRegistry.Exiting)) return;
             if (cd.NeedsSave && chunkStore != null && CanPersistChunks())
             {
                 CaptureChunkEcology?.Invoke(chunkKey, cd);
@@ -246,9 +257,10 @@ namespace TheRavine.Generator
             UnqueueDirty(cd);
             randomTicks?.OnChunkReleased(chunkKey);
             mapData.Remove(chunkKey);
-            ChunkUnloaded?.Invoke(chunkKey);
+            InvalidateTerrainHorizon();
             chunkSetVersion++;
             UnloadStamp++;
+            ChunkUnloaded?.Invoke(chunkKey);
 
             if (ReferenceEquals(sampleChunk, cd))
             {
@@ -256,7 +268,7 @@ namespace TheRavine.Generator
                 sampleKey = long.MinValue;
             }
 
-            if (chunkPool.Count >= Settings.chunkPoolCapacity)
+            if (Settings == null || chunkPool.Count >= Settings.chunkPoolCapacity)
             {
                 cd.Dispose();
                 return;

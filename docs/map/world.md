@@ -7,8 +7,8 @@ Tests: `Assets/Tests/EditMode/` — `ChunkStoreTests`, `ChunkPlacementTests`, `B
 Do not read `Assets/Scripts/ObjectSystem/Map/Tools/FastNoiseLite.cs` (vendored).
 `ChunkGenerator.cs` is over 500 lines: take the member's line from `docs/map/LARGE_FILES.md`.
 `MapGenerator` partial files in `Assets/Scripts/ObjectSystem/Map/WorldGeneration/`: `MapGenerator.Coordinates.cs`, `.Chunks.cs`, `.Terrain.cs`, `.Objects.cs`, `.Window.cs`, `.Persistence.cs`.
-Fields and lifecycle of `MapGenerator` stay in `MapGenerator.cs`.
-Camera rings and rendering: `docs/map/world-camera.md`.
+Transit spawning (`transitEnabled`): `ColonySites.ChooseSquare` + `EvaluateSite` across `±transitSpawnHalfExtent`, rejecting water/walls/mountains (`docs/map/economy.md`).
+Fields and lifecycle of `MapGenerator` stay in `MapGenerator.cs`. Camera rings and rendering: `docs/map/world-camera.md`.
 
 ## Entry points
 
@@ -18,8 +18,8 @@ Camera rings and rendering: `docs/map/world-camera.md`.
 | `ChunkData` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | One chunk: heights, objects, level mask, buildings, dirty flags |
 | `ChunkGenerator` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | Builds a chunk with the Burst jobs of `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkJobs/` |
 | `ChunkStore` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkStore.cs` | Saves and restores modified chunks |
-| `ChunkSnapshotCodec` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkSnapshotCodec.cs` | Chunk snapshot payload for remote clients; heights are optional |
-| `WorldSnapshotScheduler` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldSnapshotScheduler.cs` | Server: per-client change detection by `ChunkData.Version`, queues, byte budget |
+| `ChunkSnapshotCodec` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkSnapshotCodec.cs` | Optional heights and one reusable staging chunk per receiving map |
+| `WorldSnapshotScheduler` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldSnapshotScheduler.cs` | Per-client queues, `ChunkData.Version` checks, reusable buffer and byte budget |
 | `WorldSnapshotStream` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldSnapshotStream.cs` | Named message `ravine.world.snapshot`: server send loop, client receive |
 | `SnapshotSubscriptions` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/SnapshotSubscriptions.cs` | Chunk subscriptions and requests shared by the world and fire streams |
 | `WorldCommandBuffer` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | Queue of world changes; also `WorldEdits`, `WorldEditResult` |
@@ -28,6 +28,7 @@ Camera rings and rendering: `docs/map/world-camera.md`.
 | `ObjectSystem` | `Assets/Scripts/ObjectSystem/ObjectSystem.cs` | Registry of placed object instances; pooling through `PoolManager` |
 | `ObjectInfoRegistry` | `Assets/Scripts/ObjectSystem/ObjectInfoRegistry.cs` | Catalogue of all `ObjectInfo` and of `BlueprintInfo` (`blueprints`, `GetBlueprint`) |
 | `FarObjectRenderer` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/FarObjectRenderer.cs` | Instanced far-LOD objects and billboards |
+| `ParticleService` | `Assets/Scripts/ObjectSystem/Particles/ParticleService.cs` | Wind particles (`ParticlePool`, `LeafParticleEmitter` overrides); standalone `FallenLeavesLayer` |
 | `FrameBudget` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/FrameBudget.cs` | Deadline inside a frame |
 
 ## Grid
@@ -36,9 +37,9 @@ Camera rings and rendering: `docs/map/world-camera.md`.
 - Chunk persistence belongs to the authoritative session; a remote replica cannot save local chunk files during teardown.
 - Build layer (`Occupancy`, objects): `BuildScale` (1 unit), `BuildSub`, `BuildSide`, `BuildCells`. Natural objects anchor on the even build cell, cover 2x2; `BuildGrid` ones take one.
 - Helpers: `WorldToChunk`, `WorldToLocalIdxTerrain/Build`, `CellToChunkTerrain/Build`, `BuildCellOf`, `TerrainIdxOfBuild`, `BuildAnchorOf`. Random tick, NAL and fire read the anchor build cell.
-- Noise: `Noise`, settings `NoiseLayerSettings`. Chunk jobs: `BiomeModifierJob`, `HydraulicErosionJob`, `TerrainFinalizeJob`; spawn: `SpawnLayerJob`.
+- Noise: `Noise`, settings `NoiseLayerSettings`. Chunk jobs: `BiomeModifierJob`, `LocalReliefJob`, `HydraulicErosionJob`, `TerrainFinalizeJob`; spawn: `SpawnLayerJob`.
 - Landform layer (local terrain, river and erosion rules): `docs/map/landforms.md`.
-- Ravine shape (`RavineProfile`, plateau generator `plateauSettings`, relative water `MapGenerator.AboveWater`, chunk file format 8): `docs/map/ravine.md`.
+- Ravine shape (`RavineProfile`, plateau generator `plateauSettings`, relative water `MapGenerator.AboveWater`, mountain range `RavineRidge`, chunk file format 17): `docs/map/ravine.md`.
 
 ## Frame flow
 
@@ -53,15 +54,14 @@ Camera rings and rendering: `docs/map/world-camera.md`.
 ## Endless layers (`Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/`)
 
 - `EndlessTerrain`: central window mesh with collider and a pool of block meshes for the blocks of the current view sector.
-- `EndlessLiquids`: LOD water blocks on the same blocks, index-based edge stitching against a coarser neighbour on any world side.
-  - Water surface uses scene depth, environment reflections and alpha blending; a DepthNormals pass serves transparent SSR ([graphics](graphics.md)).
-  - Water normals use two decorrelated samples. The underside blends with the scene at every angle.
-- `EndlessObjects` reuses object instances through `ObjectSystem` and animates only an existing view whose `ChunkData.Version` changed; streaming a new view never animates.
-- `ObjectViewMotion` (`Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/ObjectViewMotion.cs`): LitMotion slots, fixed budget; over budget a change is instant.
+- `EndlessLiquids` stitches LOD edges against coarser neighbours. Cached chunk minima including the border reject dry blocks. Missing data keeps water visible.
+  - Water uses scene depth, environment reflections, alpha blending, two normal samples and DepthNormals for transparent SSR ([graphics](graphics.md)).
+- `EndlessObjects` pools views. Only existing views animate when `ChunkData.SceneryVersion` changes. Stack increments still update persistence and replication.
+- `ObjectViewMotion` (`Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/ObjectViewMotion.cs`): `RavineTween` slots, fixed budget; over budget a change is instant.
 - A new object pops in, a removed one shrinks and is then released; `ReleaseView` cancels motions and releases at once. `PooledObject.BaseScale` is restored in `Pool.Get`.
 - NAL growth: a `BehaviourType.GROW` object whose cell turns into its `EvolutionStep` keeps its pooled instance and scales to `growthFraction` of the next size over `growthDuration`,
   then the next stage is taken.
-- Growth ratio: `ObjectGrowthMath.Resolve`: renderer bounds per axis (cached per pool pair), else `CollisionTable` heights, else 1. The data already holds the next stage.
+- Growth uses placed and seeded target mesh bounds for trees, cached renderer sizes for other pairs, then collision heights or unit scale. Pool release cancels motion.
 - Soil and trample on grass: `GrassInstancedShader.shader` reads `SoilShaderFeed` and `GrassTrampleField` at render time; placement is untouched; compaction and humus: `docs/map/soil.md`.
 - `GrassSoilBuffer` owns `_SoilBuffer` and keeps a neutral one bound while `GrassSystem` runs, because D3D12 skips draws with an unbound SRV; `SoilShaderFeed` only fills it.
 - `GrassTrampleField`: window-aligned R16 texture, compute decay and stamps from a fixed-capacity buffer; hosted by `GrassPlayersManger`, found by `ServiceLocator`, recentred by `GrassSystem`.
@@ -71,21 +71,21 @@ Camera rings and rendering: `docs/map/world-camera.md`.
 ## Objects
 
 - `ObjectInfo` (`Assets/Scripts/ObjectSystem/ObjectInfo/ObjectInfo.cs`): data of an object kind; `BehaviourType` is `None`, `NAL` or `GROW`.
-- Multi-level buildings: `ObjectInfo.Levels` up to `ObjectInfo.MaxLevels`; `ChunkData.LevelMask` is one byte per cell.
+- Multi-level buildings: `ObjectInfo.Levels` up to `ObjectInfo.MaxLevels` (64). A chunk stays flat: upper levels are entries of `ChunkData.UpperHandles`; `ChunkData.MaxObjects` bounds it.
 - `ChunkData.TryGetBuilding` returns a `BuildingVolume` only for buildings with more than one level.
 - Occupancy queries: `MapGenerator.IsOccupiedAt`, `ChunkData.HasLevelAt`. Footprints: `Footprint.cs`. Placement results: `PlacementResult.cs`.
 - Spread on death or pick-up: `SpreadPattern` in `Assets/Scripts/ObjectSystem/ObjectInfo/SpreadPattern.cs`.
 - Blueprint: `BlueprintInfo` (`Assets/Scripts/ObjectSystem/ObjectInfo/BlueprintInfo.cs`), a bottom-first list of cell offsets (in cells), level and object id; `TryValidate` gives `BlueprintReject`.
 - `WorldEdits.CanPlace` and `TryPlace` share one validation (`MapGenerator.CanPlaceSnapped`); `TryPlaceBlueprint` dry-runs every cell, then applies in order and flushes once.
-- Roof: `ChunkData.LevelMask` sets bits for levels above 0 on the primary and footprint cells, never bit 0; `MapGenerator.HasRoofAt` reads it for loaded chunks only (`CreatureCore.Sheltered`).
+- Roof: `ChunkData.UpperCount` counts the taken levels above 0 of the primary and footprint cells; `MapGenerator.HasRoofAt` reads it for loaded chunks only (`CreatureCore.Sheltered`).
 - Trees: `Assets/Scripts/ObjectSystem/TreeGenerator/`. Wind: `WindField` and `WindSampler` in `Assets/Scripts/ObjectSystem/Wind/WindField.cs`.
-- Structures: `WaveFunctionCollapseAlgorithm` and `StructureGenerator` in the StructGenerator folder, rules in `TileRuleSO`, `TilePatternSO`.
+- Structures generated with the chunk (ruins, groves, stone rows): `docs/map/structures.md`.
 
 ## Collision (`Assets/Scripts/ObjectSystem/Map/WorldGeneration/Collision/`)
 
 - No PhysX for world objects: a body is a circle with a vertical span, pushed out of object shapes found through `ChunkData.Occupancy`.
 - Shape of an object kind is data in `ObjectInfo`: `CollisionKind` is `None`, `Cylinder` (radius and height in world units) or `Box`.
-- A box is `collisionSteps` in steps: x, z times `MapGenerator.TerrainScale` (one cell), y times `levelHeight`; its prefab fills it exactly (`SolidBlockAssetTests`).
+- Box steps use `BuildScale` on x/z and `levelHeight` on y. Blocks and rocks fill the box. Trade hub fixtures use simplified boxes anchored at the base centre (`SolidBlockAssetTests`).
 - `collisionOffsetSteps` moves the shape from the object position, in the same steps. The shape bottom is the object's y.
 - `CollisionTable` bakes every `ObjectInfo.BakeCollision` into `CollisionShape` by object id; `MapGenerator.Collision` owns it.
 - `ObstacleQuery` is the only collision for world objects: `Resolve`, `ResolveSwept` and `Support`. All are generic over `IObstacleLookup` and Burst-compatible.
@@ -98,23 +98,23 @@ Camera rings and rendering: `docs/map/world-camera.md`.
   `MotionJob` (agents, through `HeightAtlas`), `MoveMobsJob` (mobs, through the same `HeightAtlas`).
 - Ground objects are found by their primary cell; objects with a base level above zero by a scan gated by `ChunkData.ElevatedCount`.
 - The search covers at most `ObstacleQuery.MaxCellReach` cells around the body; a larger shape extent is not found beyond it.
-- Tree and prop prefabs carry no `CapsuleCollider`; `CollisionCapsuleMigration` (`Assets/Scripts/Editor/CollisionCapsuleMigration.cs`) converts them to shape data.
+- Upright tree and prop prefabs carry no `CapsuleCollider`; their shape is data in `ObjectInfo`. The fallen trunks `DEAD_BIRCH` and `DEAD_SPRUCE` keep a lying capsule on the child that turns.
 - A platform is an `ObjectInfo` with a shape and no `ObjectPrefab`: no pool, no near view, and `FarObjectRenderer` skips it while `LodSet` is empty.
   A branch is such an object placed at a base level above zero on a tree's cell.
 
 ## Random ticks and NAL (`Assets/Scripts/ObjectSystem/Map/WorldGeneration/Ticks/`)
 
-- Every `WorldTickRules.tickSeconds` of `SimulationClock` time, `RandomTickJob` samples `cellsPerChunkPerTick` cells per chunk of the square.
-- The square is the window out to `WorldTickRules.nalRings` rings; it does not depend on the camera view.
-- Far rings get fewer cells (`farCellDivisor`). The tick cost does not depend on the number of objects.
+- Every `WorldTickRules.tickSeconds` of `SimulationClock`, `RandomTickJob` samples `cellsPerChunkPerTick`. Empty sources keep their index. Debt follows regular ticks with one completion.
+- The square is the window out to `WorldTickRules.nalRings` rings; it does not depend on the camera view. Far rings get fewer cells (`farCellDivisor`).
 - Hits on primary object cells go to `IRandomTickHandler` subscribers: `NalTickHandler`, `FireEvent` (map events: `docs/map/map-events.md`).
 - A chunk that re-enters the square catches up: up to `catchUpBurstRounds` extra rounds per tick, bounded by `catchUpMaxSeconds`.
 - NAL uses `NalRules` and `RandomTickMath`. Mushrooms spread to unoccupied land cells. Objects with a positive `decaySeconds` and no behaviour rot.
+  A living tree drops the light materials of its death pattern (`litterChance`) until a chunk holds `litterPerChunk` of that kind.
 - Every world change made by a handler goes through `WorldCommandBuffer`.
 
 ## Saving
 
-- `ChunkStore` stores `NeedsSave` chunks in `worlds/{worldId}/chunks/`: a checkpoint serializes in one frame, writes on a worker; eviction and scene exit write inline. A replica never persists.
+- `ChunkStore` reads session evictions before committed chunks. The authority publishes evictions and dirty `ChunkImages` together under `worlds/{worldId}/chunks/`. Replicas never persist.
   `ChunkCaptureLedger` acknowledges only keys the worker reports committed; the rest stay dirty.
 - On generation the file is applied on top of the procedural result (`TryRestore`).
 - Before a population checkpoint, held fuel returns to its source cell. A blocked placement leaves it with the agent and fails the save.
@@ -123,7 +123,7 @@ Camera rings and rendering: `docs/map/world-camera.md`.
 - File: header with magic, version, seed, chunk key, objects, height edits and chunk ecology; writes through `AtomicFile`.
 - Chunk ecology stores fertility, depletion, soil energy and corpse energy, taboo and optional viral payload; old chunks use ecology defaults.
 - Non-finite values or an oversized file reject the whole file; unknown object ids are skipped.
-- An invalid or truncated ecology record (format 8) drops only the ecology; objects and height edits are restored.
+- An invalid or truncated ecology record drops only the ecology; objects and height edits are restored.
 
 ## Replication
 
@@ -146,5 +146,4 @@ Camera rings and rendering: `docs/map/world-camera.md`.
 - `ChunkData.ElevatedCount` equals the number of objects with a base level above zero; every add, remove and clear keeps it.
 
 ## Hot paths
-
 `docs/map/HOT_PATHS.md`, sections World and Rendering.

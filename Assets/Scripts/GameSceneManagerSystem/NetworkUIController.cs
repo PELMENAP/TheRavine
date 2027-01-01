@@ -1,180 +1,131 @@
+using System;
 using UnityEngine;
-using UnityEngine.UI;
+using UnityEngine.UIElements;
 using Unity.Netcode;
 using Unity.Netcode.Transports.UTP;
-using System;
-
-using TMPro;
+using TheRavine.Base;
 using Cysharp.Threading.Tasks;
+using static UiKit;
+
 public class NetworkUIController : MonoBehaviour
 {
-    [Header("Network Buttons")]
-    [SerializeField] private Button hostButton;
-    [SerializeField] private Button serverButton;
-    [SerializeField] private Button clientButton;
-    [SerializeField] private Button disconnectButton;
-
-    [Header("IP Configuration")]
-    [SerializeField] private TMP_InputField ipInputField;
-    [SerializeField] private TextMeshProUGUI currentIPText;
-    [SerializeField] private Button refreshIPButton;
-
-    [Header("Settings")]
     [SerializeField] private int targetSceneIndex;
     [SerializeField] private UnityTransport transport;
-
-    private NetworkConnectionManager connectionManager;
-    private NetworkTransportConfig transportConfig;
-    private bool cancelRequested;
-
+    private NetworkConnectionManager connection;
+    private NetworkTransportConfig config;
     private NetworkManager network;
+    private VisualElement actions, navigation;
+    private TextField ip, world;
+    private Label status;
+    private Button disconnect;
+    private bool cancelled, pending;
 
-    private void Awake()
-    {
-        if (!TheRavine.Base.GraphicsDeviceAvailability.HasDevice)
-        {
-            enabled = false;
-            return;
-        }
-        InitializeDependencies();
-        SetupUI();
-    }
-
-    private void Start()
-    {
-        InitializeIPConfiguration();
-        SubscribeToNetworkEvents();
-    }
-
-    private void InitializeDependencies()
-    {
-        transportConfig = new NetworkTransportConfig(transport);
-        connectionManager = new NetworkConnectionManager(targetSceneIndex);
-    }
-
-    private void SetupUI()
-    {
-        hostButton?.onClick.AddListener(() => StartNetworkModeAsync(connectionManager.StartHostAsync).Forget());
-        serverButton.onClick.AddListener(() => StartNetworkModeAsync(connectionManager.StartServerAsync).Forget());
-        clientButton.onClick.AddListener(() => StartNetworkModeAsync(connectionManager.StartClientAsync).Forget());
-        disconnectButton?.onClick.AddListener(OnDisconnectClicked);
-        
-        SetButtonsInteractable(true);
-
-        ipInputField.onEndEdit.AddListener(OnIPInputChanged);
-        refreshIPButton?.onClick.AddListener(RefreshLocalIP);
-    }
-
-    private void InitializeIPConfiguration()
-    {
-        RefreshLocalIP();
-        ipInputField.text = transportConfig.IPAddress;
-    }
-
-    private void SubscribeToNetworkEvents()
+    public void Build(VisualElement parent, VisualElement nav, int gameSceneIndex)
     {
         network = NetworkManager.Singleton;
-        if (network == null) return;
-        network.OnServerStarted += OnServerStarted;
-        network.OnClientConnectedCallback += OnClientConnected;
-        network.OnClientDisconnectCallback += OnClientDisconnected;
-    }
-
-    private async UniTask StartNetworkModeAsync(Func<UniTask<bool>> startAction)
-    {
-        cancelRequested = false;
-        SetButtonsInteractable(false);
-
-        bool success = await startAction.Invoke();
-        if (this == null) return;
-
-        if (!success)
+        if (transport == null && network != null) transport = network.GetComponent<UnityTransport>();
+        if (network == null || transport == null)
         {
-            if (cancelRequested) Debug.Log("Network start cancelled");
-            else Debug.LogError("Failed to start network mode");
-            SetButtonsInteractable(true);
-        }
-    }
-
-    private void OnDisconnectClicked()
-    {
-        cancelRequested = true;
-        connectionManager.Disconnect();
-    }
-
-    private void OnIPInputChanged(string newIP)
-    {
-        if (string.IsNullOrWhiteSpace(newIP))
+            TextKey(parent, "menu.network_transport_unavailable");
             return;
-
-        if (transportConfig.IsValidIP(newIP))
-        {
-            transportConfig.IPAddress = newIP;
-            UpdateIPDisplay();
-            Debug.Log($"IP address updated to: {newIP}");
         }
-        else
+        navigation = nav;
+        targetSceneIndex = gameSceneIndex;
+        connection = new NetworkConnectionManager(targetSceneIndex);
+        config = new NetworkTransportConfig(transport);
+        actions = Scroll(parent);
+        TextKey(actions, "menu.server_address");
+        var address = Box(actions, "ui-row");
+        ip = UiKit.Input(address, 64);
+        ip.value = config.IPAddress;
+        PressKey(address, "menu.my_address", Refresh);
+        PressKey(address, "menu.connect", () => StartMode(connection.StartClientAsync, false).Forget());
+        TextKey(actions, "menu.saved_world_to_launch");
+        world = UiKit.Input(actions, WorldRegistry.MaxWorldNameLength);
+        var row = Box(actions, "ui-row");
+        PressKey(row, "menu.host", () => StartMode(connection.StartHostAsync, true).Forget());
+        PressKey(row, "menu.server", () => StartMode(connection.StartServerAsync, true).Forget());
+        status = Text(parent, "", "ui-note");
+        disconnect = PressKey(parent, "menu.disconnect", () =>
         {
-            Debug.LogWarning($"Invalid IP address: {newIP}");
-            ipInputField.text = transportConfig.IPAddress;
-        }
+            cancelled = true;
+            connection.Disconnect();
+        });
+        Busy(false);
+        network.OnClientDisconnectCallback += Disconnected;
+        network.OnServerStarted += Started;
     }
 
-    private void RefreshLocalIP()
+    private void Refresh()
     {
+        try { ip.value = config.GetLocalIPAddress(); }
+        catch (Exception ex) { Set(status, ex.Message); }
+    }
+
+    private void Busy(bool busy)
+    {
+        actions.SetEnabled(!busy);
+        navigation.SetEnabled(!busy);
+        disconnect.SetEnabled(busy);
+    }
+
+    private async UniTask StartMode(Func<UniTask<bool>> start, bool local)
+    {
+        if (pending || LaunchGate.Busy || SceneLoader.IsLoading) return;
+        string address = ip.value.Trim();
+        if (!config.IsValidIP(address))
+        {
+            Set(status, Loc.Get("menu.check_the_ip_address"));
+            return;
+        }
+        pending = true;
+        cancelled = false;
+        Busy(true);
+        Set(status, Loc.Get("menu.connecting"));
+        bool connected = false;
         try
         {
-            string localIP = transportConfig.GetLocalIPAddress();
-            transportConfig.IPAddress = localIP;
-            UpdateIPDisplay();
+            config.IPAddress = address;
+            if (local)
+            {
+                string id = world.value.Trim();
+                var registry = ServiceLocator.GetService<WorldRegistry>();
+                if (!WorldRegistry.IsValidWorldName(id) || !registry.AvailableWorlds.Contains(id) ||
+                    !await registry.LoadWorldAsync(id) || registry.CurrentWorldId.CurrentValue != id)
+                {
+                    if (this != null) Set(status, Loc.Get("menu.enter_a_world_name_from_the"));
+                    return;
+                }
+            }
+            else if (!await ServiceLocator.GetService<WorldRegistry>().UnloadWorldAsync())
+            {
+                if (this != null) Set(status, Loc.Get("worlds.could_not_save_or_close_world"));
+                return;
+            }
+            if (!cancelled && this != null) connected = await start();
+            if (!connected && this != null) Set(status, cancelled ? Loc.Get("menu.connection_cancelled") : Loc.Get("menu.could_not_connect"));
         }
-        catch (Exception ex)
+        catch (Exception ex) { if (this != null) Set(status, ex.Message); }
+        finally
         {
-            Debug.LogError($"Failed to get local IP: {ex.Message}");
+            pending = false;
+            if (!connected && this != null) Busy(false);
         }
     }
 
-    private void UpdateIPDisplay()
+    private void Started() => Set(status, Loc.Get("menu.server_started"));
+    private void Disconnected(ulong id)
     {
-        if (currentIPText != null)
-        {
-            currentIPText.text = $"IP: {transportConfig.IPAddress}";
-        }
+        if (!pending && network != null && id == network.LocalClientId) Busy(false);
     }
 
-    private void OnServerStarted()
-    {
-        Debug.Log("Server started successfully");
-        UpdateIPDisplay();
-    }
-
-    private void OnClientConnected(ulong clientId)
-    {
-        Debug.Log($"Client {clientId} connected");
-    }
-
-    private void OnClientDisconnected(ulong clientId)
-    {
-        Debug.Log($"Client {clientId} disconnected");
-        if (network != null && clientId == network.LocalClientId)
-        {
-            SetButtonsInteractable(true);
-        }
-    }
-
-    private void SetButtonsInteractable(bool interactable)
-    {
-        if (hostButton != null) hostButton.interactable = interactable;
-        serverButton.interactable = interactable;
-        clientButton.interactable = interactable;
-        if (disconnectButton != null) disconnectButton.interactable = !interactable;
-    }
-
-    private void OnDestroy()
+    public void Release()
     {
         if (network == null) return;
-        network.OnServerStarted -= OnServerStarted;
-        network.OnClientConnectedCallback -= OnClientConnected;
-        network.OnClientDisconnectCallback -= OnClientDisconnected;
+        network.OnClientDisconnectCallback -= Disconnected;
+        network.OnServerStarted -= Started;
+        network = null;
     }
+
+    private void OnDestroy() => Release();
 }

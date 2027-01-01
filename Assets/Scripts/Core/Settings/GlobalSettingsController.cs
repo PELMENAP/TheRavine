@@ -1,6 +1,5 @@
 using System;
 using Cysharp.Threading.Tasks;
-using R3;
 using UnityEngine;
 
 namespace TheRavine.Base
@@ -9,8 +8,7 @@ namespace TheRavine.Base
     {
         private readonly GlobalSettingsRepository _repository;
         private readonly RavineLogger _logger;
-        private readonly ReactiveProperty<GlobalSettings> _settings;
-        private readonly CompositeDisposable _disposables = new();
+        private readonly ObservableValue<GlobalSettings> _settings;
         private readonly IClientGraphics _graphics;
         private readonly SettingsLedger _ledger;
         private readonly bool _applyDisplay;
@@ -23,7 +21,7 @@ namespace TheRavine.Base
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetLedger() => SettingsLedger.ResetProcess();
 
-        public ReadOnlyReactiveProperty<GlobalSettings> Settings { get; }
+        public IReadOnlyValue<GlobalSettings> Settings { get; }
 
         public GlobalSettings GetCurrent() => _settings.Value;
 
@@ -39,16 +37,18 @@ namespace TheRavine.Base
             _applyDisplay = applyDisplay;
 
             GlobalSettings baseline = _ledger.Latest();
+            baseline?.NormalizeGraphics();
             _loaded = baseline != null;
-            _settings = new ReactiveProperty<GlobalSettings>(baseline ?? Defaults());
-            Settings = _settings.ToReadOnlyReactiveProperty();
+            _settings = new ObservableValue<GlobalSettings>(baseline ?? Defaults());
+            Settings = _settings;
 
-            _settings.Subscribe(ApplyDisplayAndGraphics).AddTo(_disposables);
+            _settings.Changed += ApplyDisplayAndGraphics;
+            ApplyDisplayAndGraphics(_settings.Value);
 
             if (_loaded)
             {
+                if (_applyDisplay) Loc.Init(baseline.language);
                 _ready.TrySetResult();
-                // The previous owner may have been disposed with its last edit unwritten, or its write may have failed.
                 if (_ledger.HasUnstored) SaveAsync().Forget();
             }
             else LoadAsync().Forget();
@@ -81,6 +81,7 @@ namespace TheRavine.Base
             settings.NormalizeGraphics();
             _unsaved = _ledger.ApplyPending(settings, _logger);
             _loaded = true;
+            if (_applyDisplay) Loc.Init(settings.language);
             _settings.Value = settings;
             _ready.TrySetResult();
             if (_ledger.FlushOnLoad)
@@ -121,7 +122,7 @@ namespace TheRavine.Base
             return !persist || await SaveAsync();
         }
 
-        private async UniTask<bool> WhenReady()
+        public async UniTask<bool> WhenReady()
         {
             try
             {
@@ -134,8 +135,8 @@ namespace TheRavine.Base
             }
         }
 
-        // Writes the latest accepted selection, whichever owner accepted it: a delayed flush of this controller can store a newer
-        // edit but never an older one, and it keeps the ticket the edit was accepted with.
+        // Writes the latest accepted selection, whichever owner accepted it.
+        // A delayed flush never stores an older edit over a newer one.
         public async UniTask<bool> SaveAsync()
         {
             if (!await WhenReady()) return false;
@@ -173,13 +174,13 @@ namespace TheRavine.Base
         public async UniTask ResetToDefaultAsync()
         {
             await Accept(s => s.CopyFrom(Defaults()), true);
+            if (_applyDisplay) Loc.Init(GetCurrent().language);
             _logger.LogInfo("[GlobalSettings] Сброшены к умолчанию");
         }
 
         public void Dispose()
         {
             if (_disposed) return;
-            // An edit accepted without a write (a slider waiting for its debounce) is written now, so closing the owner never drops it.
             if (_unsaved && _loaded) SaveAsync().Forget();
             _disposed = true;
             if (!_loaded)
@@ -187,7 +188,7 @@ namespace TheRavine.Base
                 if (_unsaved) _ledger.FlushOnLoad = true;
                 _ready.TrySetCanceled();
             }
-            _disposables.Dispose();
+            _settings.Changed -= ApplyDisplayAndGraphics;
             _settings?.Dispose();
             _graphics?.Dispose();
         }

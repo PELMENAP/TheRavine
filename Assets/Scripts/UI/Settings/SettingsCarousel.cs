@@ -1,163 +1,135 @@
 using System;
 using UnityEngine;
-using UnityEngine.UI;
-using LitMotion;
+using UnityEngine.UIElements;
 
 namespace TheRavine.Base
 {
-    public class SettingsCarousel : MonoBehaviour
+    public sealed class SettingsCarousel : MonoBehaviour
     {
-        [SerializeField] private RectTransform[] groups;
-        [SerializeField] private Button previousButton;
-        [SerializeField] private Button nextButton;
-        [SerializeField, Min(1)] private int visibleCount = 2;
-        [SerializeField, Min(0.01f)] private float duration = 0.35f;
-        [SerializeField] private Ease ease = Ease.OutCubic;
+        private VisualElement[] pages;
+        private Label caption;
+        private string[] titles;
+        private int current;
 
-        private CanvasGroup[] _canvasGroups;
-        private float[] _fromX, _toX, _fromAlpha, _toAlpha;
-        private float _baseX, _step;
-        private int _first;
-        private bool _initialized;
-        private MotionHandle _motion;
-        private Action _onComplete;
-
-        private bool CanScroll => _initialized && groups.Length > visibleCount;
-
-        private void Awake()
+        public VisualElement[] Build(VisualElement parent, params string[] names)
         {
-            if (groups == null || groups.Length < 2) return;
+            titles = names;
+            var row = UiKit.Box(parent, "menu-row");
+            UiKit.Press(row, "<", Previous);
+            caption = UiKit.Text(row, "");
+            UiKit.Press(row, ">", Next);
+            pages = new VisualElement[names.Length];
+            for (int i = 0; i < names.Length; i++) pages[i] = UiKit.Scroll(parent);
+            Loc.Watch(caption, () => Move(0));
+            return pages;
+        }
 
-            int count = groups.Length;
-            _canvasGroups = new CanvasGroup[count];
-            _fromX = new float[count];
-            _toX = new float[count];
-            _fromAlpha = new float[count];
-            _toAlpha = new float[count];
+        public void Next() => Move(1);
+        public void Previous() => Move(-1);
 
-            for (int i = 0; i < count; i++)
+        private void Move(int direction)
+        {
+            current = (current + direction + pages.Length) % pages.Length;
+            UiKit.Set(caption, Loc.Get(titles[current]));
+            for (int i = 0; i < pages.Length; i++) UiKit.Show(pages[i], i == current);
+        }
+
+        public static VisualElement Row(VisualElement parent, string title)
+        {
+            var row = UiKit.Box(parent, "menu-row");
+            UiStyle.Reading(UiKit.TextKey(row, title));
+            row.RegisterCallback<GeometryChangedEvent>(e =>
+                row.EnableInClassList("menu-row--stack", e.newRect.width < 460));
+            return row;
+        }
+
+        public static Action<bool> Flag(VisualElement parent, string title, Action<bool> write)
+        {
+            bool value = false;
+            var button = UiKit.Press(Row(parent, title), "", () => write(!value));
+            button.AddToClassList("menu-setting");
+            string Caption() => value ? Loc.Get("settings.on") + "   ●" : "●   " + Loc.Get("settings.off");
+            Loc.Watch(button, () => UiKit.Set(button, Caption()));
+            return state =>
             {
-                groups[i].gameObject.SetActive(true);
-                if (!groups[i].TryGetComponent(out _canvasGroups[i]))
-                    _canvasGroups[i] = groups[i].gameObject.AddComponent<CanvasGroup>();
-            }
-
-            _baseX = groups[0].anchoredPosition.x;
-            _step = groups[1].anchoredPosition.x - _baseX;
-            _onComplete = Snap;
-            _initialized = true;
-
-            Snap();
+                value = state;
+                UiKit.Set(button, Caption());
+                button.EnableInClassList("button--selected", state);
+            };
         }
 
-        private void OnEnable()
+        public static Action<int> Choice(VisualElement parent, string title, int count, Func<int,string> label, Action<int> write)
         {
-            if (previousButton != null) previousButton.onClick.AddListener(Previous);
-            if (nextButton != null) nextButton.onClick.AddListener(Next);
-            UpdateButtons();
-        }
-
-        private void OnDisable()
-        {
-            if (previousButton != null) previousButton.onClick.RemoveListener(Previous);
-            if (nextButton != null) nextButton.onClick.RemoveListener(Next);
-
-            if (!_initialized) return;
-            _motion.TryCancel();
-            Snap();
-        }
-
-        public void Next() => MoveBy(1);
-
-        public void Previous() => MoveBy(-1);
-
-        private void MoveBy(int direction)
-        {
-            if (!CanScroll) return;
-
-            int count = groups.Length;
-            int oldFirst = _first;
-            _first = Wrap(_first + direction, count);
-
-            _motion.TryCancel();
-            for (int i = 0; i < count; i++)
+            var row = Row(parent, title);
+            if (count < 1) return _ => { };
+            int index = 0;
+            if (count <= 4)
             {
-                int oldOffset = Wrap(i - oldFirst, count);
-                int newOffset = Wrap(i - _first, count);
-
-                float fromX = groups[i].anchoredPosition.x;
-                float fromAlpha = _canvasGroups[i].alpha;
-                int targetOffset = newOffset;
-
-                if (direction > 0)
+                var group = UiKit.Box(row, "ui-row");
+                group.style.flexShrink = 1;
+                group.style.maxWidth = Length.Percent(100);
+                var buttons = new Button[count];
+                void Select(int value)
                 {
-                    if (oldOffset == 0)
-                        targetOffset = -1;
-                    else if (newOffset == visibleCount - 1 && oldOffset >= visibleCount && fromAlpha <= 0.01f)
-                        fromX = OffsetX(visibleCount);
+                    index = Mathf.Clamp(value, 0, count - 1);
+                    for (int i = 0; i < count; i++)
+                    {
+                        UiKit.Set(buttons[i], label(i));
+                        buttons[i].EnableInClassList("button--selected", index == i);
+                    }
                 }
-                else if (newOffset == 0 && oldOffset >= visibleCount && fromAlpha <= 0.01f)
+                for (int i = 0; i < count; i++)
                 {
-                    fromX = OffsetX(-1);
+                    int item = i;
+                    buttons[i] = UiKit.Press(group, "", () => { Select(item); write(item); });
                 }
-
-                bool visible = newOffset < visibleCount;
-                _fromX[i] = fromX;
-                _fromAlpha[i] = fromAlpha;
-                _toX[i] = OffsetX(targetOffset);
-                _toAlpha[i] = visible ? 1f : 0f;
-                SetInteractable(i, visible);
+                Loc.Watch(group, () => Select(index));
+                return Select;
             }
-
-            _motion = LMotion.Create(0f, 1f, duration)
-                .WithEase(ease)
-                .WithScheduler(MotionScheduler.UpdateIgnoreTimeScale)
-                .WithOnComplete(_onComplete)
-                .Bind(this, static (t, self) => self.Apply(t));
-        }
-
-        private void Apply(float t)
-        {
-            for (int i = 0; i < groups.Length; i++)
+            // Keep the list in the page scroll view, including on panels with an empty runtime theme.
+            var options = UiKit.Box(parent, "menu-options");
+            UiKit.Show(options, false);
+            var choices = new Button[count];
+            bool open = false;
+            Button field = null;
+            field = UiKit.Press(row, "", () => Expand(!open));
+            field.AddToClassList("menu-setting");
+            void UpdateField(int value)
             {
-                Vector2 position = groups[i].anchoredPosition;
-                position.x = Mathf.LerpUnclamped(_fromX[i], _toX[i], t);
-                groups[i].anchoredPosition = position;
-                _canvasGroups[i].alpha = Mathf.LerpUnclamped(_fromAlpha[i], _toAlpha[i], t);
+                index = Mathf.Clamp(value, 0, count - 1);
+                UiKit.Set(field, label(index) + (open ? "  ▲" : "  ▼"));
+                for (int i = 0; i < count; i++)
+                {
+                    UiKit.Set(choices[i], label(i));
+                    choices[i].EnableInClassList("button--selected", i == index);
+                }
             }
-        }
-
-        private void Snap()
-        {
-            int count = groups.Length;
+            void Expand(bool expanded)
+            {
+                open = expanded;
+                UiKit.Show(options, open);
+                UpdateField(index);
+                if (open) options.schedule.Execute(() => { if (open) choices[index].Focus(); });
+                else field.Focus();
+            }
             for (int i = 0; i < count; i++)
             {
-                int offset = Wrap(i - _first, count);
-                bool visible = offset < visibleCount;
-
-                Vector2 position = groups[i].anchoredPosition;
-                position.x = OffsetX(offset);
-                groups[i].anchoredPosition = position;
-                _canvasGroups[i].alpha = visible ? 1f : 0f;
-                SetInteractable(i, visible);
+                int item = i;
+                choices[i] = UiKit.Press(options, "", () =>
+                {
+                    bool changed = item != index;
+                    index = item;
+                    Expand(false);
+                    if (changed) write(item);
+                });
             }
-        }
-
-        private static int Wrap(int value, int count) => (value % count + count) % count;
-
-        private float OffsetX(int offset) => _baseX + offset * _step;
-
-        private void SetInteractable(int index, bool value)
-        {
-            _canvasGroups[index].interactable = value;
-            _canvasGroups[index].blocksRaycasts = value;
-        }
-
-        private void UpdateButtons()
-        {
-            bool canScroll = CanScroll;
-            if (previousButton != null) previousButton.interactable = canScroll;
-            if (nextButton != null) nextButton.interactable = canScroll;
+            options.RegisterCallback<NavigationCancelEvent>(e =>
+            {
+                e.StopPropagation();
+                Expand(false);
+            });
+            Loc.Watch(field, () => UpdateField(index));
+            return UpdateField;
         }
     }
 }

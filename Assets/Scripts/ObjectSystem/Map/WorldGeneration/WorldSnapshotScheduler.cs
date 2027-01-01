@@ -1,6 +1,7 @@
 using System;
 using System.Buffers.Binary;
 using System.Collections.Generic;
+using System.IO;
 
 namespace TheRavine.Generator
 {
@@ -20,11 +21,15 @@ namespace TheRavine.Generator
             public readonly Queue<long> Pending = new();
             public readonly HashSet<long> Queued = new();
             public readonly Dictionary<long, Sent> Sent = new();
-            public byte[] Payload;
+            public readonly MemoryStream Payload = new();
+            public readonly BinaryWriter Writer;
+            public int Length;
             public long Chunk;
             public ulong Token;
             public ulong Revision;
             public int Offset;
+
+            public Client() => Writer = new BinaryWriter(Payload);
         }
 
         private readonly Func<long, ChunkData> _lookup;
@@ -45,7 +50,7 @@ namespace TheRavine.Generator
         public int ClientCount => _order.Count;
 
         public int PendingCount(ulong client) =>
-            _clients.TryGetValue(client, out Client state) ? state.Queued.Count + (state.Payload != null ? 1 : 0) : 0;
+            _clients.TryGetValue(client, out Client state) ? state.Queued.Count + (state.Length != 0 ? 1 : 0) : 0;
 
         public bool WasSent(ulong client, long chunk) => _clients.TryGetValue(client, out Client state) && state.Sent.ContainsKey(chunk);
 
@@ -58,13 +63,16 @@ namespace TheRavine.Generator
 
         public void RemoveClient(ulong client)
         {
-            if (!_clients.Remove(client)) return;
+            if (!_clients.TryGetValue(client, out var state)) return;
+            _clients.Remove(client);
+            state.Writer.Dispose();
             _order.Remove(client);
             if (_cursor >= _order.Count) _cursor = 0;
         }
 
         public void Clear()
         {
+            foreach (var client in _clients.Values) client.Writer.Dispose();
             _clients.Clear();
             _order.Clear();
             _revision = 0;
@@ -82,7 +90,16 @@ namespace TheRavine.Generator
         {
             if (!_clients.TryGetValue(client, out Client state)) return;
             state.Sent.Remove(chunk);
-            state.Queued.Remove(chunk);
+            if (!state.Queued.Remove(chunk) || state.Pending.Count <= 2 * state.Queued.Count) return;
+
+            // Bound cancelled entries even when the sender is stalled. Keep the first
+            // position of each live key, as Begin would after a cancel and resubscribe.
+            for (int i = state.Pending.Count; i > 0; i--)
+            {
+                long key = state.Pending.Dequeue();
+                if (state.Queued.Remove(key)) state.Pending.Enqueue(key);
+            }
+            foreach (long key in state.Pending) state.Queued.Add(key);
         }
 
         public void ChunkUnloaded(long chunk)
@@ -96,6 +113,8 @@ namespace TheRavine.Generator
             int queued = 0;
             foreach (var item in subscriptions)
             {
+                // Begin loads the latest version when the queued request is served.
+                if (state.Queued.Count != 0 && state.Queued.Contains(item.Key)) continue;
                 ChunkData chunk = _lookup(item.Key);
                 if (chunk == null) continue;
                 if (state.Sent.TryGetValue(item.Key, out Sent sent) && sent.Version == chunk.Version) continue;
@@ -133,21 +152,21 @@ namespace TheRavine.Generator
             while (true)
             {
                 Begin(client, state);
-                if (state.Payload == null) return 0;
+                if (state.Length == 0) return 0;
                 if (_token(client, state.Chunk) == state.Token) break;
-                state.Payload = null;
+                state.Length = 0;
             }
 
-            int count = Math.Min(PacketSize - HeaderSize, state.Payload.Length - state.Offset);
+            int count = Math.Min(PacketSize - HeaderSize, state.Length - state.Offset);
             BinaryPrimitives.WriteInt64LittleEndian(packet.AsSpan(0, 8), state.Chunk);
             BinaryPrimitives.WriteUInt64LittleEndian(packet.AsSpan(8, 8), state.Revision);
             BinaryPrimitives.WriteUInt64LittleEndian(packet.AsSpan(16, 8), state.Token);
-            BinaryPrimitives.WriteInt32LittleEndian(packet.AsSpan(24, 4), state.Payload.Length);
+            BinaryPrimitives.WriteInt32LittleEndian(packet.AsSpan(24, 4), state.Length);
             BinaryPrimitives.WriteInt32LittleEndian(packet.AsSpan(28, 4), state.Offset);
             BinaryPrimitives.WriteInt32LittleEndian(packet.AsSpan(32, 4), count);
-            Buffer.BlockCopy(state.Payload, state.Offset, packet, HeaderSize, count);
+            Buffer.BlockCopy(state.Payload.GetBuffer(), state.Offset, packet, HeaderSize, count);
             state.Offset += count;
-            if (state.Offset == state.Payload.Length) state.Payload = null;
+            if (state.Offset == state.Length) state.Length = 0;
             return HeaderSize + count;
         }
 
@@ -160,7 +179,7 @@ namespace TheRavine.Generator
 
         private void Begin(ulong client, Client state)
         {
-            while (state.Payload == null && state.Pending.Count > 0)
+            while (state.Length == 0 && state.Pending.Count > 0)
             {
                 long key = state.Pending.Dequeue();
                 if (!state.Queued.Remove(key)) continue;
@@ -169,7 +188,9 @@ namespace TheRavine.Generator
                 ChunkData chunk = _load(key);
                 if (chunk == null) continue;
                 bool heights = !state.Sent.TryGetValue(key, out Sent previous) || previous.HeightVersion != chunk.HeightVersion;
-                state.Payload = ChunkSnapshotCodec.Capture(chunk, heights);
+                state.Payload.SetLength(0);
+                ChunkSnapshotCodec.Write(state.Writer, chunk, heights);
+                state.Length = (int)state.Payload.Length;
                 state.Sent[key] = new Sent { Version = chunk.Version, HeightVersion = chunk.HeightVersion };
                 state.Chunk = key;
                 state.Token = token;

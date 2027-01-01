@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using Unity.Mathematics;
 
+[Category("Core")]
 public class LineageTests
 {
     private SimulationRules _rules;
@@ -72,7 +73,7 @@ public class LineageTests
     [Test]
     public void GeneticDistanceIsNormalised()
     {
-        var a = GeneticParameters.Default;
+        var a = GeneticParameters.Neutral;
         Assert.AreEqual(0f, GeneticDistance.Between(in a, in a));
         GeneticParameters lo = default, hi = default;
         var sl = GeneticParameters.AsSpan(ref lo);

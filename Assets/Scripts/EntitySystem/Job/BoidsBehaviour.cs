@@ -26,7 +26,7 @@ namespace TheRavine.EntityControl
         private NativeList<float2> _takeOffEvents;
         private NativeArray<float> _timer, _phase, _aux, _duration, _panic;
         private NativeArray<int> _perchRef, _flockStart;
-        private NativeArray<float2> _flockTargets, _flockTargetGoal, _flockAnim, _windFallback;
+        private NativeArray<float2> _flockTargets, _flockTargetGoal, _flockAnim, _windFallback, _air;
         private NativeArray<int> _gridCellEnd, _gridItems, _gridBucketOf;
         private int _gridMask;
         private float _invCell;
@@ -48,6 +48,8 @@ namespace TheRavine.EntityControl
         private WindField _wind;
         private UnityAction<long> _onMapUpdate;
         private bool _mapDirty;
+        private bool _hasFire;
+        private float2 _firePos;
 
         private BirdParams _params;
         private quaternion _flipRotation, _baseRotation;
@@ -306,9 +308,16 @@ namespace TheRavine.EntityControl
             float2 camForward = ViewOrientation.Forward;
 
             float time = SimulationClock.Time;
-            WindSampler wind = _wind != null
-                ? _wind.GetSampler(time, _windFallback)
-                : WindField.Constant(new float2(0f, 1f), 0f, time, _windFallback);
+            WindSampler wind = WindField.Read(_wind, _map != null ? _map.Events?.Weather : null, time, _windFallback);
+            OwnAir(ref wind);
+
+            _hasFire = false;
+            FireEvent fire = _map != null && _map.Events != null ? _map.Events.Fire : null;
+            if (fire != null && !fire.IsDisposed && fire.BurningCount > 0)
+            {
+                int searchCells = math.max(1, (int)math.ceil(boidsInfo.fireScareRadius * 2f / MapGenerator.TerrainScale));
+                _hasFire = fire.TryFindNearestBurning(viewer, searchCells, out _firePos, out _);
+            }
 
             uint seed = (uint)RavineRandom.RangeInt(1, int.MaxValue);
             BirdHeightSampler height = _height.Sampler;
@@ -363,6 +372,8 @@ namespace TheRavine.EntityControl
                 Wind = wind,
                 P = _params,
                 Viewer = viewer,
+                HasFire = _hasFire,
+                FirePos = _firePos,
                 Seed = seed,
                 Time = (float)SimulationClock.Time,
             }.Schedule(_count, 32, JobHandle.CombineDependencies(slot, grid));
@@ -392,6 +403,8 @@ namespace TheRavine.EntityControl
                 P = _params,
                 DeltaTime = dt,
                 Viewer = viewer,
+                HasFire = _hasFire,
+                FirePos = _firePos,
                 CameraRight = camRight,
                 FlipRotation = _flipRotation,
                 BaseRotation = _baseRotation,
@@ -401,6 +414,21 @@ namespace TheRavine.EntityControl
 
             _rewriteRotations = false;
             _scheduled = true;
+        }
+
+        // The weather may step while the bird jobs run, so they read a copy of its flow.
+        private void OwnAir(ref WindSampler wind)
+        {
+            if (wind.Air.Side == 0) return;
+
+            NativeArray<float2> flow = wind.Air.Flow;
+            if (!_air.IsCreated || _air.Length != flow.Length)
+            {
+                if (_air.IsCreated) _air.Dispose();
+                _air = new NativeArray<float2>(flow.Length, Allocator.Persistent, NativeArrayOptions.UninitializedMemory);
+            }
+            NativeArray<float2>.Copy(flow, _air);
+            wind.Air.Flow = _air;
         }
 
         private void ApplyViewRotations()
@@ -468,13 +496,34 @@ namespace TheRavine.EntityControl
         private void CollectTakeOffs()
         {
             _takeOffEvents.Clear();
+            int launches = 0, scared = 0;
+            float3 alarmPos = float3.zero, wingPos = float3.zero;
+            float alarmNearest = float.PositiveInfinity, wingNearest = float.PositiveInfinity;
+            float2 viewer = ViewerXZ();
             for (int i = 0; i < _count; i++)
             {
                 if (_prevState[i] == BirdState.TakeOff || _state[i] != BirdState.TakeOff) continue;
                 float3 p = _pos[i];
+                launches++;
+                float near = math.distancesq(p.xz, viewer);
+                if (near < wingNearest)
+                {
+                    wingNearest = near;
+                    wingPos = p;
+                }
+                if (_panic[i] != BirdState.PanicSpread) continue;
                 _takeOffEvents.Add(new float2(p.x, p.z));
+                scared++;
+                if (near >= alarmNearest) continue;
+                alarmNearest = near;
+                alarmPos = p;
             }
             _prevState.CopyFrom(_state);
+            if (launches == 0) return;
+            var ambience = AmbientSystem.Instance;
+            if (ambience == null) return;
+            ambience.PlayTakeOff((Vector3)wingPos, launches);
+            if (scared > 0) ambience.PlayBirdAlarm((Vector3)alarmPos, scared);
         }
 
         private void RaiseTakeOffAlarms()
@@ -620,6 +669,7 @@ namespace TheRavine.EntityControl
             if (_flockTargetGoal.IsCreated) _flockTargetGoal.Dispose();
             if (_flockAnim.IsCreated) _flockAnim.Dispose();
             if (_windFallback.IsCreated) _windFallback.Dispose();
+            if (_air.IsCreated) _air.Dispose();
             if (_gridCellEnd.IsCreated) _gridCellEnd.Dispose();
             if (_gridItems.IsCreated) _gridItems.Dispose();
             if (_gridBucketOf.IsCreated) _gridBucketOf.Dispose();

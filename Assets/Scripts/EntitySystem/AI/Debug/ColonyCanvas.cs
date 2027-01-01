@@ -104,7 +104,7 @@ public sealed class ColonyCanvas
     public float Season { get; private set; }
     public int SlotCount => _slots.Length;
 
-    public bool IsActive => ViewOpen || SimulationRules.Active.CanvasExportEnabled;
+    public bool IsActive => ViewOpen || ColonyDebugSettings.Active.CanvasExportEnabled;
 
     public Slot SlotAt(int colonyIndex) => (uint)colonyIndex < (uint)_slots.Length ? _slots[colonyIndex] : null;
 
@@ -131,7 +131,8 @@ public sealed class ColonyCanvas
     public void Update(float time, ColonyRegistry colonies, SpeechBus speech, string stamp)
     {
         var rules = SimulationRules.Active;
-        float keep = rules.CanvasDecay;
+        var debug = ColonyDebugSettings.Active;
+        float keep = debug.CanvasDecay;
         int n = Math.Min(colonies.Count, _slots.Length);
         float languageMax = 0f, habitMax = 0f;
         Array.Clear(_territoryMax, 0, Channels);
@@ -151,7 +152,7 @@ public sealed class ColonyCanvas
             slot.Previous.CopyFrom(slot.Current);
             slot.HasPrevious = slot.Rendered;
             Accumulate(slot, colony, speech, keep);
-            SampleTerritory(slot, colony, rules);
+            SampleTerritory(slot, colony, debug);
 
             languageMax = Math.Max(languageMax, MaxColumnTotal(slot.Current.Language));
             habitMax = Math.Max(habitMax, MaxRowTotal(slot.Current.Bigram));
@@ -173,7 +174,7 @@ public sealed class ColonyCanvas
         }
 
         Version++;
-        if (rules.CanvasExportEnabled) Export(stamp, time);
+        if (debug.CanvasExportEnabled) Export(stamp, time);
     }
 
     private static void Accumulate(Slot slot, ColonyState colony, SpeechBus speech, float keep)
@@ -212,11 +213,11 @@ public sealed class ColonyCanvas
         }
     }
 
-    private static void SampleTerritory(Slot slot, ColonyState colony, SimulationRules rules)
+    private static void SampleTerritory(Slot slot, ColonyState colony, ColonyDebugSettings debug)
     {
         var nest = colony.Nest;
         var view = nest.View;
-        float span = rules.CanvasTerritorySpan > 0f ? rules.CanvasTerritorySpan : (view.InvCell > 0f ? view.Size / view.InvCell : 1f);
+        float span = debug.CanvasTerritorySpan > 0f ? debug.CanvasTerritorySpan : (view.InvCell > 0f ? view.Size / view.InvCell : 1f);
         float step = span / Quadrant;
         float2 origin = nest.Position - 0.5f * span;
         var territory = slot.Current.Territory;
@@ -382,7 +383,7 @@ public sealed class ColonyCanvas
     {
         try
         {
-            string dir = Path.Combine(NeuralModelStorage.BaseDirectory, $"canvas_{stamp}");
+            string dir = Path.Combine(NeuralModelStorage.DebugDirectory, $"canvas_{stamp}");
             Directory.CreateDirectory(dir);
             string suffix = ((long)time).ToString("D8");
             for (int i = 0; i < _slots.Length; i++)

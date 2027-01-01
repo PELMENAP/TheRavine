@@ -1,8 +1,8 @@
-using System.Reflection;
 using NUnit.Framework;
 using TheRavine.Inventory;
 using UnityEngine;
 
+[Category("Core")]
 public class DevBlockGrantTests
 {
     private const int Target = 100;
@@ -27,9 +27,7 @@ public class DevBlockGrantTests
     private static InventoryItemInfo Item(string id, int stack)
     {
         var info = ScriptableObject.CreateInstance<InventoryItemInfo>();
-        const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
-        typeof(InventoryItemInfo).GetField("_id", flags).SetValue(info, id);
-        typeof(InventoryItemInfo).GetField("_maxItemsInInventorySlot", flags).SetValue(info, stack);
+        info.ConfigureForTests(id, stack);
         return info;
     }
 

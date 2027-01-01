@@ -12,7 +12,9 @@ namespace TheRavine.Base
         private readonly InputStreamManager _inputStream;
         private readonly InteractorRegistry _interactorRegistry;
         private const int MAX_OPERATIONS = 10000;
-        private const int YieldEveryOperations = 10;
+        private const int MinSliceOperations = 10;
+        private const int MaxSliceOperations = 200;
+        private static readonly long SliceTicks = Stopwatch.Frequency / 2000;
         public const int MaxCallDepth = 32;
         public const int MaxStackDepth = 128;
         public const int MaxInputWaitMs = 60000;
@@ -55,7 +57,7 @@ namespace TheRavine.Base
                 if (run.AbortMessage != null)
                     return ExecutionResult.CreateError(run.AbortMessage);
 
-                return result;
+                return result.Success ? result : ErrorAt(program, frame, result.ErrorMessage);
             }
             catch (OperationCanceledException)
             {
@@ -64,13 +66,32 @@ namespace TheRavine.Base
             }
             catch (Exception ex)
             {
-                return ExecutionResult.CreateError($"Execution error: {ex.Message}");
+                return ErrorAt(program, frame, ex.Message);
             }
             finally
             {
                 run.CallDepth--;
                 frame.PopScope();
             }
+        }
+
+        private static ExecutionResult ErrorAt(ProgramNode program, RiveFrame frame, string message)
+        {
+            return ExecutionResult.CreateError($"{program.Name}:{frame.Line}: {message}");
+        }
+
+        private static bool SliceSpent(RiveRun run)
+        {
+            int operations = ++run.OperationsSinceYield;
+            if (operations < MinSliceOperations) return false;
+            return operations >= MaxSliceOperations || Stopwatch.GetTimestamp() - run.SliceStart >= SliceTicks;
+        }
+
+        private static async UniTask YieldSliceAsync(RiveRun run)
+        {
+            run.OperationsSinceYield = 0;
+            await UniTask.Yield(run.Token);
+            run.SliceStart = Stopwatch.GetTimestamp();
         }
 
         private async UniTask<ExecutionResult> ExecuteStatementsAsync(List<StatementNode> statements, RiveFrame frame)
@@ -97,16 +118,14 @@ namespace TheRavine.Base
                         return ExecutionResult.CreateError(run.AbortMessage);
                     }
 
+                    frame.Line = statement.Line;
                     var result = await ExecuteStatementAsync(statement, frame);
 
                     if (result.Action != ExecutionAction.Continue)
                         return result;
 
-                    if (++run.OperationsSinceYield >= YieldEveryOperations)
-                    {
-                        run.OperationsSinceYield = 0;
-                        await UniTask.Yield(run.Token);
-                    }
+                    if (SliceSpent(run))
+                        await YieldSliceAsync(run);
                 }
 
                 return ExecutionResult.CreateSuccess();
@@ -126,6 +145,9 @@ namespace TheRavine.Base
                 AssignmentNode assign => await ExecuteAssignmentAsync(assign, frame),
                 IfNode ifNode => await ExecuteIfAsync(ifNode, frame),
                 ForLoopNode forLoop => await ExecuteForLoopAsync(forLoop, frame),
+                WhileNode whileLoop => await ExecuteWhileAsync(whileLoop, frame),
+                BreakNode => new ExecutionResult { Success = true, ReturnValue = 0, Action = ExecutionAction.Break },
+                ContinueNode => new ExecutionResult { Success = true, ReturnValue = 0, Action = ExecutionAction.NextIteration },
                 TerminalCommandNode termCmd => await ExecuteTerminalCommandAsync(termCmd, frame),
                 LogNode log => await ExecuteLogAsync(log, frame),
                 WaitNode wait => await ExecuteWaitAsync(wait, frame),
@@ -200,12 +222,12 @@ namespace TheRavine.Base
                     
                     if (result.Action == ExecutionAction.Return || result.Action == ExecutionAction.Stop)
                         return result;
+
+                    if (result.Action == ExecutionAction.Break)
+                        break;
                     
-                    if (++run.OperationsSinceYield >= YieldEveryOperations)
-                    {
-                        run.OperationsSinceYield = 0;
-                        await UniTask.Yield(run.Token);
-                    }
+                    if (SliceSpent(run))
+                        await YieldSliceAsync(run);
                 }
             }
             finally
@@ -216,6 +238,36 @@ namespace TheRavine.Base
             return ExecutionResult.CreateSuccess();
         }
         
+        private async UniTask<ExecutionResult> ExecuteWhileAsync(WhileNode node, RiveFrame frame)
+        {
+            var run = frame.Run;
+
+            while (await EvaluateConditionAsync(node.Condition, frame))
+            {
+                if (run.AbortMessage != null)
+                    return ExecutionResult.CreateError(run.AbortMessage);
+
+                if (++run.OperationCount >= MAX_OPERATIONS)
+                {
+                    run.AbortMessage = $"Operation limit exceeded ({MAX_OPERATIONS})";
+                    return ExecutionResult.CreateError(run.AbortMessage);
+                }
+
+                var result = await ExecuteStatementsAsync(node.Body, frame);
+
+                if (result.Action == ExecutionAction.Return || result.Action == ExecutionAction.Stop)
+                    return result;
+
+                if (result.Action == ExecutionAction.Break)
+                    break;
+
+                if (SliceSpent(run))
+                    await YieldSliceAsync(run);
+            }
+
+            return ExecutionResult.CreateSuccess();
+        }
+
         private async UniTask<ExecutionResult> ExecuteTerminalCommandAsync(TerminalCommandNode node, RiveFrame frame)
         {
             var command = node.VariableReferences.Count == 0
@@ -262,7 +314,7 @@ namespace TheRavine.Base
         private async UniTask<ExecutionResult> ExecuteLogAsync(LogNode node, RiveFrame frame)
         {
             var value = await EvaluateExpressionAsync(node.Expression, frame);
-            await _runtime.ExecuteTerminalCommandAsync($"~print {node.OriginalExpression} = {value}");
+            await _runtime.ExecuteTerminalCommandAsync($"~print {node.OriginalExpression} = {value.ToRiveString()}");
             return ExecutionResult.CreateSuccess();
         }
         
@@ -312,6 +364,7 @@ namespace TheRavine.Base
                     BinaryOpNode bin => await EvaluateBinaryOpAsync(bin, frame),
                     FunctionCallNode funcCall => await EvaluateFunctionCallAsync(funcCall, frame),
                     GetInputNode => await EvaluateGetAsync(frame),
+                    SenseNode sense => _runtime.ReadSensor(sense.SensorName),
                     SendToInteractorNode send => await EvaluateSendAsync(send, frame),
                     UnaryOpNode unary       => await EvaluateUnaryOpAsync(unary, frame),
                     ArrayLiteralNode arrLit => await EvaluateArrayLiteralAsync(arrLit, frame),
@@ -360,6 +413,12 @@ namespace TheRavine.Base
         private async UniTask<object> EvaluateBinaryOpAsync(BinaryOpNode node, RiveFrame frame)
         {
             var left = await EvaluateExpressionAsync(node.Left, frame);
+            if (left is int known)
+            {
+                if (node.Operator == BinaryOperator.And && known == 0) return 0;
+                if (node.Operator == BinaryOperator.Or && known != 0) return 1;
+            }
+
             var right = await EvaluateExpressionAsync(node.Right, frame);
             
             if (left is not int l || right is not int r)
@@ -370,7 +429,8 @@ namespace TheRavine.Base
                 BinaryOperator.Add => l + r,
                 BinaryOperator.Subtract => l - r,
                 BinaryOperator.Multiply => l * r,
-                BinaryOperator.Divide => r != 0 ? l / r : 0,
+                BinaryOperator.Divide => r == 0 ? 0 : r == -1 ? unchecked(-l) : l / r,
+                BinaryOperator.Modulo => r == 0 || r == -1 ? 0 : l % r,
                 BinaryOperator.And => (l != 0 && r != 0) ? 1 : 0,
                 BinaryOperator.Or  => (l != 0 || r != 0) ? 1 : 0,
 
@@ -393,7 +453,10 @@ namespace TheRavine.Base
             }
             
             var result = await _runtime.CallFunctionAsync(funcCall.FunctionName, frame.Run, args);
-            return result.Success ? result.ReturnValue : 0;
+            if (result.Success) return result.ReturnValue;
+            if (frame.Run.AbortMessage != null) return 0;
+
+            throw new RiveRuntimeException(result.ErrorMessage);
         }
 
         private async UniTask<int> EvaluateSendAsync(SendToInteractorNode node, RiveFrame frame)
@@ -491,6 +554,8 @@ namespace TheRavine.Base
     {
         Continue,
         Return,
-        Stop
+        Stop,
+        Break,
+        NextIteration
     }
 }

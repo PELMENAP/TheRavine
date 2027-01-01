@@ -1,0 +1,1192 @@
+body.accepted	aceptado
+body.age	Edad
+body.already_courting	ya está cortejando
+body.birth	, nacimiento — 
+body.birth_2	nacimiento
+body.birth_failed	el nacimiento falló
+body.body_dead	el cuerpo ha muerto
+body.body_readings	Estado del cuerpo
+body.body_unavailable	cuerpo no disponible
+body.body_unavailable_death	Cuerpo no disponible · muerte
+body.body_unavailable_loading	Cuerpo no disponible · cargando
+body.body_unavailable_other_player	Cuerpo no disponible · otro jugador
+body.cannot_court_yet	Aún no puedes cortejar
+body.cell_warmth	Calor de la casilla
+body.cold	Frío
+body.colony	Colonia
+body.colony_full	Colonia llena
+body.colony_vacancy	Plaza en la colonia
+body.courtship	CORTEJO
+body.courtship_already_underway	El cortejo ya ha empezado
+body.courtship_time	Duración del cortejo
+body.drain_multiplier	Multiplicador de gasto
+body.energy	Energía
+body.energy_and_health_for_birth	Energía y salud para el nacimiento
+body.energy_and_hunger_threshold	Energía y umbral de hambre
+body.enough_energy	Energía suficiente
+body.extra_losses	Pérdidas adicionales 
+body.find_a_mate	 — buscar pareja
+body.find_a_nest_or_shelter_for	Busca un nido o refugio para la noche
+body.fullness	Saciedad
+body.fullness_factor	Factor de saciedad
+body.fullness_threshold	, umbral de saciedad 
+body.health	Salud
+body.heat_drains_energy	El calor consume energía
+body.heat_effect	Efecto del calor
+body.hide_calculation	Ocultar cálculo
+body.hunger	Hambre
+body.in_civic_colony	En colonia civil
+body.incompatible_pair	pareja incompatible
+body.last_attempt	Último intento — 
+body.local_warmth	Calor aquí
+body.low_energy_or_health	poca energía o salud
+body.near_nest	Junto al nido
+body.night_cold_effect	Efecto del frío nocturno
+body.nights_away_from_the_nest_cost	Las noches fuera del nido cuestan energía
+body.no	no
+body.no_attempts	sin intentos
+body.no_civic_colony	sin colonia civil
+body.no_extra_losses	Sin pérdidas adicionales
+body.no_room	no hay sitio
+body.no_vacancies	no hay plazas
+body.no_willing_mate	no hay pareja dispuesta
+body.none	Ninguno
+body.none_yet	aún ninguno
+body.not_in_a_colony	No perteneces a una colonia
+body.not_viable	no viable
+body.nutrition	NUTRICIÓN
+body.of	 de 
+body.offspring_reserve	reserva de la cría
+body.parent_reserve	reserva del progenitor
+body.ready_to_court	Puedes cortejar
+body.reserve_after_birth	Reserva tras el nacimiento
+body.s	 s
+body.season_effect	Efecto de la estación
+body.seconds_near_nest	Segundos junto al nido
+body.show_calculation	Mostrar cálculo
+body.stay_near_the_nest_to_join	Quédate junto al nido para unirte a la colonia · 
+body.stress	Estrés
+body.time_to_eat_energy	Hora de comer. Energía 
+body.too_little_energy_or_health_for	Poca energía o salud para el nacimiento
+body.too_little_strength_would_remain_after	Quedarían muy pocas fuerzas tras el nacimiento
+body.under_cover	A cubierto
+body.unknown_code	código desconocido
+body.waiting	esperando
+body.walking_speed	Velocidad al andar
+body.warm_here_even_at_night	Aquí hace calor incluso de noche
+body.warmth	CALOR
+body.winter_costs_more_energy	En invierno se gasta más energía
+body.yes	sí
+chronicle.bring_food_to_the_nest_when	Lleva comida al nido cuando escaseen las reservas
+chronicle.bring_fuel_food_or_stone_a	Lleva combustible, comida o piedra. Una colonia abrigada y bien alimentada sobrevive al invierno, y trabajar ayuda a encontrar pareja.
+chronicle.chronicle	Crónica · 
+chronicle.court_near_a_nest_with_room	Corteja junto a un nido con sitio. Las crías vivas continúan el linaje.
+chronicle.court_near_the_nest_while_healthy	Corteja junto al nido mientras tengas salud y fuerzas. Solo una cría puede continuar el linaje.
+chronicle.death_now_would_end_the_line	Morir ahora extinguiría el linaje. Se perderían habilidades, dinero, colonia y crónica.
+chronicle.death_of_old_age	Muerte por vejez
+chronicle.deeds	HAZAÑAS
+chronicle.feeding_the_hungry	Alimentar a los hambrientos
+chronicle.first_hunt	Primera caza
+chronicle.first_offspring	Primera cría
+chronicle.first_wall	Primer muro
+chronicle.first_winter	Primer invierno
+chronicle.generation_deeds_of	Generación {0}   Hazañas {1} de {2}
+chronicle.giving_to_the_nest	Aportar al nido
+chronicle.inheritance	Herencia
+chronicle.joining_a_colony	Ingreso en una colonia
+chronicle.kill_a_small_creature_nearby_meat	Mata una criatura pequeña cercana. La carne te sustenta cuando nada crece.
+chronicle.lineage	LINAJE
+chronicle.live_a_full_life_and_leave	Vive una vida plena y deja crías
+chronicle.live_on_in_an_offspring_s	Sigue viviendo en el cuerpo de una cría tras la muerte
+chronicle.living_offspring	Crías vivas — 
+chronicle.long_journey	Largo viaje
+chronicle.on_death_you_move_to_the	{0}. Al morir pasarás a la cría más cercana, a {1} m.
+chronicle.on_the_brink	Al límite
+chronicle.pass_life_on_for_several_generations	Transmite la vida durante varias generaciones seguidas
+chronicle.pay_the_colony_to_support_oppose	Paga a la colonia para apoyar, rechazar o proponer una ley. Las leyes valen para todos.
+chronicle.place_a_colony_building_block_walls	Coloca un bloque de una obra de la colonia. Los muros protegen las reservas de saqueos y a los que duermen del frío.
+chronicle.reading_chronicle	Leyendo la crónica
+chronicle.recover_from_illness_the_body_remembers	Recupérate de una enfermedad. El cuerpo recuerda la cepa.
+chronicle.recover_from_near_death	Recupérate cuando estés al borde de la muerte
+chronicle.recovery	Recuperación
+chronicle.shaping_a_law	Influir en una ley
+chronicle.stay_near_the_nest_until_accepted	Quédate junto al nido hasta que te acepten. Te abriga de noche, ayuda a recuperarte y comparte comida.
+chronicle.survive_winter_it_chills_everyone_sleeping	Sobrevive al invierno. Enfría a todos los que duermen fuera.
+chronicle.travel_far_from_the_nest_and	Aléjate mucho del nido y vuelve
+chronicle.unbroken_line	Linaje ininterrumpido
+chronicle.you_inherit_the_offspring_s_skills	Heredas las habilidades y la colonia de la cría. Conservas el dinero y la crónica. Los objetos se quedan donde moriste.
+colony.approach_your_colony_board	Acércate al tablón de tu colonia
+colony.board_unavailable	Tablón no disponible
+colony.body_dead	Este cuerpo ha muerto
+colony.bring_food	Traer comida
+colony.bring_fuel	Traer combustible
+colony.build	Construir
+colony.buildings	CONSTRUCCIONES
+colony.cells	casillas 
+colony.cells_left	  casillas restantes {0}
+colony.colony	Colonia 
+colony.complete	  terminado
+colony.construction	Obra  
+colony.danger	, peligro {0}%
+colony.danger_2	Peligro  
+colony.diamond_task_square_building_circle_food	Rombo — tarea   Cuadrado — obra   Círculo — comida   Cruz — peligro   Flecha — tú
+colony.energy	  energía {0}
+colony.food	Comida  
+colony.help_colony	Ayudar a la colonia
+colony.known_places	LUGARES CONOCIDOS
+colony.m	 m 
+colony.m_wide	 m de ancho
+colony.no_construction_yet	Aún no hay obras
+colony.no_material	sin material
+colony.no_reports_yet	Aún no hay avisos
+colony.no_tasks_yet	Aún no hay tareas
+colony.paid	  pagado
+colony.remaining_s	  queda {0}%, {1} s
+colony.residents	habitantes {0}
+colony.stores_of_target_hunger_alarm	   reservas {0} ({1}% del objetivo)   hambre {2}%   alarma {3}%
+colony.tasks	TAREAS
+colony.young	 (jóvenes {0})
+craft.bioactivity	Bioactividad
+craft.cohesion	Cohesión
+craft.conditions	Condiciones
+craft.conductivity	Conductividad
+craft.forecast	Pronóstico
+craft.frost	Helada
+craft.hardness	Dureza
+craft.hearth	Hogar
+craft.hide_ingredients	Ocultar ingredientes
+craft.mass	Masa
+craft.recovered_of	Recuperado {0} de {1}
+craft.result	Resultado
+craft.show_ingredients	Ver ingredientes
+editor.cannot_delete	No se puede borrar el nombre reservado «{0}»
+editor.cannot_save	No se puede guardar con el nombre reservado «{0}»
+editor.created	Archivo nuevo  
+editor.delete	Borrar
+editor.edit	No se puede editar el nombre reservado «{0}»
+editor.exists	El archivo {0} ya existe
+editor.length	El nombre debe tener de 1 a 128 caracteres
+editor.missing	No se encuentra el archivo {0}
+editor.new	Nuevo
+editor.no_file	No hay archivo abierto para guardar
+editor.open	Abre o crea un archivo
+editor.rename	El script «{0}» tiene ahora un nombre reservado. Guárdalo con otro nombre.
+editor.reserved	Nombre «{0}» reservado
+editor.result	Resultado  {0}
+editor.run	Ejecutar
+editor.running	Ejecutando…
+editor.save	Guardar
+editor.saved	Guardado  
+editor.unavailable	Archivo no disponible o demasiado largo
+events.h	 h 
+events.min	 min
+events.newest_first	Recientes primero
+events.no_events_yet	Aún no hay sucesos
+fight.block	Bloqueo
+fight.dodge	Esquiva
+fight.next	Siguiente · 
+fight.strike	Golpe
+gestures.added	Gesto «{0}» · muestra {1} de {2}
+gestures.another	Dibuja y añade otra muestra
+gestures.choose	Elige un gesto y escribe un nombre libre
+gestures.command	Orden {0} ({1:F2})
+gestures.draw	Dibuja un gesto
+gestures.draw_first	Primero dibuja un gesto
+gestures.empty	Biblioteca de gestos vacía
+gestures.failed	Gesto demasiado pequeño, nombre de más de {0} caracteres o biblioteca llena
+gestures.full	Ya hay {0} muestras, borra una primero
+gestures.name	Primero dibuja el gesto y ponle nombre
+gestures.nearest	Sin coincidencia, gesto más parecido: {0} ({1:F2})
+gestures.recognize	Reconocer
+gestures.redraw	Redibujar
+gestures.rename	Renombrar selección
+gestures.renamed	Nombre cambiado
+gestures.save	Guardar muestra
+gestures.small	Gesto demasiado pequeño
+gestures.title	GESTOS
+guide.a_slot_machine_made_of_stone	Una tragaperras de piedra, ramas y resina
+guide.actions_train_the_body_s_skills	Las acciones entrenan las habilidades del cuerpo
+guide.after_death_you_live_on_in	Tras morir sigues viviendo en el cuerpo de una cría
+guide.ahead	delante
+guide.ahead_left	delante a la izquierda
+guide.ahead_right	delante a la derecha
+guide.approach_and_stay_there	. Acércate y quédate allí
+guide.at_the_board_in_the_nest	En el tablón del centro del nido pulsa 
+guide.at_the_marker	 en la marca
+guide.bag_right_click	 — bolsa, clic derecho en «
+guide.behind	detrás
+guide.behind_left	detrás a la izquierda
+guide.behind_right	detrás a la derecha
+guide.block_half_the_damage	 — bloquear la mitad del daño, 
+guide.blocking_halves_damage_dodging_can_avoid	Bloquear reduce el daño a la mitad. Esquivar puede evitar el golpe o agravarlo.
+guide.blocks	bloques
+guide.body_skills	 — habilidades del cuerpo
+guide.bring	Lleva «
+guide.bring_it_to_the_nest	Llévalo al nido, 
+guide.brushwood	ramas secas
+guide.colony_food_is_low	La colonia tiene poca comida
+guide.court_nearby_colony_members_to_have	 — cortejar a vecinos de la colonia para tener crías
+guide.dash_release_at_the_peak_for	 — embestida. Suelta en el punto máximo para un golpe fuerte
+guide.dodge_at_the_risk_of_a	 — esquivar, a riesgo de un golpe peor
+guide.eat_here	 — comer aquí
+guide.find	Busca 
+guide.food	comida
+guide.food_2	comida
+guide.food_at	Comida en 
+guide.fuel_at	Combustible en 
+guide.give_held_item_to_nest	 — dar al nido el objeto en la mano
+guide.go_to_the_marker	Ve a la marca, 
+guide.in_the_bottom_row_and_select	» en la fila inferior y selecciona con 1–9
+guide.item	objeto
+guide.items_on_the_ground_can_be	Los objetos del suelo se pueden recoger
+guide.left	izquierda
+guide.lineage_deeds_and_consequences_of_death	 — hazañas del linaje y consecuencias de la muerte
+guide.look_for	Busca «
+guide.nest_at	Nido en 
+guide.open_exchange	 — abrir la lonja
+guide.pick_up	 — recoger
+guide.pick_up_a_nearby_item	 — recoger un objeto cercano
+guide.place_block	 — colocar bloque
+guide.play_against_the_colony_or_treasury	 — jugar contra la colonia o el tesoro. De media, pierdes más de lo que ganas.
+guide.put	Pon «
+guide.rest_and_heal_ideally_in_your	 — descansar y curarte, mejor en tu nido
+guide.right	derecha
+guide.stand_nearby	Ponte cerca, 
+guide.stay_at_the_nest_for_another	Quédate en el nido otros 
+guide.strike	 — golpear, 
+guide.tap_to_strike_double_tap_to	Toca para golpear, toca dos veces para embestir. Mantén y suelta en el punto máximo para más fuerza.
+guide.the_board_shows_colony_needs	El tablón muestra lo que necesita la colonia
+guide.the_chronicle_records_your_lineage_s	La crónica recoge las hazañas de tu linaje
+guide.the_colony_is_building_shelter	La colonia está construyendo un refugio
+guide.the_colony_is_getting_used_to	La colonia se está acostumbrando a ti
+guide.the_nest_needs_fuel_for_warmth	El nido necesita combustible para dar calor
+guide.then_press	», y pulsa 
+guide.then_use	», y luego «Usar»
+guide.trade_here_away_from_colonies	Aquí puedes comerciar lejos de las colonias
+guide.under_trees	» bajo los árboles, 
+guide.walk_hold_the_left_mouse_button	 — andar, mantén el botón izquierdo y arrastra para mirar
+guide.you_are_hungry	Tienes hambre
+guide.you_are_under_attack	Te atacan
+guide.you_are_wounded	Tienes heridas
+guide.you_can_defend_against_a_strike	Puedes defenderte de un golpe
+guide.you_can_join_a_colony_of	Puedes unirte a una colonia de otras criaturas
+guide.you_control_this_body	Controlas este cuerpo
+hints.adjust_display	Ajustar pantalla
+hints.all_keys	todas las teclas
+hints.bag	Bolsa
+hints.block_half_the_damage	Bloquear medio daño
+hints.body	CUERPO
+hints.body_2	Cuerpo
+hints.body_readings	 — estado del cuerpo
+hints.build_or_repair_in_colony	Construir o reparar en la colonia
+hints.colony	COLONIA
+hints.colony_board_near_nest	Tablón junto al nido
+hints.combat	COMBATE
+hints.console_key	`
+hints.court	Cortejar
+hints.dash_strike_hold_second_click	Embestida, mantén el 2.º clic
+hints.dodge_risk_more_damage	Esquivar, riesgo de más daño
+hints.eat	Comer de la mano, cerca o cazar
+hints.event_log	Registro de sucesos
+hints.exchange	Lonja
+hints.give_nest_fuel_food_or_stone	Dar al nido combustible, comida o piedra
+hints.inventory	Inventario
+hints.jump_hold_to_gain_speed	Saltar, mantén para ganar velocidad
+hints.left_ctrl	Ctrl izq.
+hints.lineage_chronicle	Crónica del linaje
+hints.lmb	Clic izq.
+hints.lmb_twice	Doble clic izq.
+hints.mark_fuel_or_food	Marcar combustible o comida
+hints.move	Moverse
+hints.nearby_slot_machine	Tragaperras cercana
+hints.pause	Pausa
+hints.pick	Coger
+hints.pick_up	Recoger
+hints.place	Colocar
+hints.place_blueprint	Colocar plano
+hints.place_or_take_at_crosshair	Poner o coger en la mira
+hints.q_lmb	Q + clic izq.
+hints.rest_until_you_move	Descansar hasta moverte
+hints.rmb_hold_lmb	Mantén clic der. + clic izq.
+hints.run	Correr
+hints.say	Hablar
+hints.shift_lmb	Mayús + clic izq.
+hints.skills	Habilidades
+hints.space	Espacio
+hints.strike_hold_until_peak	Golpe, mantén hasta el máximo
+hints.terminal	Terminal
+hints.windows	VENTANAS
+hints.world	MUNDO
+hints.wound	Herida
+inventory.area_not_loaded	Zona no cargada
+inventory.armour	ARMADURA
+inventory.artifacts	ARTEFACTOS
+inventory.at_least_two_units_required	Se necesitan al menos dos unidades
+inventory.ate_a_plant	Has comido una planta
+inventory.ate_meat	Has comido carne
+inventory.backpack	MOCHILA
+inventory.birth_failed	El nacimiento falló — 
+inventory.block_above	Hay un bloque encima
+inventory.block_placed	Bloque colocado
+inventory.block_repaired	Bloque reparado
+inventory.blocked_above	Obstruido por arriba
+inventory.blunt_edge	filo romo
+inventory.body_readings	 — estado del cuerpo, 
+inventory.brittle	fragilidad
+inventory.broken	{0} — roto
+inventory.burns_poorly	arde mal
+inventory.burnt	{0} — consumido
+inventory.cannot_build_here	No se puede construir aquí
+inventory.cannot_build_yet	Aún no puedes construir
+inventory.cannot_court	No puedes cortejar — 
+inventory.cannot_craft_yet	Aún no puedes fabricar
+inventory.cannot_eat_now	Ahora no puedes comer
+inventory.cannot_give_an_item_yet	Aún no puedes dar un objeto
+inventory.cannot_mark_food_here	Aquí no puedes marcar comida
+inventory.cannot_mark_fuel_here	Aquí no puedes marcar combustible
+inventory.cannot_pick_up	No se puede recoger
+inventory.cannot_place	No se puede colocar
+inventory.chunk_boundary	Límite de región
+inventory.close	Cerrar
+inventory.construction_unavailable	Construcción no disponible
+inventory.craft	ARTESANÍA
+inventory.crafting_disabled_in_this_world	Fabricación desactivada en este mundo
+inventory.crafting_unavailable	Fabricación no disponible
+inventory.crumbles	se desmorona
+inventory.dismantle	Desmontar
+inventory.dismantled	{0} · desmontado · {1}
+inventory.excess_conductivity	exceso de conductividad
+inventory.expected_ntarget	{0} · {1}% previsto\nObjetivo ·
+inventory.feet	Pies
+inventory.fire	incendio
+inventory.flawed_parts_fell_apart	Las piezas defectuosas se deshicieron
+inventory.food_from_another_nest	Comida de otro nido
+inventory.food_from_your_nest	Comida de tu nido
+inventory.food_reserved_for_young	Comida reservada para las crías
+inventory.food_task_marked	Tarea de comida marcada
+inventory.free_a_slot	Libera una ranura
+inventory.fuel_task_marked	Tarea de combustible marcada
+inventory.give_the_nest_fuel_food_or	 — dar al nido combustible, comida o piedra
+inventory.given_to_nest	Entregado al nido
+inventory.head	Cabeza
+inventory.heavy	peso excesivo
+inventory.hunger	hambre
+inventory.hunger_prevents_rest	El hambre no te deja descansar
+inventory.illness	enfermedad
+inventory.inedible	No comestible
+inventory.inert	inercia
+inventory.inspect	EXAMEN
+inventory.insufficient_materials	Faltan materiales
+inventory.inventory	INVENTARIO
+inventory.item_fell_apart	El objeto se deshizo
+inventory.item_was_not_crafted	El objeto no es fabricado
+inventory.killed	asesinato
+inventory.legs	Piernas
+inventory.lightning	rayo
+inventory.lmb_inspect_rmb_actions	Clic izq. · examinar    Clic der. · acciones
+inventory.low_conductivity	baja conductividad
+inventory.match	Coincidencia {0}% · {1}
+inventory.maturity	Madurez
+inventory.near_the_age_limit	Cerca del límite de edad
+inventory.nest_accepts_fuel_safe_food_and	El nido acepta combustible, comida segura y piedra
+inventory.nest_colony	Nido · Colonia 
+inventory.nest_not_accepting_items_yet	El nido aún no acepta objetos
+inventory.nest_only_stores_flawless_items	El nido solo guarda objetos sin defectos
+inventory.nest_stores_empty	El nido no tiene reservas
+inventory.nest_too_far_away	El nido está demasiado lejos
+inventory.nights_are_cold_outside_the_nest	Las noches son frías fuera del nido. 
+inventory.no_building_material	No hay material de obra
+inventory.no_building_site	No hay obra
+inventory.no_colony_to_build_for	No hay colonia para la que construir
+inventory.no_food_nearby	No hay comida cerca
+inventory.no_hearth_or_frost_here	Aquí no hay hogar ni helada
+inventory.no_items	No hay objetos
+inventory.no_room_here	Aquí no hay sitio
+inventory.not_hungry	No tienes hambre
+inventory.nothing_here	Aquí no hay nada
+inventory.nothing_left	no queda nada
+inventory.nothing_to_give	Nada que dar
+inventory.object_too_large	Objeto demasiado grande
+inventory.offspring_born	Ha nacido una cría
+inventory.old_age	Vejez
+inventory.old_age_2	vejez
+inventory.only_poisonous_food_here	Aquí solo hay comida venenosa
+inventory.outside_world	Fuera del mundo
+inventory.overheats	sobrecalentamiento
+inventory.permission_denied	Permiso denegado
+inventory.pockets	BOLSILLOS
+inventory.poisoning	envenenamiento
+inventory.previous_attempt_still_in_progress	El intento anterior sigue en curso
+inventory.prey_escaped	La presa se escapó
+inventory.returned	recuperado {0}
+inventory.scrap	Chatarra
+inventory.select_fuel_food_or_stone_in	Elige combustible, comida o piedra en la fila inferior
+inventory.someone_else_s_item	Objeto ajeno
+inventory.space_occupied	Espacio ocupado
+inventory.split	Dividir
+inventory.stay_in_the_nest_to_join	Quédate en el nido para unirte a la colonia
+inventory.stone_hammer_required	Se necesita un martillo de piedra
+inventory.successful_hunt	Caza con éxito
+inventory.take	Tomar
+inventory.tangles	enredo
+inventory.the_line_ended_a_new_life	El linaje se extinguió. Una nueva vida comienza en otro lugar.
+inventory.too_light	demasiado ligero
+inventory.too_little_energy_to_build	Poca energía para construir
+inventory.too_little_energy_to_craft	Poca energía para fabricar
+inventory.too_little_material	Poco material
+inventory.too_many_build_requests	Demasiadas peticiones de obra
+inventory.toxic	toxicidad
+inventory.unequip	Quitar
+inventory.unknown_cause	causa desconocida
+inventory.unknown_object	Objeto desconocido
+inventory.unknown_result	resultado desconocido
+inventory.unusable_item	Objeto inservible
+inventory.use	Usar
+inventory.used	Ocupado  {0} / {1}
+inventory.wind	viento
+inventory.wrong_height	Altura incorrecta
+inventory.you_died	Has muerto (
+inventory.you_live_on_in_an_offspring	Sigues viviendo en el cuerpo de una cría
+market.already_known	Ya se conoce
+market.already_known_2	ya se conoce
+market.approach_a_trading_post_to_trade	Acércate a un puesto de comercio
+market.at	{0} en ({1}, {2})
+market.balance	Saldo 
+market.balance_returns_to_the_client_in	El saldo vuelve al cliente en {0} s
+market.balance_returns_to_the_student_in	El saldo vuelve al alumno en {0} s
+market.body_dead	el cuerpo ha muerto
+market.borrowing_second_instalment_after_growth_or	, pide {0}–{1}. Segundo plazo tras crecer; si no, se devuelve. Si la colonia muere, la deuda se pierde.
+market.bought_at	comprado #{0}: {1} en ({2}, {3}), 
+market.bounties	Recompensas
+market.bounty	Recompensa
+market.buy	Comprar
+market.buy_2	Comprar 
+market.buy_lesson	Comprar clase
+market.buy_order	Orden de compra
+market.buy_report	Comprar aviso
+market.buy_report_2	Compra de aviso
+market.buyer	Comprador
+market.cancel_bounty	Anular recompensa
+market.cannot_trade_with_yourself	No puedes comerciar contigo
+market.cannot_trade_with_yourself_2	no puedes comerciar contigo
+market.caravan	caravana #{0} {1} → {2}: {3} {4}, 
+market.caravan_2	Caravana
+market.caravan_raid	Asalto a la caravana
+market.caravans	Caravanas
+market.check_the_report_on_site_within	Comprueba el aviso sobre el terreno en {0} s
+market.coins	Monedas
+market.coins_2	, monedas: {0}
+market.colony	colonia 
+market.colony_2	Colonia {0} → {1} · {2} {3}
+market.colony_3	colonia {0}
+market.colony_debt	{0} → colonia {1} · deuda {2}
+market.colony_not_found	No se encuentra la colonia
+market.colony_per_energy_unit	Colonia {0} · {1}, {2} por unidad de energía
+market.colony_per_energy_unit_2	#{0} colonia {1}: {2}, {3} por unidad de energía, 
+market.colony_risk	Colonia {0} · riesgo {1}
+market.colony_risk_rate	colonia {0}: riesgo {1}, interés {2}, 
+market.colony_sells	La colonia {0} vende {1} {2}
+market.colony_sells_up_to_for_coins	la colonia {0} vende {1}, hasta {2}, monedas: {3}, 
+market.creature	criatura 
+market.creature_2	criatura {0}
+market.dangerous_place	Lugar peligroso
+market.dangerous_place_2	lugar peligroso
+market.deal	Trato
+market.deal_not_found	No se encuentra el trato
+market.deals_disabled_in_this_world	Tratos desactivados en este mundo
+market.deals_disabled_in_this_world_2	tratos desactivados en este mundo
+market.deals_unavailable	Tratos no disponibles
+market.deals_unavailable_2	tratos no disponibles
+market.debt_second_instalment_rate_n	Deuda {0}, segundo plazo {1}, interés {2}.\n
+market.demand	DEMANDA
+market.done	Listo
+market.due_in_s	Vence en {0} s
+market.empty	Vacío
+market.exchange_unavailable	Lonja no disponible
+market.fee	, comisión 
+market.food_source	Fuente de comida
+market.food_source_2	fuente de comida
+market.fuel	combustible
+market.goods	MERCANCÍAS
+market.guard_contribution	Aporte para guardias
+market.guards_guard_fund_coins_held	guardias {0}, fondo de guardias en monedas: {1}, retenido {2}, ({3}, {4})
+market.guards_guard_fund_held_n	Guardias {0}, fondo de guardias {1}, retenido {2}.\n
+market.hire_guards	Contratar guardias
+market.insufficient_funds	Fondos insuficientes
+market.insufficient_funds_2	fondos insuficientes
+market.insufficient_goods	Mercancía insuficiente
+market.invalid_price	Precio no válido
+market.invalid_terms	Condiciones no válidas
+market.invalid_terms_2	condiciones no válidas
+market.invalid_volume	Cantidad no válida
+market.inventory_full	Inventario lleno
+market.item_not_traded	Objeto no comerciable
+market.lend	Prestar
+market.lesson	Clase
+market.lesson_in_skill	Clase de habilidad {0} · {1}
+market.lesson_with_skill_to_level_coins	clase #{0} con {1}: habilidad {2} hasta nivel {3}, monedas: {4}, 
+market.lessons_and_news	Clases y avisos
+market.lessons_given	, clases dadas {0}
+market.loan	Préstamo
+market.loan_colony_debt_rate	préstamo #{0}: {1} → colonia {2}, deuda {3}, interés {4}, 
+market.loans	Préstamos
+market.loans_repaid_overdue	préstamos devueltos {0}, vencidos {1}
+market.lost_cargo_is_refunded	La carga perdida se reembolsa
+market.lot_not_found	No se encuentra el lote
+market.mine	 (mío)
+market.more_common_than_usual_worldwide	Más abundante de lo habitual en el mundo
+market.ncaravan_returning	\nLa caravana vuelve
+market.nif_the_colony_dies_only_its	\nSi la colonia muere, solo se devuelve lo que le quede
+market.no_caravans_or_surplus	No hay caravanas ni excedentes
+market.no_lessons_or_news	No hay clases ni avisos
+market.no_loans_needed_now	Ahora no hacen falta préstamos
+market.no_loans_or_borrowers	No hay préstamos ni prestatarios
+market.no_open_bounties	No hay recompensas abiertas
+market.no_open_deals	No hay tratos abiertos
+market.no_such_colony	no existe esa colonia
+market.no_such_deal	no existe ese trato
+market.no_trades_yet	Aún no hay tratos
+market.nobody_yet	Nadie aún
+market.not_borrowing_now	, ahora no pide prestado
+market.nothing_to_give	nada que dar
+market.offer_lesson	Ofrecer clase
+market.open_deals	TRATOS ABIERTOS
+market.order_cancelled	Orden cancelada
+market.order_caravan	Pedir caravana
+market.order_expired	Orden caducada
+market.order_filled	Orden cumplida
+market.order_queued	Orden en cola
+market.outside_trading_area	Fuera de la zona de comercio
+market.outstanding_debt_is_lost_if_the	, la deuda pendiente se pierde si la colonia muere
+market.overdue	, vencido
+market.pay_per_energy_unit_delivered_remaining	Pago por unidad de energía entregada {0}, restante {1}.\n
+market.player	jugador
+market.practice_is_required_to_advance_if	Sin práctica no se avanza. Si alguna parte se va, el saldo vuelve al alumno.
+market.price	Precio
+market.price_for_nlosses_and_raids_are	Precio {0} por {1}.\nPuede haber pérdidas y asaltos por el camino.\n
+market.price_seller_trust_nreports_may_be	Precio {0}. Confianza en el vendedor {1}.\nLos avisos pueden ser falsos o antiguos.\n
+market.price_up_to_level_held_n	Precio {0}, hasta nivel {1}, retenido {2}.\n
+market.price_up_to_level_nlessons_given	Precio {0}, hasta nivel {1}.\nClases dadas {2}.\n
+market.raid	Saqueo
+market.rarer_than_usual_worldwide	Más escaso de lo habitual en el mundo
+market.rate_risk_n	Interés {0}, riesgo {1}.\n
+market.refund_of_if_nobody_on_your	Reembolso de {0} si nadie de tu bando confirma el aviso sobre el terreno
+market.refund_s	reembolso {0}, {1} s
+market.refunded_if_unconfirmed	{0} se reembolsa si no se confirma{1}
+market.remaining_s_balance_returns_to_client	queda {0}, {1} s, el saldo vuelve al cliente{2}
+market.remove_bounty	Retirar recompensa
+market.repaid_overdue_n	Devueltos {0}, vencidos {1}.\n
+market.returning	, de vuelta
+market.second_instalment_due_in_s	segundo plazo {0}, vence en {1} s
+market.select_a_deal_to_see_its	Elige un trato para ver sus condiciones
+market.sell	Vender
+market.sell_2	Vender 
+market.sell_order	Orden de venta
+market.sell_report	Vender aviso
+market.seller_trust_coins	#{0} vendedor {1} (confianza {2}): {3}, monedas: {4}, 
+market.seller_trust_held_n	Confianza en el vendedor {0}, retenido {1}.\n
+market.skill	Habilidad {0} · {1}, {2}
+market.someone_else_s_deal	Trato ajeno
+market.someone_else_s_deal_2	trato ajeno
+market.stomach_full	Estómago lleno
+market.stomach_full_2	estómago lleno
+market.stone	piedra
+market.supply	OFERTA
+market.teacher_skill_to_level_coins	maestro {0}: habilidad {1} hasta nivel {2}, monedas: {3}
+market.terms_unmet	Condiciones no cumplidas
+market.terms_unmet_2	condiciones no cumplidas
+market.the_entire_treasury_covers_arrears	Todo el tesoro responde de los atrasos
+market.the_second_instalment_is_paid_only	El segundo plazo solo se paga si la colonia crece. Si no, se devuelve.\nSi la colonia muere, la deuda pendiente se pierde.
+market.the_seller_is_paid_for_deliveries	El vendedor cobra lo entregado. El pagador recupera el saldo.
+market.to_pay	A pagar 
+market.to_receive	A cobrar 
+market.too_far_away	Demasiado lejos
+market.too_far_away_2	demasiado lejos
+market.too_many_deals	Demasiados tratos
+market.too_many_lots_of_this_item	Demasiados lotes de este objeto
+market.too_many_open_deals	demasiados tratos abiertos
+market.too_many_requests	Demasiadas peticiones
+market.too_many_requests_2	demasiadas peticiones
+market.treasury	tesoro
+market.trust_held_s	confianza {0}, retenido {1}, {2} s
+market.undelivered_goods_refunded	lo no entregado se reembolsa
+market.unknown_order_type	Tipo de orden desconocido
+market.unused_funds_return_to_student	, lo no usado vuelve al alumno{0}
+market.usual_worldwide_supply	Cantidad habitual en el mundo
+market.vault	bóveda
+market.view_only_body_dead	Solo lectura, cuerpo muerto
+market.view_only_exchange_unavailable	Solo lectura, lonja no disponible
+market.volume	Cantidad
+market.volume_2	CANTIDAD
+market.withdraw	Retirar
+market.withdraw_lesson	Retirar clase
+market.you_have_no_deals	No tienes tratos
+market.your_deals	TUS TRATOS
+market.your_order	TU ORDEN
+market.your_orders	TUS ÓRDENES
+menu.back	Atrás
+menu.cancel	Cancelar
+menu.check_the_ip_address	Comprueba la dirección IP
+menu.confirm	Confirmar
+menu.connect	Conectar
+menu.connecting	Conectando…
+menu.connection_cancelled	Conexión cancelada
+menu.continue	Continuar
+menu.could_not_connect	No se pudo conectar
+menu.create	Crear
+menu.disconnect	Desconectar
+menu.enter_a_world_name_from_the	Escribe el nombre de un mundo de la lista
+menu.host	Anfitrión
+menu.my_address	Mi dirección
+menu.network	Red
+menu.network_transport_unavailable	Transporte de red no disponible
+menu.network_unavailable	Red no disponible
+menu.play	Jugar
+menu.quit	Salir
+menu.saved_world_to_launch	Mundo guardado que abrir
+menu.server	Servidor
+menu.server_address	Dirección del servidor
+menu.server_started	Servidor iniciado
+menu.settings	Ajustes
+menu.test	Prueba
+menu.worlds	Mundos
+pause.could_not_save_world	No se pudo guardar el mundo
+pause.main_menu	Menú principal
+pause.paused	PAUSA
+pause.save	Guardar
+pause.world_saved	Mundo guardado
+settings.display_and_controls	Pantalla y controles
+settings.effects	Efectos
+settings.frame_rate	Fotogramas por segundo
+settings.fullscreen	Pantalla completa
+settings.graphics	Gráficos
+settings.grass	Hierba
+settings.grass_density	Densidad de hierba
+settings.grass_shadows	Sombras de hierba
+settings.high	Alto
+settings.language	Idioma
+settings.low	Bajo
+settings.master_volume	Volumen general
+settings.medium	Medio
+settings.music	Música
+settings.off	No
+settings.on	Sí
+settings.particles	Partículas
+settings.quality	Calidad
+settings.resolution	Resolución
+settings.restore_defaults	Restablecer
+settings.shadows	Sombras
+settings.size	{0} × {1}
+settings.sound	Sonido
+settings.touch_controls	Controles táctiles
+settings.ultra	Ultra
+settings.unlimited	Sin límite
+settings.vertical_sync	Sincronización vertical
+skills.effect_buildefficiency	Eficiencia al construir
+skills.effect_chargerate	Velocidad de carga
+skills.effect_coldresist	Pérdidas por frío
+skills.effect_craftcost	Coste de energía al fabricar
+skills.effect_craftmatch	Precisión al fabricar
+skills.effect_dashreach	Velocidad de embestida
+skills.effect_dodgechance	Opciones de esquivar
+skills.effect_familiarityrate	Ritmo de familiaridad
+skills.effect_flameefficiency	Eficiencia del fuego
+skills.effect_gatheryield	Rendimiento al recolectar
+skills.effect_guardcost	Coste de energía al bloquear
+skills.effect_handleweight	Peso que puedes levantar
+skills.effect_hazardresist	Daño del clima
+skills.effect_knockbacktaken	Retroceso recibido
+skills.effect_lessongain	XP por clase
+skills.effect_minespeed	Velocidad de extracción
+skills.effect_salvagechance	Probabilidad de recuperar
+skills.effect_slopepenalty	Penalización del terreno
+skills.effect_spatialmemory	Memoria de rutas
+skills.effect_stressgain	Aumento de estrés
+skills.effect_toolwear	Desgaste de herramientas
+skills.effect_willcost	Coste de voluntad
+skills.event_charge	golpes cargados
+skills.event_cold	exposición al invierno
+skills.event_dash	embestidas
+skills.event_dodge	esquivas
+skills.event_flame	llevar fuego
+skills.event_gather	recoger madera
+skills.event_guard	bloqueos
+skills.event_handle	mover objetos
+skills.event_hazard	sobrevivir al mal tiempo
+skills.event_impact	encajar golpes
+skills.event_lesson	clases de pago
+skills.event_mine	trabajar la piedra
+skills.event_route	rutas conocidas
+skills.event_salvage	desmontar
+skills.event_social	encuentros
+skills.event_sprint	correr
+skills.event_stress	afrontar el estrés
+skills.event_terrain	terreno difícil
+skills.event_tool	usar herramientas
+skills.event_will	contener un reflejo
+skills.invest	Invertir XP
+skills.invest_change	Cambio de efecto
+skills.name_acclimation	Aclimatación
+skills.name_aptitude	Aptitud
+skills.name_artisanry	Artesanía
+skills.name_composure	Aplomo
+skills.name_diplomacy	Diplomacia
+skills.name_footwork	Juego de pies
+skills.name_grip	Agarre
+skills.name_hearthkeeping	Guardián del hogar
+skills.name_lunge	Embestida
+skills.name_masonry	Albañilería
+skills.name_parry	Parada
+skills.name_poise	Temple
+skills.name_salvaging	Desguace
+skills.name_steadiness	Estabilidad
+skills.name_stonecutting	Cantería
+skills.name_surefoot	Paso firme
+skills.name_thrift	Ahorro
+skills.name_toolcare	Cuidado de útiles
+skills.name_wayfinding	Orientación
+skills.name_weatherproof	Curtido
+skills.name_willpower	Voluntad
+skills.name_woodcraft	Saber del bosque
+skills.pool	XP acumulada
+skills.pool_low	Consigue más XP para invertir
+skills.already_in_graph	Ya está en el grafo
+skills.attack	ataque
+skills.auto_links_off	Autoenlaces no
+skills.auto_links_on	Autoenlaces sí
+skills.available_links	Enlaces disponibles · 
+skills.branch_pruned	Rama podada
+skills.branch_pruned_here	Aquí se podó una rama
+skills.call	llamada
+skills.cannot_prune_the_first_skill_s	No puedes podar la rama de la primera habilidad
+skills.care	Cuidado
+skills.carrying_capacity	Capacidad de carga
+skills.construction	construcción
+skills.cost	 (coste 
+skills.crafting	fabricación
+skills.create_link_cost	Crear enlace (coste 
+skills.damage_taken	Daño recibido
+skills.decay_in_cycles	Deterioro en ciclos ×
+skills.detection_radius	Radio de detección
+skills.digestion	Digestión
+skills.eating_speed	Velocidad al comer
+skills.endurance	Resistencia
+skills.energy_capacity	Capacidad de energía
+skills.feeding	alimentación
+skills.fertility	Fertilidad
+skills.fit_graph	Ajustar grafo
+skills.floor	, mínimo 
+skills.focus	  concentración ×
+skills.food_transfer	Entrega de comida
+skills.frozen	, congelada
+skills.group_bonus	Bono de grupo
+skills.group_growth	Crecimiento en grupo ×
+skills.hauling	Acarreo
+skills.healing_at_rest	Curación en reposo
+skills.health_capacity	Capacidad de salud
+skills.idle	reposo
+skills.inactive	 · inactivo
+skills.learn_via	Aprender mediante 
+skills.learned	Aprendida
+skills.level	Nivel 
+skills.link_required	Se necesita un enlace
+skills.link_to_learn_a_neighbouring_skill	Crea un enlace para aprender una habilidad vecina
+skills.link_to_learned_skill_required	Se necesita un enlace con una habilidad aprendida
+skills.linked_grows_with_practice	Enlazada, crece con la práctica
+skills.menace	Amenaza
+skills.movement	movimiento
+skills.moving_nest	mudar el nido
+skills.neighbours	  vecinas ×
+skills.new_link	Nuevo enlace · 
+skills.nnext_level	\nSiguiente nivel 
+skills.no_direct_effect_yet	Aún sin efecto directo
+skills.no_link_to_a_learned_skill	Sin enlace con una habilidad aprendida
+skills.no_links_the_bar_shows_progress	No hay enlaces. La barra muestra el progreso hasta el siguiente.
+skills.no_training_actions	No hay acciones de entrenamiento
+skills.offspring_care	cuidado de las crías
+skills.one_skill_must_already_be_learned	Una de las habilidades debe estar ya aprendida
+skills.peak	Máximo 
+skills.pickup	recogida
+skills.placement	colocación
+skills.prune	Podar
+skills.prune_branch_skills_freeze_until_restored	¿Podar la rama? Las habilidades se congelan hasta restaurarla
+skills.prune_for_free	Podar gratis
+skills.reproduction_cost	Coste de reproducción
+skills.reserves	Reservas
+skills.rest	descanso
+skills.rest_2	Descanso
+skills.restore_branch_cost	Restaurar rama (coste 
+skills.restore_branch_via	Restaurar rama mediante 
+skills.running_speed	Velocidad al correr
+skills.scent	Olfato
+skills.select_a_skill_or_link_to	Elige una habilidad o un enlace para actuar. Arrastra para desplazar. La rueda cambia el zoom.
+skills.skills_in_cycles_fade_slower_and	Las habilidades en ciclo se deterioran más despacio y pueden crecer antes
+skills.storage	Almacenaje
+skills.storage_efficiency	Eficiencia de almacenaje
+skills.strike_cooldown	Recarga del golpe
+skills.strike_power	Fuerza del golpe
+skills.talent	Talento 
+skills.tempo	Ritmo
+skills.this_is_the_branch_s_only	Es el único enlace de la rama. Podarlo congela sus habilidades y acelera el crecimiento en las demás.
+skills.toughness	Dureza
+skills.training	Entrenamiento · 
+skills.transfer	entrega
+skills.unknown_action	acción desconocida
+skills.vitality	Vitalidad
+skills.walking	Andar
+skills.walking_energy_cost	Coste de energía al andar
+skills.windows	Ventanas
+slot.anywhere	 en cualquier sitio · 
+slot.average_return_per_coins	Retorno medio por cada 100 monedas · 
+slot.balance	Saldo
+slot.bank	Banca
+slot.bet	Apuesta
+slot.bet_2	, apuesta 
+slot.bet_limit	Límite de apuesta
+slot.bet_limit_2	Límite de apuesta 
+slot.bet_rejected	Apuesta rechazada
+slot.bonus	x2 - partidas extra: {0}\nx3 - partidas extra: {1}\nx4 - partidas extra: {2}\nx5 - partidas extra: {3}
+slot.coins_per_line	Monedas por línea
+slot.free_spin	Tirada gratis 
+slot.free_spins	tiradas gratis · 
+slot.insufficient_bank_funds	La banca no tiene fondos suficientes
+slot.lines	Líneas
+slot.machine_busy	Máquina ocupada
+slot.machine_did_not_respond	La máquina no responde
+slot.machine_too_far_away	Máquina demasiado lejos
+slot.machine_unavailable	Máquina no disponible
+slot.machines_disabled_in_this_world	Máquinas desactivadas en este mundo
+slot.no_machine_nearby	No hay ninguna máquina cerca
+slot.no_win	Sin premio
+slot.payouts_per_row	PREMIOS POR FILA
+slot.replaces_any_prize_symbol	Sustituye cualquier símbolo premiado
+slot.spin	Girar
+slot.treasury	Tesoro
+slot.wild	Sustituye otros símbolos\nx5 - 
+slot.winnings	Premio 
+terminal.submit	Enviar
+terminal.title	TERMINAL
+view.block_readiness	Bloqueo listo
+view.chronicle	Crónica
+view.colony_needs	Necesidades de la colonia
+view.craft_calculation	Cálculo de fabricación
+view.damage_and_speech	Daño y diálogos
+view.deed_sound	Sonido de hazaña
+view.dodge_readiness	Esquiva lista
+view.events	Sucesos
+view.everywhere	En todas partes
+view.hidden_elements_can_be_restored_at	Puedes recuperar lo oculto en cualquier momento
+view.hunger_cold_wounds	Hambre, frío, heridas
+view.jump_charge	Carga de salto
+view.large	Grande
+view.mining_time	Tiempo de extracción
+view.music_when_thriving	Música en la prosperidad
+view.near_body	Junto al cuerpo
+view.normal	Normal
+view.on_screen	En pantalla
+view.radio	Radio
+view.reset_all	Restablecer todo
+view.slot_machine	Tragaperras
+view.small	Pequeño
+view.sound	SONIDO
+view.sprint_stamina	Aguante al correr
+view.strike_lines	Líneas de golpe
+view.strike_readiness	Golpe listo
+window.close	Cerrar
+window.view	Vista
+worlds.apply_speed_and_population	Aplicar velocidad y población
+worlds.autosave	Autoguardado
+worlds.buildings	Construcciones
+worlds.colony_knowledge	Saber de la colonia
+worlds.colony_splitting	División de colonias
+worlds.continue_n	Continuar\n
+worlds.could_not_create_world	No se pudo crear el mundo
+worlds.could_not_delete_world	No se pudo borrar el mundo
+worlds.could_not_enter_world	No se pudo entrar en el mundo
+worlds.could_not_load_world	No se pudo cargar el mundo
+worlds.could_not_save_or_close_world	No se pudo guardar o cerrar el mundo
+worlds.count.few	mundos
+worlds.count.many	mundos
+worlds.count.one	mundo
+worlds.count.other	mundos
+worlds.creature_limit	Límite de criaturas
+worlds.current	 (actual)
+worlds.data_unavailable	Datos no disponibles
+worlds.delete	Borrar
+worlds.delete_world	Borrar mundo
+worlds.delete_world_and_its_saves	¿Borrar el mundo «{0}» y sus partidas?
+worlds.difficulty	Dificultad
+worlds.disabled	Desactivado
+worlds.easy	Fácil
+worlds.economy	Economía
+worlds.edit	Editar
+worlds.enter	Entrar
+worlds.enter_a_world_name_without_reserved	Escribe un nombre sin caracteres reservados
+worlds.enter_numbers_for_speed_and_population	Escribe números para velocidad y población
+worlds.extreme	Extrema
+worlds.generation	{0}   Generación {1}
+worlds.hard	Difícil
+worlds.limit	{0}
+worlds.load_error	Error de carga
+worlds.loading	Cargando…
+worlds.mating_loci	Genes de compatibilidad
+worlds.menu	Menú
+worlds.min	5 min
+worlds.min_2	2 min
+worlds.min_3	1 min
+worlds.name_changed	Nombre cambiado
+worlds.name_taken_or_world_unavailable	Nombre en uso o mundo no disponible
+worlds.new_world	Nuevo mundo
+worlds.no_saved_worlds_yet	Aún no hay mundos guardados
+worlds.normal	Normal
+worlds.periodic_genotype_overwrite	Selección periódica de genes
+worlds.player_stress	Estrés del jugador
+worlds.remove_invalid_characters_from_the_world	Quita los caracteres no válidos del nombre
+worlds.rename	Renombrar
+worlds.rivers	Ríos
+worlds.s	30 s
+worlds.s_2	15 s
+worlds.save_and_return	Guardar y volver
+worlds.save_changed_select_world_again	La partida cambió, elige el mundo de nuevo
+worlds.settings_applied	Ajustes aplicados
+worlds.shelters	Refugios
+worlds.social_relief	Alivio social
+worlds.speed	{0:F2}
+worlds.stress_contagion	Contagio de estrés
+worlds.stress_sources	Fuentes de estrés
+worlds.structures	Estructuras
+worlds.time_scale	Escala de tiempo
+worlds.train_transplant_guests	Entrenar a recién llegados
+worlds.wait_for_loading_to_finish	Espera a que termine la carga
+worlds.world_name	Nombre del mundo
+worlds.world_name_already_taken	Ya existe un mundo con ese nombre
+
+market.status.0	Producción a precios base
+market.status.1	Trabajadores adultos
+market.status.2	Producción por trabajador
+market.status.3	Volumen de los vivos
+market.status.4	Volumen / dinero
+market.status.5	Deuda / dinero
+market.status.6	Días de comida
+market.status.7	Días de combustible
+market.status.8	Volumen con sombras
+market.status.9	Volumen de bóveda sin sombras
+market.status.10	Índice de precios (base 100)
+market.status.11	Mercancías negociadas
+market.status.summary	Periodo {0} s, cerrados {1}, ventana {2}, cesta {3}. Calentamiento: tratos {4}, volumen {5}. Caravanas {6}.
+market.status.basis	La producción valora comida y piedra a precios base. El índice exige tratos entre vivos en todas las mercancías. Día = {0} s. Los cambios de ventana van de antiguo a nuevo.
+market.status.server	El informe está disponible en el servidor del mundo
+market.status.stable	Sin señal sostenida
+market.status.boom	Auge de producción y productividad
+market.status.cool	Enfriamiento: la producción crece menos
+market.status.recession	Recesión: la producción cae dos periodos seguidos
+market.status.up	Inflación en la mayor parte de la cesta
+market.status.down	Deflación en la mayor parte de la cesta
+market.status.short	Datos insuficientes. Periodos necesarios: {0}
+market.status.threshold	Umbral {0:P1}. Las señales de precio requieren la mayoría de mercancías en ambas comparaciones.
+market.status.debt	Tensión de deuda igual o superior a {0:F2}
+market.status.spread	{0} — diferencial {1}
+market.status.lack	#{0} última escasez lejana — comida {1:F1}, combustible {2:F1}
+hint.irony.0	Cualquier problema tiene solución… si corres lo bastante rápido
+hint.irony.1	Perder con estilo también es una estrategia
+hint.irony.2	Si todo va según el plan, se te ha pasado algo
+hint.irony.3	Si miras mucho tiempo al abismo de las texturas, el abismo empieza a cargar LODs.
+hint.irony.4	El heroísmo es el arte de esconderse tras una cobertura hasta que se regenere la barra de salud.
+hint.philosophy.0	No te has perdido. Solo estás extraviado
+hint.philosophy.1	No persigas la fama y el dinero; persigue la popularidad y la riqueza
+hint.philosophy.2	La casualidad es solo un patrón que aún no has entendido
+hint.philosophy.3	«Lo que no nos mata nos hace más fuertes». Y de paso da un poco de XP para subir de nivel.
+hint.mechanics.0	Si un jefe se queda con la cabeza atascada en una pared, muestra algo de empatía
+hint.mechanics.1	Nuestros PNJ usan arquitecturas de IA fluida de última generación. Si corren en círculos sin control, quizá su red neuronal solo tenga... una pequeña fuga.
+hint.mechanics.2	Tu mochila viola todas las leyes conocidas de la topología y la geometría euclidiana
+hint.mechanics.3	El viaje rápido ahorra tiempo, pero te roba la oportunidad única de perderte por el camino
+hint.meta.0	Pulsa Alt + F4 para optimizar. Sal a la calle y toca hierba para alcanzar la iluminación espiritual
+hint.meta.1	Si aguantas despierto lo suficiente, puedes desarrollar The Ravine
+hint.meta.2	A veces la mejor build es esa que es una versión nueva
+hint.meta.3	No olvides guardar. Si no, el recolector de basura de C# eliminará no solo los objetos huérfanos, sino también tus últimas tres horas de partida impecable.
+hint.meta.4	Si estás viendo este texto, nuestro elogiado algoritmo de precarga de assets ha vuelto a fallar
+hint.meta.5	Ningún animal sufrió daños durante el desarrollo de este juego, solo un par de teclados
+hint.meta.6	Queríamos poner aquí una cita de Shakespeare, pero pensamos que un chiste sobre bugs te llegaría más
+hint.meta.7	Usamos arquitecturas de IA punteras. Así que, si gana el jefe, no es un guion: es que eres un poco paquete. Lo confirma la ciencia.
+hint.irony.5	Una noche sin nido es un cursillo gratis de astronomía hasta la congelación.
+hint.irony.6	No eres pobre: solo evitas que la economía se recaliente.
+hint.irony.7	Una colonia con hambre no es una crisis, es un programa de motivación.
+hint.irony.8	Caer al barranco con estilo no amortigua el golpe, pero la crónica lo sabrá apreciar.
+hint.philosophy.4	La verdadera inmortalidad es que tus descendientes hereden tus deudas y tu costumbre de pasar frío.
+hint.philosophy.5	La ley es igual para todos. Solo que a algunos les aprieta menos.
+hint.philosophy.6	Mientras discutís sobre justicia, el invierno afila en silencio sus argumentos.
+hint.philosophy.7	A la tierra no se la engaña: lo que le metes es lo que respira.
+hint.mechanics.4	También puedes comerciar con una sombra, pero no te extrañe que le den igual tus problemas.
+hint.mechanics.5	El mismo tronco no calienta dos veces, pero una buena hoguera reúne pronto a los vecinos.
+hint.mechanics.6	La tragaperras recuerda tu riqueza más tiempo que tú.
+hint.mechanics.7	Si de pronto todos corren en la misma dirección, puede que la culpa no sea del viento.
+hint.meta.8	Aquí no hay guiones. Todo lo que salió mal creció solo.
+hint.meta.9	El mundo crece contigo, así que no esperes que simplemente se canse.
+hint.meta.10	Cada vez que crees entender la economía, en algún lugar nace otra caravana.
+hint.meta.11	La simulación no espera a que termines de escribir una idea brillante.
+
+hud.minimal	Mínimo
+hud.standard	Estándar
+hud.detailed	Detallado
+hud.custom	A medida
+hud.apply	Aplicar
+hud.motion	Reducir movimiento
+ui.find	Buscar
+ui.details	Detalles
+ui.discard	Descartar cambios
+ui.help	Ayuda
+ui.errors	Errores
+ui.output	Salida
+ui.ring	Color del anillo — talento · arco — progreso de nivel
+ui.reference	Referencia
+ui.last	Última operación
+ui.limit	Límite por unidad
+ui.stock	En existencias
+ui.pending	Esperando respuesta
+ui.liquidity	A este límite
+ui.age	Antigüedad del precio (s)
+ui.buckets	Intervalos
+worlds.cycles	Ciclos {0}
+worlds.seed	Semilla {0}
+worlds.entropy	Entropía {0}
+worlds.no_preview	Sin datos de vista previa
+worlds.features_none	Terreno estándar
+hints.market	Mercado
+item.Toadstool	Matamoscas
+item.Porchini	Boleto
+item.Saffron	Níscalo
+item.SolidBlock	Bloque de piedra
+market.time_span	Tramo {0}
+editor.status_show	Mostrar salida
+editor.status_hide	Ocultar salida
+editor.console_show	Mostrar consola
+editor.console_hide	Ocultar consola
+skills.manage_links	Gestionar enlaces
+laws.Accepted	Aceptado.
+laws.BadRequest	Solicitud no válida.
+laws.Busy	Ocupado; inténtalo en breve.
+laws.Dead	No disponible estando muerto.
+laws.NoColony	No perteneces a una colonia.
+laws.NoMoney	No hay suficientes monedas.
+laws.NotReady	Aún no está listo.
+laws.OfferTooLow	La oferta es demasiado baja.
+laws.Refused	Rechazado.
+laws.StorageTooLow	La colonia no tiene suficiente energía.
+laws.accepted	Aceptado.
+laws.acceptedId	Ley n.º {0} aceptada.
+laws.add	Añadir eje
+laws.asked	Pedido: {0}
+laws.axis.Aggression	Agresión
+laws.axis.Exploration	Exploración
+laws.axis.FoodGrowth	Crecimiento de comida
+laws.axis.FoodValue	Valor nutritivo
+laws.axis.Juvenile	Crecimiento juvenil
+laws.axis.LearningRate	Tasa de aprendizaje
+laws.axis.Metabolism	Metabolismo
+laws.axis.Mutation	Mutación
+laws.axis.Pheromone	Feromonas
+laws.axis.SeasonAmplitude	Amplitud estacional
+laws.axis.SeasonPeriod	Duración de estación
+laws.axis.Starvation	Inanición
+laws.axis.Toxicity	Toxicidad
+laws.axis.VirusSpread	Propagación vírica
+laws.back	Volver
+laws.balance	{0} → {1}
+laws.base	Base ×1
+laws.budget	Presupuesto: {0} / {1}
+laws.changed	Solo cambiados
+laws.changedCost	El coste cambió; revisa de nuevo.
+laws.colony	Colonia {0}
+laws.confirm	Confirmar
+laws.contributors	Leyes que influyen
+laws.creature	Criatura #{0}
+laws.delete	Descartar
+laws.discard	¿Descartar el borrador?
+laws.down	Reduce {0}
+laws.draft	Nueva ley
+laws.empty	Aún no hay leyes activas.
+laws.energy	Energía: {0}
+laws.error.BadAxis	Eje desconocido.
+laws.error.BadValue	Número no válido.
+laws.error.CodexFull	El códice está lleno.
+laws.error.DeltaTooLarge	El cambio es demasiado grande.
+laws.error.EmptyLaw	La ley no cambia nada.
+laws.error.EnergyTooSmall	Cantidad de energía demasiado baja.
+laws.error.Inadmissible	La ley no es admisible.
+laws.error.InsufficientEnergy	No hay suficiente energía.
+laws.error.NoPurse	No se encontró fuente de energía.
+laws.error.NoSuchLaw	Ley no encontrada.
+laws.error.None	Sin error.
+laws.error.NotAuthority	Solo el servidor puede cambiar leyes.
+laws.error.OutOfBounds	Fuera de los límites permitidos.
+laws.error.TooManyAxes	Demasiados ejes en una ley.
+laws.expired	La ley n.º {0} ya no está activa.
+laws.external	externo {0}
+laws.fee	Cuota de propuesta: {0} de energía
+laws.find	Buscar eje
+laws.heading	Códice vivo
+laws.help.Aggression	Intensidad de impulsos hostiles.
+laws.help.Exploration	Impulso de probar acciones y lugares nuevos.
+laws.help.FoodGrowth	Velocidad a la que se repone el alimento.
+laws.help.FoodValue	Energía obtenida al comer.
+laws.help.Juvenile	Ritmo y coste del crecimiento juvenil.
+laws.help.LearningRate	Rapidez de adaptación neuronal.
+laws.help.Metabolism	Gasto base de energía de los cuerpos vivos.
+laws.help.Mutation	Frecuencia de variación genética en la descendencia.
+laws.help.Pheromone	Persistencia de las marcas olfativas.
+laws.help.SeasonAmplitude	Contraste entre frío invernal y calor estival.
+laws.help.SeasonPeriod	Duración de un ciclo estacional completo.
+laws.help.Starvation	Daño por inanición sin energía.
+laws.help.Toxicity	Daño causado por comida venenosa.
+laws.help.VirusSpread	Probabilidad de contagio entre cuerpos.
+laws.how	Cómo se calcula
+laws.identity	Ley n.º {0} · {1}
+laws.key	Tecla de leyes: {0}
+laws.loading	Cargando códice…
+laws.math	Inercia {0} · Decaimiento {1} · Poda {2}
+laws.measured	medidos
+laws.minimum	Inversión mínima: {0}
+laws.money	Monedas: {0}
+laws.more	 +{0} más
+laws.nearest	Abrir ley n.º {0}
+laws.noInfluence	Ninguna ley afecta a este eje.
+laws.noMatches	Sin coincidencias.
+laws.now	Ahora: {0}
+laws.offer	Oferta de monedas
+laws.oppose	Oponerse
+laws.opposition	Oposición: {0}
+laws.pending	Esperando respuesta del servidor…
+laws.personal	Personal
+laws.pick	Elegir eje
+laws.player	Jugador {0}
+laws.prior	previos
+laws.propose	Proponer
+laws.pulls	Tirón actual sobre este eje por leyes y oposición.
+laws.range	Permitido: {0} .. {1}
+laws.remove	Quitar
+laws.request	 · solicitud Δ={0} (×{1})
+laws.reset	Reiniciar
+laws.resume	Seguir borrador
+laws.review	¿Gastar {1} de energía en {0}?
+laws.reviewAxis	eje {0}
+laws.reviewLaw	ley n.º {0}
+laws.reviewVia	¿Ofrecer {1} monedas a {2} para gastar {3} de energía en {0}?
+laws.search	Buscar ley, eje o autor
+laws.showAll	Mostrar todo
+laws.solo	El cabildeo requiere la economía activada.
+laws.source	Precios: {0} ({1} muestras)
+laws.standalone	Efecto aislado de esta ley:
+laws.strength	Apoyo: {0}
+laws.support	Apoyar
+laws.supportValue	apoyo {0}
+laws.switch	Cambiar entre pago directo o mediante tu colonia
+laws.theirEnergy	Energía de la colonia
+laws.title	Leyes
+laws.together	Efecto combinado con las demás leyes:
+laws.trade	Ajusta los ejes dentro del presupuesto. Las leyes más fuertes cuestan más.
+laws.unavailable	No disponible
+laws.up	Aumenta {0}
+laws.values	{0}: precio {1}, límites [{2}; {3}], op. {4}, θ={5} (×{6}), ef. ×{7}
+laws.via	Vía colonia
+laws.world	Mundo
+laws.zero	0

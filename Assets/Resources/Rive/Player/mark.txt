@@ -1,0 +1,6 @@
+& Место ранения: пригодится, чтобы вернуться туда или обойти стороной
+& Запуск: ~on wound mark
+int px = sense(x)
+int pz = sense(z)
+int health = sense(health)
+~print ранение: x {px}, z {pz}, здоровье {health}

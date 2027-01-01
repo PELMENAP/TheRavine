@@ -17,7 +17,8 @@ MAP_LINES = 150
 ROOT_INSTRUCTION_LINES = 80
 NESTED_INSTRUCTION_LINES = 30
 LINE_CHARS = 200
-CHECKED_DOCS = ["README.md", "CLAUDE.md", "GEMINI.md", "AGENTS.md", "docs/PROMPT_TEMPLATE.md", "docs/UI_STYLE.md"]
+CHECKED_DOCS = ["README.md", "CLAUDE.md", "GEMINI.md", "AGENTS.md", "docs/PROMPT_TEMPLATE.md", "docs/UI_STYLE.md", "docs/AI_EVAL.md",
+                ".claude/skills/add-agent-soa/SKILL.md", ".claude/skills/performance-audit/SKILL.md", ".claude/skills/release-check/SKILL.md"]
 CHECKED_DIRS = ["docs/map"]
 SCRIPT_RELATIVE_DOCS = ["docs/OPTIMIZATION.md", "docs/ALGORITHMS.md", "docs/SECURITY.md"]
 PATH_EXT = (".cs", ".md", ".hlsl", ".shader", ".compute", ".asmdef", ".asset", ".prefab", ".unity", ".py", ".yml", ".json", ".inputactions")
@@ -388,7 +389,8 @@ IDENT_SOURCES = (".cs", ".hlsl", ".shader", ".compute", ".asmdef", ".inputaction
 IDENT_DIRS = ["Assets/Scripts", "Assets/Tests", "Assets/Shaders"]
 IDENT_DOCS_SKIP = {INDEX_PATH, LARGE_PATH, "docs/OPTIMIZATION.md", "docs/ALGORITHMS.md", "docs/SECURITY.md", "docs/PROMPT_TEMPLATE.md"}
 IDENT_ALLOW = {"main", "grep", "git", "mv", "python3", "gen", "check", "strict", "meta", "asmdef", "md", "cs", "ignore",
-               "UPM", "CLAUDE", "GEMINI", "AGENTS", "README", "TODO", "N", "K", "M"}
+               "UPM", "CLAUDE", "GEMINI", "AGENTS", "README", "TODO", "N", "K", "M", "UNITY_LICENSE", "editmode", "soa", "hot", "docs",
+               "release", "scope", "FAIL", "SKILL"}
 
 
 def known_words():
@@ -537,8 +539,58 @@ def check_discovery():
     return bad
 
 
+def measure(paths):
+    total = 0
+    files = (rel(os.path.join(ROOT, name)) for name in paths or ["AGENTS.md"])
+    for path in dict.fromkeys(files):
+        if os.path.isdir(os.path.join(ROOT, path)):
+            raise IsADirectoryError(path)
+        size = os.path.getsize(os.path.join(ROOT, path))
+        total += size
+        estimate = (size + 3) // 4
+        target = None
+        if path == "AGENTS.md":
+            target = 1500
+        elif path.endswith("/AGENTS.md"):
+            target = 500
+        elif path.startswith("docs/map/") and path not in (INDEX_PATH, LARGE_PATH):
+            target = 2500
+        warning = " (above soft target %d)" % target if target and estimate > target else ""
+        print("%6d bytes  ~%5d tokens  %s%s" % (size, estimate, path, warning))
+    print("Selected files: %d bytes, ~%d tokens at 4 bytes/token" % (total, (total + 3) // 4))
+
+
+def section_ranges(lines):
+    start, title, fence = 1, "Introduction", ""
+    for number, line in enumerate(lines, 1):
+        if fence:
+            if re.fullmatch(r" {0,3}" + fence + fence[0] + r"*\s*", line):
+                fence = ""
+            continue
+        opening = re.match(r" {0,3}(`{3,}|~{3,})", line)
+        if opening:
+            fence = opening.group(1)
+        elif line.startswith("## "):
+            if number > start:
+                yield start, number - 1, title
+            start, title = number, line[3:].strip()
+    if lines:
+        yield start, len(lines), title
+
+
 def main():
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
+    if cmd == "measure" or (cmd == "sections" and len(sys.argv) == 3):
+        try:
+            if cmd == "measure":
+                measure(sys.argv[2:])
+            else:
+                for start, end, title in section_ranges(read(sys.argv[2]).splitlines()):
+                    print("%d-%d  %s" % (start, end, title))
+        except OSError as exc:
+            print(exc, file=sys.stderr)
+            return 2
+        return 0
     if cmd == "gen":
         index, large = build()
         write(INDEX_PATH, index)
@@ -580,7 +632,7 @@ def main():
         if code == 0:
             print("docs ok")
         return code
-    print("usage: docmap.py gen | check [--strict]")
+    print("usage: docmap.py gen | check [--strict] | measure [FILE ...] | sections FILE")
     return 2
 
 

@@ -1,14 +1,19 @@
-using TMPro;
 using UnityEngine;
+using UnityEngine.UIElements;
 
-[RequireComponent(typeof(TMP_InputField))]
-public class AlwaysFocusedInput : MonoBehaviour
+// The retained field gets focus on open and after submit. Other fields may take it.
+public sealed class AlwaysFocusedInput : MonoBehaviour
 {
-    [SerializeField] private TMP_InputField inputField;
-
-    void Update()
+    public static void Bind(TextField field, EventCallback<KeyDownEvent> edit)
     {
-        inputField.ActivateInputField();
+        field.RegisterCallback(edit, TrickleDown.TrickleDown);
     }
 
+    public static void Focus(TextField field)
+    {
+        field.schedule.Execute(() =>
+        {
+            if (field.panel != null && field.worldBound.width > 0) field.Focus();
+        });
+    }
 }

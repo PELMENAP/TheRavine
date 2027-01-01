@@ -31,6 +31,7 @@ namespace TheRavine.Inventory
         protected void CopyFrom(ItemClass source)
         {
             this.state.amount = source.state.amount;
+            this.state.quality = source.state.quality;
         }
     }
 }

@@ -1,16 +1,14 @@
 using System.Collections.Generic;
-using ZLinq;
 using UnityEngine.InputSystem;
-using R3;
 using System;
 
 public class ActionMapController : IDisposable
 {
     private readonly InputActionAsset _actionAsset;
     private readonly Dictionary<string, InputActionMap> _actionMaps;
-    private readonly ReactiveProperty<string> _currentMapName;
+    private readonly ObservableValue<string> _currentMapName;
     
-    public ReadOnlyReactiveProperty<string> CurrentMapName { get; }
+    public IReadOnlyValue<string> CurrentMapName { get; }
     public InputActionMap CurrentMap => _actionMaps.GetValueOrDefault(_currentMapName.Value);
     public IReadOnlyDictionary<string, InputActionMap> AvailableMaps => _actionMaps;
 
@@ -22,9 +20,11 @@ public class ActionMapController : IDisposable
     {
         this.logger = logger;
         _actionAsset = actionAsset;
-        _actionMaps = _actionAsset.actionMaps.AsValueEnumerable().ToDictionary(map => map.name, map => map);
-        _currentMapName = new ReactiveProperty<string>(string.Empty);
-        CurrentMapName = _currentMapName.ToReadOnlyReactiveProperty();
+        _actionMaps = new Dictionary<string, InputActionMap>();
+        foreach (var map in _actionAsset.actionMaps)
+            _actionMaps[map.name] = map;
+        _currentMapName = new ObservableValue<string>(string.Empty);
+        CurrentMapName = _currentMapName;
     }
 
     public void SwitchToInventory() => SwitchTo(inventory);
@@ -94,7 +94,6 @@ public class ActionMapController : IDisposable
             : null;
     }
 
-    public Observable<string> OnMapChanged() => _currentMapName.Where(name => !string.IsNullOrEmpty(name));
 
     public void Dispose()
     {

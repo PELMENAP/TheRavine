@@ -1,12 +1,30 @@
 using System.Collections.Generic;
-using System.Reflection;
 using NUnit.Framework;
 using TheRavine.EntityControl;
 using TheRavine.Inventory;
 using UnityEngine;
 
+[Category("Regression")]
 public class InventoryMirrorTests
 {
+    [Test]
+    public void SameItemSpendsFromSelectedSlotThenCraftGridBeforeOtherStacks()
+    {
+        var proxy = new EventDrivenInventoryProxy(new[] { SlotKind.Craft, SlotKind.Hotbar, SlotKind.Bag });
+        foreach (var slot in proxy.Slots)
+        {
+            var item = new DefaultItem(_wall);
+            item.state.amount = 3;
+            slot.SetItem(item);
+        }
+
+        Assert.AreEqual(1, InventoryMirror.Consume(proxy, this, _wall.id, 1, ItemQuality.Sound, preferred: 1));
+        Assert.AreEqual(2, proxy.Slots[1].amount);
+        Assert.AreEqual(2, InventoryMirror.Consume(proxy, this, _wall.id, 2, ItemQuality.Sound, craftFirst: true));
+        Assert.AreEqual(1, proxy.Slots[0].amount);
+        Assert.AreEqual(3, proxy.Slots[2].amount);
+    }
+
     private const int Wall = 1;
     private const int Roof = 2;
 
@@ -38,9 +56,7 @@ public class InventoryMirrorTests
     private InventoryItemInfo Item(string id)
     {
         var info = ScriptableObject.CreateInstance<InventoryItemInfo>();
-        const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
-        typeof(InventoryItemInfo).GetField("_id", flags).SetValue(info, id);
-        typeof(InventoryItemInfo).GetField("_maxItemsInInventorySlot", flags).SetValue(info, 10);
+        info.ConfigureForTests(id, 10);
         _items.Add(info);
         return info;
     }

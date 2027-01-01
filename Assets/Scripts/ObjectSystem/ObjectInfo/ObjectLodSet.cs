@@ -25,5 +25,11 @@ public abstract class ObjectLodSet : ScriptableObject
         indexCount = mesh.GetIndexCount(submesh);
     }
 
+#if UNITY_EDITOR
+    // Native mesh LOD 0 is independent of the artist's ring-to-LOD table.
+    public virtual Mesh OriginalMesh(int variant) => GetMesh(variant, 0);
+    public virtual Material OriginalMaterial(int variant, int submesh) => GetMaterial(0, submesh);
+#endif
+
     public bool UsesBillboard(int ring) => BillboardFromRing > 0 && ring >= BillboardFromRing && BillboardMaterial != null;
 }

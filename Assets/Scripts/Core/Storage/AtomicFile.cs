@@ -23,9 +23,25 @@ public static class AtomicFile
         }
     }
 
-    public static void WriteAllBytes(string path, byte[] data)
+    public static void WriteAllBytes(string path, byte[] data) => WriteAllBytes(path, data, data.Length);
+
+    // One write of a ready block needs no stream buffer.
+    public static void WriteAllBytes(string path, byte[] data, int count)
     {
-        Write(path, stream => stream.Write(data, 0, data.Length));
+        string temp = path + ".tmp";
+
+        try
+        {
+            using (var stream = new FileStream(temp, FileMode.Create, FileAccess.Write, FileShare.None, 1))
+                stream.Write(data, 0, count);
+
+            Commit(temp, path);
+        }
+        catch
+        {
+            DeleteQuietly(temp);
+            throw;
+        }
     }
 
     public static async UniTask WriteAllBytesAsync(string path, byte[] data, CancellationToken cancellationToken = default)

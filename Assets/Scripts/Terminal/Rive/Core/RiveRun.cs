@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Threading;
 
 namespace TheRavine.Base
@@ -7,6 +8,7 @@ namespace TheRavine.Base
     {
         public int OperationCount;
         public int OperationsSinceYield;
+        public long SliceStart = Stopwatch.GetTimestamp();
         public int CallDepth;
         public int StackDepth;
         public int WaitedMilliseconds;
@@ -17,6 +19,7 @@ namespace TheRavine.Base
     public sealed class RiveFrame
     {
         public readonly RiveRun Run;
+        public int Line;
         private readonly Stack<Dictionary<string, object>> _scopes = new();
 
         public RiveFrame(RiveRun run)

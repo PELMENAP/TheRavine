@@ -34,6 +34,12 @@ public unsafe struct ColonyFieldView
         return true;
     }
 
+    public readonly bool Covers(float2 corner, float side)
+    {
+        float extent = Size / InvCell;
+        return corner.x < Origin.x + extent && corner.x + side > Origin.x && corner.y < Origin.y + extent && corner.y + side > Origin.y;
+    }
+
     public readonly float At(ColonyChannel channel, int index) => Data[(int)channel * Cells + index];
 
     public readonly float FieldAt(ColonyChannel channel, float2 p) => TryIndex(p, out int i) ? At(channel, i) : 0f;
@@ -169,6 +175,8 @@ public sealed unsafe class NestState : IDisposable
     public float  Radius   { get; private set; }
 
     public float Storage;
+    public float Stone;
+    public int StonePlaced;
     public float Alarm { get; private set; }
     public float Hunger { get; private set; }
     public bool  AlarmHunt { get; private set; }

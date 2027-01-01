@@ -18,10 +18,6 @@ Shader "The Ravine/Terrain/BiomeTerrain"
         [Header(Snow)]
         _SnowTex ("Snow", 2D) = "white" {}
         _SnowColor ("Snow Tint", Color) = (1, 1, 1, 1)
-        _SnowTempMin ("Snow Full Temperature", Range(0, 1)) = 0.05
-        _SnowTempMax ("Snow Start Temperature", Range(0, 1)) = 0.2
-        _SnowFlatness ("Snow Flatness", Range(0.01, 1)) = 0.5
-        _SnowSeasonShift ("Snow Season Shift", Range(0, 0.5)) = 0.08
 
         [Header(Sand)]
         _SandTex ("Sand", 2D) = "white" {}
@@ -38,6 +34,11 @@ Shader "The Ravine/Terrain/BiomeTerrain"
         _MacroScale ("Macro Scale", Float) = 0.004
         _MacroStrength ("Macro Strength", Range(0, 0.5)) = 0.15
         _DetailFarDistance ("Detail Far Distance", Float) = 250
+
+        [Header(Relief)]
+        [NoScaleOffset] _SurfaceNormals ("Surface Normals", 2DArray) = "" {}
+        _NormalStrength ("Normal Strength", Range(0, 2)) = 0
+        _NormalFarDistance ("Normal Far Distance", Float) = 160
     }
 
     SubShader
@@ -53,6 +54,7 @@ Shader "The Ravine/Terrain/BiomeTerrain"
         #pragma target 4.5
         #include "Assets/Shaders/Terrain/BiomeTerrainCommon.hlsl"
         #include "Assets/Shaders/Effects/WeatherCommon.hlsl"
+        #include "Assets/Shaders/Include/IndirectLight.hlsl"
         ENDHLSL
 
         Pass
@@ -73,6 +75,7 @@ Shader "The Ravine/Terrain/BiomeTerrain"
             #pragma multi_compile _ _ADDITIONAL_LIGHTS
             #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
+            #pragma multi_compile_fragment _ _SCREEN_SPACE_IRRADIANCE
             #pragma multi_compile_fog
 
             struct Varyings
@@ -104,14 +107,16 @@ Shader "The Ravine/Terrain/BiomeTerrain"
 
             half4 frag(Varyings input) : SV_Target
             {
-                float3 normalWS = normalize(input.normalWS);
+                float3 groundNormalWS = normalize(input.flatNormalWS);
                 float3 viewVector = _WorldSpaceCameraPos - input.positionWS;
                 float viewDistance = length(viewVector);
                 float3 viewDirWS = viewVector / max(viewDistance, 1e-4);
 
                 float3 albedo;
                 float smoothness;
-                TerrainSurface(input.flatPositionWS, normalize(input.flatNormalWS), input.climateRiver.xy, input.climateRiver.z, viewDistance, albedo, smoothness);
+                TerrainCover cover = TerrainCoverAt(input.flatPositionWS, groundNormalWS, input.climateRiver.xy);
+                TerrainSurface(cover, input.flatPositionWS, groundNormalWS, input.climateRiver.z, viewDistance, albedo, smoothness);
+                float3 normalWS = TerrainNormal(cover, input.flatPositionWS, normalize(input.normalWS), viewDistance);
 
                 InputData inputData = (InputData)0;
                 inputData.positionWS = input.positionWS;
@@ -150,7 +155,7 @@ Shader "The Ravine/Terrain/BiomeTerrain"
                 LIGHT_LOOP_END
                 #endif
 
-                float3 ambient = SampleSH(normalWS) * ao.indirectAmbientOcclusion * lerp(1.0, cloudShade, 0.35);
+                float3 ambient = IndirectLight(normalWS, input.positionCS) * ao.indirectAmbientOcclusion * lerp(1.0, cloudShade, 0.35);
                 float3 color = albedo * (lighting + ambient) + specular;
                 color = MixFog(color, inputData.fogCoord);
                 return half4(color, 1.0);
@@ -166,7 +171,8 @@ Shader "The Ravine/Terrain/BiomeTerrain"
             ZWrite On
             ZTest LEqual
             ColorMask 0
-            Cull Back
+            // Both sides: the sun below the horizon sees the ground from beneath, and slopes from behind.
+            Cull Off
 
             HLSLPROGRAM
             #pragma vertex ShadowVert
@@ -226,11 +232,14 @@ Shader "The Ravine/Terrain/BiomeTerrain"
             #pragma vertex DepthNormalsVert
             #pragma fragment DepthNormalsFrag
             #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
+            #include "Assets/Shaders/Include/DepthNormals.hlsl"
 
             struct NormalsVaryings
             {
                 float4 positionCS : SV_POSITION;
                 float3 normalWS : TEXCOORD0;
+                float3 flatPositionWS : TEXCOORD1;
+                float2 climate : TEXCOORD2;
             };
 
             NormalsVaryings DepthNormalsVert(TerrainAttributes input)
@@ -240,19 +249,16 @@ Shader "The Ravine/Terrain/BiomeTerrain"
                 TerrainVertexWorld(input, flatPositionWS, flatNormalWS, positionWS, normalWS);
                 output.positionCS = TransformWorldToHClip(positionWS);
                 output.normalWS = normalWS;
+                output.flatPositionWS = flatPositionWS;
+                output.climate = input.climate;
                 return output;
             }
 
             half4 DepthNormalsFrag(NormalsVaryings input) : SV_Target
             {
                 float3 normalWS = normalize(input.normalWS);
-                #if defined(_GBUFFER_NORMALS_OCT)
-                float2 octNormalWS = PackNormalOctQuadEncode(normalWS);
-                float2 remapped = saturate(octNormalWS * 0.5 + 0.5);
-                return half4(PackFloat2To888(remapped), 0.0);
-                #else
-                return half4(NormalizeNormalPerPixel(normalWS), 0.0);
-                #endif
+                TerrainCover cover = TerrainCoverAt(input.flatPositionWS, normalWS, input.climate);
+                return EncodeDepthNormals(TerrainNormal(cover, input.flatPositionWS, normalWS, distance(_WorldSpaceCameraPos, input.flatPositionWS)));
             }
             ENDHLSL
         }

@@ -1,5 +1,6 @@
 using NUnit.Framework;
 
+[Category("Core")]
 public class AnomalyDetectorTests
 {
     private static AnomalyDetector Create() => new AnomalyDetector(64, 30f, 1f, 1e-3f);
@@ -117,6 +118,7 @@ public class AnomalyDetectorTests
     }
 
     [Test]
+    [Category("Performance")]
     public void NotesDoNotAllocate()
     {
         var d = Create();

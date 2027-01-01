@@ -29,7 +29,7 @@ namespace TheRavine.EntityControl
         public float LandingStart, LandingApproachHeight, LandingSpeed, LandingFinalSpeed, LandingDescent, LandingWindBias;
         public float2 LandingDuration, PerchDuration, HopInterval;
         public float HopDuration, HopHeight, HopDistance, SwayAmplitude;
-        public float ScareRadiusSq, PanicRadiusSq, PanicDelay;
+        public float ScareRadiusSq, FireScareRadiusSq, FireFleeWeight, PanicRadiusSq, PanicDelay;
         public float TakeOffUp, TakeOffOut, TakeOffDuration;
         public float WindDrift, FlapMinScale, FlipDeadzone;
         public int MaxNeighbors;
@@ -86,6 +86,8 @@ namespace TheRavine.EntityControl
             HopDistance = b.hopDistance,
             SwayAmplitude = b.swayAmplitude,
             ScareRadiusSq = b.scareRadius * b.scareRadius,
+            FireScareRadiusSq = b.fireScareRadius * b.fireScareRadius,
+            FireFleeWeight = b.fireFleeWeight,
             PanicRadiusSq = b.panicRadius * b.panicRadius,
             PanicDelay = b.panicDelay,
             TakeOffUp = b.takeOffUp,

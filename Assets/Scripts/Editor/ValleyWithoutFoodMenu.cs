@@ -9,13 +9,13 @@ namespace TheRavine.Editor
     {
         private const string AssetPath = "Assets/ValleyWithoutFood.asset";
 
-        [MenuItem("Tools/Ravine/Scenarios/Create Valley Without Food")]
+        [MenuItem("Tools/TheRavine/Experiments/Scenarios/Create Valley Without Food")]
         public static void Create()
         {
             Selection.activeObject = FindOrCreate();
         }
 
-        [MenuItem("Tools/Ravine/Scenarios/Apply Valley Without Food to Scene")]
+        [MenuItem("Tools/TheRavine/Experiments/Scenarios/Apply Valley Without Food to Scene")]
         public static void Apply()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode || PrefabStageUtility.GetCurrentPrefabStage() != null)

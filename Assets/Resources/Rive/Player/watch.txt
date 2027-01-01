@@ -1,0 +1,21 @@
+& Сторож тела: предупреждает об огне, ранах и голоде
+& Запуск: ~every 10000 watch
+int danger = 15
+int weak = 40
+int hungry = 30
+
+int fire = sense(fire)
+if fire >= 0 && fire < danger
+~print огонь в {fire} м
+end
+
+int health = sense(health)
+if health < weak && sense(rest) == 0
+~print здоровье {health}, пора отдохнуть
+end
+
+if sense(energy) < hungry && sense(food) >= 0
+int fx = sense(foodx)
+int fz = sense(foodz)
+~print пора есть, еда: x {fx}, z {fz}
+end

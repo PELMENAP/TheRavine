@@ -1,8 +1,10 @@
 using System;
 using System.IO;
 using NUnit.Framework;
+using UnityEngine;
 using UnityEngine.TestTools;
 
+[Category("Fuzz")]
 public class ModelLoaderFuzzTests
 {
     private const int LstmInput = 8;
@@ -15,7 +17,6 @@ public class ModelLoaderFuzzTests
     public void SetUp()
     {
         _rules = TestRules.Bind();
-        LogAssert.ignoreFailingMessages = true;
     }
 
     [TearDown]
@@ -70,7 +71,7 @@ public class ModelLoaderFuzzTests
         Assert.Throws<InvalidDataException>(() => LSTMMemory.Deserialize(data, LstmInput + 1));
     }
 
-    [Test]
+    [Test, Category("Performance")]
     public void LstmHeaderDimensionsAreBoundedBeforeAllocation()
     {
         int[][] headers =
@@ -144,7 +145,7 @@ public class ModelLoaderFuzzTests
         Assert.Throws<InvalidDataException>(() => DelayedPerceptron.Deserialize(data, new[] { 6, 4, 3, 3 }));
     }
 
-    [Test]
+    [Test, Category("Performance")]
     public void PerceptronHeaderDimensionsAreBoundedBeforeAllocation()
     {
         int[][] headers =
@@ -221,24 +222,40 @@ public class ModelLoaderFuzzTests
     [Test]
     public void RandomBytesNeverEscapeAsOtherExceptions()
     {
-        LogAssert.ignoreFailingMessages = true;
+        LogAssert.Expect(LogType.Error, "Снапшот мозга: файл пуст или обрезан, загрузка отменена");
+        Assert.IsNull(SharedBrainSnapshot.Deserialize(new byte[4]));
+        LogAssert.Expect(LogType.Error, "Снапшот мозга: неизвестный формат, загрузка отменена, переобучение обязательно");
+        Assert.IsNull(SharedBrainSnapshot.Deserialize(new byte[16]));
+
         var rng = new System.Random(12345);
-
-        for (int i = 0; i < 300; i++)
+        bool wasEnabled = Debug.unityLogger.logEnabled;
+        Debug.unityLogger.logEnabled = false;
+        try
         {
-            var data = new byte[rng.Next(0, 4096)];
-            rng.NextBytes(data);
+            for (int i = 0; i < 300; i++)
+            {
+                var data = new byte[rng.Next(0, 4096)];
+                rng.NextBytes(data);
 
-            try { LSTMMemory.Deserialize(data)?.Dispose(); } catch (InvalidDataException) { }
-            try { DelayedPerceptron.Deserialize(data)?.Dispose(); } catch (InvalidDataException) { }
-            Assert.IsNull(SharedBrainSnapshot.Deserialize(data));
+                try { LSTMMemory.Deserialize(data)?.Dispose(); } catch (InvalidDataException) { }
+                try { DelayedPerceptron.Deserialize(data)?.Dispose(); } catch (InvalidDataException) { }
+                Assert.IsNull(SharedBrainSnapshot.Deserialize(data));
+            }
+        }
+        finally
+        {
+            Debug.unityLogger.logEnabled = wasEnabled;
         }
     }
 
-    [Test]
+    private static void ExpectInvalidLstm(string reason)
+    {
+        LogAssert.Expect(LogType.Error, $"Снапшот мозга v{SharedBrainSnapshot.Version}: повреждённые данные (Ошибка десериализации: {reason}), загрузка отменена");
+    }
+
+    [Test, Category("Performance")]
     public void SnapshotWithBadModelBlocksIsRefused()
     {
-        LogAssert.ignoreFailingMessages = true;
         using var brain = new SharedHierarchicalBrain(InputVectorizer.VectorSize, 32);
         var good = brain.ToSnapshot().Serialize();
         int lstmBlock = SharedBrainSnapshot.HeaderSize + sizeof(int);
@@ -246,15 +263,18 @@ public class ModelLoaderFuzzTests
 
         var nan = (byte[])good.Clone();
         Patch(nan, firstWeight, float.NaN);
+        ExpectInvalidLstm("вес не является конечным числом");
         Assert.IsNull(SharedBrainSnapshot.Deserialize(nan));
 
         var wrongInput = (byte[])good.Clone();
         BitConverter.GetBytes(InputVectorizer.VectorSize + 1).CopyTo(wrongInput, lstmBlock);
+        ExpectInvalidLstm($"вход LSTM {InputVectorizer.VectorSize + 1}, ожидался {InputVectorizer.VectorSize}");
         Assert.IsNull(SharedBrainSnapshot.Deserialize(wrongInput));
 
         var hugeInput = (byte[])good.Clone();
         BitConverter.GetBytes(int.MaxValue).CopyTo(hugeInput, lstmBlock);
         BitConverter.GetBytes(int.MaxValue).CopyTo(hugeInput, lstmBlock + 4);
+        ExpectInvalidLstm($"размеры LSTM {int.MaxValue}/{int.MaxValue} вне допустимых пределов");
         long bytes = Measure(() => Assert.IsNull(SharedBrainSnapshot.Deserialize(hugeInput)));
         Assert.Less(bytes, 1 << 20);
 

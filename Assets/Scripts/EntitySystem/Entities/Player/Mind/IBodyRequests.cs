@@ -1,3 +1,4 @@
+using Unity.Mathematics;
 using UnityEngine;
 
 namespace TheRavine.EntityControl
@@ -11,5 +12,10 @@ namespace TheRavine.EntityControl
         bool RequestDeposit(int objectId);
         bool RequestMark(byte kind);
         bool RequestBlueprint(long anchorCell, int blueprintId);
+        bool RequestBuild();
+        bool RequestRest();
+        bool RequestForage();
+        bool RequestFight(FightAct act, float2 aim, float held);
+        bool RequestCraft(in CraftMix mix, CraftAmbient ambient);
     }
 }

@@ -221,7 +221,12 @@ namespace TheRavine.Generator
         NotPlaceable = 4,
         Rejected = 5,
         Refused = 6,
-        NotOwned = 7
+        NotOwned = 7,
+        NeedsTool = 8,
+        // The unit was flawed and did not survive being put down: it is spent and nothing stands.
+        FellApart = 9,
+        Supported = 10,
+        InvalidAppearance = 11
     }
 
     public interface IBlueprintStock
@@ -266,10 +271,20 @@ namespace TheRavine.Generator
             amount = 0;
             if (!InReach(self, pos, reach)) return WorldEditResult.Refused;
             if (!canReceive) return WorldEditResult.Refused;
-            return TryPickUp(generator, registry, pos, level, flush, out prefabId, out amount);
+            return TakeOff(generator, registry, pos, level, false, flush, out prefabId, out amount);
         }
 
-        private static WorldEditResult TryPickUp(MapGenerator generator, ObjectInfoRegistry registry, long pos, int level, bool flush, out int prefabId, out int amount)
+        // The end of mining: the caller has checked the tool and the time (MiningLaw).
+        public static WorldEditResult TryMine(MapGenerator generator, ObjectInfoRegistry registry, float2 self, float reach,
+            long pos, int level, bool canReceive, bool flush, out int prefabId, out int amount)
+        {
+            prefabId = ObjectInstInfo.PlaceholderId;
+            amount = 0;
+            if (!InReach(self, pos, reach) || !canReceive) return WorldEditResult.Refused;
+            return TakeOff(generator, registry, pos, level, true, flush, out prefabId, out amount);
+        }
+
+        private static WorldEditResult TakeOff(MapGenerator generator, ObjectInfoRegistry registry, long pos, int level, bool mined, bool flush, out int prefabId, out int amount)
         {
             prefabId = ObjectInstInfo.PlaceholderId;
             amount = 0;
@@ -278,7 +293,18 @@ namespace TheRavine.Generator
             if (!generator.TryGetObject(pos, level, out ObjectInstInfo inst)) return WorldEditResult.NoObject;
 
             ObjectInfo info = registry.Get(inst.PrefabID);
-            if (info == null || info.InventoryItemInfo == null) return WorldEditResult.NotPickable;
+            if (info == null) return WorldEditResult.NotPickable;
+            if (!mined && info.CanGather)
+            {
+                ObjectInfo yield = info.GatherYield;
+                if (yield.Id == ObjectInfoRegistry.NoneId || registry.Get(yield.Id) == null) return WorldEditResult.NotPickable;
+                prefabId = yield.Id;
+                amount = info.GatherAmount;
+                return WorldEditResult.Ok;
+            }
+            if (info.InventoryItemInfo == null) return WorldEditResult.NotPickable;
+            if (info.NeedsTool && !mined) return WorldEditResult.NeedsTool;
+            if (HasObjectAbove(generator, pos, in inst)) return WorldEditResult.Supported;
 
             if (!ApplyRemove(generator, pos, inst.PrefabID, level)) return WorldEditResult.Rejected;
 
@@ -289,13 +315,42 @@ namespace TheRavine.Generator
             return WorldEditResult.Ok;
         }
 
+        private static unsafe bool HasObjectAbove(MapGenerator generator, long pos, in ObjectInstInfo inst)
+        {
+            int topLevel = inst.BaseLevel + Math.Max((int)inst.Levels, 1);
+            if (topLevel >= ObjectInfo.MaxLevels) return false;
+            if (generator.TryGetObject(pos, topLevel, out _)) return true;
+
+            long chunk = MapGenerator.WorldToChunk(pos);
+            if (inst.PrimaryIdx >= 0 && generator.TryGetObject(MapGenerator.BuildIdxToWorld(chunk, inst.PrimaryIdx), topLevel, out _))
+                return true;
+            for (int i = 0; i < inst.SecondaryCount; i++)
+            {
+                if (generator.TryGetObject(MapGenerator.BuildIdxToWorld(chunk, inst.SecondaryIdxs[i]), topLevel, out _))
+                    return true;
+            }
+            return false;
+        }
+
         public static WorldEditResult TryPlace(MapGenerator generator, ObjectInfoRegistry registry, float2 self, float reach,
-            long pos, int level, int objectId, int amount, int stock, bool flush, out PlacementResult placement)
+            long pos, int level, int objectId, int amount, int stock, bool flush, out PlacementResult placement, ushort appearanceId = 0)
         {
             placement = PlacementResult.Ok;
             WorldEditResult gate = Gate(self, reach, pos, amount, stock);
             if (gate != WorldEditResult.Ok) return gate;
-            return Place(generator, registry, pos, level, objectId, amount, flush, out placement);
+            return Place(generator, registry, pos, level, objectId, amount, flush, out placement, appearanceId);
+        }
+
+        public static WorldEditResult TryRepaint(MapGenerator generator, ObjectInfoRegistry registry, float2 self, float reach,
+            long pos, int level, ushort appearanceId, bool flush)
+        {
+            if (!InReach(self, pos, reach) || (uint)level >= ObjectInfo.MaxLevels) return WorldEditResult.Refused;
+            if (!generator.TryGetObject(pos, level, out ObjectInstInfo instance)) return WorldEditResult.NoObject;
+
+            ObjectInfo type = registry.Get(instance.PrefabID);
+            ushort stored = ConstructionAppearanceCatalog.ResolveId(type, appearanceId);
+            if (stored == 0 || !ConstructionAppearanceCatalog.Allows(type, appearanceId)) return WorldEditResult.InvalidAppearance;
+            return generator.RepaintConstruction(pos, level, stored, flush) ? WorldEditResult.Ok : WorldEditResult.NoObject;
         }
 
         public static WorldEditResult CanPlace(MapGenerator generator, ObjectInfoRegistry registry, float2 self, float reach,
@@ -333,15 +388,20 @@ namespace TheRavine.Generator
             return placement == PlacementResult.Ok ? WorldEditResult.Ok : WorldEditResult.Rejected;
         }
 
-        private static WorldEditResult Place(MapGenerator generator, ObjectInfoRegistry registry, long pos, int level, int objectId, int amount, bool flush, out PlacementResult placement)
+        private static WorldEditResult Place(MapGenerator generator, ObjectInfoRegistry registry, long pos, int level, int objectId, int amount, bool flush, out PlacementResult placement, ushort appearanceId = 0)
         {
             WorldEditResult valid = Validate(generator, registry, pos, level, objectId, out ObjectInfo info, out placement);
             if (valid != WorldEditResult.Ok) return valid;
 
-            placement = generator.TryPlaceSnapped(pos, info, amount, level);
+            placement = generator.TryPlaceSnapped(pos, info, amount, level, appearanceId);
             if (placement == PlacementResult.Ok && flush) generator.ExtraUpdate();
 
-            return placement == PlacementResult.Ok ? WorldEditResult.Ok : WorldEditResult.Rejected;
+            return placement switch
+            {
+                PlacementResult.Ok => WorldEditResult.Ok,
+                PlacementResult.InvalidAppearance => WorldEditResult.InvalidAppearance,
+                _ => WorldEditResult.Rejected
+            };
         }
 
         public static long BlueprintCellPos(long anchorWorldPos, Vector2Int offset) =>
@@ -349,15 +409,16 @@ namespace TheRavine.Generator
                 Position2Int.GetX(anchorWorldPos) + offset.x * MapGenerator.BuildScale,
                 Position2Int.GetY(anchorWorldPos) + offset.y * MapGenerator.BuildScale);
 
-        public static BlueprintResult TryPlaceBlueprint(MapGenerator generator, ObjectInfoRegistry registry, BlueprintInfo blueprint,
+        public static BlueprintResult TryPlaceBlueprint(MapGenerator generator, ObjectInfoRegistry registry, IBlueprintSource blueprint,
             float2 self, float reach, long anchorWorldPos, Func<int, int> stockOf) =>
             TryPlaceBlueprint(generator, registry, blueprint, self, reach, anchorWorldPos, new DelegateStock(stockOf));
 
-        public static BlueprintResult TryPlaceBlueprint<TStock>(MapGenerator generator, ObjectInfoRegistry registry, BlueprintInfo blueprint,
+        public static BlueprintResult TryPlaceBlueprint<TStock>(MapGenerator generator, ObjectInfoRegistry registry, IBlueprintSource blueprint,
             float2 self, float reach, long anchorWorldPos, TStock stockSource) where TStock : struct, IBlueprintStock
         {
             var report = new BlueprintResult { Failed = -1, Result = WorldEditResult.Refused, Placement = PlacementResult.Ok };
-            if (blueprint == null || !blueprint.TryValidate(registry, out _)) return report;
+            if (blueprint == null || (blueprint is UnityEngine.Object destroyed && destroyed == null)
+                || BlueprintRules.Check(blueprint, registry) != BlueprintReject.None) return report;
 
             int count = blueprint.CellCount;
             Span<int> ids = stackalloc int[BlueprintInfo.CellCap];
@@ -408,6 +469,25 @@ namespace TheRavine.Generator
             if (report.Placed > 0) generator.ExtraUpdate();
             if (report.Failed < 0) report.Result = WorldEditResult.Ok;
             return report;
+        }
+
+        // One cell of a plan through the same checks and placement as the whole plan; the stock is what the placer holds of the cell's object.
+        public static WorldEditResult TryPlaceBlueprintCell(MapGenerator generator, ObjectInfoRegistry registry, IBlueprintSource blueprint, int index,
+            float2 self, float reach, long anchorWorldPos, int stock, bool flush, out PlacementResult placement)
+        {
+            placement = PlacementResult.Ok;
+            if (blueprint == null || (uint)index >= (uint)blueprint.CellCount) return WorldEditResult.Refused;
+            ref readonly BlueprintCell cell = ref blueprint.CellAt(index);
+            return TryPlace(generator, registry, self, reach, BlueprintCellPos(anchorWorldPos, cell.Offset),
+                cell.Level, cell.ObjectId, 1, stock, flush, out placement);
+        }
+
+        // Takes an object out of the world without a receiver: wear and decay, not a pick-up.
+        public static bool Remove(MapGenerator generator, long pos, int level, int prefabId, bool flush)
+        {
+            bool removed = ApplyRemove(generator, pos, prefabId, level);
+            if (removed && flush) generator.ExtraUpdate();
+            return removed;
         }
 
         public static void MirrorPickUp(MapGenerator generator, long pos, int prefabId) =>

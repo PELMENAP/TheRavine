@@ -29,6 +29,11 @@ namespace TheRavine.EntityControl
                 case CreatureAct.Deposit: body.RequestDeposit(decision.ObjectId); break;
                 case CreatureAct.Mark: body.RequestMark(decision.Kind); break;
                 case CreatureAct.Blueprint: body.RequestBlueprint(decision.Target, decision.ObjectId); break;
+                case CreatureAct.Build: body.RequestBuild(); break;
+                case CreatureAct.Rest: body.RequestRest(); break;
+                case CreatureAct.Eat: body.RequestForage(); break;
+                case CreatureAct.Fight: body.RequestFight((FightAct)decision.Kind, decision.Aim, decision.Held); break;
+                case CreatureAct.Craft: body.RequestCraft(in decision.Mix, (CraftAmbient)decision.Kind); break;
             }
         }
     }

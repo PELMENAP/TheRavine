@@ -1,3 +1,4 @@
+using Cysharp.Threading.Tasks;
 using UnityEngine;
 using Unity.Mathematics;
 using TheRavine.Generator;
@@ -63,7 +64,6 @@ public class Mimic : MonoBehaviour
     private static readonly int[] LodInterval = { 1, 2, 3, 8 };
 
     private static int    _nextId;
-    private static Camera _lodCamera;
     private static int    _lodCameraFrame = -1;
     private static bool   _lodCameraValid;
     private static Vector3 _lodCameraPosition;
@@ -104,7 +104,9 @@ public class Mimic : MonoBehaviour
         minimumAnchoredParts = minimumAnchoredLegs * partsPerLeg;
         maxLegDistance = newLegRadius * 2.1f;
 
-        MapGenerator = await ServiceLocator.WaitUntilServiceReady<MapGenerator>();
+        var token = destroyCancellationToken;
+        var (cancelled, map) = await ServiceLocator.WaitUntilServiceReady<MapGenerator>(token).SuppressCancellationThrow();
+        if (!cancelled && !token.IsCancellationRequested) MapGenerator = map;
     }
 
     private void InitializeStructures()
@@ -146,9 +148,9 @@ public class Mimic : MonoBehaviour
         if (frame != _lodCameraFrame)
         {
             _lodCameraFrame = frame;
-            if (_lodCamera == null) _lodCamera = Camera.main;
-            _lodCameraValid = _lodCamera != null;
-            if (_lodCameraValid) _lodCameraPosition = _lodCamera.transform.position;
+            Camera camera = Camera.main;
+            _lodCameraValid = camera != null;
+            if (_lodCameraValid) _lodCameraPosition = camera.transform.position;
         }
         position = _lodCameraPosition;
         return _lodCameraValid;

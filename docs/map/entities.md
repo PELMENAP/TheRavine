@@ -41,8 +41,8 @@ AI agents are a separate family (`EntityModel`): `docs/map/ai.md`. The player: `
 ## Data flow
 
 1. `MobGenerator` diffs the chunks around the player against the spawned set (`_diffBuf`, `_pruneBuf`, no allocation).
-2. It calls `EntitySystem.CreateMob`, which instantiates the prefab and calls `AEntity.Init`.
-3. The entity's view model subscribes to the entity; despawn clears the subscriptions (`DisposableBag`).
+2. It calls `EntitySystem.CreateMob`, which requires a bound view model and calls `AEntity.Init`. Unbound instances are destroyed.
+3. The entity's view model subscribes to the entity; despawn and destruction detach the event handlers.
 4. `EntitySystem.FixedUpdate` ticks the entities in `global`; today these are players only.
 
 ## Shared types
@@ -55,24 +55,23 @@ AI agents are a separate family (`EntityModel`): `docs/map/ai.md`. The player: `
 
 | Module | Folder | Contents |
 |---|---|---|
-| Casino | `Assets/Scripts/EntitySystem/Casino/` | `CasinoSlots`, `CalculateWin`, `UICasinoSlots` |
+| Casino | `Assets/Scripts/EntitySystem/Casino/` | Legacy slot machine panel and grid. The live game is in [economy](economy.md) |
 | Interaction | `Assets/Scripts/EntitySystem/Info/InteractionComponent/` | `BindInfo` input references |
 | Skills | `Assets/Scripts/Model/EntitySkills/` | `SkillData` assets for swimming and flying. Player and agent progression uses [skill graphs](ai-skills-stress.md) |
-| Experiments | `Assets/Scripts/Test/` | `PointDraw`, `PriceChart`, `Market`, `MarketCore`, `MarketSimulator`; referenced from a test scene and a prefab |
-| Editor tools | `Assets/Scripts/Editor/` | `TreeMeshBaker`, `SimulationRulesEditor`, `StrainCodonTableBuilder`, grass bakers |
+| Editor tools | `Assets/Scripts/Editor/` | `TreeMeshBaker`, `RemainsMenu`, `SimulationRulesEditor`, `StrainCodonTableBuilder`, grass bakers |
 
 ## Invariants
 
 - Independent command contracts include `IEntityCommand` (agent commands, `EntityCommandRunner`), `ICommand` (terminal, `Assets/Scripts/Terminal/ICommand.cs`).
-- R3 stays where it is (`AEntity.IsActive`, `OnUpdate`, `EnergyComponent`, `CurrencyComponent`); agent hot paths do not use it.
+- `Assets/Scripts/Model/BehavioursMap/ObservableValue.cs` stores distinct values with a read-only interface and a change event. Views bind and detach `IEntity.OnUpdate` on initialization and teardown.
 - A disposed `PlayerEntity` removes itself from `ServiceLocator.Players`; `EntitySystem` skips disposed entities.
 
 ## Mob collision
 
 - `MoveMobsJob` resolves a mob's new position with `ObstacleQuery.ResolveSwept` and takes its height from terrain plus `ObstacleQuery.Support`; no PhysX.
 - `MobController` keeps SoA per mob: `mobBodies` (radius, height, ground offset from `EntityInfo`) and `mobPositions`, both swap-back with the rest.
-- `RoamMoveController` still uses `Rigidbody2D`, `CircleCollider2D` and `OnTriggerEnter2D`: the trigger is a probe ahead of the mob (`colliderDistance`)
-  that replans the route backwards on contact with another 2D collider. It never meets the 3D world and was left in place.
+- `RoamMoveController` is a stub: its former 2D roaming code (a probe ahead of the mob sized by `colliderDistance`) is no longer in the source.
+  The mob never meets the 3D world through it.
 
 ## Hot paths
 

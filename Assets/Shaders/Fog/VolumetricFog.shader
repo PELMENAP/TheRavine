@@ -52,6 +52,9 @@ Shader "The Ravine/VolumetricFog"
 
         TEXTURE2D(_HeightMaskTexture);
         TEXTURE2D_X(_VolumetricFogTexture);
+        // Fog of the simulated air, one texel per chunk. xy: corner, z: size, w: 1 while there is a map.
+        TEXTURE2D(_FogMap);
+        float4 _FogRect;
 
         float  _WaterLevel;
         float4 _VolumetricFogTexture_TexelSize;
@@ -126,6 +129,12 @@ Shader "The Ravine/VolumetricFog"
             half heightMask = smoothstep(_HeightMaskRemapMin, remapMax, expFalloff);
 
             return lerp(1.0h, heightMask, _HeightMaskBlend);
+        }
+
+        half LocalFog(float2 xz)
+        {
+            if (_FogRect.w <= 0.0) return 1.0h;
+            return (half)SAMPLE_TEXTURE2D_LOD(_FogMap, sampler_LinearClamp, (xz - _FogRect.xy) / _FogRect.z, 0).r;
         }
 
         half ComputeSelfShadow(float3 positionWS, float3 lightDir, float dist, float2 uvScale, float2 uvOffset)
@@ -298,6 +307,7 @@ Shader "The Ravine/VolumetricFog"
 
                 float3 pos = rayOrigin + dirWS * sampleT;
                 half density = EvaluateDensity(pos, uvScale, uvOffset);
+                if (density > 0.0001h) density *= LocalFog(pos.xz);
                 if (density <= 0.0001h)
                     continue;
 

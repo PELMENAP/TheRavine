@@ -14,7 +14,7 @@ public struct HelpEntry
     public float MetTime;
 }
 
-public sealed class HelpLog : IDisposable
+public sealed class HelpLog : IAgentSoaTable, IDisposable
 {
     public const int MaxSize = 32;
     public const float Never = float.NegativeInfinity;

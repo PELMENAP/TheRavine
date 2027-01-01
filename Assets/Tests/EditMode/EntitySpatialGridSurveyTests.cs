@@ -3,6 +3,7 @@ using Unity.Collections;
 using Unity.Mathematics;
 using UnityEngine;
 
+[Category("Core")]
 public class EntitySpatialGridSurveyTests
 {
     private SimulationRules _rules;

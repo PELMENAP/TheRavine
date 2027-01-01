@@ -1,4 +1,3 @@
-using Cysharp.Text; // Для ZString
 using System;
 using System.Collections.Generic;
 using Stopwatch = System.Diagnostics.Stopwatch;
@@ -32,11 +31,6 @@ public class RavineLogger : IDisposable
     private const string WarningPrefix = "[WARNING] ";
     private const string InfoPrefix = "[INFO] ";
     private const string CriticalPrefix = "[CRITICAL] ";
-    
-    private const string StyledErrorPrefix = "<color=red>[ERROR]</color> ";
-    private const string StyledWarningPrefix = "<color=orange>[WARNING]</color> ";
-    private const string StyledInfoPrefix = "<color=green>[INFO]</color> ";
-    private const string StyledCriticalPrefix = "<color=purple><b>[CRITICAL]</b></color> ";
 
     public RavineLogger(Action<string> onMessageDisplayTerminal, string logFileName = "game_log.txt")
     {
@@ -44,7 +38,7 @@ public class RavineLogger : IDisposable
         this.onMessageDisplayTerminal = onMessageDisplayTerminal;
         logFilePath = Path.Combine(Application.persistentDataPath, logFileName);
         
-        File.WriteAllText(logFilePath, ZString.Concat("Game Log Started: ", DateTime.Now, "\n"));
+        File.WriteAllText(logFilePath, $"Game Log Started: {DateTime.Now}\n");
         lastFlushTicks = Stopwatch.GetTimestamp();
         Application.quitting += Flush;
     }
@@ -77,8 +71,7 @@ public class RavineLogger : IDisposable
             criticalErrorNumber++;
         }
 
-        string logMessage = ZString.Concat(ErrorPrefix, message);
-        string styledMessage = ZString.Concat(StyledErrorPrefix, message);
+        string logMessage = ErrorPrefix + message;
         
         if (isDebugBuild)
         {
@@ -86,7 +79,7 @@ public class RavineLogger : IDisposable
         }
         
         WriteToFile(logMessage, true);
-        DisplayInGameConsole(styledMessage);
+        DisplayInGameConsole(logMessage);
 
         if (!seen)
             RememberError(message);
@@ -97,8 +90,7 @@ public class RavineLogger : IDisposable
 
     public void LogWarning(string message)
     {
-        string logMessage = ZString.Concat(WarningPrefix, message);
-        string styledMessage = ZString.Concat(StyledWarningPrefix, message);
+        string logMessage = WarningPrefix + message;
         
         if (isDebugBuild)
         {
@@ -106,13 +98,14 @@ public class RavineLogger : IDisposable
         }
         
         WriteToFile(logMessage);
-        DisplayInGameConsole(styledMessage);
+        DisplayInGameConsole(logMessage);
     }
 
-    public void LogInfo(string message)
+    public void LogInfo(string message) => LogInfo(message, true);
+
+    public void LogInfo(string message, bool showInTerminal)
     {
-        string logMessage = ZString.Concat(InfoPrefix, message);
-        string styledMessage = ZString.Concat(StyledInfoPrefix, message);
+        string logMessage = InfoPrefix + message;
         
         if (isDebugBuild)
         {
@@ -120,15 +113,15 @@ public class RavineLogger : IDisposable
         }
         
         WriteToFile(logMessage);
-        DisplayInGameConsole(styledMessage);
+        if (showInTerminal)
+            DisplayInGameConsole(logMessage);
     }
 
     public void LogCritical(string message)
     {
         criticalErrorNumber++;
         
-        string logMessage = ZString.Concat(CriticalPrefix, message);
-        string styledMessage = ZString.Concat(StyledCriticalPrefix, message);
+        string logMessage = CriticalPrefix + message;
         
         if (isDebugBuild)
         {
@@ -136,7 +129,7 @@ public class RavineLogger : IDisposable
         }
         
         WriteToFile(logMessage, true);
-        DisplayInGameConsole(styledMessage);
+        DisplayInGameConsole(logMessage);
 
         if (criticalErrorNumber > maxCriticalNumber)
             StopApplication();
@@ -148,22 +141,24 @@ public class RavineLogger : IDisposable
         {
             if (fileLimitReached) return;
 
-            using var line = ZString.CreateStringBuilder();
-            line.Append(DateTime.Now);
-            line.Append(": ");
-            line.Append(message);
-            line.Append('\n');
+            int startLength = pending.Length;
+            pending.Append(DateTime.Now);
+            pending.Append(": ");
+            pending.Append(message);
+            pending.Append('\n');
 
-            fileChars += line.Length;
+            fileChars += pending.Length - startLength;
             if (fileChars > MaxFileChars)
             {
+                pending.Length = startLength;
                 fileLimitReached = true;
-                pending.Append(ZString.Concat(DateTime.Now, ": ", CriticalPrefix, "Log size limit reached, file logging stopped\n"));
+                pending.Append(DateTime.Now);
+                pending.Append(": ");
+                pending.Append(CriticalPrefix);
+                pending.Append("Log size limit reached, file logging stopped\n");
                 FlushLocked();
                 return;
             }
-
-            pending.Append(line.AsSpan());
 
             if (flushNow || pending.Length >= FlushChars || Stopwatch.GetTimestamp() - lastFlushTicks >= Stopwatch.Frequency)
                 FlushLocked();
@@ -192,28 +187,28 @@ public class RavineLogger : IDisposable
         }
         catch (Exception ex)
         {
-            string errorMsg = ZString.Concat("Failed to write to log file: ", ex.Message);
+            string errorMsg = "Failed to write to log file: " + ex.Message;
             
             if (isDebugBuild)
             {
-                Debug.LogError(ZString.Concat(ErrorPrefix, errorMsg));
+                Debug.LogError(ErrorPrefix + errorMsg);
             }
             
-            onMessageDisplayTerminal?.Invoke(ZString.Concat(StyledErrorPrefix, errorMsg));
+            onMessageDisplayTerminal?.Invoke(ErrorPrefix + errorMsg);
         }
         pending.Clear();
     }
 
-    private void DisplayInGameConsole(string styledMessage)
+    private void DisplayInGameConsole(string message)
     {
         if (onMessageDisplayTerminal == null)
         {
             string errorMsg = "onMessageDisplayTerminal action not exist";
-            WriteToFile(ZString.Concat(ErrorPrefix, errorMsg));
+            WriteToFile(ErrorPrefix + errorMsg);
         }
         else
         {
-            onMessageDisplayTerminal.Invoke(styledMessage);
+            onMessageDisplayTerminal.Invoke(message);
         }
     }
 
@@ -222,9 +217,9 @@ public class RavineLogger : IDisposable
         string criticalMsg = "Too many critical errors occurred. Application will now close.";
         
         Debug.LogError(criticalMsg);
-        WriteToFile(ZString.Concat(CriticalPrefix, criticalMsg), true);
+        WriteToFile(CriticalPrefix + criticalMsg, true);
         
-        onMessageDisplayTerminal?.Invoke(ZString.Concat(StyledCriticalPrefix, criticalMsg));
+        onMessageDisplayTerminal?.Invoke(CriticalPrefix + criticalMsg);
         
 #if UNITY_EDITOR
         UnityEditor.EditorApplication.isPlaying = false;

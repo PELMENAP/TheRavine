@@ -3,6 +3,7 @@ using Unity.Mathematics;
 using UnityEditor;
 using UnityEngine;
 
+[Category("Experiments")]
 public class ExperimentScenarioTests
 {
     private ExperimentScenario _scenario;
@@ -23,6 +24,24 @@ public class ExperimentScenarioTests
         Assert.AreEqual(a.foodRadius, b.foodRadius);
         Assert.AreEqual(a.foodActiveSeconds, b.foodActiveSeconds);
         Assert.AreNotEqual(a.nestOffset, b.nestOffset);
+    }
+
+    [Test]
+    public void NavigationDepletionCaseUsesSerializedHeadlessOverrides()
+    {
+        var serialized = new SerializedObject(_scenario);
+        const string prefix = "colonies.Array.data[0].";
+        serialized.FindProperty(prefix + "foodMultiplier").floatValue = 0f;
+        serialized.FindProperty(prefix + "foodStartSeconds").floatValue = 120f;
+        serialized.FindProperty(prefix + "foodActiveSeconds").floatValue = 180f;
+        serialized.FindProperty(prefix + "foodInactiveSeconds").floatValue = 120f;
+        serialized.ApplyModifiedPropertiesWithoutUndo();
+        var zones = new FoodZone[ExperimentScenario.MaxFoodZones];
+        int n = _scenario.BuildZones(Vector3.zero, zones);
+        var nest = _scenario.NestPosition(0, Vector3.zero);
+        Assert.AreEqual(1f, FoodZone.MultiplierAt(zones, n, nest, 119d));
+        Assert.AreEqual(0f, FoodZone.MultiplierAt(zones, n, nest, 120d));
+        Assert.AreEqual(1f, FoodZone.MultiplierAt(zones, n, nest, 300d));
     }
 
     [Test]
@@ -102,6 +121,7 @@ public class ExperimentScenarioTests
     }
 
     [Test]
+    [Category("Performance")]
     public void ZoneLookupDoesNotAllocate()
     {
         _scenario.ColonyAt(0).foodMultiplier = 0.5f;

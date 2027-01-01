@@ -108,7 +108,9 @@ namespace TheRavine.Base
         public bool Save(ulong client)
         {
             if (!_sessions.TryGetValue(client, out PlayerProfileData profile)) return false;
-            _store.Save(profile);
+            if (Publishing && _store.StagingDirectory == null)
+                _pendingSaves[profile.Id] = profile;
+            else _store.Save(profile);
             return true;
         }
 
@@ -125,15 +127,38 @@ namespace TheRavine.Base
             return Detach(client);
         }
 
-        public void FlushPendingSaves()
+        private WorldRegistry checkpoint;
+
+        internal void StagePending(WorldRegistry registry)
+        {
+            checkpoint = registry;
+            if (_pendingSaves.Count == 0) return;
+            var staged = new List<Guid>(_pendingSaves.Keys);
+            StagePending();
+            registry.AfterCheckpoint(() =>
+            {
+                foreach (var id in staged) _pendingSaves.Remove(id);
+            });
+        }
+
+        private bool Publishing => checkpoint != null &&
+            (checkpoint.CheckpointStage != null || checkpoint.RecoveryPending);
+
+        private void StagePending()
         {
             foreach (var pending in _pendingSaves) _store.Save(pending.Value);
+        }
+
+        public void FlushPendingSaves()
+        {
+            StagePending();
             _pendingSaves.Clear();
         }
 
         private bool FlushPending(Guid id)
         {
             if (!_pendingSaves.TryGetValue(id, out PlayerProfileData profile)) return true;
+            if (Publishing) return false;
             try
             {
                 _store.Save(profile);

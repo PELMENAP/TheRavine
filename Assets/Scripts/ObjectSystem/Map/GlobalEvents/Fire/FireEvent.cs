@@ -3,6 +3,7 @@ using Unity.Collections;
 using Unity.Mathematics;
 using UnityEngine;
 
+using TheRavine.Base;
 using TheRavine.Extensions;
 using TheRavine.ObjectControl;
 
@@ -110,7 +111,8 @@ namespace TheRavine.Generator
             long cell = Position2Int.Pack(worldX >> MapGenerator.TerrainShift, worldZ >> MapGenerator.TerrainShift);
             if (_burning.ContainsKey(cell)) return;
             float dry = _events.Weather != null ? 1f - _events.Weather.WetnessAt(CellCenter(cell)) : 1f;
-            if (RavineRandom.RangeFloat() >= _rules.ignitionChance * season * dry) return;
+            float ignition = _rules.ignitionChance * season * dry * FireMath.IgnitionMul(WorldEntropy.Current, _rules);
+            if (RavineRandom.RangeFloat() >= ignition) return;
 
             long packed = Position2Int.Pack(worldX, worldZ);
             if (_map.Commands.HasPendingRemove(packed)
@@ -172,15 +174,13 @@ namespace TheRavine.Generator
             Version++;
 
             if (_wind == null) ServiceLocator.Services.TryGet(out _wind);
-            WindSampler sampler = _wind != null
-                ? _wind.GetSampler((float)now, _windFallback)
-                : WindField.Constant(float2.zero, 0f, (float)now, _windFallback);
+            WeatherEvent weather = _events.Weather;
+            WindSampler sampler = WindField.Read(_wind, weather, (float)now, _windFallback);
 
             _keys.Clear();
             foreach (var kv in _burning) _keys.Add(kv.Key);
 
             WorldCommandBuffer commands = _map.Commands;
-            WeatherEvent weather = _events.Weather;
             float4 bounds = EmptyBounds;
             for (int k = 0; k < _keys.Length; k++)
             {
@@ -373,11 +373,11 @@ namespace TheRavine.Generator
 
         private void Spread(long cell, float size, float2 center, float rain, WeatherEvent weather, in WindSampler sampler)
         {
-            float2 wind = sampler.Sample(center);
-            if (weather != null) wind += weather.WindAt(center);
-            wind = math.normalizesafe(wind);
-            float reach = FireMath.SpreadReach(size, _rules);
-            int attempts = FireMath.SpreadAttempts(size, _rules);
+            float entropy = WorldEntropy.Current;
+            float2 wind = math.normalizesafe(sampler.Sample(center));
+            float reach = FireMath.SpreadReach(size, _rules) * FireMath.SpreadReachMul(entropy, _rules);
+            int attempts = math.max(1, (int)math.round(FireMath.SpreadAttempts(size, _rules) * FireMath.SpreadAttemptsMul(entropy, _rules)));
+            float spreadMul = FireMath.SpreadChanceMul(entropy, _rules);
             int x = Position2Int.GetX(cell);
             int z = Position2Int.GetY(cell);
 
@@ -397,7 +397,7 @@ namespace TheRavine.Generator
 
                 float2 dir = offset;
                 float length = math.length(dir);
-                float chance = _rules.spreadChance * FireMath.SpreadFalloff(length, reach)
+                float chance = _rules.spreadChance * spreadMul * FireMath.SpreadFalloff(length, reach)
                              * math.max(0f, 1f + _rules.windBias * math.dot(wind, dir / length));
                 if (weather != null)
                     chance *= FireMath.RainDamp(rain, weather.WetnessAt(CellCenter(primary)), _rules);
@@ -413,6 +413,10 @@ namespace TheRavine.Generator
 
             int cx = (int)math.floor(p.x * InvTerrainScale);
             int cz = (int)math.floor(p.y * InvTerrainScale);
+            long span = 2L * _heatReach + 1L;
+            if (_cells.Length < span * span)
+                return HeatDamageFromCells(p, cx, cz);
+
             float best = 0f;
 
             for (int dz = -_heatReach; dz <= _heatReach; dz++)
@@ -430,6 +434,25 @@ namespace TheRavine.Generator
             return best * _rules.damagePerSecond;
         }
 
+        private float HeatDamageFromCells(float2 p, int cx, int cz)
+        {
+            float best = 0f;
+            for (int i = 0; i < _cells.Length; i++)
+            {
+                long cell = _cells[i];
+                int x = Position2Int.GetX(cell);
+                int z = Position2Int.GetY(cell);
+                if (x < cx - _heatReach || x > cx + _heatReach || z < cz - _heatReach || z > cz + _heatReach) continue;
+
+                FireCell fire = _burning[cell];
+                float cover = FireMath.HeatCover(math.distance(p, CellCenter(cell)), FireMath.HeatRadius(fire.Size, _rules));
+                if (cover <= best) continue;
+                best = cover;
+                if (best >= 1f) return _rules.damagePerSecond;
+            }
+            return best * _rules.damagePerSecond;
+        }
+
         public bool TryFindNearestBurning(float2 p, int radiusCells, out float2 center, out float distance)
         {
             if (_disposed)
@@ -442,6 +465,32 @@ namespace TheRavine.Generator
             if (radiusCells > 0 && _cells.Length < span * span)
                 return FindNearestBurningDense(_cells.AsArray(), p, radiusCells, out center, out distance);
             return FindNearestBurning(_burning.AsReadOnly(), p, radiusCells, out center, out distance);
+        }
+
+        // How much burns around: cells weighted by the closeness to p, and their weighted centre.
+        public float BlazeAround(float2 p, float radius, out float2 center)
+        {
+            center = p;
+            if (_disposed || !(radius > 0f)) return 0f;
+            return Blaze(_cells.AsArray(), p, radius, out center);
+        }
+
+        public static float Blaze(NativeArray<long> cells, float2 p, float radius, out float2 center)
+        {
+            float weight = 0f;
+            float2 sum = float2.zero;
+            float limit = radius * radius;
+            for (int i = 0; i < cells.Length; i++)
+            {
+                float2 c = CellCenter(cells[i]);
+                float d2 = math.distancesq(p, c);
+                if (d2 >= limit) continue;
+                float w = 1f - math.sqrt(d2) / radius;
+                weight += w;
+                sum += c * w;
+            }
+            center = weight > 0f ? sum / weight : p;
+            return weight;
         }
 
         public static bool FindNearestBurningDense(NativeArray<long> cells, float2 p, int radiusCells,

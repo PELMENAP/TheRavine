@@ -6,13 +6,8 @@ namespace TheRavine.Base
 {
     public enum LaunchKind { Host, Server, Client, Test }
 
-    // What the game scene does with the network when it asks for it: run the menu's request, leave the network alone, or fall back
-    // to a local host for a launch that did not come from the network menu (single player).
     public enum LaunchStep { Nothing, RunAttempt, HostFallback }
 
-    // One menu request to start a network session. Cancellation belongs to the attempt and not to the manager that created it, so a
-    // continuation that wakes up late (fade, scene activation, challenge retry) reads the flag of its own attempt and is never
-    // revived by a newer one.
     public sealed class LaunchAttempt
     {
         private readonly Func<bool> _start;
@@ -36,11 +31,10 @@ namespace TheRavine.Base
             completion.TrySetResult(false);
         }
 
-        // Runs the start at most once; a cancelled or finished attempt starts nothing.
         public bool TryStart()
         {
             if (Cancelled || Result.HasValue) return false;
-            Result = false; // A synchronous callback from the transport must not start this attempt twice.
+            Result = false;
             try { Result = _start(); }
             catch (Exception ex)
             {
@@ -52,8 +46,8 @@ namespace TheRavine.Base
         }
     }
 
-    // The single slot for the attempt in flight. The slot stays occupied by a cancelled attempt until its owner ends it, so the
-    // game scene that comes up meanwhile finds a cancelled request and not an empty slot, which would start the local host.
+    // The slot stays occupied by a cancelled attempt until its owner ends it.
+    // An empty slot would make the game scene start the local host.
     public static class LaunchGate
     {
         private static LaunchAttempt _current;
@@ -63,7 +57,6 @@ namespace TheRavine.Base
         public static LaunchAttempt Owner => _current ?? _sceneAttempt;
         public static bool Busy => Owner != null;
 
-        // Replica status is decided with the attempt: only a client request makes the session a replica.
         public static bool TryBegin(LaunchKind kind, Func<bool> start, out LaunchAttempt attempt)
         {
             if (Busy)
@@ -90,8 +83,6 @@ namespace TheRavine.Base
             return _sceneAttempt == null && networkExists && !listening ? LaunchStep.HostFallback : LaunchStep.Nothing;
         }
 
-        // Only the owner of the slot frees it. The replica flag ends with the attempt unless the game scene is alive: there it
-        // belongs to the scene and ends with its teardown.
         public static bool End(LaunchAttempt attempt, bool inGameScene)
         {
             if (attempt == null || !ReferenceEquals(_current, attempt)) return false;

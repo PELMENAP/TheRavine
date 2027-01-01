@@ -1,0 +1,123 @@
+#pragma kernel ClearArgs
+#pragma kernel CullInstances
+#pragma kernel CommitArgs
+
+struct BatchCullMeta
+{
+    float4 sphere;
+    float  projectedSize;
+    float  minPixels;
+    uint   dstOffset;
+    uint   maxCount;
+};
+
+StructuredBuffer<float4> _SourceInstances;
+StructuredBuffer<uint> _InstanceBatchIds;
+StructuredBuffer<uint> _InstanceClusterIds;
+StructuredBuffer<uint> _ClusterStates;
+StructuredBuffer<BatchCullMeta> _BatchMeta;
+StructuredBuffer<uint> _CommandBatchIds;
+
+RWStructuredBuffer<float4> _VisibleInstances;
+RWStructuredBuffer<uint> _BatchCounts;
+RWByteAddressBuffer _IndirectArgs;
+
+uint _TotalInstances;
+uint _BatchCount;
+uint _CommandCount;
+
+float4 _CullPlanes[6];
+float3 _CamPos;
+float3 _CamForward;
+float _PixelsPerMeter;
+float _NearClip;
+float _IsOrtho;
+float _ProjHysteresis;
+
+[numthreads(64, 1, 1)]
+void ClearArgs(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x < _BatchCount)
+    {
+        _BatchCounts[id.x] = 0u;
+    }
+}
+
+bool SphereInFrustum(float3 center, float radius)
+{
+    [unroll]
+    for (int i = 0; i < 6; i++)
+    {
+        float4 p = _CullPlanes[i];
+        if (dot(p.xyz, center) + p.w + radius < 0.0)
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+bool PassesProjectedSize(float3 center, float scale, float worldSize, float minPixels)
+{
+    if (minPixels <= 0.0 || _PixelsPerMeter <= 0.0) return true;
+
+    float scaledSize = worldSize * scale;
+    float threshold = minPixels * max(1.0 - _ProjHysteresis * 0.5, 0.25);
+
+    if (_IsOrtho > 0.5)
+    {
+        return scaledSize * _PixelsPerMeter >= threshold;
+    }
+
+    float dist = dot(center - _CamPos, _CamForward);
+    if (dist <= _NearClip + scaledSize * 0.5) return true;
+    return (scaledSize * _PixelsPerMeter / dist) >= threshold;
+}
+
+[numthreads(64, 1, 1)]
+void CullInstances(uint3 id : SV_DispatchThreadID)
+{
+    uint idx = id.x;
+    if (idx >= _TotalInstances) return;
+
+    uint clusterIdx = _InstanceClusterIds[idx];
+    uint state = _ClusterStates[clusterIdx];
+    // 0 = CPU rejected (frustum, horizon, or projected size); shadow-only uses source buffer directly.
+    if (state == 0u || state == 3u) return;
+
+    uint batchIdx = _InstanceBatchIds[idx];
+    if (batchIdx >= _BatchCount) return;
+
+    BatchCullMeta meta = _BatchMeta[batchIdx];
+    float4 inst = _SourceInstances[idx];
+    float scale = inst.w;
+    float3 center = inst.xyz + meta.sphere.xyz * scale;
+
+    if (state == 1u)
+    {
+        if (!SphereInFrustum(center, meta.sphere.w * scale)) return;
+    }
+
+    if (!PassesProjectedSize(center, scale, meta.projectedSize, meta.minPixels)) return;
+
+    uint slot;
+    InterlockedAdd(_BatchCounts[batchIdx], 1u, slot);
+    if (slot < meta.maxCount)
+    {
+        _VisibleInstances[meta.dstOffset + slot] = inst;
+    }
+}
+
+[numthreads(64, 1, 1)]
+void CommitArgs(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x >= _CommandCount) return;
+
+    uint batchIdx = _CommandBatchIds[id.x];
+    uint count = 0u;
+    if (batchIdx < _BatchCount)
+        count = min(_BatchCounts[batchIdx], _BatchMeta[batchIdx].maxCount);
+
+    // indexCount, instanceCount, startIndex, baseVertex, startInstance.
+    _IndirectArgs.Store(id.x * 20u + 4u, count);
+}

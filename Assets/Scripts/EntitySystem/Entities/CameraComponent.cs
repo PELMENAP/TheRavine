@@ -28,7 +28,7 @@ public sealed class CameraComponent : IComponent
         this.camera = camera;
         this.cameraTransform = cameraTransform;
 
-        var rules = SimulationRules.Active;
+        var rules = SimulationRules.CameraSettings;
         yaw = ViewOrientation.YawDegrees;
         pitch = rules.CameraPitchInitial;
         distance = DistanceFor(0f);
@@ -44,28 +44,30 @@ public sealed class CameraComponent : IComponent
 
     private void CameraPlaceHandleEvent(AEntity entity, CameraPlace e)
     {
-        var rules = SimulationRules.Active;
+        var rules = SimulationRules.CameraSettings;
         yaw = e.yaw;
         pitch = Mathf.Clamp(e.pitch, rules.CameraPitchMin, rules.CameraPitchMax);
         distance = DistanceFor(e.scale);
         ApplyView();
     }
 
-    private static float DistanceFor(float scale)
-    {
-        var rules = SimulationRules.Active;
-        return Mathf.Lerp(rules.CameraDistanceMax, rules.CameraDistanceMin, scale);
-    }
+    private static float DistanceFor(float scale) => SimulationRules.CameraSettings.Distance(scale);
 
+#if UNITY_EDITOR
+    public bool HoldCapturePose { get; set; }
+#endif
     private void ApplyView()
     {
+#if UNITY_EDITOR
+        if (HoldCapturePose) return;
+#endif
         Quaternion rotation = Quaternion.Euler(pitch, yaw, 0f);
         Vector3 position = pivot + rotation * new Vector3(0f, 0f, -distance);
 
         if (map != null || ServiceLocator.Services.TryGet(out map))
         {
             if (map.TrySampleHeightBilinear(position.x, position.z, out float ground))
-                position.y = Mathf.Max(position.y, ground + SimulationRules.Active.CameraTerrainClearance);
+                position.y = Mathf.Max(position.y, ground + SimulationRules.CameraSettings.CameraTerrainClearance);
         }
 
         cameraTransform.SetPositionAndRotation(position, rotation);
@@ -80,7 +82,7 @@ public sealed class CameraComponent : IComponent
     }
 
     private static Vector3 AnchorOf(Vector3 playerPosition) =>
-        playerPosition + new Vector3(0f, SimulationRules.Active.CameraPivotHeight, 0f);
+        playerPosition + new Vector3(0f, SimulationRules.CameraSettings.CameraPivotHeight, 0f);
 
     private void UpdatePivot()
     {
@@ -112,4 +114,41 @@ public sealed class CameraComponent : IComponent
     }
 
     public Camera GetCamera() => camera;
+
+    private static Camera[] cameras = System.Array.Empty<Camera>();
+
+    public static bool TryGetViewPoint(out Vector3 point, bool raycast = false)
+    {
+        if (ViewOrientation.HasPivot)
+        {
+            point = ViewOrientation.Pivot;
+            return true;
+        }
+
+        Camera view = Camera.main;
+        if (view == null)
+        {
+            int count = Camera.allCamerasCount;
+            if (cameras.Length < count) cameras = new Camera[count];
+            count = Camera.GetAllCameras(cameras);
+            for (int i = 0; i < count; i++)
+            {
+                Camera candidate = cameras[i];
+                if (candidate == null || !candidate.isActiveAndEnabled || candidate.cameraType != CameraType.Game ||
+                    candidate.targetTexture != null || (candidate.cullingMask & 1) == 0) continue;
+                if (view == null || candidate.depth > view.depth) view = candidate;
+            }
+            System.Array.Clear(cameras, 0, count);
+        }
+
+        point = default;
+        if (view == null) return false;
+        point = view.transform.position;
+        if (raycast)
+        {
+            Ray ray = view.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
+            if (Physics.Raycast(ray, out RaycastHit hit, 2000f)) point = hit.point;
+        }
+        return true;
+    }
 }

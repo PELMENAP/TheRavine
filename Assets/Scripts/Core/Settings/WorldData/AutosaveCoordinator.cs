@@ -17,6 +17,7 @@ namespace TheRavine.Base
 
         private readonly List<Func<CancellationToken, UniTask>> _beforeSaveHandlers = new();
 
+        public event Action SaveFailed;
         public bool IsEnabled => _isRunning;
         public int IntervalSeconds => _intervalSeconds;
 
@@ -42,17 +43,44 @@ namespace TheRavine.Base
                 handler();
                 return UniTask.CompletedTask;
             };
-            return SubscribeBeforeSave(asyncWrapper);
+            var session = _worldRegistry.WorldSession;
+            Func<CancellationToken, UniTask> bound = ct => ReferenceEquals(session, _worldRegistry.WorldSession)
+                ? asyncWrapper(ct) : UniTask.CompletedTask;
+            // Keep synchronous state and profile capture ahead of worker I/O, in registration order.
+            _captures.Add(bound);
+            return new HandlerUnsubscriber(_captures, bound);
         }
+
+        private readonly List<Func<CancellationToken, UniTask>> _captures = new();
 
         private async UniTask InvokeBeforeSaveHandlersAsync(CancellationToken ct)
         {
-            var handlers = _beforeSaveHandlers.ToArray();
-            foreach (var handler in handlers)
+            foreach (var capture in _captures.ToArray())
             {
                 ct.ThrowIfCancellationRequested();
-                await handler(ct);
+                await capture(ct);
             }
+            var handlers = _beforeSaveHandlers.ToArray();
+            // Start every capture in this frame, then join all writers even if one fails.
+            var writes = new UniTask[handlers.Length];
+            int started = 0;
+            Exception failure = null;
+            try
+            {
+                foreach (var handler in handlers)
+                {
+                    ct.ThrowIfCancellationRequested();
+                    writes[started] = handler(ct);
+                    started++;
+                }
+            }
+            catch (Exception ex) { failure = ex; }
+            for (int i = 0; i < started; i++)
+            {
+                try { await writes[i]; }
+                catch (Exception ex) { failure ??= ex; }
+            }
+            if (failure != null) throw failure;
         }
 
         public void SetInterval(int seconds)
@@ -104,9 +132,22 @@ namespace TheRavine.Base
             return activeLoops == 0 ? UniTask.CompletedTask : drained.Task;
         }
 
+        public async UniTask<bool> SaveForExitAsync()
+        {
+            bool restart = IsEnabled;
+            var session = _worldRegistry.WorldSession;
+            await StopAsync();
+            if (WorldAuthority.IsRemoteClient || session == null) return true;
+            if (!_worldRegistry.OwnsSession(session)) return false;
+            if (await _worldRegistry.SaveCheckpointAsync(true)) return true;
+            if (restart && _worldRegistry.OwnsSession(session)) Start();
+            return false;
+        }
+
         public async UniTask EndSessionAsync()
         {
             await StopAsync();
+            _captures.Clear();
             _beforeSaveHandlers.Clear();
         }
 
@@ -135,6 +176,7 @@ namespace TheRavine.Base
                         {
                             _logger.LogInfo("[Autosave] Автосохранение выполнено");
                         }
+                        else if (!ct.IsCancellationRequested && !_worldRegistry.Exiting) SaveFailed?.Invoke();
                     }
                 }
                 catch (OperationCanceledException)
@@ -151,7 +193,9 @@ namespace TheRavine.Base
         public void Dispose()
         {
             Stop();
+            SaveFailed = null;
             _worldRegistry.BeforeSave = null;
+            _captures.Clear();
             _beforeSaveHandlers.Clear();
         }
         private sealed class HandlerUnsubscriber : IDisposable

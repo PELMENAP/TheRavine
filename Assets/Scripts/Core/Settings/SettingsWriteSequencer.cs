@@ -5,7 +5,6 @@ using System.Threading.Tasks;
 
 namespace TheRavine.Base
 {
-    // Tickets preserve acceptance order across overlapping writes, delayed flushes and controller replacement.
     public sealed class SettingsWriteSequencer
     {
         private readonly SemaphoreSlim _gate = new(1, 1);
@@ -16,27 +15,23 @@ namespace TheRavine.Base
 
         public int Pending { get { lock (_lock) return _pending; } }
 
-        // The newest ticket whose value is stored.
         public long StoredTicket
         {
             get { lock (_lock) return _stored; }
         }
 
-        // Orders an edit without queueing a write: the write of an edit that is saved later (a slider released after a
-        // debounce) keeps the place the edit was accepted in, and an edit that is never saved holds nobody up.
         public long Stamp()
         {
             lock (_lock) return ++_next;
         }
 
-        // Queues the write of a stamped edit.
         public Task<bool> WriteStampedAsync(long ticket, Func<Task<bool>> write)
         {
             lock (_lock) _pending++;
             return WriteAsync(ticket, write);
         }
 
-        // Main thread, at the moment the edit is accepted.
+        // Main thread only, at the moment the edit is accepted.
         public long Accept()
         {
             lock (_lock)
@@ -46,8 +41,6 @@ namespace TheRavine.Base
             }
         }
 
-        // write returns true when it stored the value and false when it chose not to (a newer edit of the same owner follows).
-        // The result is true when this ticket's value, or a newer one, is stored.
         public async Task<bool> WriteAsync(long ticket, Func<Task<bool>> write)
         {
             try

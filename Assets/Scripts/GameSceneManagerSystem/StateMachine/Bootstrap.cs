@@ -1,6 +1,5 @@
 using System;
 using UnityEngine;
-using UnityEngine.UI;
 using UnityEngine.Rendering.Universal;
 using Cysharp.Threading.Tasks;
 using Unity.Netcode;
@@ -14,17 +13,37 @@ namespace TheRavine.Base
         [SerializeField] private UniversalAdditionalCameraData _cameraData;
         private LaunchAttempt launch;
         [SerializeField] private GameStateMachine gameStateMachine;
+#if UNITY_EDITOR || UNITY_ASSERTIONS || UNITY_ENABLE_CHECKS
         [SerializeField] private bool isTest;
+#endif
 
-        [SerializeField] private Button toMenuPauseButton;
         private bool _transitStarted;
         private readonly UniTaskCompletionSource stopped = new();
         private bool stopping, initializing, ready;
+        [SerializeField, Min(1f)] private float startupTimeoutSeconds = 120f;
+
+        private async UniTask WatchStartupAsync(bool registration)
+        {
+            double deadline = Time.realtimeSinceStartupAsDouble + startupTimeoutSeconds;
+            await UniTask.WaitUntil(() => stopping || _transitStarted || ready || registration && initializing ||
+                Time.realtimeSinceStartupAsDouble >= deadline);
+            if (stopping || _transitStarted || ready || registration && initializing) return;
+            FailLaunch();
+        }
+
+        private void FailLaunch()
+        {
+            if (stopping || _transitStarted) return;
+            if (ServiceLocator.Services.TryGet(out WorldRegistry registry))
+                registry.ReportLoadError(Loc.Get(launch?.Kind == LaunchKind.Client
+                    ? "menu.could_not_connect" : "worlds.could_not_enter_world"));
+            AbandonLaunch();
+        }
 
         private void Start()
         {
+            if (ServiceLocator.Services.TryGet(out WorldRegistry world) && world.HasLoadedWorld) world.BeginScene();
             launch = LaunchGate.Owner;
-            if (toMenuPauseButton != null) toMenuPauseButton.onClick.AddListener(SwitchToMainMenu);
             if (launch?.Cancelled == true)
             {
                 AbandonLaunch();
@@ -32,34 +51,39 @@ namespace TheRavine.Base
             }
             try
             {
-                if (isTest && !ServiceLocator.Services.TryGet(out RavineLogger _))
+#if UNITY_EDITOR || UNITY_ASSERTIONS || UNITY_ENABLE_CHECKS
+                if (Debug.isDebugBuild && isTest && !ServiceLocator.Services.TryGet(out RavineLogger _))
                     ServiceLocator.Register(new RavineLogger(null));
+#endif
 
                 bool started = gameStateMachine.StartNetwork();
                 launch ??= LaunchGate.Owner;
                 if (!started)
                 {
-                    AbandonLaunch();
+                    FailLaunch();
                     return;
                 }
-                if (isTest)
+#if UNITY_EDITOR || UNITY_ASSERTIONS || UNITY_ENABLE_CHECKS
+                if (Debug.isDebugBuild && isTest)
                 {
                     InitializeAsync().Forget();
                     return;
                 }
+#endif
 
                 ServiceLocator.Players.PlayerRegistered += OnPlayerRegistered;
                 var network = NetworkManager.Singleton;
                 if (network != null && network.IsClient && ServiceLocator.Players.TryGetPlayerById(network.LocalClientId, out var local))
                     OnPlayerRegistered(local);
-                else if (network != null && network.IsServer && ServiceLocator.Players.GetAllPlayers().Count > 0)
+                else if (network != null && !network.IsClient && network.IsServer && ServiceLocator.Players.GetAllPlayers().Count > 0)
                     OnPlayerRegistered(ServiceLocator.Players.GetAllPlayers()[0]);
+                else if (launch?.Kind != LaunchKind.Server) WatchStartupAsync(true).Forget();
             }
             catch (Exception ex)
             {
                 launch ??= LaunchGate.Owner;
                 Debug.LogError($"Bootstrap network startup failed: {ex}");
-                AbandonLaunch();
+                FailLaunch();
             }
         }
 
@@ -67,6 +91,7 @@ namespace TheRavine.Base
         {
             if (initializing || stopping || _transitStarted) return;
             initializing = true;
+            WatchStartupAsync(false).Forget();
             ServiceLocator.Players.PlayerRegistered -= OnPlayerRegistered;
             try
             {
@@ -74,16 +99,33 @@ namespace TheRavine.Base
                 await gameStateMachine.InitializeAsync();
                 if (stopping || _transitStarted) return;
                 if (ServiceLocator.Services.TryGet(out EntityControl.EntitySystem entities)) entities.BeginGame();
-                if (WorldAuthority.IsAuthority && ServiceLocator.Services.TryGet(out WorldRegistry registry) &&
-                    registry.HasLoadedWorld && ServiceLocator.Services.TryGet(out AutosaveCoordinator autosave) && !autosave.IsEnabled)
-                    autosave.Start();
+                if (WorldAuthority.IsAuthority && ServiceLocator.Services.TryGet(out WorldRegistry registry) && registry.HasLoadedWorld)
+                {
+                    var manager = FindAnyObjectByType<EntityManager>();
+                    if (manager != null)
+                    {
+                        await UniTask.WaitUntil(() => stopping || _transitStarted || manager == null ||
+                            !manager.isActiveAndEnabled || manager.PopulationReady);
+                        if (stopping || _transitStarted) return;
+                        if (manager == null || !manager.PopulationReady || !registry.HasPopulationProvider)
+                            throw new InvalidOperationException("Population startup failed");
+                    }
+                    registry.MarkSceneReady();
+                    if (ServiceLocator.Services.TryGet(out AutosaveCoordinator autosave) && !autosave.IsEnabled)
+                        autosave.Start();
+                }
                 ready = true;
+                if (ServiceLocator.Services.TryGet(out WorldRegistry world) && world.StarterSavePending)
+                {
+                    if (await world.SaveCurrentWorldAsync()) RavineLog.Info("[UIInventory] Начальное состояние сохранено");
+                    else if (Ready) GameInitializer.Instance?.ShowSaveFailure();
+                }
             }
             catch (OperationCanceledException) when (stopping || _transitStarted) { }
             catch (Exception ex)
             {
                 Debug.LogError($"Scene initialization failed: {ex}");
-                AbandonLaunch();
+                FailLaunch();
             }
         }
 
@@ -95,7 +137,6 @@ namespace TheRavine.Base
             InitializeAsync().Forget();
         }
 
-        // The fader is a screen overlay: without a graphics device (dedicated server) it is neither created nor needed to start.
         private void AddFaderCameraToStack()
         {
             if (GraphicsDeviceAvailability.HasDevice) AddCameraToStack(FaderOnTransit.Instance.GetFaderCamera());
@@ -103,14 +144,14 @@ namespace TheRavine.Base
 
         public void AddCameraToStack(Camera _cameraToAdd)
         {
-            try
-            {
-                if (!_cameraData.cameraStack.Contains(_cameraToAdd)) _cameraData.cameraStack.Add(_cameraToAdd);
-            }
-            catch
+            if (_cameraToAdd == null) return;
+            var stack = _cameraData != null ? _cameraData.cameraStack : null;
+            if (stack == null)
             {
                 RavineLog.Warning("There is no camera data to add camera");
+                return;
             }
+            if (!stack.Contains(_cameraToAdd)) stack.Add(_cameraToAdd);
         }
 
         public void SwitchToMainMenu()
@@ -123,11 +164,9 @@ namespace TheRavine.Base
             }
 
             _transitStarted = true;
-            if (toMenuPauseButton != null) toMenuPauseButton.interactable = false;
-            SaveAndLeaveAsync().Forget();
+            SaveAndLeaveAsync(false).Forget();
         }
 
-        // A failed initialization or disconnected replica has no authoritative checkpoint to publish.
         public void AbandonLaunch()
         {
             if (stopping || _transitStarted) return;
@@ -135,7 +174,6 @@ namespace TheRavine.Base
             launch ??= LaunchGate.Owner;
             LaunchGate.Cancel(launch);
             if (gameStateMachine != null) gameStateMachine.CancelInitialization();
-            if (toMenuPauseButton != null) toMenuPauseButton.interactable = false;
             AddFaderCameraToStack();
             ReturnToMenuAsync().Forget();
         }
@@ -148,28 +186,68 @@ namespace TheRavine.Base
             await SceneLoader.LoadScene(0, ShutdownAsync);
         }
 
-        private async UniTask SaveAndLeaveAsync()
+        private UniTaskCompletionSource<bool> leaving;
+        private float? previousScale;
+        public bool Ready => ready && !stopping && !_transitStarted;
+
+        public UniTask<bool> PrepareQuitAsync()
         {
+            if (leaving != null) return leaving.Task;
+            if (!Ready) return UniTask.FromResult(true);
+            _transitStarted = true;
+            return SaveAndLeaveAsync(true);
+        }
+
+        private async UniTask<bool> SaveAndLeaveAsync(bool quit)
+        {
+            var result = leaving = new UniTaskCompletionSource<bool>();
             var entities = FindAnyObjectByType<EntityManager>();
             bool resume = entities != null && entities.enabled;
-            if (resume) entities.enabled = false;
-            ServiceLocator.Services.TryGet(out AutosaveCoordinator autosave);
-            bool restartAutosave = autosave != null && autosave.IsEnabled;
-            if (restartAutosave) await autosave.StopAsync();
-            if (stopping) return;
-            if (WorldAuthority.IsAuthority && ServiceLocator.Services.TryGet(out WorldRegistry registry) &&
-                registry.HasLoadedWorld && !await registry.SaveCurrentWorldAsync())
+            bool saved = false;
+            ServiceLocator.Services.TryGet(out WorldRegistry registry);
+            try
             {
-                if (stopping) return;
-                if (resume && entities != null) entities.enabled = true;
-                if (restartAutosave) autosave.Start();
-                _transitStarted = false;
-                if (toMenuPauseButton != null) toMenuPauseButton.interactable = true;
-                return;
+                if (resume) entities.enabled = false;
+                previousScale = Time.timeScale;
+                Time.timeScale = 0;
+                if (registry != null && registry.HasLoadedWorld)
+                {
+                    if (ServiceLocator.Services.TryGet(out AutosaveCoordinator autosave))
+                    {
+                        registry.Exiting = true;
+                        saved = await autosave.SaveForExitAsync();
+                    }
+                    else saved = WorldAuthority.IsRemoteClient || await registry.SaveCurrentWorldAsync();
+                    if (saved) registry.SealScene();
+                }
+                else saved = true;
             }
-            if (stopping) return;
-            AddFaderCameraToStack();
-            await ReturnToMenuAsync();
+            catch (Exception ex) { RavineLog.Error($"Exit checkpoint failed: {ex}"); }
+            finally
+            {
+                if (!saved)
+                {
+                    if (registry != null) registry.Exiting = false;
+                    RestoreTime();
+                    if (!stopping && resume && entities != null) entities.enabled = true;
+                    _transitStarted = false;
+                    leaving = null;
+                    if (!quit) FindAnyObjectByType<PauseUI>()?.ReportSaveFailure();
+                }
+                result.TrySetResult(saved);
+            }
+            if (saved && !quit && !stopping)
+            {
+                AddFaderCameraToStack();
+                await ReturnToMenuAsync();
+            }
+            return saved;
+        }
+
+        private void RestoreTime()
+        {
+            if (previousScale.HasValue) Time.timeScale = previousScale.Value;
+            previousScale = null;
         }
 
         private async UniTask ShutdownAsync()
@@ -180,6 +258,8 @@ namespace TheRavine.Base
                 return;
             }
             stopping = true;
+            if (leaving != null) await leaving.Task;
+            RestoreTime();
             LaunchGate.Cancel(launch);
             if (gameStateMachine != null) gameStateMachine.CancelInitialization();
             try
@@ -196,13 +276,15 @@ namespace TheRavine.Base
         {
             ServiceLocator.Players.PlayerRegistered -= OnPlayerRegistered;
 
-            if (ServiceLocator.Services.TryGet(out AutosaveCoordinator autosave)) await autosave.EndSessionAsync();
+            try { if (ServiceLocator.Services.TryGet(out AutosaveCoordinator autosave)) await autosave.EndSessionAsync(); }
+            catch (Exception ex) { Debug.LogError($"Autosave shutdown failed: {ex}"); }
             EntityManager entities = FindAnyObjectByType<EntityManager>();
             if (entities != null)
             {
                 entities.enabled = false;
                 try { await entities.StopStartupAsync(); }
                 catch (Exception ex) { Debug.LogError($"EntityManager startup failed: {ex}"); }
+                RunStep(entities.CompletePending, "complete pending simulation");
                 RunStep(entities.DropCarriedObjects, "drop carried objects");
             }
 
@@ -236,6 +318,7 @@ namespace TheRavine.Base
             RunStep(ServiceLocator.ClearSession, "session services");
             if (GameInitializer.Instance != null) RunStep(GameInitializer.Instance.ReleaseWorld, "application bindings");
             SimulationClock.Reset();
+            SeasonClock.Reset();
             SkyCover.Clear();
             TheRavine.ViewControl.ViewOrientation.ClearPivot();
         }
@@ -263,7 +346,6 @@ namespace TheRavine.Base
         private void OnDisable()
         {
             ReleaseSceneAsync().Forget();
-            if (toMenuPauseButton != null) toMenuPauseButton.onClick.RemoveListener(SwitchToMainMenu);
         }
     }
 }

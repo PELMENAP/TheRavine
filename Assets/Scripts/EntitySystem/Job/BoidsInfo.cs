@@ -80,6 +80,8 @@ public class BoidsInfo : ScriptableObject
 
     [Header("Scare / Take Off")]
     public float scareRadius = 12f;
+    public float fireScareRadius = 48f;
+    public float fireFleeWeight = 18f;
     public float panicRadius = 5f;
     public float panicDelay = 0.25f;
     public float takeOffUp = 8f, takeOffOut = 6f, takeOffDuration = 1f;

@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using TheRavine.EntityControl;
 
+[Category("Core")]
 public class PlayerControlTests
 {
     [Test]
@@ -19,6 +20,35 @@ public class PlayerControlTests
         }
         player.Dispose();
         Assert.IsFalse(player.SetControlMode(PlayerControlMode.Active));
+    }
+
+    [Test]
+    public void FocusBlocksGameplayUntilTheLastOverlayLeaves()
+    {
+        using var player = new PlayerEntity();
+        object loading = new(), overlay = new();
+        player.SetControlMode(PlayerControlMode.Active);
+        try
+        {
+            Assert.IsTrue(PlayerUiInput.CanPlay(player));
+            UiFocus.Set(loading, true);
+            UiFocus.Set(overlay, true);
+            Assert.IsFalse(PlayerUiInput.CanPlay(player));
+            UiFocus.Set(loading, false);
+            Assert.IsFalse(PlayerUiInput.CanPlay(player));
+            UiFocus.Set(overlay, false);
+            Assert.IsTrue(PlayerUiInput.CanPlay(player));
+            player.SetControlMode(PlayerControlMode.Suspended);
+            Assert.IsFalse(PlayerUiInput.CanPlay(player));
+            player.SetControlMode(PlayerControlMode.Active);
+            player.Dispose();
+            Assert.IsFalse(PlayerUiInput.CanPlay(player));
+        }
+        finally
+        {
+            UiFocus.Set(loading, false);
+            UiFocus.Set(overlay, false);
+        }
     }
 
     [TestCase(true)]

@@ -3,6 +3,7 @@ using Unity.Mathematics;
 using TheRavine.Extensions;
 using TheRavine.Generator;
 
+[Category("Core")]
 public class GrassTrampleFieldTests
 {
     private static GrassTrampleField Create(int capacity)
@@ -102,6 +103,7 @@ public class GrassTrampleFieldTests
     }
 
     [Test]
+    [Category("Performance")]
     public void StampingDoesNotAllocate()
     {
         var field = Create(4096);

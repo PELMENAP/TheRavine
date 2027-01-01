@@ -12,6 +12,9 @@ namespace TheRavine.Generator
         private static readonly int GrassTintId = Shader.PropertyToID("_BiomeGrassTint");
         private static readonly int CountId = Shader.PropertyToID("_BiomeCount");
         private static readonly int BlendRcp2Id = Shader.PropertyToID("_BiomeBlendRcp2");
+        private static readonly int SnowLineId = Shader.PropertyToID("_SnowLine");
+        private static readonly int SnowHoldId = Shader.PropertyToID("_SnowHold");
+        private static readonly int RavineProfileId = Shader.PropertyToID("_RavineProfile");
         private static readonly int AlbedoId = Shader.PropertyToID("_BiomeAlbedo");
 
         private static readonly Vector4[] centers = new Vector4[MaxBiomes];
@@ -19,6 +22,7 @@ namespace TheRavine.Generator
         private static readonly Vector4[] grassTints = new Vector4[MaxBiomes];
         private static int count;
         private static float blendRcp2;
+        private static Vector4 snowLine, snowHold;
 
         public static void Apply(ChunkGenerationSettings settings, Texture2DArray albedo)
         {
@@ -49,6 +53,11 @@ namespace TheRavine.Generator
             float radius = math.max(settings.biomeBlendRadius, 1e-4f);
             blendRcp2 = 1f / (radius * radius);
 
+            snowLine = new Vector4(settings.snowValley.x, settings.snowValley.y, settings.snowWall.x, settings.snowWall.y);
+            snowHold = new Vector4(settings.snowSlope.x, settings.snowSlope.y, settings.snowSeasonShift, 0f);
+
+            Shader.SetGlobalVector(SnowLineId, snowLine);
+            Shader.SetGlobalVector(SnowHoldId, snowHold);
             Shader.SetGlobalVectorArray(CentersId, centers);
             Shader.SetGlobalVectorArray(TintId, tints);
             Shader.SetGlobalVectorArray(GrassTintId, grassTints);
@@ -59,6 +68,8 @@ namespace TheRavine.Generator
 
         public static void ApplyTo(ComputeShader shader)
         {
+            shader.SetVector(SnowLineId, snowLine);
+            shader.SetVector(RavineProfileId, Shader.GetGlobalVector(RavineProfileId));
             shader.SetVectorArray(CentersId, centers);
             shader.SetVectorArray(TintId, tints);
             shader.SetVectorArray(GrassTintId, grassTints);

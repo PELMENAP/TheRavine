@@ -397,7 +397,7 @@
                     "priority": 0
                 },
                 {
-                    "name": "LeftClick",
+                    "name": "Click",
                     "type": "PassThrough",
                     "id": "3259929f-4dfd-42b5-813d-5448c8bd31bd",
                     "expectedControlType": "Button",
@@ -771,7 +771,7 @@
                     "interactions": "",
                     "processors": "",
                     "groups": ";Keyboard&Mouse",
-                    "action": "LeftClick",
+                    "action": "Click",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },
@@ -782,7 +782,7 @@
                     "interactions": "",
                     "processors": "",
                     "groups": ";Keyboard&Mouse",
-                    "action": "LeftClick",
+                    "action": "Click",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },
@@ -793,7 +793,7 @@
                     "interactions": "",
                     "processors": "",
                     "groups": "Touch",
-                    "action": "LeftClick",
+                    "action": "Click",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },
@@ -804,7 +804,7 @@
                     "interactions": "",
                     "processors": "",
                     "groups": "XR",
-                    "action": "LeftClick",
+                    "action": "Click",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },

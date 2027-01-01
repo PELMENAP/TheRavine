@@ -3,6 +3,7 @@ using Unity.Collections;
 using Unity.Mathematics;
 using UnityEngine;
 
+[Category("Regression")]
 public class SoaSwapBackTests
 {
     [SetUp]
@@ -61,7 +62,20 @@ public class SoaSwapBackTests
             var x = new float[KnowledgeSystem.Features];
             for (int i = 0; i < 4; i++)
                 for (int k = 0; k <= i; k++) system.Push(i, x, k);
+            Assert.IsTrue(system.TryRestore(3, new[] { KnowledgeMath.OpVar }, new float[] { KnowledgeSystem.AtNestFeature }, 5));
+            Assert.IsTrue(system.TryRestore(1, new[] { KnowledgeMath.OpConst }, new[] { 0.5f }, 2));
+            system.Observe(3, 1f, x, 10f, 100f, in SimulationRules.Frame);
+            var belief = system.Belief(3);
+            Assert.Greater(belief.y, 0f);
             system.RemoveSwapBack(0, 3);
+            Assert.AreEqual(belief, system.Belief(0));
+            Assert.AreEqual(5, system.Depth(0));
+            Assert.AreEqual(1, system.BestNodes(0));
+            Assert.AreEqual(2, system.Depth(1));
+            Assert.AreEqual(1f, system.Belief(1).z);
+            Assert.AreEqual(float3.zero, system.Belief(3));
+            Assert.AreEqual(0, system.Depth(3));
+            Assert.AreEqual(0, system.BestNodes(3));
             Assert.AreEqual(4, system.ObservationCount(0));
             Assert.AreEqual(2, system.ObservationCount(1));
             Assert.AreEqual(0, system.ObservationCount(3));
@@ -163,6 +177,7 @@ public class SoaSwapBackTests
     [Test]
     public void SkillGraphStoreMovesEveryBufferOnSwapBack()
     {
+        var rules = TestRules.Bind();
         var atlas = SkillAtlas.BuildDefault();
         var topology = SkillGraphTopology.Create(atlas, default);
         var store = new SkillGraphStore(3, atlas.Count);
@@ -171,11 +186,12 @@ public class SoaSwapBackTests
             for (int i = 0; i < 3; i++)
             {
                 store.Reset(i, atlas.PositionOf(i), topology, atlas);
+                store.SetPool(i, i + 1f, in SimulationRules.Frame);
                 store.SetLevel(i, 2, 10f * (i + 1), 5f * (i + 1));
                 store.ClearDirty(i);
             }
             store.MarkDirty(2);
-            var genes = GeneticParameters.Default;
+            var genes = GeneticParameters.Neutral;
             genes.PlastNeed = 1.75f;
             store.Retarget(2, in genes, topology, atlas);
             store.SetColony(2, 5);
@@ -184,6 +200,8 @@ public class SoaSwapBackTests
 
             store.RemoveSwapBack(0, 2);
 
+            Assert.AreEqual(3f, store.XpPool(0));
+            Assert.AreEqual(0f, store.XpPool(2));
             Assert.AreEqual(30f, store.Level(0, 2));
             Assert.AreEqual(30f, store.Peak(0, 2));
             Assert.AreEqual(15f, store.LastUsed[0 * atlas.Count + 2]);
@@ -213,6 +231,7 @@ public class SoaSwapBackTests
             store.Dispose();
             topology.Dispose();
             Object.DestroyImmediate(atlas);
+            TestRules.Release(rules);
         }
     }
     [Test]
@@ -323,6 +342,7 @@ public class SoaSwapBackTests
     }
 
     [Test]
+    [Category("Performance")]
     public void BehaviourMotifsCountTrigramsWithTheContextAtTheirStartAndDoNotAllocate()
     {
         var log = new BehaviourMotifLog(2, 4);

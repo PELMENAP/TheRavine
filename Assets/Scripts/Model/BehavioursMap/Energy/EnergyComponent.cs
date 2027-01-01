@@ -1,10 +1,9 @@
-using R3;
 using UnityEngine;
 
 public interface IEnergyComponent : IComponent
 {
-    ReadOnlyReactiveProperty<float> Energy { get; }
-    ReadOnlyReactiveProperty<float> MaxEnergy { get; }
+    IReadOnlyValue<float> Energy { get; }
+    IReadOnlyValue<float> MaxEnergy { get; }
 
     bool TryConsume(float amount);
     void Restore(float amount);
@@ -19,17 +18,17 @@ public interface IEnergyStore
 public sealed class EnergyComponent : IEnergyComponent, System.IDisposable
 {
     private readonly IEnergyStore store;
-    private readonly ReactiveProperty<float> energy;
-    private readonly ReactiveProperty<float> maxEnergy;
+    private readonly ObservableValue<float> energy;
+    private readonly ObservableValue<float> maxEnergy;
 
-    public ReadOnlyReactiveProperty<float> Energy => energy;
-    public ReadOnlyReactiveProperty<float> MaxEnergy => maxEnergy;
+    public IReadOnlyValue<float> Energy => energy;
+    public IReadOnlyValue<float> MaxEnergy => maxEnergy;
 
     public EnergyComponent(IEnergyStore store)
     {
         this.store = store;
-        maxEnergy = new ReactiveProperty<float>(store.MaxEnergy);
-        energy = new ReactiveProperty<float>(store.En);
+        maxEnergy = new ObservableValue<float>(store.MaxEnergy);
+        energy = new ObservableValue<float>(store.En);
     }
 
     public bool TryConsume(float amount)

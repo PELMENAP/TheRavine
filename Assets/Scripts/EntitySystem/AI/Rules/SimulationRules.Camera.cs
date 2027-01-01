@@ -16,6 +16,9 @@ public sealed partial class SimulationRules
     [SerializeField, Range(0f, 89f)] private float cameraPitchInitial = 40f;
     [Tooltip("Смещение указателя в пикселях, после которого нажатие становится drag и подавляет клик.")]
     [SerializeField, Min(0f)] private float cameraDragThresholdPixels = 6f;
+    [Tooltip("A press held still this long is a blow, and only the longer way below turns it into a drag.")]
+    [SerializeField, Min(0f)] private float cameraHoldSeconds = 0.12f;
+    [SerializeField, Min(0f)] private float cameraHeldDragThresholdPixels = 48f;
 
     [Tooltip("Инвертировать горизонталь drag: по умолчанию вправо — камера поворачивается влево.")]
     [SerializeField] private bool cameraInvertDragYaw = false;
@@ -42,10 +45,40 @@ public sealed partial class SimulationRules
     public float CameraPitchMax => Mathf.Max(cameraPitchMin, cameraPitchMax);
     public float CameraPitchInitial => Mathf.Clamp(cameraPitchInitial, CameraPitchMin, CameraPitchMax);
     public float CameraDragThresholdPixels => cameraDragThresholdPixels;
+    public float CameraHoldSeconds => cameraHoldSeconds;
+    public float CameraHeldDragThresholdPixels => Mathf.Max(cameraHeldDragThresholdPixels, cameraDragThresholdPixels);
     public bool CameraInvertDragYaw => cameraInvertDragYaw;
     public bool CameraInvertDragPitch => cameraInvertDragPitch;
     public float CameraPivotHeight => cameraPivotHeight;
     public float CameraDistanceMax => Mathf.Max(cameraDistanceMin, cameraDistanceMax);
     public float CameraDistanceMin => Mathf.Min(cameraDistanceMin, cameraDistanceMax);
     public float CameraTerrainClearance => cameraTerrainClearance;
+
+    public static CameraInputs CameraSettings => new(Active);
+
+    public readonly struct CameraInputs
+    {
+        private readonly SimulationRules rules;
+        internal CameraInputs(SimulationRules rules) => this.rules = rules;
+        public float CameraScaleStep => rules.CameraScaleStep;
+        public float CameraScaleMin => rules.CameraScaleMin;
+        public float CameraScaleMax => rules.CameraScaleMax;
+        public float CameraYawDegreesPerSide => rules.CameraYawDegreesPerSide;
+        public float CameraPitchDegreesPerSide => rules.CameraPitchDegreesPerSide;
+        public float CameraPitchMin => rules.CameraPitchMin;
+        public float CameraPitchMax => rules.CameraPitchMax;
+        public float CameraPitchInitial => rules.CameraPitchInitial;
+        public float CameraDragThresholdPixels => rules.CameraDragThresholdPixels;
+        public float CameraHoldSeconds => rules.CameraHoldSeconds;
+        public float CameraHeldDragThresholdPixels => rules.CameraHeldDragThresholdPixels;
+        public bool CameraInvertDragYaw => rules.CameraInvertDragYaw;
+        public bool CameraInvertDragPitch => rules.CameraInvertDragPitch;
+        public float CameraPivotHeight => rules.CameraPivotHeight;
+        public float CameraDistanceMax => rules.CameraDistanceMax;
+        public float CameraDistanceMin => rules.CameraDistanceMin;
+        public float CameraTerrainClearance => rules.CameraTerrainClearance;
+        public float Scroll(float scale, float direction) =>
+            Mathf.Clamp(scale + direction * CameraScaleStep, CameraScaleMin, CameraScaleMax);
+        public float Distance(float scale) => Mathf.Lerp(CameraDistanceMax, CameraDistanceMin, scale);
+    }
 }

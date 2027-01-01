@@ -1,17 +1,16 @@
-using R3;
 
 public sealed class CurrencyComponent : IComponent
 {
     private SafeInt _safe;
-    private readonly ReactiveProperty<int> _amount;
+    private readonly ObservableValue<int> _amount;
 
-    public ReadOnlyReactiveProperty<int> Amount { get; }
+    public IReadOnlyValue<int> Amount { get; }
 
     public CurrencyComponent(int initialAmount = 0)
     {
         _safe = initialAmount;
-        _amount = new ReactiveProperty<int>(initialAmount);
-        Amount = _amount.ToReadOnlyReactiveProperty();
+        _amount = new ObservableValue<int>(initialAmount);
+        Amount = _amount;
     }
 
     public static readonly object AccessToken = new();

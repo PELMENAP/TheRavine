@@ -9,15 +9,50 @@ namespace TheRavine.Base
     {
         public string Name => "~graphics";
         public string ShortName => "~gfx";
-        public string Description => "Графика: scale native|quality|balanced|performance, tone project|neutral|aces|agx, ao off|ssao|low|medium|high, ssr off|half|full, ssr surfaces opaque|transparent, gi off|scgi|probes (эксперимент, не сохраняется), gi trace on|off. Сброс: preset для параметра, ~gfx reset для всех";
+        public string Description => "Графика: scale native|quality|balanced|performance, tone project|neutral|aces|agx, ao off|ssao|low|medium|high, ssr off|half|full, ssr surfaces opaque|transparent, gi off|scgi|probes (эксперимент, не сохраняется), gi trace on|off, vis [stats|reset|baseline|no_frustum|no_gpu|no_horizon|no_proj|no_spatial|no_agent3d|<key> <val>]. Сброс: preset для параметра, ~gfx reset для всех";
         private double nextChange;
-        // SSR resolution and surfaces are independent controls with independent limits: one never blocks the other.
         private double nextResolution, nextSurfaces;
 
         public UniTask ExecuteAsync(string[] args, CommandContext context)
         {
-            if (Application.isBatchMode || !GraphicsDeviceAvailability.HasDevice || !ServiceLocator.Services.TryGet(out GlobalSettingsController controller))
+            if (Application.isBatchMode || !GraphicsDeviceAvailability.HasDevice || !ServiceLocator.Services.TryGet(out GlobalSettingsController controller) || controller.Graphics == null)
                 return UniTask.CompletedTask;
+            if (args.Length >= 2 && args[1] == "vis")
+            {
+                if (args.Length == 3 && args[2] == "stats")
+                {
+                    context.Display(VisibilityDiagnostics.FormatSummary());
+                    return UniTask.CompletedTask;
+                }
+                if (args.Length == 3 && args[2] == "reset")
+                {
+                    controller.Graphics.ResetVisibility();
+                }
+                else if (args.Length == 3)
+                {
+                    if (!controller.Graphics.SetVisibilityMode(args[2]))
+                    {
+                        context.Display(Description);
+                        return UniTask.CompletedTask;
+                    }
+                }
+                else if (args.Length == 4)
+                {
+                    if (!controller.Graphics.SetVisibilityOverride(args[2], args[3]))
+                    {
+                        context.Display(Description);
+                        return UniTask.CompletedTask;
+                    }
+                }
+                else if (args.Length != 2)
+                {
+                    context.Display(Description);
+                    return UniTask.CompletedTask;
+                }
+                context.Display(controller.Graphics.VisibilityStatus);
+                if (VisibilityDiagnostics.Enabled) context.Display(VisibilityDiagnostics.FormatSummary());
+                return UniTask.CompletedTask;
+            }
             if (args.Length >= 2 && args[1] == "ssr")
             {
                 if (args.Length == 4 && args[2] == "surfaces")
@@ -82,9 +117,9 @@ namespace TheRavine.Base
                 nextChange = Time.unscaledTimeAsDouble + 0.5;
             }
             var options = new GraphicsOptions(controller.GetCurrent());
-            var pipeline = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
-            var scale = pipeline == null ? 1f : pipeline.renderScale;
-            context.Display($"{options.Preset} · {options.Scale} ({scale:P0}) · {options.Tone} · AO {options.Ambient}");
+            context.Display($"Requested {options.Preset} · scale {options.RequestedScale} → {options.Scale} · " +
+                $"tone {options.RequestedTone} → {options.Tone} · AO {options.RequestedAmbient} → {options.Ambient} · shadows {options.Shadows}");
+            context.Display(controller.Graphics is ClientGraphics client ? client.Status : "Effective graphics unknown");
             if (args.Length == 1 && RenderPipelineManager.currentPipeline is UniversalRenderPipeline urp)
             {
                 context.Display($"URP: {urp.activeUpscalerName}");
@@ -94,11 +129,11 @@ namespace TheRavine.Base
             {
                 DisplayLighting(controller, context);
                 context.Display(controller.Graphics.ReflectionStatus);
+                context.Display(controller.Graphics.VisibilityStatus);
             }
             return UniTask.CompletedTask;
         }
 
-        // A limited command says so instead of being dropped, and leaves the state untouched.
         private static bool Allow(ref double next, CommandContext context)
         {
             double now = Time.unscaledTimeAsDouble;

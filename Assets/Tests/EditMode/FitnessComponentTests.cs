@@ -1,5 +1,6 @@
 using NUnit.Framework;
 
+[Category("Balance")]
 public class FitnessComponentTests
 {
     private SimulationRules _rules;
@@ -46,6 +47,7 @@ public class FitnessComponentTests
     }
 
     [Test]
+    [Category("Performance")]
     public void EvaluateDoesNotAllocate()
     {
         var f = new FitnessComponent();

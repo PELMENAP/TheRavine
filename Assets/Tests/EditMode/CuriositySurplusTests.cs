@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using UnityEngine;
 
+[Category("Balance")]
 public class CuriositySurplusTests
 {
     private SimulationRules _rules;
@@ -41,6 +42,7 @@ public class CuriositySurplusTests
     }
 
     [Test]
+    [Category("Performance")]
     public void SurplusAndRarityAllocateNothing()
     {
         float sink = 0f;

@@ -25,7 +25,7 @@ public static class KnowledgeMath
         {
             byte op = ops[i];
             if (op >= OpCount) return false;
-            if (op == OpVar && ((int)args[i] < 0 || (int)args[i] >= features)) return false;
+            if (op == OpVar && !(args[i] >= 0f && args[i] < features)) return false;
             if (op == OpConst && !math.isfinite(args[i])) return false;
             depth += IsLeaf(op) ? 1 : -1;
             if (depth < 1) return false;
@@ -69,6 +69,18 @@ public static class KnowledgeMath
             i--;
         }
         return 0;
+    }
+
+    // The same for two expressions that differ in constants only.
+    public static ulong Structure(ReadOnlySpan<byte> ops, ReadOnlySpan<float> args, int count)
+    {
+        ulong hash = 14695981039346656037UL;
+        for (int i = 0; i < count; i++)
+        {
+            uint token = ops[i] == OpVar ? (uint)OpCount + (uint)args[i] : ops[i];
+            hash = (hash ^ token) * 1099511628211UL;
+        }
+        return hash;
     }
 
     public static float ModelCost(int count, float nodeCost) => count * nodeCost;

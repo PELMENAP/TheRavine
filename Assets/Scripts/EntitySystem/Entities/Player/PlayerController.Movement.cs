@@ -1,12 +1,10 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.UI;
 using Unity.Mathematics;
 using Unity.Collections;
 using System.Buffers.Binary;
 using Unity.Netcode;
 using Cysharp.Threading.Tasks;
-using R3;
 
 using System;
 
@@ -18,7 +16,6 @@ using TheRavine.ObjectControl;
 using TheRavine.ViewControl;
 using TheRavine.Inventory;
 using TheRavine.SFX.Audio;
-using TMPro;
 
 namespace TheRavine.EntityControl
 {
@@ -31,6 +28,11 @@ namespace TheRavine.EntityControl
             StepServerMovement(Time.fixedDeltaTime);
             PublishVitals(Time.fixedDeltaTime);
             PublishSkills();
+            PublishNeeds();
+            PublishBoards();
+            PublishMoney();
+            PublishChronicle();
+            PublishWeather();
         }
 
         private void PublishSkills()
@@ -104,17 +106,58 @@ namespace TheRavine.EntityControl
             TreadSoil();
             UpdateBodyTint();
             if (IsSpawned && !IsServer) MirrorVitals();
-            if (IsServer && IsSpawned) TickHeldServer();
+            if (IsSpawned && IsOwner) MirrorMoney();
+            if (IsServer && IsSpawned)
+            {
+                TickHeldServer();
+                TickMining();
+                PublishRecipes();
+                PublishSurroundings();
+            }
+            UpdateBreathing();
             if (!IsOwner) return;
 
             UpdateHeldRequest();
             UpdateOwnerFeedback();
-            UpdateJumpIndicator();
-            if (staminaFill != null)
+        }
+
+        private static int _nextBreathSource;
+        private int _breathSource;
+        private int BreathSource => _breathSource != 0 ? _breathSource : (_breathSource = System.Threading.Interlocked.Increment(ref _nextBreathSource));
+
+        private void StopBreathing()
+        {
+            breathing = default;
+            if (coldBreathParticles != null && coldBreathParticles.isPlaying)
+                coldBreathParticles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var director = WorldSoundDirector.Instance;
+            if (director != null) director.StopBreath(BreathSource);
+        }
+
+        // Exactly one local presentation per network body, including a host's own body.
+        private void UpdateBreathing()
+        {
+            var director = WorldSoundDirector.Instance;
+            Vector3 p = transform.position;
+            if (!IsSpawned || !IsClient || map == null || director == null || !director.HasListener ||
+                (p - director.ListenerPosition).sqrMagnitude > director.MaxHearingRadius * director.MaxHearingRadius ||
+                stats == null || stats.IsDisposed || !(stats.Hp > 0) || playerEntity is not PlayerEntity player ||
+                player.IsDisposed || player.Body == null || player.Body.IsDead)
             {
-                staminaFill.localScale = new Vector3(staminaRatio.Value, jumpIndicatorWidth, jumpIndicatorWidth);
-                staminaFill.localPosition = ViewOrientation.YawRotation * new Vector3(staminaIndicatorXOffset - staminaRatio.Value * 0.5f, staminaIndicatorYOffset, 0f);
+                StopBreathing();
+                return;
             }
+            bool submerged = map.TryGetWaterSurface(p.x, p.z, out float water) && p.y + HeadOffset < water;
+            if (submerged) director.StopBreath(BreathSource);
+            bool cold = player.Body.ColdForBreath(map, new float2(p.x, p.z));
+            bool resting = IsOwner ? ownerResting : player.Resting;
+            if (!breathing.Step(Time.deltaTime, true, submerged, staminaRatio.Value,
+                stats.En / math.max(1, stats.MaxEnergy), cold, stats.Hp <= criticalBreathHealth * stats.MaxHealth,
+                resting, immersionForGasp, breathRecovery, out bool gasp)) return;
+            director.Breathe(BreathSource, p, breathing.Gain, gasp);
+            if (cold && coldBreathParticles != null &&
+                (p - director.ListenerPosition).sqrMagnitude <= plumeDistance * plumeDistance)
+                coldBreathParticles.Emit(1);
         }
 
         private void UpdateOwnerFeedback()
@@ -140,10 +183,11 @@ namespace TheRavine.EntityControl
                     landed ? SoundCue.Land : SoundCue.Footstep, feet, built, impact, landed ? SoundRequest.NeutralBody : speed);
             }
 
+            bool sounded = playerEntity is PlayerEntity player && player.TakeHarmSounded();
             if (stats == null || stats.IsDisposed) return;
             if (!damageTrigger.Observe(stats.Hp, Time.unscaledTimeAsDouble, damageFlashEpsilon, damageFlashCooldown)) return;
 
-            WorldContactAudio.Submit(WorldSoundDirector.Instance, map, SoundCue.BodyImpact, position, false, 1f, 0f);
+            if (!sounded) WorldContactAudio.Submit(WorldSoundDirector.Instance, map, WorldContactAudio.HarmCue(map, position), position, false, 1f, 0f);
             entityEventBus?.Invoke(playerEntity, new OwnerDamagedEvent());
         }
 
@@ -163,21 +207,23 @@ namespace TheRavine.EntityControl
             return built;
         }
 
-        private void UpdateJumpIndicator()
+        public bool TryReadJumpCharge(out JumpCharge charge)
         {
-            if (!jumpCharge.IsCharging)
-            {
-                if (jumpIndicator != null) jumpIndicator.gameObject.SetActive(false);
-                return;
-            }
-
-            float height = jumpForceCurve.Evaluate(jumpCharge.LiveChargeNormalized) * jumpIndicatorHeight;
-            jumpIndicator.gameObject.SetActive(true);
-            jumpIndicator.localScale = new Vector3(jumpIndicatorWidth, height, jumpIndicatorWidth);
-            jumpIndicator.localPosition = ViewOrientation.YawRotation * new Vector3(jumpIndicatorXOffset, jumpIndicatorYOffset + height * 0.5f, 0f);
+            charge = default;
+            if (!jumpCharge.IsCharging || jumpForceCurve == null) return false;
+            charge = new JumpCharge(jumpForceCurve, JumpMaxChargeTime, jumpCharge.LiveChargeNormalized * JumpMaxChargeTime);
+            return true;
         }
 
-        private static bool IsSprintHeld() => Keyboard.current != null && Keyboard.current.rightCtrlKey.isPressed;
+        private void EndJumpCharge(float held)
+        {
+            if (!jumpCharge.IsCharging) return;
+            if (held < 0f) jumpCharge.Cancel();
+            else jumpCharge.Release();
+            entityEventBus?.Invoke(playerEntity, new JumpChargeEvent { Held = held });
+        }
+
+        private static bool IsSprintHeld() => Keyboard.current != null && Keyboard.current.leftCtrlKey.isPressed;
 
         private void Move()
         {
@@ -185,9 +231,13 @@ namespace TheRavine.EntityControl
 
             humanMind ??= new HumanMind(currentController, ViewOrientation.ToWorld, IsSprintHeld);
             humanMind.Bind(currentController);
+            QueueDueStrike();
             if (Keyboard.current != null && Keyboard.current.cKey.wasPressedThisFrame) humanMind.QueueAct(CreatureAct.Court);
             if (Keyboard.current != null && Keyboard.current.hKey.wasPressedThisFrame) QueueDeposit();
+            if (Keyboard.current != null && Keyboard.current.gKey.wasPressedThisFrame) QueueEat();
             if (Keyboard.current != null && Keyboard.current.bKey.wasPressedThisFrame) QueueBlueprint();
+            if (Keyboard.current != null && Keyboard.current.nKey.wasPressedThisFrame) humanMind.QueueAct(CreatureAct.Build);
+            if (Keyboard.current != null && Keyboard.current.zKey.wasPressedThisFrame) humanMind.QueueAct(CreatureAct.Rest);
             if (Keyboard.current != null && Keyboard.current.tKey.wasPressedThisFrame) humanMind.QueueAct(CreatureAct.Mark, kind: (byte)TaskKind.BringFuel);
             if (Keyboard.current != null && Keyboard.current.yKey.wasPressedThisFrame) humanMind.QueueAct(CreatureAct.Mark, kind: (byte)TaskKind.BringFood);
 
@@ -235,6 +285,7 @@ namespace TheRavine.EntityControl
             intentSpeed = math.saturate(inputSpeed);
             intentSprint = sprint;
             intentTime = Time.timeAsDouble;
+            EndRestOnMove(intentSpeed);
         }
 
         private void StepServerMovement(float dt)
@@ -255,19 +306,14 @@ namespace TheRavine.EntityControl
             ref readonly var rules = ref SimulationRules.Frame;
             float ground = map.SampleHeightBilinear(playerRigidbody.position.x, playerRigidbody.position.z);
             float aboveWater = MapGenerator.AboveWater(map.Ravine, ground, playerRigidbody.position.z, rules.WaterLevel);
+            SkillModifiers practice = skillGraph != null ? skillGraph.Modifiers : SkillModifiers.Neutral;
+            float water = MapGenerator.WaterModifier(aboveWater, rules.WaterSpeedMul);
+            bool familiar = groundSpeedMul > 1f;
             bool sprinting = stamina.Step(dt, intentSprint, direction.sqrMagnitude > 0f,
-                MapGenerator.WaterModifier(aboveWater, rules.WaterDrainMul));
+                MapGenerator.WaterModifier(aboveWater, rules.WaterDrainMul) * practice.MoveEnergyCost / (familiar ? practice.SpatialMemory : 1f));
 
-            float skillSpeed = 1f, skillRun = 1f;
-            if (skillGraph != null)
-            {
-                ref readonly var skillMods = ref skillGraph.Modifiers;
-                skillSpeed = skillMods.Speed;
-                skillRun = skillMods.RunSpeed;
-            }
-
-            float targetSpeed = inputSpeed * movementComponent.BaseSpeed * skillSpeed * (sprinting ? sprintMultiplier * skillRun : 1f)
-                * MapGenerator.WaterModifier(aboveWater, rules.WaterSpeedMul) * AgeSpeedMul() * groundSpeedMul;
+            float targetSpeed = inputSpeed * movementComponent.BaseSpeed * practice.Speed * (sprinting ? sprintMultiplier * practice.RunSpeed : 1f)
+                * SkillPractice.Ground(water, practice.SlopePenalty) * AgeSpeedMul() * SkillPractice.Ground(groundSpeedMul, practice.SlopePenalty);
             float terrainModifier = 1f;
 
             if (IsOnTerrain)
@@ -277,7 +323,7 @@ namespace TheRavine.EntityControl
                     playerRigidbody.position.z,
                     direction);
 
-                targetSpeed *= terrainModifier;
+                targetSpeed *= SkillPractice.Ground(terrainModifier, practice.SlopePenalty);
             }
 
             if (terrainModifier <= 0f)
@@ -292,20 +338,31 @@ namespace TheRavine.EntityControl
                 CurrentSpeed = math.abs(delta) <= step ? targetSpeed : CurrentSpeed + math.sign(delta) * step;
             }
 
-            if (skillGraph != null && direction.sqrMagnitude > 0f)
+            Vector2 current = new(playerRigidbody.position.x, playerRigidbody.position.z);
+            if (skillGraph != null && hasPracticePosition && current != lastPracticePosition && direction.sqrMagnitude > 0f && CurrentSpeed > 0f)
             {
-                moveXpDistance += CurrentSpeed * dt;
-                float unit = math.max(skillMoveXpDistance, 0.01f);
-                if (moveXpDistance >= unit)
-                {
-                    moveXpDistance = math.min(moveXpDistance - unit, unit);
-                    skillGraph.Award(EntityAction.MoveTo, SimulationClock.Time);
-                }
+                bool rough = terrainModifier < 1f || water < 1f || groundSpeedMul < 1f;
+                skillGraph.Travel.Move(skillGraph, new float3(dt, sprinting ? dt : 0f, rough ? dt : 0f), familiar);
             }
+            lastPracticePosition = current;
+            hasPracticePosition = true;
 
             Vector2 travel = direction.sqrMagnitude > 0f ? direction : brakeDirection;
             float velocityX = travel.x * CurrentSpeed;
             float velocityZ = travel.y * CurrentSpeed;
+            if (StepLunge(dt, out float2 dash))
+            {
+                velocityX = dash.x;
+                velocityZ = dash.y;
+            }
+            if (knockbackLeft > 0f)
+            {
+                float frac = knockbackLeft / math.max(knockbackDuration, 1e-4f);
+                velocityX += knockbackVelocity.x * frac;
+                velocityZ += knockbackVelocity.y * frac;
+                knockbackLeft = math.max(0f, knockbackLeft - dt);
+            }
+            terrainResolver.HugsGround = lunging;
             terrainResolver.ClipVelocity(ref velocityX, ref velocityZ);
             playerRigidbody.linearVelocity = new Vector3(
                 velocityX,
@@ -353,13 +410,15 @@ namespace TheRavine.EntityControl
         }
         private void OnJumpStarted(InputAction.CallbackContext ctx)
         {
-            if (!CanControl) return;
+            if (!CanControl || jumpCharge.IsCharging) return;
             jumpCharge.StartCharge();
+            entityEventBus?.Invoke(playerEntity, new JumpChargeEvent { Active = true });
         }
 
         private void OnJumpCanceled(InputAction.CallbackContext ctx)
         {
-            if (CanControl) jumpCharge.Release();
+            if (!CanControl || !jumpCharge.IsCharging) return;
+            EndJumpCharge(jumpCharge.LiveChargeNormalized * JumpMaxChargeTime);
         }
 
         private void TryJump()

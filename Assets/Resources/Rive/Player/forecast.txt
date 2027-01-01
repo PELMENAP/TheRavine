@@ -1,0 +1,12 @@
+& Прогноз грозы: усиливается она над вами или уходит
+& Запуск: ~on storm forecast
+int before = sense(charge)
+wait 10000
+int after = sense(charge)
+if after > before
+~print гроза усиливается: {before} -> {after}
+elif after < before
+~print гроза уходит: {before} -> {after}
+else
+~print гроза стоит на месте: {after}
+end

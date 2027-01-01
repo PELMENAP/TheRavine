@@ -1,18 +1,15 @@
-using MemoryPack;
 using System;
 namespace TheRavine.Base
 {
-    [MemoryPackable]
     public partial class GlobalSettings : IEquatable<GlobalSettings>
     {
-        public int qualityLevel = (int)GraphicsPreset.Default;
+        public int qualityLevel = (int)GraphicsOptions.Initial;
         public bool enableShadows = true;
         public bool enableParticles = true;
         public bool enableProfiling = false;
         public ControlType controlType = ControlType.Personal;
 
 
-        // GPU settings
         public bool enableGrass = false;
         public bool enableGrassShadows = false;
         public int grassDensityFactor = 5;
@@ -27,24 +24,21 @@ namespace TheRavine.Base
         public float musicVolume = 1f;
         public float sfxVolume = 1f;
 
-        // MemoryPack stores members by position. Keep the original fields above in order.
+        // The legacy payload stores members by position: keep the original fields above in order.
         public int graphicsVersion;
         public ScaleChoice scale;
         public ToneChoice tone;
         public AmbientChoice ambient;
+        public string language = "";
 
         public void NormalizeGraphics()
         {
-            if (graphicsVersion == 0)
-            {
-                qualityLevel = qualityLevel <= 0 ? (int)GraphicsPreset.Low : (int)GraphicsPreset.Default;
-                graphicsVersion = GraphicsOptions.Version;
-            }
-            if ((uint)qualityLevel > (uint)GraphicsPreset.Ultra) qualityLevel = (int)GraphicsPreset.Default;
-            if ((uint)scale > (uint)ScaleChoice.Performance) scale = ScaleChoice.Preset;
-            if ((uint)tone > (uint)ToneChoice.AgX) tone = ToneChoice.Preset;
-            if ((uint)ambient > (uint)AmbientChoice.High || qualityLevel == (int)GraphicsPreset.Low)
-                ambient = AmbientChoice.Preset;
+            var options = new GraphicsOptions(this);
+            if (graphicsVersion == 0) graphicsVersion = GraphicsOptions.Version;
+            qualityLevel = (int)options.Preset;
+            scale = options.RequestedScale;
+            tone = options.RequestedTone;
+            ambient = options.RequestedAmbient;
         }
 
         public void SelectPreset(GraphicsPreset preset)
@@ -65,6 +59,7 @@ namespace TheRavine.Base
             scale = other.scale;
             tone = other.tone;
             ambient = other.ambient;
+            language = other.language ?? "";
             enableShadows = other.enableShadows;
             enableParticles = other.enableParticles;
             enableProfiling = other.enableProfiling;
@@ -93,7 +88,8 @@ namespace TheRavine.Base
         {
             if (other == null) return false;
             
-            return qualityLevel == other.qualityLevel &&
+            return language == other.language &&
+                   qualityLevel == other.qualityLevel &&
                    graphicsVersion == other.graphicsVersion &&
                    scale == other.scale && tone == other.tone && ambient == other.ambient &&
                    enableShadows == other.enableShadows &&
