@@ -13,7 +13,9 @@ namespace TheRavine.Base
         [SerializeField] private UniversalAdditionalCameraData _cameraData;
         private LaunchAttempt launch;
         [SerializeField] private GameStateMachine gameStateMachine;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
         [SerializeField] private bool isTest;
+#endif
 
         private bool _transitStarted;
         private readonly UniTaskCompletionSource stopped = new();
@@ -49,8 +51,10 @@ namespace TheRavine.Base
             }
             try
             {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
                 if (isTest && !ServiceLocator.Services.TryGet(out RavineLogger _))
                     ServiceLocator.Register(new RavineLogger(null));
+#endif
 
                 bool started = gameStateMachine.StartNetwork();
                 launch ??= LaunchGate.Owner;
@@ -59,11 +63,13 @@ namespace TheRavine.Base
                     FailLaunch();
                     return;
                 }
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
                 if (isTest)
                 {
                     InitializeAsync().Forget();
                     return;
                 }
+#endif
 
                 ServiceLocator.Players.PlayerRegistered += OnPlayerRegistered;
                 var network = NetworkManager.Singleton;
@@ -138,14 +144,14 @@ namespace TheRavine.Base
 
         public void AddCameraToStack(Camera _cameraToAdd)
         {
-            try
-            {
-                if (!_cameraData.cameraStack.Contains(_cameraToAdd)) _cameraData.cameraStack.Add(_cameraToAdd);
-            }
-            catch
+            if (_cameraToAdd == null) return;
+            var stack = _cameraData != null ? _cameraData.cameraStack : null;
+            if (stack == null)
             {
                 RavineLog.Warning("There is no camera data to add camera");
+                return;
             }
+            if (!stack.Contains(_cameraToAdd)) stack.Add(_cameraToAdd);
         }
 
         public void SwitchToMainMenu()

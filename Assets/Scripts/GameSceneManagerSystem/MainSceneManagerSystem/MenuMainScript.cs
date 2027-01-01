@@ -34,6 +34,7 @@ namespace TheRavine.Base
             if (firstVisit)
             {
                 commandLineChecked = true;
+                Debug.Log($"TheRavine {Application.version} build {Application.buildGUID} Unity {Application.unityVersion} {Application.platform} development={Debug.isDebugBuild}");
                 var request = DedicatedLaunchArgs.Read(Environment.GetCommandLineArgs(), out string world, out string error);
                 if (request != DedicatedLaunchRequest.None)
                 {
@@ -118,7 +119,7 @@ namespace TheRavine.Base
             }
 
             ShowEntrance(firstVisit);
-            UiKit.Text(menu, "THE RAVINE", "menu-title");
+            UiKit.Text(menu, $"THE RAVINE  {Application.version}", "menu-title");
             var nav = UiKit.Box(menu, "ui-row");
             var worlds = UiKit.Box(menu, "menu-page");
             var settings = UiKit.Box(menu, "menu-page");

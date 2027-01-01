@@ -77,4 +77,22 @@ public class SceneSessionTests
         Assert.AreEqual(2, b.Stops);
         Assert.AreEqual(1, c.Stops);
     }
+
+    [Test]
+    public void TenSessionsDoNotShareCancellationOrRestartStoppedServices()
+    {
+        var service = new Service();
+        var stage = new[] { service };
+        for (int i = 1; i <= 10; i++)
+        {
+            var session = new SceneSession();
+            Assert.IsTrue(session.InitializeAsync(stage, stage, stage).GetAwaiter().GetResult());
+            Assert.IsFalse(service.Token.IsCancellationRequested);
+            session.ShutdownAsync().GetAwaiter().GetResult();
+            Assert.IsTrue(service.Token.IsCancellationRequested);
+            Assert.IsFalse(session.InitializeAsync(stage, stage, stage).GetAwaiter().GetResult());
+            Assert.AreEqual(i, service.Starts);
+            Assert.AreEqual(i, service.Stops);
+        }
+    }
 }

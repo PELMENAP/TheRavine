@@ -9,7 +9,7 @@ Files and lines of `.cs` directly in the folder.
 
 | Folder | Files | Lines |
 |---|---|---|
-| `Assets/Scripts/Core` | 33 | 3418 |
+| `Assets/Scripts/Core` | 33 | 3450 |
 | `Assets/Scripts/Core/Interface` | 1 | 174 |
 | `Assets/Scripts/Core/Lighting` | 4 | 447 |
 | `Assets/Scripts/Core/Menu` | 8 | 1160 |
@@ -23,7 +23,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Core/Storage` | 7 | 1058 |
 | `Assets/Scripts/Core/Utilities` | 10 | 973 |
 | `Assets/Scripts/DialogueSystem` | 2 | 38 |
-| `Assets/Scripts/Editor` | 50 | 9735 |
+| `Assets/Scripts/Editor` | 51 | 9870 |
 | `Assets/Scripts/Editor/Menu` | 7 | 2762 |
 | `Assets/Scripts/EntitySystem` | 10 | 1449 |
 | `Assets/Scripts/EntitySystem/AI` | 19 | 4606 |
@@ -69,9 +69,9 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/Job` | 9 | 3423 |
 | `Assets/Scripts/EntitySystem/Virology` | 17 | 2572 |
 | `Assets/Scripts/GameSceneManagerSystem` | 10 | 1855 |
-| `Assets/Scripts/GameSceneManagerSystem/MainSceneManagerSystem` | 2 | 434 |
+| `Assets/Scripts/GameSceneManagerSystem/MainSceneManagerSystem` | 2 | 435 |
 | `Assets/Scripts/GameSceneManagerSystem/Menu` | 3 | 1160 |
-| `Assets/Scripts/GameSceneManagerSystem/StateMachine` | 2 | 425 |
+| `Assets/Scripts/GameSceneManagerSystem/StateMachine` | 2 | 431 |
 | `Assets/Scripts/Model/ActionsEvents` | 3 | 85 |
 | `Assets/Scripts/Model/BehavioursMap` | 6 | 215 |
 | `Assets/Scripts/Model/BehavioursMap/Aim` | 2 | 35 |
@@ -90,7 +90,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather` | 16 | 4069 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Wind` | 5 | 839 |
 | `Assets/Scripts/ObjectSystem/Map/Tools` | 3 | 3139 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration` | 35 | 7775 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration` | 35 | 7791 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkJobs` | 10 | 1286 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Collision` | 7 | 397 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator` | 7 | 1338 |
@@ -137,7 +137,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Slot` | 5 | 857 |
 | `Assets/Scripts/UI/View` | 5 | 425 |
 | `Assets/Scripts/UI/Windows` | 2 | 375 |
-| `Assets/Tests/EditMode` | 283 | 63889 |
+| `Assets/Tests/EditMode` | 284 | 64003 |
 | `Assets/Tests/EditMode/Menu` | 1 | 207 |
 | `Assets/Tests/Performance` | 1 | 56 |
 

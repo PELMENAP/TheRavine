@@ -92,10 +92,10 @@ Driver: `EntityManager.Update` in `Assets/Scripts/EntitySystem/AI/EntityManager.
 `BirdPerchIndex.cs` in the same folder. Description: `docs/map/jobs.md`.
 
 ## World
-
 | Area | File | Hot methods |
 |---|---|---|
 | Frame | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs` | `Update`, `ApplyWorldCommands` |
+| World snapshots | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldSnapshotScheduler.cs` | `Scan`, `Cancel`, `Pump`, `BuildPacket` |
 | Chunk supply | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.Window.cs`, `MapGenerator.Persistence.cs` | `SupplySimSquare`, `FlushDirty` |
 | Height and occupancy queries | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.Terrain.cs`, `MapGenerator.Objects.cs` | height sampling, `IsOccupiedAt`, `TryGetObject` |
 | Random ticks | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Ticks/RandomTickService.cs` | `Update`, `Tick`, `Dispatch`; `RandomTickJob` |

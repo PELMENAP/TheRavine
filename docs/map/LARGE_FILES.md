@@ -73,6 +73,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/Editor/StructurePresetsMenu.cs` | 522 |
 | `Assets/Scripts/EntitySystem/AI/Critters/CritterStore.cs` | 516 |
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Objects.cs` | 516 |
+| `Assets/Tests/EditMode/WorldSnapshotSchedulerTests.cs` | 514 |
 | `Assets/Tests/EditMode/ExperimentArmTests.cs` | 512 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralKernels.cs` | 510 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI/SharedHierarchicalBrain.Decide.cs` | 509 |
@@ -3005,6 +3006,47 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 474 ReleaseFuelHeat
   - 481 ClearHeldObject
   - 490 RestoreHeldObject
+
+## `Assets/Tests/EditMode/WorldSnapshotSchedulerTests.cs`
+
+- 9–514 class WorldSnapshotSchedulerTests
+  - 38 SetUp
+  - 61 TearDown
+  - 72 MakeFuel
+  - 83 Subscribe
+  - 95 Drain
+  - 102 Receive
+  - 123 Scan
+  - 125 CellOf
+  - 127 PlaceFuel
+  - 130 SensorFindsFuelAtItsWorldPosition
+  - 142 PlayerAndAgentPlacementHaveTheSameResult
+  - 164 PlayerAndAgentPickupHaveTheSameResult
+  - 186 AgentWorldEditCycleDoesNotAllocate
+  - 202 AgentPickupAndDropMatchPlayerWorldEdits
+  - 240 SubscribedChunkIsSentOnceAndUnchangedChunkQueuesNothing
+  - 252 FuelTakenByAnAgentQueuesASnapshot
+  - 270 CorpsePlacementQueuesASnapshot
+  - 284 SeveralChangesBeforeTheNextScanQueueOneSnapshotWithTheLatestState
+  - 300 ChangeOnAnotherClientsSubscriptionDoesNotQueueForAClientWithoutIt
+  - 313 UnloadedChunkIsSentAgainWhenItIsLoadedAgain
+  - 323 ChangedSubscriptionTokenForcesAFreshSnapshot
+  - 333 CancelledSubscriptionDropsTheQueuedSnapshot
+  - 343 StalledSenderReusesQueueAndSkipsPendingLookups
+  - 378 Absorb
+  - 397 FirstSnapshotCarriesHeightsAndFollowUpWithUneditedHeightsDoesNot
+  - 414 HeightEditOrNewSubscriptionSendsHeightsAgain
+  - 432 SnapshotWithoutHeightsKeepsReplicaHeightsAndAppliesObjectsAndEdits
+  - 460 SnapshotValidationStillRejectsUnknownFlagsAndTruncatedPayloads
+  - 480 ByteBudgetSharesFramesFairlyAndDeliversEveryQueuedChunk
+  - 11–21 class TestMotor
+    - 13 Position
+    - 14 BindSlot
+    - 15 BeginMove
+    - 16 BeginMove
+    - 19 DrainEnergy
+    - 20 Stop
+  - 369–376 class Receiver
 
 ## `Assets/Tests/EditMode/ExperimentArmTests.cs`
 

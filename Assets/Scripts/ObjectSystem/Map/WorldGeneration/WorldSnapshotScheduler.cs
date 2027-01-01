@@ -90,7 +90,16 @@ namespace TheRavine.Generator
         {
             if (!_clients.TryGetValue(client, out Client state)) return;
             state.Sent.Remove(chunk);
-            state.Queued.Remove(chunk);
+            if (!state.Queued.Remove(chunk) || state.Pending.Count <= 2 * state.Queued.Count) return;
+
+            // Bound cancelled entries even when the sender is stalled. Keep the first
+            // position of each live key, as Begin would after a cancel and resubscribe.
+            for (int i = state.Pending.Count; i > 0; i--)
+            {
+                long key = state.Pending.Dequeue();
+                if (state.Queued.Remove(key)) state.Pending.Enqueue(key);
+            }
+            foreach (long key in state.Pending) state.Queued.Add(key);
         }
 
         public void ChunkUnloaded(long chunk)
@@ -104,6 +113,8 @@ namespace TheRavine.Generator
             int queued = 0;
             foreach (var item in subscriptions)
             {
+                // Begin loads the latest version when the queued request is served.
+                if (state.Queued.Count != 0 && state.Queued.Contains(item.Key)) continue;
                 ChunkData chunk = _lookup(item.Key);
                 if (chunk == null) continue;
                 if (state.Sent.TryGetValue(item.Key, out Sent sent) && sent.Version == chunk.Version) continue;

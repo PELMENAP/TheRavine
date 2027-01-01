@@ -340,6 +340,30 @@ public class WorldSnapshotSchedulerTests
         Assert.AreEqual(0, _scheduler.PendingCount(Client));
     }
 
+    [Test]
+    public void StalledSenderReusesQueueAndSkipsPendingLookups()
+    {
+        int lookups = 0;
+        var scheduler = new WorldSnapshotScheduler(key => { lookups++; return _chunk; },
+            key => _chunk, (client, key) => 1UL);
+        scheduler.AddClient(Client);
+        scheduler.Request(Client, _key);
+        var subscriptions = new Dictionary<long, ulong> { [_key] = 1 };
+        AllocationAssert.Zero(() =>
+        {
+            scheduler.Request(Client, _key + 1);
+            scheduler.Cancel(Client, _key + 1);
+            scheduler.Request(Client, _key + 2);
+            scheduler.Cancel(Client, _key + 2);
+            scheduler.Scan(Client, subscriptions);
+        }, 200, "stalled snapshot queue");
+        Assert.AreEqual(0, lookups);
+        Assert.AreEqual(1, scheduler.PendingCount(Client));
+        Assert.Greater(scheduler.BuildPacket(Client, _packet), 0);
+        Assert.IsTrue(scheduler.WasSent(Client, _key));
+        scheduler.Clear();
+    }
+
     private const int HeightBytes = ChunkData.TerrainCells * sizeof(float);
 
     private sealed class Receiver

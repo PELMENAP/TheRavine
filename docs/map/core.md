@@ -107,10 +107,10 @@ Tests: `Assets/Tests/EditMode/ServiceContainerTests.cs`, `Assets/Tests/EditMode/
 ## Input
 
 - `Assets/Scripts/Core/UiFocus.cs` tracks interaction owners, Escape consumption and gameplay-only layers. The fader owns input until removal.
-
 - `UiLayer` owns the document and panel assets. `UiKit` builds controls. `Assets/Scripts/Core/UiStyle.cs` supplies styles and checks pointer hits on attached panels for `CameraInputController`.
 - Tools/Ravine/UI/Migrate to UI Toolkit (`Assets/Scripts/Editor/UiToolkitMigration.cs`) moves controllers, reconnects services and removes unused UI prefabs.
 - `MenuMainScript` builds the world list, global settings and `NetworkUIController`. Only a loaded world can start a server.
+- Desktop builds and startup validation use `Assets/Scripts/Editor/ReleaseBuild.cs` and `tools/release.py`. See [RELEASE.md](../RELEASE.md).
 - `WorldManagerUI` saves the last local launch UUID in PlayerPrefs (`ravine.lastPlayedWorld`). Without the key it uses the newest player save. `WorldItemUI` supplies metadata from the world list.
 - `UiKit.Scroll` updates its thumb on geometry and scrolling. `SlavicMotifs` draws point-filtered tiles on pixel boundaries and samples a seasonal tint from `SeasonClockSource` during world sessions.
 - `MenuMainScript` uses `titleLogo` or the two birds in `Assets/Scripts/Core/RavineMark.cs`. The primary action shows the saved world when available.

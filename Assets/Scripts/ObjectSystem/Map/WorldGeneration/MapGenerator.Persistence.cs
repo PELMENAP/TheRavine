@@ -60,6 +60,7 @@ namespace TheRavine.Generator
         }
 
         private readonly List<ChunkCapture> capturedChunks = new();
+        private readonly List<ChunkStore.Capture> checkpointBatch = new();
         private readonly ChunkImages checkpointImages = new();
         private static readonly ProfilerMarker CheckpointMarker = new("MapGenerator.CaptureChunks");
 
@@ -71,7 +72,8 @@ namespace TheRavine.Generator
             if (stage == null) SaveExplored();
             else if (explored != null) explored.Stage(stage, seed, boundRegistry);
 
-            var batch = new List<ChunkStore.Capture>();
+            var batch = checkpointBatch;
+            batch.Clear();
             capturedChunks.Clear();
             checkpointImages.Clear();
             using (CheckpointMarker.Auto())
@@ -105,6 +107,9 @@ namespace TheRavine.Generator
             finally
             {
                 await UniTask.SwitchToMainThread();
+                // Only the ledger is needed for deferred acknowledgement.
+                batch.Clear();
+                checkpointImages.Clear();
                 if (stage == null) ChunkCaptureLedger.Acknowledge(capturedChunks, committed, LiveChunk);
                 else if (boundRegistry != null)
                 {

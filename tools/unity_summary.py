@@ -39,21 +39,41 @@ def verify(root, output):
         raise ValueError("EditMode run did not pass")
     if counts["passed"] < 1 or root.find(".//test-case[@result='Passed']") is None:
         raise ValueError("No passing EditMode test cases found")
+    cases = root.findall(".//test-case")
+    if (counts["skipped"] or counts["inconclusive"] or counts["passed"] != len(cases)
+            or any(case.get("result") != "Passed" for case in cases)):
+        raise ValueError("Incomplete EditMode verification (skipped, inconclusive or inconsistent results)")
+
+
+def require_release_cases(root):
+    required = {
+        "ReleaseBuildTests.ProductionScenesHavePublicStartupAndMenuResources",
+        "ReleaseBuildTests.RejectsWrongVersionSceneOrderAndDevelopmentFlags",
+        "SceneSessionTests.TenSessionsDoNotShareCancellationOrRestartStoppedServices",
+        "ChunkCaptureLedgerTests.ReusedImagesCanBeClearedBeforeDeferredAcknowledgement",
+        "WorldSnapshotSchedulerTests.StalledSenderReusesQueueAndSkipsPendingLookups",
+    }
+    missing = required.difference(case.get("fullname") for case in root.iter("test-case"))
+    if missing:
+        raise ValueError("Missing release tests: " + ", ".join(sorted(missing)))
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("path")
     parser.add_argument("--editmode", action="store_true", help="verify XML and write a GitHub step summary when available")
+    parser.add_argument("--release", action="store_true", help="require release regression cases in EditMode XML")
     args = parser.parse_args()
     try:
-        if args.editmode:
+        if args.editmode or args.release:
             root = ET.parse(args.path).getroot()
             if os.getenv("GITHUB_STEP_SUMMARY"):
                 with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as output:
                     verify(root, output)
             else:
                 verify(root, sys.stdout)
+            if args.release:
+                require_release_cases(root)
         else:
             with open(args.path, encoding="utf-8-sig", errors="replace") as log:
                 summarize(log)

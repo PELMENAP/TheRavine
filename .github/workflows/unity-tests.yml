@@ -4,6 +4,8 @@ on:
   push:
     branches:
       - "claude/**"
+      - "main"
+      - "release/**"
   workflow_dispatch:
 
 concurrency:
@@ -56,7 +58,7 @@ jobs:
           artifactsPath: ${{ env.RESULTS }}
       - name: Verify EditMode results
         if: always() && !cancelled()
-        run: python3 tools/unity_summary.py --editmode "$RESULTS/editmode-results.xml"
+        run: python3 tools/unity_summary.py --editmode --release "$RESULTS/editmode-results.xml"
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@v4
@@ -64,3 +66,53 @@ jobs:
           name: editmode-results
           path: ${{ env.RESULTS }}
           if-no-files-found: error
+
+  player:
+    needs: license
+    if: needs.license.outputs.present == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build production Linux IL2CPP Player
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          unityVersion: auto
+          customImage: unityci/editor:ubuntu-6000.7.1f1-linux-il2cpp-4
+          targetPlatform: StandaloneLinux64
+          versioning: None
+          buildMethod: ReleaseBuild.Run
+      - run: python3 tools/release.py linux build/artifacts --ci-package
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TheRavine-0.2.0-linux-x64
+          path: build/artifacts/
+          if-no-files-found: error
+
+  tooling:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/verify.py docs
+      - run: python3 -m unittest discover -s tools
+
+  unity-gate:
+    needs: [license, editmode, player, tooling]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require actual EditMode and production Player verification
+        env:
+          LICENSE_PRESENT: ${{ needs.license.outputs.present }}
+          TESTS: ${{ needs.editmode.result }}
+          PLAYER: ${{ needs.player.result }}
+          TOOLING: ${{ needs.tooling.result }}
+        run: |
+          echo "Unity license present = $LICENSE_PRESENT, EditMode = $TESTS, Linux Player = $PLAYER, tooling = $TOOLING" >> "$GITHUB_STEP_SUMMARY"
+          if [[ "$LICENSE_PRESENT" != true || "$TESTS" != success || "$PLAYER" != success || "$TOOLING" != success ]]; then
+            echo "::error::Unity verification incomplete or failed. Release blocked."
+            exit 1
+          fi

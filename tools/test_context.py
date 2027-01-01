@@ -39,6 +39,18 @@ class ContextTests(unittest.TestCase):
         ET.SubElement(root, "test-case", result="Passed")
         unity_summary.verify(root, io.StringIO())
 
+    def test_release_requires_discovery_of_regressions(self):
+        root = ET.fromstring('<test-run result="Passed" passed="1"><test-case result="Passed"/></test-run>')
+        with self.assertRaisesRegex(ValueError, "ReleaseBuildTests"):
+            unity_summary.require_release_cases(root)
+
+    def test_partial_run_cannot_pass(self):
+        for result in ("Skipped", "Inconclusive"):
+            root = ET.fromstring('<test-run result="Passed" passed="1"><test-case result="Passed"/></test-run>')
+            ET.SubElement(root, "test-case", result=result)
+            with self.assertRaises(ValueError):
+                unity_summary.verify(root, io.StringIO())
+
     def test_failed_case_overrides_inconsistent_totals(self):
         root = ET.fromstring('<test-run result="Passed" passed="1"><test-case result="Passed"/></test-run>')
         ET.SubElement(root, "test-case", result="Failed", fullname="Example.Run")
