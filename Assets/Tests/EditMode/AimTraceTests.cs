@@ -8,6 +8,7 @@ using TheRavine.ObjectControl;
 using Unity.Mathematics;
 using UnityEngine;
 
+[Category("Core")]
 public class AimTraceTests
 {
     [Test]

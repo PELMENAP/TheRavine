@@ -4,6 +4,7 @@ using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
 
+[Category("Core")]
 public class SkillInputTests
 {
     private SimulationRules _rules;

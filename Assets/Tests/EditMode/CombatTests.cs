@@ -3,6 +3,7 @@ using Unity.Mathematics;
 
 using TheRavine.EntityControl;
 
+[Category("Core")]
 public class CombatTests
 {
     private SimulationRules _rules;

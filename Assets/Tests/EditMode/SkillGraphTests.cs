@@ -3,6 +3,7 @@ using Unity.Collections;
 using Unity.Mathematics;
 using UnityEngine;
 
+[Category("Core")]
 public class SkillGraphTests
 {
     private SimulationRules _rules;
@@ -91,12 +92,27 @@ public class SkillGraphTests
         Assert.IsTrue(_atlas.Validate(out string error), error);
     }
 
-    [Test]
-    public void ProfilesRemainBoundedAndFirstLinkArrivesAtFour()
+    private SimulationRules.RulesFrame ReferenceEdgeCosts()
     {
-        ref readonly var f = ref SimulationRules.Frame;
+        using var settings = new UnityEditor.SerializedObject(_rules);
+        settings.FindProperty("skillPhiRefLevel").floatValue = 3f;
+        settings.FindProperty("skillEdgeCostScale").floatValue = 0.6f;
+        settings.FindProperty("skillEdgeCostExp").floatValue = 1.1f;
+        settings.ApplyModifiedPropertiesWithoutUndo();
+        return new SimulationRules.RulesFrame(_rules);
+    }
+
+    [Test, Category("Regression")]
+    public void ReferenceCostsGrantTheFirstLinkAtFour()
+    {
+        var f = ReferenceEdgeCosts();
         Assert.AreEqual(0, SkillGraphMath.Earned(SkillGraphMath.PhiTerm(3f, in f), in f));
         Assert.AreEqual(1, SkillGraphMath.Earned(SkillGraphMath.PhiTerm(4f, in f), in f));
+    }
+
+    [Test, Category("Balance")]
+    public void SkillProfilesRemainBounded()
+    {
         foreach (float level in new[] { 0f, 10f, 50f, 100f, 1000f })
         {
             float combined = 1f;
@@ -383,10 +399,10 @@ public class SkillGraphTests
         Assert.GreaterOrEqual(SkillGraphMath.Talent(new float2(1f, 1f), new float2(0f, 0f), 255, t.TreeDiameter, in f), f.SkillTalentMin - 1e-6f);
     }
 
-    [Test]
-    public void SixtyFourSkillsAtPeakOneEarnNoEdgePoints()
+    [Test, Category("Regression")]
+    public void SixtyFourSkillsAtPeakOneEarnEightPointsAtReferenceCosts()
     {
-        ref readonly var f = ref SimulationRules.Frame;
+        var f = ReferenceEdgeCosts();
         var peaks = new NativeArray<float>(64, Allocator.Temp);
         try
         {
@@ -540,6 +556,7 @@ public class SkillGraphTests
     }
 
     [Test]
+    [Category("Performance")]
     public void AddXpNeverAllocates()
     {
         var t = Topology(_atlas);

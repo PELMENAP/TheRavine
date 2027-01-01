@@ -4,6 +4,7 @@ using Unity.Collections;
 using Unity.Mathematics;
 using TheRavine.Generator;
 
+[Category("Core")]
 public class CloudFieldTests
 {
     private const float Radius = 10000f;
@@ -170,6 +171,7 @@ public class CloudFieldTests
     }
 
     [Test]
+    [Category("Performance")]
     public void RebuildingDoesNotAllocate()
     {
         using var field = new CloudField(Radius, Storms, _shapes);

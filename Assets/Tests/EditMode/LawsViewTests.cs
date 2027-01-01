@@ -5,6 +5,7 @@ using TheRavine.EntitySystem.AI.Codex;
 using TheRavine.UI.Hints;
 using TheRavine.UI.Laws;
 
+[Category("Core")]
 public class LawsViewTests : RussianUiTests
 {
     [Test]

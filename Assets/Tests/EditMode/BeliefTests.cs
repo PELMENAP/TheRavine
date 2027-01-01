@@ -5,6 +5,7 @@ using System.Reflection;
 using NUnit.Framework;
 using Unity.Mathematics;
 
+[Category("Core")]
 public class BeliefTests
 {
     private const byte Const = KnowledgeMath.OpConst, Var = KnowledgeMath.OpVar, Add = KnowledgeMath.OpAdd, Mul = KnowledgeMath.OpMul;
@@ -240,6 +241,7 @@ public class BeliefTests
     }
 
     [Test]
+    [Category("Performance")]
     public void ObserveAndSearchWithABeliefAllocateNothing()
     {
         var system = new KnowledgeSystem(2);

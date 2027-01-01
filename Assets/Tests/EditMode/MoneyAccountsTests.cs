@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using Random = System.Random;
 
+[Category("Core")]
 public class MoneyAccountsTests
 {
     private const int Player = -1;
@@ -51,6 +52,7 @@ public class MoneyAccountsTests
     }
 
     [Test]
+    [Category("Fuzz")]
     public void TheStockEqualsMintPlusJoinMinusLeaveAfterRandomOperations()
     {
         var accounts = new MoneyAccounts();

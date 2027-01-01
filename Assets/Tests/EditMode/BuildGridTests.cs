@@ -2,6 +2,7 @@ using NUnit.Framework;
 using TheRavine.Extensions;
 using TheRavine.Generator;
 
+[Category("Core")]
 public class BuildGridTests
 {
     private const int Last = MapGenerator.BuildSide - 1;

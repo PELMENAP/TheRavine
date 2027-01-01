@@ -10,23 +10,23 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 2317 |
 | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 1976 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/FarObjectRenderer.cs` | 1797 |
-| `Assets/Tests/EditMode/ItemDescriberTests.cs` | 1552 |
-| `Assets/Tests/EditMode/PopulationCheckpointTests.cs` | 1194 |
+| `Assets/Tests/EditMode/ItemDescriberTests.cs` | 1556 |
+| `Assets/Tests/EditMode/PopulationCheckpointTests.cs` | 1195 |
 | `Assets/Scripts/EntitySystem/AI/Critters/CritterSystem.cs` | 1026 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereSystem.cs` | 945 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 938 |
-| `Assets/Tests/EditMode/CellTests.cs` | 934 |
+| `Assets/Tests/EditMode/CellTests.cs` | 936 |
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs` | 931 |
 | `Assets/Scripts/EntitySystem/AI/Population/ColonyPopulation.cs` | 898 |
 | `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 869 |
 | `Assets/Scripts/EntitySystem/Virology/VirologyComponent.cs` | 859 |
-| `Assets/Tests/EditMode/PlayerLineageTests.cs` | 852 |
+| `Assets/Tests/EditMode/PlayerLineageTests.cs` | 856 |
 | `Assets/Scripts/UI/Inventory/UIInventory.cs` | 835 |
 | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 807 |
-| `Assets/Tests/EditMode/BiosphereBatchTests.cs` | 802 |
+| `Assets/Tests/EditMode/BiosphereBatchTests.cs` | 804 |
+| `Assets/Tests/EditMode/SoundIntakeTests.cs` | 801 |
 | `Assets/Scripts/EntitySystem/Economy/CaravanTrade.cs` | 796 |
 | `Assets/Scripts/Terminal/Rive/Core/RiveParser.cs` | 796 |
-| `Assets/Tests/EditMode/SoundIntakeTests.cs` | 796 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron/DelayedPerceptron.cs` | 765 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere/CellTickJob.cs` | 755 |
 | `Assets/Scripts/Editor/RemainsMeshBuilder.cs` | 750 |
@@ -34,30 +34,30 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/Core/Rendering/VisibilityConfig.cs` | 725 |
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs` | 724 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 715 |
-| `Assets/Tests/EditMode/PlayerSkillGraphTests.cs` | 713 |
+| `Assets/Tests/EditMode/PlayerSkillGraphTests.cs` | 715 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs` | 707 |
 | `Assets/Scripts/Editor/HeadlessSimulation.cs` | 699 |
 | `Assets/Scripts/EntitySystem/Economy/TransitNetwork.cs` | 697 |
 | `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs` | 695 |
-| `Assets/Tests/EditMode/RiveInterpreterSecurityTests.cs` | 690 |
+| `Assets/Tests/EditMode/RiveInterpreterSecurityTests.cs` | 691 |
 | `Assets/Scripts/EntitySystem/Economy/WorldEconomy.cs` | 671 |
-| `Assets/Tests/EditMode/SoilGroundTests.cs` | 655 |
-| `Assets/Tests/EditMode/SparseSchedulingTests.cs` | 653 |
+| `Assets/Tests/EditMode/SoilGroundTests.cs` | 660 |
+| `Assets/Tests/EditMode/SparseSchedulingTests.cs` | 656 |
+| `Assets/Tests/EditMode/SkillGraphTests.cs` | 652 |
 | `Assets/Scripts/Editor/Menu/MenuEnvironmentMeshBuilder.cs` | 651 |
 | `Assets/Scripts/EntitySystem/AI/Population/TransitViews.cs` | 651 |
 | `Assets/Scripts/Editor/Menu/MenuLandscapeCaptureWindow.cs` | 642 |
 | `Assets/Scripts/ObjectSystem/Particles/ParticlePool.cs` | 641 |
+| `Assets/Tests/EditMode/WillTests.cs` | 641 |
 | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 637 |
-| `Assets/Tests/EditMode/WillTests.cs` | 637 |
-| `Assets/Tests/EditMode/SkillGraphTests.cs` | 635 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkStore.cs` | 625 |
-| `Assets/Tests/EditMode/AgentRowsLifecycleTests.cs` | 614 |
+| `Assets/Tests/EditMode/AgentRowsLifecycleTests.cs` | 617 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/EndlessObjects.cs` | 607 |
-| `Assets/Tests/EditMode/ChunkStoreTests.cs` | 593 |
+| `Assets/Tests/EditMode/ChunkStoreTests.cs` | 595 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherView.cs` | 592 |
+| `Assets/Tests/EditMode/CritterLifecycleTests.cs` | 589 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 587 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 587 |
-| `Assets/Tests/EditMode/CritterLifecycleTests.cs` | 586 |
 | `Assets/Scripts/SFX/Audio/AudioService.cs` | 565 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 564 |
 | `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | 563 |
@@ -72,16 +72,18 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/AI/Colony/ColonyState.cs` | 530 |
 | `Assets/Scripts/EntitySystem/AI/Codex/WorldCodexService.cs` | 524 |
 | `Assets/Scripts/Editor/StructurePresetsMenu.cs` | 522 |
+| `Assets/Tests/EditMode/WorldSnapshotSchedulerTests.cs` | 518 |
 | `Assets/Scripts/EntitySystem/AI/Critters/CritterStore.cs` | 516 |
-| `Assets/Tests/EditMode/WorldSnapshotSchedulerTests.cs` | 514 |
-| `Assets/Tests/EditMode/FoodWebTests.cs` | 513 |
-| `Assets/Tests/EditMode/HandleThingsTests.cs` | 513 |
-| `Assets/Tests/EditMode/ExperimentArmTests.cs` | 512 |
+| `Assets/Tests/EditMode/FoodWebTests.cs` | 515 |
+| `Assets/Tests/EditMode/HandleThingsTests.cs` | 515 |
+| `Assets/Tests/EditMode/ExperimentArmTests.cs` | 514 |
+| `Assets/Tests/EditMode/SkillGraphAgentTests.cs` | 512 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralKernels.cs` | 510 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI/SharedHierarchicalBrain.Decide.cs` | 509 |
-| `Assets/Tests/EditMode/SkillGraphAgentTests.cs` | 509 |
-| `Assets/Tests/EditMode/CritterInteractionTests.cs` | 504 |
-| `Assets/Tests/EditMode/WorldCommandBufferTests.cs` | 503 |
+| `Assets/Tests/EditMode/CritterInteractionTests.cs` | 506 |
+| `Assets/Tests/EditMode/WorldCommandBufferTests.cs` | 506 |
+| `Assets/Tests/EditMode/SpatialMemoryTests.cs` | 502 |
+| `Assets/Tests/EditMode/WorldCodexServiceTests.cs` | 501 |
 
 ## `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs`
 
@@ -470,129 +472,129 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Tests/EditMode/ItemDescriberTests.cs`
 
-- 9–560 class ItemDescriberTests
-  - 17 SetUp
-  - 24 MakeFacet
-  - 43 MakeLore
-  - 69 Observer
-  - 82 Describer
-  - 88 Describe
-  - 94 Sentences
-  - 102 PhrasesOf
-  - 121 ExpertDescriptionContainsOnlyKnownPhrases
-  - 133 LaymanDescriptionNeverContainsAKnownPhrase
-  - 146 WonderPhraseStandsAloneAsItsOwnSentence
-  - 153 SameObserverGetsTheSameTextAndAnotherMayDiffer
-  - 169 AtMostThreeSentencesAndNoMarkupForEveryTier
-  - 193 ItemWithoutUsableFacetsReturnsEmpty
-  - 216 TiersFollowTheOldThresholds
-  - 231 KnowledgePlanFollowsTheExpertiseTier
-  - 249 DryDoubtEndsWithTheImpressionAndNeverHedges
-  - 257 HintDoubtHedgesKnownAndAddsTheImpression
-  - 264 HintDoubtHedgesPartialToo
-  - 272 QuestionDoubtEndsWithThePurposeQuestionFromTheTopFacet
-  - 279 QuestionDoubtFallsBackToAGenericPurposeQuestion
-  - 288 LowDoubtEndsWithAnExistentialQuestion
-  - 295 EmptyLevelStepsDownInOrder
-  - 309 FacetWithNothingIsSkippedAndTheNextOneIsUsed
-  - 321 WonderOnlyFacetGivesTheNameThenTheQuestion
-  - 334 ArticleFollowsNumberAndFirstLetter
-  - 343 RumorGetsASourceButNeverAHedge
-  - 352 RumorSourceIsSkippedForSaidTo
-  - 362 RumorAsTheSecondFactGetsASourceToo
-  - 370 ImpressionUsesTheObserversLens
-  - 378 NoImpressionMeansNoTail
-  - 390 MissingLensLabelFallsBackToANeutralLabel
-  - 401 ReadsTheTextAsDataWhenTheItemNameIsHostile
-  - 449 JsonFor
-  - 456 RepositoryParsesValidJson
-  - 470 RepositoryReturnsFalseForMissingId
-  - 478 RepositoryRejectsInvalidJsonWithoutThrowing
-  - 490 RepositoryRejectsDataThatFailsValidation
-  - 506 RepositoryRejectsAFileWhoseIdDiffersFromItsName
-  - 517 RepositoryRemembersMissingItems
-  - 529 RepositoryEvictsTheOldestWhenFull
-  - 548 RepositoryNeverAsksTheSourceForAnUnsafeId
-  - 109–119 class FixedKnowledge
-    - 113 FixedKnowledge
-    - 118 Get
-  - 412–447 class InMemorySource
-    - 419 TryLoad
-    - 425 TryLoadGroup
-    - 432 TryLoadIndex
-- 562–1553 class ItemLoreValidatorTests
-  - 567 SetUp
-  - 574 Run
-  - 581 ExpectError
+- 9–561 class ItemDescriberTests
+  - 18 SetUp
+  - 25 MakeFacet
+  - 44 MakeLore
+  - 70 Observer
+  - 83 Describer
+  - 89 Describe
+  - 95 Sentences
+  - 103 PhrasesOf
+  - 122 ExpertDescriptionContainsOnlyKnownPhrases
+  - 134 LaymanDescriptionNeverContainsAKnownPhrase
+  - 147 WonderPhraseStandsAloneAsItsOwnSentence
+  - 154 SameObserverGetsTheSameTextAndAnotherMayDiffer
+  - 170 AtMostThreeSentencesAndNoMarkupForEveryTier
+  - 194 ItemWithoutUsableFacetsReturnsEmpty
+  - 217 TiersFollowTheOldThresholds
+  - 232 KnowledgePlanFollowsTheExpertiseTier
+  - 250 DryDoubtEndsWithTheImpressionAndNeverHedges
+  - 258 HintDoubtHedgesKnownAndAddsTheImpression
+  - 265 HintDoubtHedgesPartialToo
+  - 273 QuestionDoubtEndsWithThePurposeQuestionFromTheTopFacet
+  - 280 QuestionDoubtFallsBackToAGenericPurposeQuestion
+  - 289 LowDoubtEndsWithAnExistentialQuestion
+  - 296 EmptyLevelStepsDownInOrder
+  - 310 FacetWithNothingIsSkippedAndTheNextOneIsUsed
+  - 322 WonderOnlyFacetGivesTheNameThenTheQuestion
+  - 335 ArticleFollowsNumberAndFirstLetter
+  - 344 RumorGetsASourceButNeverAHedge
+  - 353 RumorSourceIsSkippedForSaidTo
+  - 363 RumorAsTheSecondFactGetsASourceToo
+  - 371 ImpressionUsesTheObserversLens
+  - 379 NoImpressionMeansNoTail
+  - 391 MissingLensLabelFallsBackToANeutralLabel
+  - 402 ReadsTheTextAsDataWhenTheItemNameIsHostile
+  - 450 JsonFor
+  - 457 RepositoryParsesValidJson
+  - 471 RepositoryReturnsFalseForMissingId
+  - 479 RepositoryRejectsInvalidJsonWithoutThrowing
+  - 491 RepositoryRejectsDataThatFailsValidation
+  - 507 RepositoryRejectsAFileWhoseIdDiffersFromItsName
+  - 518 RepositoryRemembersMissingItems
+  - 530 RepositoryEvictsTheOldestWhenFull
+  - 549 RepositoryNeverAsksTheSourceForAnUnsafeId
+  - 110–120 class FixedKnowledge
+    - 114 FixedKnowledge
+    - 119 Get
+  - 413–448 class InMemorySource
+    - 420 TryLoad
+    - 426 TryLoadGroup
+    - 433 TryLoadIndex
+- 563–1557 class ItemLoreValidatorTests
+  - 569 SetUp
+  - 576 Run
+  - 583 ExpectError
 
 ## `Assets/Tests/EditMode/PopulationCheckpointTests.cs`
 
-- 12–1194 class PopulationCheckpointTests
-  - 16 Example
-  - 42 FuelSitesRoundTripAndRejectInvalidAmounts
-  - 57 PersonalGeographyRoundTripsAndRejectsTruncation
-  - 83 MuteInfoLogs
-  - 90 Clean
-  - 98 MissingPopulatedAndEmptyAreDistinct
-  - 120 EveryColonyArmSurvivesTheRoundTrip
-  - 135 UnknownColonyArmIsRejectedOnLoad
-  - 147 StressStateSurvivesTheRoundTrip
-  - 160 HelpLogSurvivesTheRoundTripAndAgentsWithoutEntriesStayEmpty
-  - 182 HeldObjectSurvivesCheckpointAndInvalidStockIsRejected
-  - 200 ExampleWithHeldFood
-  - 219 HeldFoodKeepsItsStateInTheCheckpoint
-  - 236 AVersion7CheckpointLoadsWithNoStateOfHeldFood
-  - 273 DropNewGenes
-  - 280 LargeBuildSiteKeepsItsCellCountAndNextIndex
-  - 306 Version12BuildSiteReadsSingleByteCounts
-  - 349 DropCraft
-  - 357 DropRecipes
-  - 359 TheRecipesOfAColonyAreKeptAndAVersion10CheckpointLoadsWithNone
-  - 382 TheQualityOfAHeldThingAndTheBestMatchesAreKeptAndAVersion11CheckpointLoadsWithNone
-  - 414 AnImpossibleQualityIsRejected
-  - 426 AssertOldGenesKept
-  - 434 AVersion8CheckpointLoadsWithNeutralNewGenes
-  - 463 AVersion9CheckpointLoadsWithoutFormulas
-  - 484 ExampleWithBelief
-  - 493 RoundTrip
-  - 501 ABeliefPredictsTheSameAfterTheRoundTrip
-  - 522 ACorruptedBeliefIsDroppedAndTheAgentLoads
-  - 541 ANodeCountBeyondTheLimitIsRefusedBeforeReading
-  - 561 RefusesInvalidHeldFood
-  - 573 MateYoungerThanChildIsRefused
-  - 581 RefusesInvalidHelpEntries
-  - 595 TruncatedHelpRecordsAreRefused
-  - 606 RefusesInvalidStressState
-  - 619 OlderVersionsAreRefusedWhole
-  - 634 EveryCrossoverModeSurvivesTheRoundTrip
-  - 649 UnknownCrossoverModeIsRejectedOnLoad
-  - 661 GenesOfTheOldShapeAreRefused
-  - 669 InvalidReplacementPreservesPreviousCheckpoint
-  - 685 RefusesCorruptHeaderBeforeReadingRecords
-  - 701 ChecksSceneCapacityAndGeneRangesBeforeRegistration
-  - 711 ProfileSessionsBelongToWorldAndFlushBeforeSwitch
-  - 743 OrderedCheckpointsAndSwitchKeepTheOwningWorld
-  - 776 DedicatedLaunchRequiresTheSameLoadedWorldThroughActivation
-  - 806 ReturningToMenuReleasesWorldButKeepsCatalogueAndAutosaveOwner
-  - 836 PeriodicSaveCapturesAndDisposedOwnerCannotPublish
-  - 873 CorruptCheckpointFailsWorldLoadAndKeepsBytes
-  - 889 WorldCaptureDetachesInventoryCacheAndReadsPreviousSchema
-  - 904 CancelledCaptureDrainsBeforeFinalSaveEvenWithIntervalZero
-  - 933 ReplicaNeverCapturesAndFailedExitResumesAutosave
-  - 961 ExpectFailure
-  - 964 StarterRetryAndInterruptedPublicationRecoverOneGeneration
-  - 1001 RenameRollbackKeepsSourceAndNeverConsumesDestination
-  - 1045 TenSessionsAlternateWorldsWithoutSharingCapturesOrPopulation
-  - 1090 ExitCancelsRunningAutosaveAndCapturesLatestState
-  - 1119 FailedCreateAndDeleteDoNotPublishPartialCatalogue
-  - 1177 VersionSixteenPreservesDirectedConnectionRecords
-  - 1146–1175 class MemoryStorage
-    - 1153 PauseNextWrite
-    - 1154 Resume
-    - 1156 SaveAsync
-    - 1167 LoadAsync
-    - 1169 ExistsAsync
-    - 1170 DeleteAsync
+- 12–1195 class PopulationCheckpointTests
+  - 17 Example
+  - 43 FuelSitesRoundTripAndRejectInvalidAmounts
+  - 58 PersonalGeographyRoundTripsAndRejectsTruncation
+  - 84 MuteInfoLogs
+  - 91 Clean
+  - 99 MissingPopulatedAndEmptyAreDistinct
+  - 121 EveryColonyArmSurvivesTheRoundTrip
+  - 136 UnknownColonyArmIsRejectedOnLoad
+  - 148 StressStateSurvivesTheRoundTrip
+  - 161 HelpLogSurvivesTheRoundTripAndAgentsWithoutEntriesStayEmpty
+  - 183 HeldObjectSurvivesCheckpointAndInvalidStockIsRejected
+  - 201 ExampleWithHeldFood
+  - 220 HeldFoodKeepsItsStateInTheCheckpoint
+  - 237 AVersion7CheckpointLoadsWithNoStateOfHeldFood
+  - 274 DropNewGenes
+  - 281 LargeBuildSiteKeepsItsCellCountAndNextIndex
+  - 307 Version12BuildSiteReadsSingleByteCounts
+  - 350 DropCraft
+  - 358 DropRecipes
+  - 360 TheRecipesOfAColonyAreKeptAndAVersion10CheckpointLoadsWithNone
+  - 383 TheQualityOfAHeldThingAndTheBestMatchesAreKeptAndAVersion11CheckpointLoadsWithNone
+  - 415 AnImpossibleQualityIsRejected
+  - 427 AssertOldGenesKept
+  - 435 AVersion8CheckpointLoadsWithNeutralNewGenes
+  - 464 AVersion9CheckpointLoadsWithoutFormulas
+  - 485 ExampleWithBelief
+  - 494 RoundTrip
+  - 502 ABeliefPredictsTheSameAfterTheRoundTrip
+  - 523 ACorruptedBeliefIsDroppedAndTheAgentLoads
+  - 542 ANodeCountBeyondTheLimitIsRefusedBeforeReading
+  - 562 RefusesInvalidHeldFood
+  - 574 MateYoungerThanChildIsRefused
+  - 582 RefusesInvalidHelpEntries
+  - 596 TruncatedHelpRecordsAreRefused
+  - 607 RefusesInvalidStressState
+  - 620 OlderVersionsAreRefusedWhole
+  - 635 EveryCrossoverModeSurvivesTheRoundTrip
+  - 650 UnknownCrossoverModeIsRejectedOnLoad
+  - 662 GenesOfTheOldShapeAreRefused
+  - 670 InvalidReplacementPreservesPreviousCheckpoint
+  - 686 RefusesCorruptHeaderBeforeReadingRecords
+  - 702 ChecksSceneCapacityAndGeneRangesBeforeRegistration
+  - 712 ProfileSessionsBelongToWorldAndFlushBeforeSwitch
+  - 744 OrderedCheckpointsAndSwitchKeepTheOwningWorld
+  - 777 DedicatedLaunchRequiresTheSameLoadedWorldThroughActivation
+  - 807 ReturningToMenuReleasesWorldButKeepsCatalogueAndAutosaveOwner
+  - 837 PeriodicSaveCapturesAndDisposedOwnerCannotPublish
+  - 874 CorruptCheckpointFailsWorldLoadAndKeepsBytes
+  - 890 WorldCaptureDetachesInventoryCacheAndReadsPreviousSchema
+  - 905 CancelledCaptureDrainsBeforeFinalSaveEvenWithIntervalZero
+  - 934 ReplicaNeverCapturesAndFailedExitResumesAutosave
+  - 962 ExpectFailure
+  - 965 StarterRetryAndInterruptedPublicationRecoverOneGeneration
+  - 1002 RenameRollbackKeepsSourceAndNeverConsumesDestination
+  - 1046 TenSessionsAlternateWorldsWithoutSharingCapturesOrPopulation
+  - 1091 ExitCancelsRunningAutosaveAndCapturesLatestState
+  - 1120 FailedCreateAndDeleteDoNotPublishPartialCatalogue
+  - 1178 VersionSixteenPreservesDirectedConnectionRecords
+  - 1147–1176 class MemoryStorage
+    - 1154 PauseNextWrite
+    - 1155 Resume
+    - 1157 SaveAsync
+    - 1168 LoadAsync
+    - 1170 ExistsAsync
+    - 1171 DeleteAsync
 
 ## `Assets/Scripts/EntitySystem/AI/Critters/CritterSystem.cs`
 
@@ -725,66 +727,66 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Tests/EditMode/CellTests.cs`
 
-- 8–934 class CellTests
-  - 18 SetField
-  - 21 SetUp
-  - 37 TearDown
-  - 46 Build
-  - 58 BuildSpecies
-  - 71 BuildSingle
-  - 73 Run
-  - 78 EnergyTotal
-  - 86 MassTotal
-  - 95 AssertEnergyBalanced
-  - 103 AssertMassConserved
-  - 109 AssertOccupancyConsistent
-  - 120 Genes
-  - 130 SelectionIgnoresStorageOrderAndRestoresResources
-  - 161 StarvedStructureBecomesLocalDetritusOnce
-  - 179 PolarBondedDetritivoreGrowsAlongOneAxis
-  - 205 GenomeStepIsDeterministicForTheSameInputState
-  - 229 CellTypeIsAFunctionOfTheMorphogenStateAndIsNotLatched
-  - 247 ActionsWithOutOfRangeArgumentsAreIgnored
-  - 262 CellWithZeroEnergyIsRemovedAndItsSubstancesReturnToTheField
-  - 292 RemovalKeepsThePopulationDenseAndOccupancyConsistent
-  - 309 DivisionSplitsContentAndEnergyAndBooksTheCost
-  - 333 ARunWithSeveralCellsConservesElementsAndBalancesTheEnergyAccounts
-  - 363 FruitTypeCellPaysEnergyAndEmitsAFruitRequest
-  - 378 ACellWithoutEnoughEnergyDoesNotFruit
-  - 389 DefaultSpeciesAreDistinctWeightedAndFitTheGenomeSize
-  - 413 SpeciesPickFollowsTheWeights
-  - 431 SeededSpeciesCarryTheirOwnGenome
-  - 455 SpeciesTagIsInheritedByDivision
-  - 472 SpeciesTagFollowsItsCellThroughSwapBackRemoval
-  - 499 Adhere
-  - 502 SeedBlock
-  - 508 EnergyAt
-  - 510 BondedCellsEvenOutEnergyAndSubstancesAndLoseNothing
-  - 533 ABondNeedsTheSameAdhesinOnBothSides
-  - 548 ACellInsideABodyPaysLessAndIsBittenLess
-  - 573 AFruitCellDrawsEnergyFromTheCellsAroundIt
-  - 590 TheLargestBodyAndTheLoneCellsAreMeasuredApart
-  - 603 FoodIndexWithoutAMapRefusesFruit
-  - 613 SchedulingTheChunkTickAllocatesNothing
-  - 623 FieldSideValidationEnforcesPowerOfTwoInRange
-  - 646 MassAccumulationCanBeSkippedWithoutBreakingCountsOrEnergy
-  - 669 EdgeCell
-  - 678 UseEmigrants
-  - 686 Sporer
-  - 688 ADivisionIntoANeighbourChunkLeavesThroughTheOutbox
-  - 725 AFullOutboxMeansNoDivisionThatTick
-  - 744 WithoutAnOutboxNoNeighbourAcrossTheBorderIsConsidered
-  - 758 ARefusedEmigrantBooksItsEnergyForTheSoilAndNotAsARejectedSeed
-  - 776 AnAcceptedEmigrantEntersAsACarriedSeedWithItsGenome
-  - 793 ASporeGeneDecidesByTheLargestFiringRateAndNeedsItsThreshold
-  - 807 AFiringSporePaysItsCostAndTheChildShareAndLeavesAtTheRuleDistance
-  - 829 ASporeDoesNotTakeThePlaceOfABorderDivision
-  - 846 ASporeNeedsItsEnergyThreshold
-  - 859 UseReseed
-  - 866 ReseedingWithTheFlagOnLeavesAChunkThatHasACellAlone
-  - 880 ReseedingWithTheFlagOnFoundsAnEmptyChunkButNotOneWithAnIncomingSeed
-  - 896 ReseedingWithTheFlagOffKeepsTheCapRule
-  - 911 TheBiosphereDefaultsAreDenserAndLeaveSelectionAlone
+- 8–936 class CellTests
+  - 19 SetField
+  - 22 SetUp
+  - 38 TearDown
+  - 47 Build
+  - 59 BuildSpecies
+  - 72 BuildSingle
+  - 74 Run
+  - 79 EnergyTotal
+  - 87 MassTotal
+  - 96 AssertEnergyBalanced
+  - 104 AssertMassConserved
+  - 110 AssertOccupancyConsistent
+  - 121 Genes
+  - 131 SelectionIgnoresStorageOrderAndRestoresResources
+  - 162 StarvedStructureBecomesLocalDetritusOnce
+  - 180 PolarBondedDetritivoreGrowsAlongOneAxis
+  - 206 GenomeStepIsDeterministicForTheSameInputState
+  - 230 CellTypeIsAFunctionOfTheMorphogenStateAndIsNotLatched
+  - 248 ActionsWithOutOfRangeArgumentsAreIgnored
+  - 263 CellWithZeroEnergyIsRemovedAndItsSubstancesReturnToTheField
+  - 293 RemovalKeepsThePopulationDenseAndOccupancyConsistent
+  - 310 DivisionSplitsContentAndEnergyAndBooksTheCost
+  - 334 ARunWithSeveralCellsConservesElementsAndBalancesTheEnergyAccounts
+  - 364 FruitTypeCellPaysEnergyAndEmitsAFruitRequest
+  - 379 ACellWithoutEnoughEnergyDoesNotFruit
+  - 390 DefaultSpeciesAreDistinctWeightedAndFitTheGenomeSize
+  - 414 SpeciesPickFollowsTheWeights
+  - 432 SeededSpeciesCarryTheirOwnGenome
+  - 456 SpeciesTagIsInheritedByDivision
+  - 473 SpeciesTagFollowsItsCellThroughSwapBackRemoval
+  - 500 Adhere
+  - 503 SeedBlock
+  - 509 EnergyAt
+  - 511 BondedCellsEvenOutEnergyAndSubstancesAndLoseNothing
+  - 534 ABondNeedsTheSameAdhesinOnBothSides
+  - 549 ACellInsideABodyPaysLessAndIsBittenLess
+  - 574 AFruitCellDrawsEnergyFromTheCellsAroundIt
+  - 591 TheLargestBodyAndTheLoneCellsAreMeasuredApart
+  - 604 FoodIndexWithoutAMapRefusesFruit
+  - 614 SchedulingTheChunkTickAllocatesNothing
+  - 625 FieldSideValidationEnforcesPowerOfTwoInRange
+  - 648 MassAccumulationCanBeSkippedWithoutBreakingCountsOrEnergy
+  - 671 EdgeCell
+  - 680 UseEmigrants
+  - 688 Sporer
+  - 690 ADivisionIntoANeighbourChunkLeavesThroughTheOutbox
+  - 727 AFullOutboxMeansNoDivisionThatTick
+  - 746 WithoutAnOutboxNoNeighbourAcrossTheBorderIsConsidered
+  - 760 ARefusedEmigrantBooksItsEnergyForTheSoilAndNotAsARejectedSeed
+  - 778 AnAcceptedEmigrantEntersAsACarriedSeedWithItsGenome
+  - 795 ASporeGeneDecidesByTheLargestFiringRateAndNeedsItsThreshold
+  - 809 AFiringSporePaysItsCostAndTheChildShareAndLeavesAtTheRuleDistance
+  - 831 ASporeDoesNotTakeThePlaceOfABorderDivision
+  - 848 ASporeNeedsItsEnergyThreshold
+  - 861 UseReseed
+  - 868 ReseedingWithTheFlagOnLeavesAChunkThatHasACellAlone
+  - 882 ReseedingWithTheFlagOnFoundsAnEmptyChunkButNotOneWithAnIncomingSeed
+  - 898 ReseedingWithTheFlagOffKeepsTheCapRule
+  - 913 TheBiosphereDefaultsAreDenserAndLeaveSelectionAlone
 
 ## `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs`
 
@@ -1026,66 +1028,66 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Tests/EditMode/PlayerLineageTests.cs`
 
-- 12–852 class PlayerLineageTests
-  - 16 SetUp
-  - 23 TearDown
-  - 26 SetRule
-  - 58 NewBody
-  - 61 NewBody
-  - 71 BodyPastItsMaxAgeDiesOfAgeAndAYoungBodyDoesNot
-  - 87 ABlowOfACreatureWoundsAndKillsThePlayerBody
-  - 103 AGrowingBodyPaysLessUpkeepAndAGrownOneAllOfIt
-  - 113 BodyAndCreatureCoreShareTheAgingFormulas
-  - 131 ConsentNeedsCourtingAndEnergyAndCanBeSwitchedOff
-  - 145 TournamentOnlyPicksConsentingCandidatesAndReportsDecline
-  - 175 TournamentNeverMissesTheOnlyConsentingCandidate
-  - 209 DeclineNeedsASameColonyCandidateWhoRefuses
-  - 241 TournamentKeepsSelectionPressureAmongConsentingCandidates
-  - 270 ConsentSwitchRestoresTheOldTournament
-  - 282 TournamentAllocatesNothing
-  - 294 DeclinedChoiceBecomesAnExplicitBirthFailure
-  - 305 ResidenceAtANestCompletesOnlyAfterTheRequiredStay
-  - 321 BodyWithoutAColonyJoinsTheNestItStaysAt
-  - 350 SickMarksUseTheSameThresholdsForEveryCreature
-  - 359 BodyMarksTheSameCellsByTheSameAmountsAsAnAgent
-  - 403 BodyWithoutACivilColonyMarksNothing
-  - 428 BodyMarkingAllocatesNothing
-  - 452 CourtingLastsTheRuleWindow
-  - 463 BodyJoinsTheTournamentLikeAnAgent
-  - 482 ReproductionCostsComeFromTheSameTuningAsAgents
-  - 493 HeirIsTheNearestDescendantAndTiesGoToTheYoungest
-  - 506 DescendantsAreFoundThroughTheLineage
-  - 523 BodyGenesRoundTripAndRejectBadData
-  - 543 ABodySavedBeforeTheNewGenesKeepsItsOwnAndTakesNeutralOnes
-  - 559 FirstBodyGetsFreshFiniteGenesAndEveryBodyDiffers
-  - 571 ProfileKeepsTheBodyAndReadsOlderVersions
-  - 617 ProfileRefusesMalformedBodies
-  - 671 SharedCreatureRulesAllocateNothing
-  - 753 HumanMindTurnsControllerInputIntoADecision
-  - 769 ScriptedMindReplaysItsScriptAndThenIdles
-  - 785 SuspensionDiscardsElapsedMovementTime
-  - 799 ExecutorSendsMovesAtTheInterval_AndPassesActsToTheBody
-  - 32–56 class Fake
-    - 51 Fake
-  - 695–740 class Recorder
-    - 710 SendMove
-    - 718 RequestPlace
-    - 719 RequestPickUp
-    - 720 RequestCourt
-    - 721 RequestMark
-    - 725 RequestCraft
-    - 729 RequestBlueprint
-    - 731 RequestBuild
-    - 733 RequestRest
-    - 735 RequestForage
-    - 738 RequestFight
-    - 739 RequestDeposit
-  - 742–751 class FakeController
-    - 746 GetMove
-    - 747 GetAim
-    - 748 MeetEnds
-    - 749 EnableView
-    - 750 DisableView
+- 12–856 class PlayerLineageTests
+  - 17 SetUp
+  - 24 TearDown
+  - 27 SetRule
+  - 59 NewBody
+  - 62 NewBody
+  - 72 BodyPastItsMaxAgeDiesOfAgeAndAYoungBodyDoesNot
+  - 88 ABlowOfACreatureWoundsAndKillsThePlayerBody
+  - 104 AGrowingBodyPaysLessUpkeepAndAGrownOneAllOfIt
+  - 114 BodyAndCreatureCoreShareTheAgingFormulas
+  - 132 ConsentNeedsCourtingAndEnergyAndCanBeSwitchedOff
+  - 146 TournamentOnlyPicksConsentingCandidatesAndReportsDecline
+  - 176 TournamentNeverMissesTheOnlyConsentingCandidate
+  - 210 DeclineNeedsASameColonyCandidateWhoRefuses
+  - 242 TournamentKeepsSelectionPressureAmongConsentingCandidates
+  - 271 ConsentSwitchRestoresTheOldTournament
+  - 283 TournamentAllocatesNothing
+  - 296 DeclinedChoiceBecomesAnExplicitBirthFailure
+  - 307 ResidenceAtANestCompletesOnlyAfterTheRequiredStay
+  - 323 BodyWithoutAColonyJoinsTheNestItStaysAt
+  - 352 SickMarksUseTheSameThresholdsForEveryCreature
+  - 361 BodyMarksTheSameCellsByTheSameAmountsAsAnAgent
+  - 405 BodyWithoutACivilColonyMarksNothing
+  - 430 BodyMarkingAllocatesNothing
+  - 455 CourtingLastsTheRuleWindow
+  - 466 BodyJoinsTheTournamentLikeAnAgent
+  - 485 ReproductionCostsComeFromTheSameTuningAsAgents
+  - 496 HeirIsTheNearestDescendantAndTiesGoToTheYoungest
+  - 509 DescendantsAreFoundThroughTheLineage
+  - 526 BodyGenesRoundTripAndRejectBadData
+  - 546 ABodySavedBeforeTheNewGenesKeepsItsOwnAndTakesNeutralOnes
+  - 562 FirstBodyGetsFreshFiniteGenesAndEveryBodyDiffers
+  - 574 ProfileKeepsTheBodyAndReadsOlderVersions
+  - 620 ProfileRefusesMalformedBodies
+  - 674 SharedCreatureRulesAllocateNothing
+  - 757 HumanMindTurnsControllerInputIntoADecision
+  - 773 ScriptedMindReplaysItsScriptAndThenIdles
+  - 789 SuspensionDiscardsElapsedMovementTime
+  - 803 ExecutorSendsMovesAtTheInterval_AndPassesActsToTheBody
+  - 33–57 class Fake
+    - 52 Fake
+  - 699–744 class Recorder
+    - 714 SendMove
+    - 722 RequestPlace
+    - 723 RequestPickUp
+    - 724 RequestCourt
+    - 725 RequestMark
+    - 729 RequestCraft
+    - 733 RequestBlueprint
+    - 735 RequestBuild
+    - 737 RequestRest
+    - 739 RequestForage
+    - 742 RequestFight
+    - 743 RequestDeposit
+  - 746–755 class FakeController
+    - 750 GetMove
+    - 751 GetAim
+    - 752 MeetEnds
+    - 753 EnableView
+    - 754 DisableView
 
 ## `Assets/Scripts/UI/Inventory/UIInventory.cs`
 
@@ -1196,36 +1198,99 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Tests/EditMode/BiosphereBatchTests.cs`
 
-- 15–802 class BiosphereBatchTests
-  - 33 SetField
-  - 36 SetUp
-  - 83 TearDown
-  - 102 Pour
-  - 115 BatchedJobGivesTheSameFieldAsTheStaticChemistryPath
-  - 171 AWaitedTickGivesTheFieldTheSameSteps
-  - 210 FarChunksTakeTurnsAndKeepTheEnergyBalanceAndTheElementMass
-  - 249 DeferredTicksOver64ChunksKeepTheEnergyBalanceAndTheElementMass
-  - 284 TickAndCompletePendingAllocateNothingAfterWarmUp
-  - 302 TurningOffBiospherePreservesActiveCritters
-  - 341 DeferredFruitSearchCellsUsesScheduledTickRuleValue
-  - 376 DeadCellsReturnEnergyToLocalSoilSubCellWithExactConservation
-  - 417 TryAddFruitCrossesChunkBorderWhenHomeCellAndChunkAreBlocked
-  - 436 ExplicitLoggingSamplesSpeciesAndUniformMassWithoutAPanel
-  - 486 DeferredSlotsRefreshAfterExpansionAndChunkRemoval
-  - 528 SyncChunksPicksUpAddedAndRemovedChunksImmediately
-  - 563 ChunkAt
-  - 574 Quiet
-  - 584 ExpectedStock
-  - 588 WorldX
-  - 589 WorldZ
-  - 591 ACellAtAChunkEdgeFoundsAMutatedCellInTheEmptyNeighbourChunkAfterTwoTicks
-  - 626 AnEmigrantThatTheTargetRefusesReturnsItsEnergyToTheSoilAndTheLedgerBalances
-  - 655 ASporeLandsAtTheRuleDistanceAndPaysItsCost
-  - 692 ASporeToAnUnloadedChunkReturnsItsEnergyToTheSoil
-  - 718 RunScaled
-  - 731 OneTickAtTimeScaleTwoEqualsTwoTicksAtTimeScaleOne
-  - 744 TheTimeScaleIsARuleBetweenTheBounds
-  - 753 ContestedChunksAreCountedInTheLogColumns
+- 15–804 class BiosphereBatchTests
+  - 34 SetField
+  - 37 SetUp
+  - 84 TearDown
+  - 103 Pour
+  - 116 BatchedJobGivesTheSameFieldAsTheStaticChemistryPath
+  - 172 AWaitedTickGivesTheFieldTheSameSteps
+  - 211 FarChunksTakeTurnsAndKeepTheEnergyBalanceAndTheElementMass
+  - 250 DeferredTicksOver64ChunksKeepTheEnergyBalanceAndTheElementMass
+  - 285 TickAndCompletePendingAllocateNothingAfterWarmUp
+  - 304 TurningOffBiospherePreservesActiveCritters
+  - 343 DeferredFruitSearchCellsUsesScheduledTickRuleValue
+  - 378 DeadCellsReturnEnergyToLocalSoilSubCellWithExactConservation
+  - 419 TryAddFruitCrossesChunkBorderWhenHomeCellAndChunkAreBlocked
+  - 438 ExplicitLoggingSamplesSpeciesAndUniformMassWithoutAPanel
+  - 488 DeferredSlotsRefreshAfterExpansionAndChunkRemoval
+  - 530 SyncChunksPicksUpAddedAndRemovedChunksImmediately
+  - 565 ChunkAt
+  - 576 Quiet
+  - 586 ExpectedStock
+  - 590 WorldX
+  - 591 WorldZ
+  - 593 ACellAtAChunkEdgeFoundsAMutatedCellInTheEmptyNeighbourChunkAfterTwoTicks
+  - 628 AnEmigrantThatTheTargetRefusesReturnsItsEnergyToTheSoilAndTheLedgerBalances
+  - 657 ASporeLandsAtTheRuleDistanceAndPaysItsCost
+  - 694 ASporeToAnUnloadedChunkReturnsItsEnergyToTheSoil
+  - 720 RunScaled
+  - 733 OneTickAtTimeScaleTwoEqualsTwoTicksAtTimeScaleOne
+  - 746 TheTimeScaleIsARuleBetweenTheBounds
+  - 755 ContestedChunksAreCountedInTheLogColumns
+
+## `Assets/Tests/EditMode/SoundIntakeTests.cs`
+
+- 11–801 class SoundIntakeTests
+  - 14 ImmersionGaspAndRecoveryShareOneCadence
+  - 39 Step
+  - 44 Clip
+  - 46 ThunderArrivesAfterTheFlashAndScalesWithDistance
+  - 54 AdjacentChunkUsesTheCrackForGroundStrikes
+  - 67 ThunderFadesToSilenceWithDistance
+  - 76 RipplesFadeGraduallyAsTheirSourceSinksBelowTheSurface
+  - 172 FootstepBurstLeavesCapacityForProtectedRequests
+  - 186 OrdinaryOverflowKeepsTheOldestAndReportsFull
+  - 199 CriticalOverflowKeepsTheNewest
+  - 214 ClearDropsPendingRequestsOfBothRings
+  - 227 SubmitAndDequeueDoNotAllocateOnceWarm
+  - 242 NeighbouringCellsWithTheSameZAreIndependent
+  - 254 NegativeCellsKeepTheirOwnIdentity
+  - 267 FamilyAndLevelSeparateTheIdentity
+  - 278 CollidingIdentitiesNeverAliasEachOther
+  - 291 CooldownExpiresAndADroppedRequestLeavesNoCooldown
+  - 304 DedupeChecksAndMarksDoNotAllocate
+  - 318 TopKStaysBoundedAndSortedAndReturnsLosers
+  - 338 TopKFindsIdentityAndRemovesIt
+  - 354 TopKOfferDoesNotAllocate
+  - 368 MissingSurfaceFallsBackToTheUnknownEntry
+  - 382 EntriesWithoutClipsAreSkippedSoTheFallbackStillWorks
+  - 392 ProfileOverrideReplacesTheDefaultForItsCue
+  - 402 NeutralModulationLeavesPitchAndVolumeUnchanged
+  - 412 BodyParametersMoveThePitchOnlyWhenTheEntryAsksForIt
+  - 423 OpposedCrowdsFillDifferentBucketsWithDifferentCentroids
+  - 447 ClusterLevelRespectsTheCeilingAndDecaysToSilence
+  - 463 ClusterBucketRefusesHitsBeyondItsBound
+  - 474 ClusterAddAndAdvanceDoNotAllocate
+  - 487 AmbienceGateKeepsItsStateBetweenTheTwoThresholds
+  - 503 AmbienceGateSmoothsUpAndFinishesAtZero
+  - 518 AmbienceWithoutClipsStaysSilentEvenInAStrongWind
+  - 537 AmbienceFollowsTheEnvironmentAndNeedsAListener
+  - 570 LowlandWindOnlyAudibleDuringGusts
+  - 601 ShoreGainSuppressesDryShorePopsAndRampsIntoShallowWater
+  - 613 TornadoAndWildWindUseWindFallbackAndRespectListener
+  - 654 NewActionAndDamageCuesAreValidAndGroupedForDedupe
+  - 667 SurroundingsSoundOnlyWhenTheWorldHasThem
+  - 710 BlazeWeighsBurningCellsByDistance
+  - 727 SnowUnderFootFollowsHeightSlopeAndSeason
+  - 738 SubmersionStaysClearUntilEarsPassStartDepth
+  - 751 ARestingBodyBreathesAtItsOwnPace
+  - 762 ActCuesAreValidAndABodyImpactJoinsTheDamageFamily
+  - 773 SteadyLoopsOfAFullAmbienceDoNotPushEachOtherOut
+  - 790 LoudWorldCuesKeepTheirLoudnessNearAndEndAtTheirRadius
+  - 85–170 class FakeEnvironment
+    - 107 TryReadWind
+    - 114 WaterDepth
+    - 116 TryReadFire
+    - 123 TryReadTornado
+    - 131 TryReadWildWind
+    - 138 TryReadWater
+    - 146 TryReadBlaze
+    - 153 ReadRain
+    - 155 ReadGreenery
+    - 157 ReadNightLife
+    - 159 TryFindRadio
+    - 165 TryPickCliff
 
 ## `Assets/Scripts/EntitySystem/Economy/CaravanTrade.cs`
 
@@ -1323,69 +1388,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 779 Token
 - 787–795 class RiveParseException
   - 791 RiveParseException
-
-## `Assets/Tests/EditMode/SoundIntakeTests.cs`
-
-- 11–796 class SoundIntakeTests
-  - 13 ImmersionGaspAndRecoveryShareOneCadence
-  - 38 Step
-  - 43 Clip
-  - 45 ThunderArrivesAfterTheFlashAndScalesWithDistance
-  - 53 AdjacentChunkUsesTheCrackForGroundStrikes
-  - 66 ThunderFadesToSilenceWithDistance
-  - 75 RipplesFadeGraduallyAsTheirSourceSinksBelowTheSurface
-  - 171 FootstepBurstLeavesCapacityForProtectedRequests
-  - 185 OrdinaryOverflowKeepsTheOldestAndReportsFull
-  - 198 CriticalOverflowKeepsTheNewest
-  - 213 ClearDropsPendingRequestsOfBothRings
-  - 226 SubmitAndDequeueDoNotAllocateOnceWarm
-  - 240 NeighbouringCellsWithTheSameZAreIndependent
-  - 252 NegativeCellsKeepTheirOwnIdentity
-  - 265 FamilyAndLevelSeparateTheIdentity
-  - 276 CollidingIdentitiesNeverAliasEachOther
-  - 289 CooldownExpiresAndADroppedRequestLeavesNoCooldown
-  - 302 DedupeChecksAndMarksDoNotAllocate
-  - 315 TopKStaysBoundedAndSortedAndReturnsLosers
-  - 335 TopKFindsIdentityAndRemovesIt
-  - 351 TopKOfferDoesNotAllocate
-  - 364 MissingSurfaceFallsBackToTheUnknownEntry
-  - 378 EntriesWithoutClipsAreSkippedSoTheFallbackStillWorks
-  - 388 ProfileOverrideReplacesTheDefaultForItsCue
-  - 398 NeutralModulationLeavesPitchAndVolumeUnchanged
-  - 408 BodyParametersMoveThePitchOnlyWhenTheEntryAsksForIt
-  - 419 OpposedCrowdsFillDifferentBucketsWithDifferentCentroids
-  - 443 ClusterLevelRespectsTheCeilingAndDecaysToSilence
-  - 459 ClusterBucketRefusesHitsBeyondItsBound
-  - 470 ClusterAddAndAdvanceDoNotAllocate
-  - 482 AmbienceGateKeepsItsStateBetweenTheTwoThresholds
-  - 498 AmbienceGateSmoothsUpAndFinishesAtZero
-  - 513 AmbienceWithoutClipsStaysSilentEvenInAStrongWind
-  - 532 AmbienceFollowsTheEnvironmentAndNeedsAListener
-  - 565 LowlandWindOnlyAudibleDuringGusts
-  - 596 ShoreGainSuppressesDryShorePopsAndRampsIntoShallowWater
-  - 608 TornadoAndWildWindUseWindFallbackAndRespectListener
-  - 649 NewActionAndDamageCuesAreValidAndGroupedForDedupe
-  - 662 SurroundingsSoundOnlyWhenTheWorldHasThem
-  - 705 BlazeWeighsBurningCellsByDistance
-  - 722 SnowUnderFootFollowsHeightSlopeAndSeason
-  - 733 SubmersionStaysClearUntilEarsPassStartDepth
-  - 746 ARestingBodyBreathesAtItsOwnPace
-  - 757 ActCuesAreValidAndABodyImpactJoinsTheDamageFamily
-  - 768 SteadyLoopsOfAFullAmbienceDoNotPushEachOtherOut
-  - 785 LoudWorldCuesKeepTheirLoudnessNearAndEndAtTheirRadius
-  - 84–169 class FakeEnvironment
-    - 106 TryReadWind
-    - 113 WaterDepth
-    - 115 TryReadFire
-    - 122 TryReadTornado
-    - 130 TryReadWildWind
-    - 137 TryReadWater
-    - 145 TryReadBlaze
-    - 152 ReadRain
-    - 154 ReadGreenery
-    - 156 ReadNightLife
-    - 158 TryFindRadio
-    - 164 TryPickCliff
 
 ## `Assets/Scripts/EntitySystem/AI/DelayedPerceptron/DelayedPerceptron.cs`
 
@@ -1658,48 +1660,48 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Tests/EditMode/PlayerSkillGraphTests.cs`
 
-- 7–713 class PlayerSkillGraphTests
-  - 14 SetUp
-  - 25 InvestmentRequiresFundsAndReachabilityAndUsesPracticeMath
-  - 50 StoredExperienceSurvivesCodecAndOnlyBalanceChangesReplicate
-  - 76 LegacyGraphKeepsTheSixteenLiveSkillsOnly
-  - 92 WalkingForOneMinuteNeverTrainsSprint
-  - 101 TearDown
-  - 110 FreePoints
-  - 112 FindBuildable
-  - 121 Snapshot
-  - 124 DrawnGenesStayInsideTheParameterRanges
-  - 140 ValidationRefusesBadArgumentsWithoutChangingState
-  - 167 BuildNeedsAnOpenEndpointAndEdgePoints
-  - 194 AMirrorNeverExecutesCommands
-  - 206 ToggleAndSyncFollowTheProtocol
-  - 221 TopologyAndLevelsReplicateToAMirror
-  - 256 UnchangedLevelsAreNotSentAgain
-  - 266 MaliciousTopologyPacketsAreRefusedWithoutChangingTheMirror
-  - 319 AsymmetricRowsAreRefused
-  - 333 MalformedLevelPacketsAreRefused
-  - 357 FixedPointKeepsTheRangeAndSaturates
-  - 367 SaveRoundTripsGenesTopologyAndLevels
-  - 390 ASavedLinkTheAtlasNoLongerHasIsPaidBackAndTheLevelsStay
-  - 414 ABranchThatHungOnALostLinkIsJoinedAgain
-  - 443 ABranchPrunedAtALostLinkComesBack
-  - 471 MalformedSavesStartAFreshGraph
-  - 507 ProfileRestoreRejectsInvalidGraphInsteadOfReplacingIt
-  - 529 OldSavesWithoutSkillsLoadAFreshGraph
-  - 544 EffectsFollowTheLevelsThroughTheSameModifiers
-  - 566 TickSweepsAndSolvesInAutoModeOnTheSameRulesAsAgents
-  - 578 HeirSkillLevelsSurviveSuccession
-  - 609 EveryIndexKeepsItsLevelWhateverForestTheHeirColonyDrew
-  - 632 SuccessionWithoutHeirStartsAFreshGraph
-  - 653 InheritedLevelsAreSanitised
-  - 672 AwardNeverAllocates
-  - 683 Copy
-  - 691–696 class SkillStoreHolder
-    - 694 SkillStoreHolder
-    - 695 Dispose
-  - 698–712 class Holder
-    - 702 Holder
-    - 707 Dispose
+- 7–715 class PlayerSkillGraphTests
+  - 15 SetUp
+  - 26 InvestmentRequiresFundsAndReachabilityAndUsesPracticeMath
+  - 51 StoredExperienceSurvivesCodecAndOnlyBalanceChangesReplicate
+  - 77 LegacyGraphKeepsTheSixteenLiveSkillsOnly
+  - 93 WalkingForOneMinuteNeverTrainsSprint
+  - 102 TearDown
+  - 111 FreePoints
+  - 113 FindBuildable
+  - 122 Snapshot
+  - 125 DrawnGenesStayInsideTheParameterRanges
+  - 141 ValidationRefusesBadArgumentsWithoutChangingState
+  - 168 BuildNeedsAnOpenEndpointAndEdgePoints
+  - 195 AMirrorNeverExecutesCommands
+  - 207 ToggleAndSyncFollowTheProtocol
+  - 222 TopologyAndLevelsReplicateToAMirror
+  - 257 UnchangedLevelsAreNotSentAgain
+  - 267 MaliciousTopologyPacketsAreRefusedWithoutChangingTheMirror
+  - 320 AsymmetricRowsAreRefused
+  - 334 MalformedLevelPacketsAreRefused
+  - 358 FixedPointKeepsTheRangeAndSaturates
+  - 368 SaveRoundTripsGenesTopologyAndLevels
+  - 391 ASavedLinkTheAtlasNoLongerHasIsPaidBackAndTheLevelsStay
+  - 415 ABranchThatHungOnALostLinkIsJoinedAgain
+  - 444 ABranchPrunedAtALostLinkComesBack
+  - 472 MalformedSavesStartAFreshGraph
+  - 508 ProfileRestoreRejectsInvalidGraphInsteadOfReplacingIt
+  - 530 OldSavesWithoutSkillsLoadAFreshGraph
+  - 545 EffectsFollowTheLevelsThroughTheSameModifiers
+  - 567 TickSweepsAndSolvesInAutoModeOnTheSameRulesAsAgents
+  - 579 HeirSkillLevelsSurviveSuccession
+  - 610 EveryIndexKeepsItsLevelWhateverForestTheHeirColonyDrew
+  - 633 SuccessionWithoutHeirStartsAFreshGraph
+  - 654 InheritedLevelsAreSanitised
+  - 673 AwardNeverAllocates
+  - 685 Copy
+  - 693–698 class SkillStoreHolder
+    - 696 SkillStoreHolder
+    - 697 Dispose
+  - 700–714 class Holder
+    - 704 Holder
+    - 709 Dispose
 
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs`
 
@@ -1851,67 +1853,67 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Tests/EditMode/RiveInterpreterSecurityTests.cs`
 
-- 12–690 class RiveInterpreterSecurityTests
-  - 17 SetUp
-  - 24 TearDown
-  - 31 Load
-  - 33 InterleavedRunsKeepIsolatedVariables
-  - 53 CalleeDoesNotOverwriteCallerVariable
-  - 65 CalleeDoesNotReadCallerVariable
-  - 77 RunsKeepIndependentOperationCounters
-  - 105 CalleeSharesOperationBudgetWithCaller
-  - 122 ReferencePow
-  - 129 PowWithHugeExponentReturnsImmediately
-  - 143 PowMatchesRepeatedMultiplicationForSmallArguments
-  - 158 PowRejectsNegativeExponent
-  - 165 AbsOfIntMinValueWrapsWithoutException
-  - 173 ParseFails
-  - 179 DeeplyNestedParenthesesAreRejected
-  - 187 TenThousandNestedParenthesesAreRejected
-  - 193 DeeplyNestedUnaryOperatorsAreRejected
-  - 200 DeeplyNestedBlocksAreRejected
-  - 211 TenThousandNestedIfBlocksAreRejected
-  - 221 OversizedSourceIsRejectedBeforeLexing
-  - 228 TooManyTokensAreRejected
-  - 235 OversizedArrayLiteralIsRejected
-  - 243 TooManyCallArgumentsAreRejected
-  - 251 TooManyParametersAreRejected
-  - 258 OutOfRangeNumberIsParseErrorNotOverflow
-  - 264 UnexpectedCharacterOnFirstParseIsParseError
-  - 270 SourceAtTheLimitsStillParses
-  - 282 LoadFileWithMaliciousSourceDoesNotThrowAndDoesNotLoad
-  - 294 NewExecutor
-  - 299 InputReadTimesOut
-  - 311 InputReadIsCancelledByToken
-  - 328 InputReadStillReturnsPushedValue
-  - 339 GetFailsWhenTotalWaitBudgetRunsOut
-  - 352 GetWithNoBudgetLeftFailsWithoutWaiting
-  - 366 WaitFailsWhenTotalWaitBudgetIsExceeded
-  - 378 WaitsAreAccumulatedAcrossStatements
-  - 390 CancelAllTerminatesScriptInsideWait
-  - 403 CancelAllTerminatesScriptInsideGet
-  - 418 CancelAllTerminatesBusyLoop
-  - 431 CancelAllStopsCallerWhenCalleeIsCancelled
-  - 446 RuntimeRunsScriptsAfterCancelAll
-  - 458 DisposedRuntimeRefusesScripts
-  - 469 ConcurrentRunsAreCapped
-  - 492 RunWithArgs
-  - 497 SelfRecursionFailsOnCallDepth
-  - 508 MutualRecursionFailsOnCallDepth
-  - 520 RecursionWithBranchesFailsCleanly
-  - 530 RecursionAtTheDepthLimitStillWorks
-  - 544 RecursionDepthIsReleasedAfterCalls
-  - 556 LongLeftDeepExpressionFailsWithoutStackOverflow
-  - 569 ModerateExpressionStillEvaluates
-  - 580 EmptyLoopToIntMaxValueFailsOnOperationBudget
-  - 592 EmptyLoopCountsOneOperationPerIteration
-  - 604 LoopUpToIntMaxValueTerminates
-  - 616 LoopVariableStillIteratesInclusively
-  - 627 LoopWithStatementsStaysInsideBudget
-  - 639 CommandRuntime
-  - 650 VariableSubstitutionDoesNotRewriteCommandWords
-  - 664 VariableSubstitutionIsSinglePassAndKeepsUnknownPlaceholders
-  - 676 SubstitutionOfManyBracesIsLinear
+- 12–691 class RiveInterpreterSecurityTests
+  - 18 SetUp
+  - 25 TearDown
+  - 32 Load
+  - 34 InterleavedRunsKeepIsolatedVariables
+  - 54 CalleeDoesNotOverwriteCallerVariable
+  - 66 CalleeDoesNotReadCallerVariable
+  - 78 RunsKeepIndependentOperationCounters
+  - 106 CalleeSharesOperationBudgetWithCaller
+  - 123 ReferencePow
+  - 130 PowWithHugeExponentReturnsImmediately
+  - 144 PowMatchesRepeatedMultiplicationForSmallArguments
+  - 159 PowRejectsNegativeExponent
+  - 166 AbsOfIntMinValueWrapsWithoutException
+  - 174 ParseFails
+  - 180 DeeplyNestedParenthesesAreRejected
+  - 188 TenThousandNestedParenthesesAreRejected
+  - 194 DeeplyNestedUnaryOperatorsAreRejected
+  - 201 DeeplyNestedBlocksAreRejected
+  - 212 TenThousandNestedIfBlocksAreRejected
+  - 222 OversizedSourceIsRejectedBeforeLexing
+  - 229 TooManyTokensAreRejected
+  - 236 OversizedArrayLiteralIsRejected
+  - 244 TooManyCallArgumentsAreRejected
+  - 252 TooManyParametersAreRejected
+  - 259 OutOfRangeNumberIsParseErrorNotOverflow
+  - 265 UnexpectedCharacterOnFirstParseIsParseError
+  - 271 SourceAtTheLimitsStillParses
+  - 283 LoadFileWithMaliciousSourceDoesNotThrowAndDoesNotLoad
+  - 295 NewExecutor
+  - 300 InputReadTimesOut
+  - 312 InputReadIsCancelledByToken
+  - 329 InputReadStillReturnsPushedValue
+  - 340 GetFailsWhenTotalWaitBudgetRunsOut
+  - 353 GetWithNoBudgetLeftFailsWithoutWaiting
+  - 367 WaitFailsWhenTotalWaitBudgetIsExceeded
+  - 379 WaitsAreAccumulatedAcrossStatements
+  - 391 CancelAllTerminatesScriptInsideWait
+  - 404 CancelAllTerminatesScriptInsideGet
+  - 419 CancelAllTerminatesBusyLoop
+  - 432 CancelAllStopsCallerWhenCalleeIsCancelled
+  - 447 RuntimeRunsScriptsAfterCancelAll
+  - 459 DisposedRuntimeRefusesScripts
+  - 470 ConcurrentRunsAreCapped
+  - 493 RunWithArgs
+  - 498 SelfRecursionFailsOnCallDepth
+  - 509 MutualRecursionFailsOnCallDepth
+  - 521 RecursionWithBranchesFailsCleanly
+  - 531 RecursionAtTheDepthLimitStillWorks
+  - 545 RecursionDepthIsReleasedAfterCalls
+  - 557 LongLeftDeepExpressionFailsWithoutStackOverflow
+  - 570 ModerateExpressionStillEvaluates
+  - 581 EmptyLoopToIntMaxValueFailsOnOperationBudget
+  - 593 EmptyLoopCountsOneOperationPerIteration
+  - 605 LoopUpToIntMaxValueTerminates
+  - 617 LoopVariableStillIteratesInclusively
+  - 628 LoopWithStatementsStaysInsideBudget
+  - 640 CommandRuntime
+  - 651 VariableSubstitutionDoesNotRewriteCommandWords
+  - 665 VariableSubstitutionIsSinglePassAndKeepsUnknownPlaceholders
+  - 677 SubstitutionOfManyBracesIsLinear
 
 ## `Assets/Scripts/EntitySystem/Economy/WorldEconomy.cs`
 
@@ -1956,101 +1958,145 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Tests/EditMode/SoilGroundTests.cs`
 
-- 16–655 class SoilGroundTests
-  - 34 SetUp
-  - 58 LifeDiscoversLoadedChunksBeforeAnyFoodLookup
-  - 68 LifeSeedsOnlyDryTerrainBeforeAnyFoodLookup
-  - 91 TearDown
-  - 106 SetRule
-  - 112 Tick
-  - 117 RepeatedFootTrafficRaisesCompaction
-  - 137 StandingStillAddsNothingAndHeavierBodiesCompactFaster
-  - 149 CompactionChangesGroundSpeedThroughRulesFrame
-  - 172 UnloadedGroundIsNeutral
-  - 180 TreadOnTheHotPathAllocatesNothing
-  - 193 RestartUsesCurrentSoilAndRulesAfterStandingStill
-  - 227 ContactPassVisitsMovingRowsInOrderWithManyIdleCreatures
-  - 267 AttachMotor
-  - 295 EcologyTickRelaxesCompactionByItsHalfLife
-  - 308 CompactionDirtiesTheChunkOnlyWhenTheStoredLevelChanges
-  - 322 SoilReturnedAtAPositionEnrichesOnlyThatSubCell
-  - 349 DrawingSoilTakesProportionallyFromEverySubCell
-  - 363 ACorpseSpoilsIntoItsOwnSubCell
-  - 385 HumusAndCompactionSurviveASaveAndRestore
-  - 410 FeedUploadsEachGridOnlyWhenItChanged
-  - 458 FeedPublishesBothFieldsWithoutAllocating
-  - 480 SubCellAddressingMatchesWorldAndCellCoordinates
-  - 495 CritterAndAgentTreadByTheSameLaw
-  - 592 MakeDry
-  - 602 CritterDungReturnsToTheChunkItStandsIn
-  - 284–293 class GroundMoveCommand
-    - 286 GroundMoveCommand
-    - 288 OnBegin
-  - 540–590 class DungEnvironment
-    - 544 DungEnvironment
-    - 546 CopyChunkKeys
-    - 552 FillLandMask
-    - 554 FillFoodBlocks
-    - 555 CopyFruitCells
-    - 556 TryEat
-    - 563 TryEatCarrion
-    - 564 TryPlantSeed
-    - 565 ReturnSeedToSoil
-    - 566 FreeOrigin
-    - 567 TryGnaw
-    - 569 FillGnawBlocks
-    - 571 FillReachRows
-    - 573 CopyNests
-    - 574 TryAddCorpse
-    - 575 TryAddCorpse
-    - 576 TryTakeEatenPayload
-    - 577 ToxinOf
-    - 578 TryQueueGraze
-    - 579 TakeGrazeResults
-    - 581 TryRaidNest
-    - 582 FillDanger
-    - 583 MarkFlight
-    - 584 ReturnToSoil
-    - 585 TreadBatch
-    - 588 ReturnToSoilBatch
+- 16–660 class SoilGroundTests
+  - 35 SetUp
+  - 59 LifeDiscoversLoadedChunksBeforeAnyFoodLookup
+  - 69 LifeSeedsOnlyDryTerrainBeforeAnyFoodLookup
+  - 92 TearDown
+  - 107 SetRule
+  - 113 Tick
+  - 118 RepeatedFootTrafficRaisesCompaction
+  - 138 StandingStillAddsNothingAndHeavierBodiesCompactFaster
+  - 150 CompactionChangesGroundSpeedThroughRulesFrame
+  - 173 UnloadedGroundIsNeutral
+  - 181 TreadOnTheHotPathAllocatesNothing
+  - 195 RestartUsesCurrentSoilAndRulesAfterStandingStill
+  - 229 ContactPassVisitsMovingRowsInOrderWithManyIdleCreatures
+  - 270 AttachMotor
+  - 298 EcologyTickRelaxesCompactionByItsHalfLife
+  - 311 CompactionDirtiesTheChunkOnlyWhenTheStoredLevelChanges
+  - 325 SoilReturnedAtAPositionEnrichesOnlyThatSubCell
+  - 352 DrawingSoilTakesProportionallyFromEverySubCell
+  - 366 ACorpseSpoilsIntoItsOwnSubCell
+  - 388 HumusAndCompactionSurviveASaveAndRestore
+  - 413 FeedUploadsEachGridOnlyWhenItChanged
+  - 461 FeedPublishesBothFieldsWithoutAllocating
+  - 484 SubCellAddressingMatchesWorldAndCellCoordinates
+  - 499 CritterAndAgentTreadByTheSameLaw
+  - 597 MakeDry
+  - 607 CritterDungReturnsToTheChunkItStandsIn
+  - 287–296 class GroundMoveCommand
+    - 289 GroundMoveCommand
+    - 291 OnBegin
+  - 545–595 class DungEnvironment
+    - 549 DungEnvironment
+    - 551 CopyChunkKeys
+    - 557 FillLandMask
+    - 559 FillFoodBlocks
+    - 560 CopyFruitCells
+    - 561 TryEat
+    - 568 TryEatCarrion
+    - 569 TryPlantSeed
+    - 570 ReturnSeedToSoil
+    - 571 FreeOrigin
+    - 572 TryGnaw
+    - 574 FillGnawBlocks
+    - 576 FillReachRows
+    - 578 CopyNests
+    - 579 TryAddCorpse
+    - 580 TryAddCorpse
+    - 581 TryTakeEatenPayload
+    - 582 ToxinOf
+    - 583 TryQueueGraze
+    - 584 TakeGrazeResults
+    - 586 TryRaidNest
+    - 587 FillDanger
+    - 588 MarkFlight
+    - 589 ReturnToSoil
+    - 590 TreadBatch
+    - 593 ReturnToSoilBatch
 
 ## `Assets/Tests/EditMode/SparseSchedulingTests.cs`
 
-- 6–653 class SparseSchedulingTests
-  - 22 SetUp
-  - 32 TearDown
-  - 42 NewInstincts
-  - 56 NewUtility
-  - 65 NewList
-  - 92 Sum
-  - 95 Same
-  - 98 Same
-  - 102 ChangedStates
-  - 113 ChangedUtilityRows
-  - 121 Activate
-  - 135 Run
-  - 139 AssertRowsMatchSingleRowReference
-  - 160 AssertOnlyRowsChanged
-  - 176 ContiguousBatchMatchesTheRangeSchedule
-  - 216 SparseBatchProcessesOnlyTheActiveRows
-  - 237 FirstAndLastRowOfALargePopulationAreTheOnlyRowsProcessed
-  - 256 RangeScheduleRewritesInactiveRowsTheListScheduleKeeps
-  - 280 EmptyBatchSchedulesNothing
-  - 300 SingleActiveAgentIsAContiguousBatchOfOne
-  - 317 DisposedDeathPendingAndInactiveAgentsAreNotScheduled
-  - 365 Snapshot
-  - 373 Rebuild
-  - 383 NewModels
-  - 394 RowsOf
-  - 401 UrgentPromotionFromOutsideTheBatchKeepsManagerIndexAndStaysSparse
-  - 442 RepeatedPromotionAcrossWindowsAlwaysLandsInTheBatchAndNeverRenumbers
-  - 488 PromotionOfAnAlreadyTickedAgentIsDroppedWhenTheSnapshotIsFull
-  - 509 ActiveRowListEnforcesUniquenessAndCapacity
-  - 537 ListLargerThanTheSystemSchedulesNothing
-  - 551 LastRowOfTheCapacityIsScheduled
-  - 564 ManagerIndexChangeAfterSwapBackFollowsTheAgent
-  - 613 SparseSchedulingAllocatesNothing
-  - 630 PromotionAndBatchMapAllocateNothing
+- 6–656 class SparseSchedulingTests
+  - 23 SetUp
+  - 33 TearDown
+  - 43 NewInstincts
+  - 57 NewUtility
+  - 66 NewList
+  - 93 Sum
+  - 96 Same
+  - 99 Same
+  - 103 ChangedStates
+  - 114 ChangedUtilityRows
+  - 122 Activate
+  - 136 Run
+  - 140 AssertRowsMatchSingleRowReference
+  - 161 AssertOnlyRowsChanged
+  - 177 ContiguousBatchMatchesTheRangeSchedule
+  - 217 SparseBatchProcessesOnlyTheActiveRows
+  - 238 FirstAndLastRowOfALargePopulationAreTheOnlyRowsProcessed
+  - 257 RangeScheduleRewritesInactiveRowsTheListScheduleKeeps
+  - 281 EmptyBatchSchedulesNothing
+  - 301 SingleActiveAgentIsAContiguousBatchOfOne
+  - 318 DisposedDeathPendingAndInactiveAgentsAreNotScheduled
+  - 366 Snapshot
+  - 374 Rebuild
+  - 384 NewModels
+  - 395 RowsOf
+  - 402 UrgentPromotionFromOutsideTheBatchKeepsManagerIndexAndStaysSparse
+  - 443 RepeatedPromotionAcrossWindowsAlwaysLandsInTheBatchAndNeverRenumbers
+  - 489 PromotionOfAnAlreadyTickedAgentIsDroppedWhenTheSnapshotIsFull
+  - 510 ActiveRowListEnforcesUniquenessAndCapacity
+  - 538 ListLargerThanTheSystemSchedulesNothing
+  - 552 LastRowOfTheCapacityIsScheduled
+  - 565 ManagerIndexChangeAfterSwapBackFollowsTheAgent
+  - 614 SparseSchedulingAllocatesNothing
+  - 632 PromotionAndBatchMapAllocateNothing
+
+## `Assets/Tests/EditMode/SkillGraphTests.cs`
+
+- 6–652 class SkillGraphTests
+  - 14 SetUp
+  - 22 TearDown
+  - 32 BuildGridAtlas
+  - 35 Link
+  - 41 Topology
+  - 48 Connected
+  - 65 RowsOf
+  - 72 DefaultAtlasHasThirtyEightPointsInsideTheUnitSquare
+  - 95 ReferenceEdgeCosts
+  - 105 ReferenceCostsGrantTheFirstLinkAtFour
+  - 113 SkillProfilesRemainBounded
+  - 131 DefaultAtlasPotentialIsSymmetricWithoutSelfLoops
+  - 142 DefaultAtlasPotentialIsConnectedAndHasNoK5
+  - 151 K5CheckFindsACompleteFiveClique
+  - 163 BuilderProducesValidAtlasesForEverySizeAndSeed
+  - 180 AnAtlasStoredWithCrossingLinksIsLinkedAnewOverTheSamePoints
+  - 215 XpTableHasAtMostTwoSourcesPerAction
+  - 230 FreshTreeHasNoCycleFactorBelowOne
+  - 238 IslandsAreDetachedFromTheMainComponent
+  - 250 OneAddedEdgeFormingATriangleGivesCliqueThreeForExactlyThreeVertices
+  - 271 ThreeAddedEdgesFormingK4GiveCliqueFour
+  - 286 BridgeIsReportedOnlyForEdgesOutsideCycles
+  - 309 BuildIsRefusedWithoutPointsAndLeavesStateUnchanged
+  - 334 PruneAndRestoreFollowTheBridgeRules
+  - 367 PruneRefusesACycleEdgeAndAnIsland
+  - 384 TalentIsOneAtTheOriginVertexAndNeverBelowTheMinimum
+  - 402 SixtyFourSkillsAtPeakOneEarnEightPointsAtReferenceCosts
+  - 423 DecayNeverCrossesTheSavingsFloor
+  - 439 CycleFactorLowersDecayInsideCyclesOnly
+  - 450 FallenSkillWithoutNeighboursGetsAPullAboveOnePointSix
+  - 470 NeighbourAbovePullsAHigherDelta
+  - 492 EffectGrowsWithTheFlooredLevelAndDividersInvert
+  - 503 AddXpOnAnUnavailableSkillChangesNothing
+  - 532 AddXpOnTheRootRaisesTheLevelAndEventuallyTheFlooredLevel
+  - 558 AddXpNeverAllocates
+  - 581 ModifiersAreNeutralUntilAChannelSkillLevelsUp
+  - 611 ModifiersIgnorePrunedSkills
+  - 646–651 class AtlasHandle
+    - 649 AtlasHandle
+    - 650 Dispose
 
 ## `Assets/Scripts/Editor/Menu/MenuEnvironmentMeshBuilder.cs`
 
@@ -2165,6 +2211,54 @@ Line numbers are those of the last generation; after local edits treat them as a
 - 593–640 struct ParticleStepJob
   - 631 Execute
 
+## `Assets/Tests/EditMode/WillTests.cs`
+
+- 10–199 class WillPriceTests
+  - 15 SetUp
+  - 22 TearDown
+  - 29 Stats
+  - 37 StressRaisesTheForceAndTheForceStaysUnderOne
+  - 47 TheTableGivesEveryReflexItsForce
+  - 60 ThePriceGrowsWithForceAndTime
+  - 74 AStarvingBodyCannotPayAndThePriceNeverStarvesIt
+  - 91 ThePriceIsAnOutflowOfTheLedger
+  - 102 Panicked
+  - 111 AnAgentAndAPlayerInOneStatePayOnePrice
+  - 140 ThePlayerPaysNothingWalkingAwayOrWithoutAThreatOrCalm
+  - 163 TheLogCarriesTheWillColumns
+- 202–252 class WillJobBench
+  - 212 WillJobBench
+  - 230 Step
+  - 238 Answer
+  - 245 Dispose
+- 254–492 class WillContestTests
+  - 264 SetUp
+  - 272 TearDown
+  - 279 Panic
+  - 285 Loaded
+  - 292 NewPlan
+  - 298 ANewReflexAsksTheBrainFirst
+  - 313 AnObeyedReflexIsNotAskedAboutAgainUntilTheCooldownEnds
+  - 329 AHeldReflexLetsThePlanRunAndCosts
+  - 348 TheAnswerEndsWithItsPlanAndItsCooldown
+  - 364 AStrongerReflexBreaksThroughAndAWeakerOneIsHeldToo
+  - 386 ABodyThatCannotPayObeysAtOnce
+  - 404 AHeldUrgePressesEveryTickWithoutADraw
+  - 420 AContestedMealStartsFeedingOnlyWhenObeyed
+  - 435 WithoutTheWillEveryReflexIsObeyedAndNothingIsAddedToTheOutput
+  - 456 OneTickAsksAboutTheReflexThatWouldHaveStarted
+  - 491 Flip
+- 494–641 class WillLearningTests
+  - 506 SetUp
+  - 521 TearDown
+  - 532 Decide
+  - 542 OutputBiases
+  - 560 AnUnaskedDecisionHasNoWillAndTeachesNone
+  - 568 AfterAYieldOnlyTheWillLearns
+  - 595 ACompletedYieldClosesTheDecisionOfTheCoordinator
+  - 607 TheWillFollowsWhatHoldingBrings
+  - 626 AWarmContestDoesNotAllocate
+
 ## `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs`
 
 - 7–60 class InstinctBits
@@ -2206,96 +2300,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 621 RemoveSwapBack
   - 629 Dispose
 
-## `Assets/Tests/EditMode/WillTests.cs`
-
-- 10–198 class WillPriceTests
-  - 14 SetUp
-  - 21 TearDown
-  - 28 Stats
-  - 36 StressRaisesTheForceAndTheForceStaysUnderOne
-  - 46 TheTableGivesEveryReflexItsForce
-  - 59 ThePriceGrowsWithForceAndTime
-  - 73 AStarvingBodyCannotPayAndThePriceNeverStarvesIt
-  - 90 ThePriceIsAnOutflowOfTheLedger
-  - 101 Panicked
-  - 110 AnAgentAndAPlayerInOneStatePayOnePrice
-  - 139 ThePlayerPaysNothingWalkingAwayOrWithoutAThreatOrCalm
-  - 162 TheLogCarriesTheWillColumns
-- 201–251 class WillJobBench
-  - 211 WillJobBench
-  - 229 Step
-  - 237 Answer
-  - 244 Dispose
-- 253–490 class WillContestTests
-  - 262 SetUp
-  - 270 TearDown
-  - 277 Panic
-  - 283 Loaded
-  - 290 NewPlan
-  - 296 ANewReflexAsksTheBrainFirst
-  - 311 AnObeyedReflexIsNotAskedAboutAgainUntilTheCooldownEnds
-  - 327 AHeldReflexLetsThePlanRunAndCosts
-  - 346 TheAnswerEndsWithItsPlanAndItsCooldown
-  - 362 AStrongerReflexBreaksThroughAndAWeakerOneIsHeldToo
-  - 384 ABodyThatCannotPayObeysAtOnce
-  - 402 AHeldUrgePressesEveryTickWithoutADraw
-  - 418 AContestedMealStartsFeedingOnlyWhenObeyed
-  - 433 WithoutTheWillEveryReflexIsObeyedAndNothingIsAddedToTheOutput
-  - 454 OneTickAsksAboutTheReflexThatWouldHaveStarted
-  - 489 Flip
-- 492–637 class WillLearningTests
-  - 503 SetUp
-  - 518 TearDown
-  - 529 Decide
-  - 539 OutputBiases
-  - 557 AnUnaskedDecisionHasNoWillAndTeachesNone
-  - 565 AfterAYieldOnlyTheWillLearns
-  - 592 ACompletedYieldClosesTheDecisionOfTheCoordinator
-  - 604 TheWillFollowsWhatHoldingBrings
-  - 623 AWarmContestDoesNotAllocate
-
-## `Assets/Tests/EditMode/SkillGraphTests.cs`
-
-- 6–635 class SkillGraphTests
-  - 13 SetUp
-  - 21 TearDown
-  - 31 BuildGridAtlas
-  - 34 Link
-  - 40 Topology
-  - 47 Connected
-  - 64 RowsOf
-  - 71 DefaultAtlasHasThirtyEightPointsInsideTheUnitSquare
-  - 94 ProfilesRemainBoundedAndFirstLinkArrivesAtFour
-  - 115 DefaultAtlasPotentialIsSymmetricWithoutSelfLoops
-  - 126 DefaultAtlasPotentialIsConnectedAndHasNoK5
-  - 135 K5CheckFindsACompleteFiveClique
-  - 147 BuilderProducesValidAtlasesForEverySizeAndSeed
-  - 164 AnAtlasStoredWithCrossingLinksIsLinkedAnewOverTheSamePoints
-  - 199 XpTableHasAtMostTwoSourcesPerAction
-  - 214 FreshTreeHasNoCycleFactorBelowOne
-  - 222 IslandsAreDetachedFromTheMainComponent
-  - 234 OneAddedEdgeFormingATriangleGivesCliqueThreeForExactlyThreeVertices
-  - 255 ThreeAddedEdgesFormingK4GiveCliqueFour
-  - 270 BridgeIsReportedOnlyForEdgesOutsideCycles
-  - 293 BuildIsRefusedWithoutPointsAndLeavesStateUnchanged
-  - 318 PruneAndRestoreFollowTheBridgeRules
-  - 351 PruneRefusesACycleEdgeAndAnIsland
-  - 368 TalentIsOneAtTheOriginVertexAndNeverBelowTheMinimum
-  - 386 SixtyFourSkillsAtPeakOneEarnNoEdgePoints
-  - 407 DecayNeverCrossesTheSavingsFloor
-  - 423 CycleFactorLowersDecayInsideCyclesOnly
-  - 434 FallenSkillWithoutNeighboursGetsAPullAboveOnePointSix
-  - 454 NeighbourAbovePullsAHigherDelta
-  - 476 EffectGrowsWithTheFlooredLevelAndDividersInvert
-  - 487 AddXpOnAnUnavailableSkillChangesNothing
-  - 516 AddXpOnTheRootRaisesTheLevelAndEventuallyTheFlooredLevel
-  - 542 AddXpNeverAllocates
-  - 564 ModifiersAreNeutralUntilAChannelSkillLevelsUp
-  - 594 ModifiersIgnorePrunedSkills
-  - 629–634 class AtlasHandle
-    - 632 AtlasHandle
-    - 633 Dispose
-
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkStore.cs`
 
 - 14–624 class ChunkStore
@@ -2332,37 +2336,37 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Tests/EditMode/AgentRowsLifecycleTests.cs`
 
-- 13–614 class AgentRowsLifecycleTests
-  - 20 SetUp
-  - 23 TearDown
-  - 34 PositionOf
-  - 177 AssertMatchesReference
-  - 236 AssertJobInputsFollowTheirAgents
-  - 274 AssertRowIsClean
-  - 305 Fill
-  - 310 FirstMiddleAndLastRowsLeaveEveryOtherAgentComplete
-  - 332 RandomRemovalsAndRespawnsMatchTheReference
-  - 353 AgentSpawnedIntoAReusedSlotSeesNothingOfItsPredecessor
-  - 371 RemovingTheOnlyAgentEmptiesThePopulation
-  - 387 ShutdownRemovalFromTheLastRowEmptiesEveryTable
-  - 400 SeveralDeathsInOneTickWindowKeepEveryRowResolvable
-  - 415 ColonyMigrationKeepsRowsAndMembershipConsistent
-  - 437 ColonyExtinctionRemovesEveryRowOfTheColonyAndNothingElse
-  - 454 AppendBeyondCapacityIsRefusedAndLeavesNoRow
-  - 476 AStaleManagerIndexIsReportedAndRemovesNothing
-  - 498 AssertMatchesReferenceIgnoringViolations
-  - 505 RemovedAgentsLeaveTheGridStaleAndOutOfItsSnapshot
-  - 532 SpeechInboxMovesWithItsListener
-  - 561 InboxHolds
-  - 571 RemovalAndReinsertionAllocateNothingAfterWarmUp
-  - 588 RemovingQueuedOwnerDoesNotTransferSearchDuringSwapBack
-  - 36–174 class World
-    - 64 World
-    - 86 Spawn
-    - 134 Remove
-    - 147 RunJobs
-    - 154 Pick
-    - 156 Dispose
+- 13–617 class AgentRowsLifecycleTests
+  - 21 SetUp
+  - 24 TearDown
+  - 35 PositionOf
+  - 178 AssertMatchesReference
+  - 237 AssertJobInputsFollowTheirAgents
+  - 275 AssertRowIsClean
+  - 306 Fill
+  - 311 FirstMiddleAndLastRowsLeaveEveryOtherAgentComplete
+  - 333 RandomRemovalsAndRespawnsMatchTheReference
+  - 355 AgentSpawnedIntoAReusedSlotSeesNothingOfItsPredecessor
+  - 373 RemovingTheOnlyAgentEmptiesThePopulation
+  - 389 ShutdownRemovalFromTheLastRowEmptiesEveryTable
+  - 402 SeveralDeathsInOneTickWindowKeepEveryRowResolvable
+  - 417 ColonyMigrationKeepsRowsAndMembershipConsistent
+  - 439 ColonyExtinctionRemovesEveryRowOfTheColonyAndNothingElse
+  - 456 AppendBeyondCapacityIsRefusedAndLeavesNoRow
+  - 478 AStaleManagerIndexIsReportedAndRemovesNothing
+  - 500 AssertMatchesReferenceIgnoringViolations
+  - 507 RemovedAgentsLeaveTheGridStaleAndOutOfItsSnapshot
+  - 534 SpeechInboxMovesWithItsListener
+  - 563 InboxHolds
+  - 573 RemovalAndReinsertionAllocateNothingAfterWarmUp
+  - 591 RemovingQueuedOwnerDoesNotTransferSearchDuringSwapBack
+  - 37–175 class World
+    - 65 World
+    - 87 Spawn
+    - 135 Remove
+    - 148 RunJobs
+    - 155 Pick
+    - 157 Dispose
 
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/EndlessObjects.cs`
 
@@ -2402,34 +2406,34 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Tests/EditMode/ChunkStoreTests.cs`
 
-- 12–593 class ChunkStoreTests
-  - 20 SetUp
-  - 29 TearDown
-  - 37 Info
-  - 39 RestoredChunkKeepsObjectsOccupancyAndLevels
-  - 70 RestoredLegacyFoodKeepsItsCellAndReceivesPickupAmount
-  - 104 EcologyAndCorpsesRoundTrip
-  - 131 AnObjectOnTheHighestLevelSurvivesFileAndSnapshot
-  - 151 OlderSingleObjectFile
-  - 160 AppearanceRoundTripsAndOldOrUnknownIdsResolveToTheBlockDefault
-  - 197 AFileOfTheLowerWorldKeepsItsLevels
-  - 210 FilesOfAnOlderFormatAreRefused
-  - 230 TreeSeedsRoundTripAndAFileWithoutThemStillLoads
-  - 251 LoadedEcologyRestoresIndexOnce
-  - 301 LoadedEcologyWaitsForFoodCatalog
-  - 348 CheckpointPersistsSoilWithoutWorldEdits
-  - 385 EvictionOnlyChangesTheLiveSessionUntilPublication
-  - 402 SnapshotFromAnotherSeedIsIgnored
-  - 418 FileOf
-  - 421 IndexOf
-  - 434 RestoreWithoutWarnings
-  - 442 AssertRestoreRefused
-  - 451 NonFiniteObjectPositionIsRejected
-  - 476 NonFiniteTerrainEditHeightIsRejected
-  - 499 ObjectsMissingFromTheCatalogAreSkipped
-  - 528 OversizedFileIsRejectedWithoutReading
-  - 545 RandomTailsAfterAValidHeaderNeverThrow
-  - 569 PreBuildGridFilesAreRefusedEverywhere
+- 12–595 class ChunkStoreTests
+  - 21 SetUp
+  - 30 TearDown
+  - 38 Info
+  - 40 RestoredChunkKeepsObjectsOccupancyAndLevels
+  - 71 RestoredLegacyFoodKeepsItsCellAndReceivesPickupAmount
+  - 105 EcologyAndCorpsesRoundTrip
+  - 132 AnObjectOnTheHighestLevelSurvivesFileAndSnapshot
+  - 152 OlderSingleObjectFile
+  - 161 AppearanceRoundTripsAndOldOrUnknownIdsResolveToTheBlockDefault
+  - 198 AFileOfTheLowerWorldKeepsItsLevels
+  - 211 FilesOfAnOlderFormatAreRefused
+  - 231 TreeSeedsRoundTripAndAFileWithoutThemStillLoads
+  - 252 LoadedEcologyRestoresIndexOnce
+  - 302 LoadedEcologyWaitsForFoodCatalog
+  - 349 CheckpointPersistsSoilWithoutWorldEdits
+  - 386 EvictionOnlyChangesTheLiveSessionUntilPublication
+  - 403 SnapshotFromAnotherSeedIsIgnored
+  - 419 FileOf
+  - 422 IndexOf
+  - 435 RestoreWithoutWarnings
+  - 443 AssertRestoreRefused
+  - 452 NonFiniteObjectPositionIsRejected
+  - 477 NonFiniteTerrainEditHeightIsRejected
+  - 500 ObjectsMissingFromTheCatalogAreSkipped
+  - 529 OversizedFileIsRejectedWithoutReading
+  - 546 RandomTailsAfterAValidHeaderNeverThrow
+  - 571 PreBuildGridFilesAreRefusedEverywhere
 
 ## `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherView.cs`
 
@@ -2457,6 +2461,40 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 544 UpdateWind
   - 557 Dispose
   - 76–82 struct ShaftInstance
+
+## `Assets/Tests/EditMode/CritterLifecycleTests.cs`
+
+- 9–589 class CritterLifecycleTests
+  - 21 CritterLifecycleTests
+  - 23 SetUp
+  - 33 TearDown
+  - 44 Run
+  - 50 Sample
+  - 53 TheDeadAreRemovedAndTheCountsMatchTheStore
+  - 83 LedgerIdentityHoldsOverManyTicks
+  - 108 PullEveryLever
+  - 119 LedgerIdentityHoldsWithEveryLever
+  - 148 AddStill
+  - 157 AFarCritterLivesTheSameSecondsInFewerSteps
+  - 193 ADecisionIsMadeOncePerThinkTicks
+  - 223 FoodIsSearchedOncePerFoodSearchTicks
+  - 241 SampledWalkersTreadForAllOfThem
+  - 274 ALongStepHoldsTheTriesOfItsTicks
+  - 287 AChunkIsNearWithinTheDistanceOfAnyObserver
+  - 302 TheLeversAreOneWhileTheirFlagIsOff
+  - 313 SwapBackKeepsEveryColumnConsistent
+  - 361 StoreGrowsByDoublingAndKeepsContent
+  - 379 CrittersSpawnAndRenderByDefault
+  - 392 FlagOffAllocatesNothing
+  - 405 LogHeaderCarriesTheCritterColumnsAfterTheStressShares
+  - 431 DisposeReleasesTheStore
+  - 442 FoundersReturnAfterExtinction
+  - 458 MutationChangesTheGenomeNeverTheTag
+  - 487 PredationConservesEnergy
+  - 511 StrikeDependsOnlyOnPowerAndSize
+  - 538 AgentAndPlayerBodiesWithEqualPowerStrikeAlike
+  - 564 StrikeRefusesAboveTheChance
+  - 578 AddCritter
 
 ## `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs`
 
@@ -2519,40 +2557,6 @@ Line numbers are those of the last generation; after local edits treat them as a
 - 572–587 class GrassCullMath
   - 574 UsesView
   - 576 CellRect
-
-## `Assets/Tests/EditMode/CritterLifecycleTests.cs`
-
-- 9–586 class CritterLifecycleTests
-  - 20 CritterLifecycleTests
-  - 22 SetUp
-  - 32 TearDown
-  - 43 Run
-  - 49 Sample
-  - 52 TheDeadAreRemovedAndTheCountsMatchTheStore
-  - 82 LedgerIdentityHoldsOverManyTicks
-  - 107 PullEveryLever
-  - 118 LedgerIdentityHoldsWithEveryLever
-  - 147 AddStill
-  - 156 AFarCritterLivesTheSameSecondsInFewerSteps
-  - 192 ADecisionIsMadeOncePerThinkTicks
-  - 222 FoodIsSearchedOncePerFoodSearchTicks
-  - 240 SampledWalkersTreadForAllOfThem
-  - 273 ALongStepHoldsTheTriesOfItsTicks
-  - 286 AChunkIsNearWithinTheDistanceOfAnyObserver
-  - 300 TheLeversAreOneWhileTheirFlagIsOff
-  - 311 SwapBackKeepsEveryColumnConsistent
-  - 359 StoreGrowsByDoublingAndKeepsContent
-  - 377 CrittersSpawnAndRenderByDefault
-  - 390 FlagOffAllocatesNothing
-  - 402 LogHeaderCarriesTheCritterColumnsAfterTheStressShares
-  - 428 DisposeReleasesTheStore
-  - 439 FoundersReturnAfterExtinction
-  - 455 MutationChangesTheGenomeNeverTheTag
-  - 484 PredationConservesEnergy
-  - 508 StrikeDependsOnlyOnPowerAndSize
-  - 535 AgentAndPlayerBodiesWithEqualPowerStrikeAlike
-  - 561 StrikeRefusesAboveTheChance
-  - 575 AddCritter
 
 ## `Assets/Scripts/SFX/Audio/AudioService.cs`
 
@@ -3000,6 +3004,47 @@ Line numbers are those of the last generation; after local edits treat them as a
     - 89 Pin
     - 91 Border
 
+## `Assets/Tests/EditMode/WorldSnapshotSchedulerTests.cs`
+
+- 9–518 class WorldSnapshotSchedulerTests
+  - 39 SetUp
+  - 62 TearDown
+  - 73 MakeFuel
+  - 84 Subscribe
+  - 96 Drain
+  - 103 Receive
+  - 124 Scan
+  - 126 CellOf
+  - 128 PlaceFuel
+  - 131 SensorFindsFuelAtItsWorldPosition
+  - 143 PlayerAndAgentPlacementHaveTheSameResult
+  - 165 PlayerAndAgentPickupHaveTheSameResult
+  - 187 AgentWorldEditCycleDoesNotAllocate
+  - 204 AgentPickupAndDropMatchPlayerWorldEdits
+  - 243 SubscribedChunkIsSentOnceAndUnchangedChunkQueuesNothing
+  - 255 FuelTakenByAnAgentQueuesASnapshot
+  - 273 CorpsePlacementQueuesASnapshot
+  - 287 SeveralChangesBeforeTheNextScanQueueOneSnapshotWithTheLatestState
+  - 303 ChangeOnAnotherClientsSubscriptionDoesNotQueueForAClientWithoutIt
+  - 316 UnloadedChunkIsSentAgainWhenItIsLoadedAgain
+  - 326 ChangedSubscriptionTokenForcesAFreshSnapshot
+  - 336 CancelledSubscriptionDropsTheQueuedSnapshot
+  - 346 StalledSenderReusesQueueAndSkipsPendingLookups
+  - 382 Absorb
+  - 401 FirstSnapshotCarriesHeightsAndFollowUpWithUneditedHeightsDoesNot
+  - 418 HeightEditOrNewSubscriptionSendsHeightsAgain
+  - 436 SnapshotWithoutHeightsKeepsReplicaHeightsAndAppliesObjectsAndEdits
+  - 464 SnapshotValidationStillRejectsUnknownFlagsAndTruncatedPayloads
+  - 484 ByteBudgetSharesFramesFairlyAndDeliversEveryQueuedChunk
+  - 12–22 class TestMotor
+    - 14 Position
+    - 15 BindSlot
+    - 16 BeginMove
+    - 17 BeginMove
+    - 20 DrainEnergy
+    - 21 Stop
+  - 373–380 class Receiver
+
 ## `Assets/Scripts/EntitySystem/AI/Critters/CritterStore.cs`
 
 - 8–16 class CritterState
@@ -3028,166 +3073,157 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 458 DisposeArrays
   - 507 Dispose
 
-## `Assets/Tests/EditMode/WorldSnapshotSchedulerTests.cs`
-
-- 9–514 class WorldSnapshotSchedulerTests
-  - 38 SetUp
-  - 61 TearDown
-  - 72 MakeFuel
-  - 83 Subscribe
-  - 95 Drain
-  - 102 Receive
-  - 123 Scan
-  - 125 CellOf
-  - 127 PlaceFuel
-  - 130 SensorFindsFuelAtItsWorldPosition
-  - 142 PlayerAndAgentPlacementHaveTheSameResult
-  - 164 PlayerAndAgentPickupHaveTheSameResult
-  - 186 AgentWorldEditCycleDoesNotAllocate
-  - 202 AgentPickupAndDropMatchPlayerWorldEdits
-  - 240 SubscribedChunkIsSentOnceAndUnchangedChunkQueuesNothing
-  - 252 FuelTakenByAnAgentQueuesASnapshot
-  - 270 CorpsePlacementQueuesASnapshot
-  - 284 SeveralChangesBeforeTheNextScanQueueOneSnapshotWithTheLatestState
-  - 300 ChangeOnAnotherClientsSubscriptionDoesNotQueueForAClientWithoutIt
-  - 313 UnloadedChunkIsSentAgainWhenItIsLoadedAgain
-  - 323 ChangedSubscriptionTokenForcesAFreshSnapshot
-  - 333 CancelledSubscriptionDropsTheQueuedSnapshot
-  - 343 StalledSenderReusesQueueAndSkipsPendingLookups
-  - 378 Absorb
-  - 397 FirstSnapshotCarriesHeightsAndFollowUpWithUneditedHeightsDoesNot
-  - 414 HeightEditOrNewSubscriptionSendsHeightsAgain
-  - 432 SnapshotWithoutHeightsKeepsReplicaHeightsAndAppliesObjectsAndEdits
-  - 460 SnapshotValidationStillRejectsUnknownFlagsAndTruncatedPayloads
-  - 480 ByteBudgetSharesFramesFairlyAndDeliversEveryQueuedChunk
-  - 11–21 class TestMotor
-    - 13 Position
-    - 14 BindSlot
-    - 15 BeginMove
-    - 16 BeginMove
-    - 19 DrainEnergy
-    - 20 Stop
-  - 369–376 class Receiver
-
 ## `Assets/Tests/EditMode/FoodWebTests.cs`
 
-- 15–513 class FoodWebTests
-  - 33 SetUp
-  - 67 TearDown
-  - 83 Make
-  - 91 Set
-  - 94 MakeChunk
-  - 103 Place
-  - 112 Stands
-  - 114 At
-  - 116 Species
-  - 126 AddEater
-  - 137 Step
-  - 143 Sample
-  - 149 AWoodBitePaysEnergyAndWearsTheTree
-  - 162 BitesToRemove
-  - 177 EnoughBitesRemoveATreeAndDeadWoodGoesFaster
-  - 191 AWoundPaysLessAndHealsWithTime
-  - 217 AddTreeSpecies
-  - 230 AForestEatenToTheLastTreeReturnsFromItsSeedsInWetSoil
-  - 263 WearLeavesWithTheObject
-  - 273 ACritterWithoutTheGeneNeverBitesWood
-  - 283 TheLedgerHoldsWhileBeetlesEatATree
-  - 301 Holds
-  - 311 TheEaterFilterMatchesACellByCellSearch
-  - 408 Fertility
-  - 414 ComputeFertility
-  - 419 AStoneBiteCostsEnergyAndRaisesFertilityUpToTheCeiling
-  - 439 AStoneBiteUsesCachedSizeAfterCatalogIsCleared
-  - 451 TheFertilityOfGroundStoneSurvivesUnload
-  - 473 AControllerOfTheOldLayoutKeepsItsWeights
-  - 489 MissingSpeciesAreAppendedOnce
-  - 503 AnUnknownSpeciesListIsRefused
+- 15–515 class FoodWebTests
+  - 34 SetUp
+  - 68 TearDown
+  - 84 Make
+  - 92 Set
+  - 95 MakeChunk
+  - 104 Place
+  - 113 Stands
+  - 115 At
+  - 117 Species
+  - 127 AddEater
+  - 138 Step
+  - 144 Sample
+  - 150 AWoodBitePaysEnergyAndWearsTheTree
+  - 163 BitesToRemove
+  - 178 EnoughBitesRemoveATreeAndDeadWoodGoesFaster
+  - 192 AWoundPaysLessAndHealsWithTime
+  - 218 AddTreeSpecies
+  - 231 AForestEatenToTheLastTreeReturnsFromItsSeedsInWetSoil
+  - 264 WearLeavesWithTheObject
+  - 274 ACritterWithoutTheGeneNeverBitesWood
+  - 284 TheLedgerHoldsWhileBeetlesEatATree
+  - 302 Holds
+  - 312 TheEaterFilterMatchesACellByCellSearch
+  - 410 Fertility
+  - 416 ComputeFertility
+  - 421 AStoneBiteCostsEnergyAndRaisesFertilityUpToTheCeiling
+  - 441 AStoneBiteUsesCachedSizeAfterCatalogIsCleared
+  - 453 TheFertilityOfGroundStoneSurvivesUnload
+  - 475 AControllerOfTheOldLayoutKeepsItsWeights
+  - 491 MissingSpeciesAreAppendedOnce
+  - 505 AnUnknownSpeciesListIsRefused
 
 ## `Assets/Tests/EditMode/HandleThingsTests.cs`
 
-- 10–513 class HandleThingsTests
-  - 33 SetUp
-  - 49 TearDown
-  - 62 Add
-  - 70 Lay
-  - 73 At
-  - 75 Set
-  - 76 SetProperty
-  - 78 Body
-  - 91 MoveBody
-  - 93 Look
-  - 96 Face
-  - 99 Handle
-  - 102 Take
-  - 105 Put
-  - 113 TraitsAreReadOffTheCatalogue
-  - 134 ASetWeightReplacesTheDerivedOne
-  - 142 AWildBodySeesAnyThingAndSoDoOneWithFullHands
-  - 156 AThingTooHeavyIsNotSeen
-  - 168 TheNestStillGetsWhatItHasAUseForPastANearerThing
-  - 178 TheScanAllocatesNothing
-  - 187 AThingThatIsNoFuelIsTakenAndPutOnOpenGround
-  - 209 EverySideOfTheBodyIsWithinReach
-  - 224 AnOccupiedCellRefuses
-  - 237 AReplicaNeitherTakesNorPuts
-  - 254 AtTheNestTheSideOfTheNestDepositsAndAnyOtherPutsOnTheGround
-  - 277 AnInertThingGivesTheNestNoHeat
-  - 289 AHeavierThingSlowsMore
-  - 304 WithTheRuleOffTheHandsServeTheNestOnly
-  - 317 ThePlanIsOpenOnlyToHandsThatCanDoIt
-  - 332 WorldEnergy
-  - 338 InterruptedReservationDecaysOnceWithoutFitnessOrInstantIntake
-  - 358 FailedMealsNeverEarnFoodCredit
-  - 371 TwoClaimsForOnePlantYieldOneMeal
-  - 381 ARipeItemKeepsItsNutritionAndTheEnergyOfTheWorldThroughTakePutAndEat
-  - 422 ALoadPutOnOpenGroundIsAPileOfTheSameEnergy
-  - 439 HeldFoodWithNoGroundLeavesNoEnergyInTheHands
-  - 456 LearnedLevels
-  - 463 Pupil
-  - 474 Carry
-  - 485 AHundredTakesAndPutsOnOneSpotTeachNothing
-  - 496 AThingBroughtFarEnoughTeaches
-  - 14–25 class StandingMotor
-    - 17 Position
-    - 18 BindSlot
-    - 19 BeginMove
+- 10–515 class HandleThingsTests
+  - 34 SetUp
+  - 50 TearDown
+  - 63 Add
+  - 71 Lay
+  - 74 At
+  - 76 Set
+  - 77 SetProperty
+  - 79 Body
+  - 92 MoveBody
+  - 94 Look
+  - 97 Face
+  - 100 Handle
+  - 103 Take
+  - 106 Put
+  - 114 TraitsAreReadOffTheCatalogue
+  - 135 ASetWeightReplacesTheDerivedOne
+  - 143 AWildBodySeesAnyThingAndSoDoOneWithFullHands
+  - 157 AThingTooHeavyIsNotSeen
+  - 169 TheNestStillGetsWhatItHasAUseForPastANearerThing
+  - 179 TheScanAllocatesNothing
+  - 189 AThingThatIsNoFuelIsTakenAndPutOnOpenGround
+  - 211 EverySideOfTheBodyIsWithinReach
+  - 226 AnOccupiedCellRefuses
+  - 239 AReplicaNeitherTakesNorPuts
+  - 256 AtTheNestTheSideOfTheNestDepositsAndAnyOtherPutsOnTheGround
+  - 279 AnInertThingGivesTheNestNoHeat
+  - 291 AHeavierThingSlowsMore
+  - 306 WithTheRuleOffTheHandsServeTheNestOnly
+  - 319 ThePlanIsOpenOnlyToHandsThatCanDoIt
+  - 334 WorldEnergy
+  - 340 InterruptedReservationDecaysOnceWithoutFitnessOrInstantIntake
+  - 360 FailedMealsNeverEarnFoodCredit
+  - 373 TwoClaimsForOnePlantYieldOneMeal
+  - 383 ARipeItemKeepsItsNutritionAndTheEnergyOfTheWorldThroughTakePutAndEat
+  - 424 ALoadPutOnOpenGroundIsAPileOfTheSameEnergy
+  - 441 HeldFoodWithNoGroundLeavesNoEnergyInTheHands
+  - 458 LearnedLevels
+  - 465 Pupil
+  - 476 Carry
+  - 487 AHundredTakesAndPutsOnOneSpotTeachNothing
+  - 498 AThingBroughtFarEnoughTeaches
+  - 15–26 class StandingMotor
+    - 18 Position
+    - 19 BindSlot
     - 20 BeginMove
-    - 23 DrainEnergy
-    - 24 Stop
+    - 21 BeginMove
+    - 24 DrainEnergy
+    - 25 Stop
 
 ## `Assets/Tests/EditMode/ExperimentArmTests.cs`
 
-- 8–512 class ExperimentArmTests
+- 8–514 class ExperimentArmTests
+  - 15 SetUp
+  - 23 TearDown
+  - 31 Set
+  - 37 DefaultRulesAssignControlOnly
+  - 43 WildColonyIsAlwaysControl
+  - 50 FractionsSelectTheArm
+  - 65 SkillBlindFractionSelectsTheArmAndKeepsItsName
+  - 75 KnowledgeBlindFractionSelectsTheArmAndOnlyBlindsTheBrain
+  - 98 ArmNamesAreStableAndUnknownFallsBackToControl
+  - 161 ArmFollowsSwapBackInSpeechBus
+  - 175 ControlDeliversTheSentToken
+  - 190 MutedSpeakerDeliversNothingAndStillEmits
+  - 205 ShuffledKeepsTimingRadiusAndCountOfControl
+  - 235 ShuffledTokensComeFromTheRecentDistribution
+  - 254 ShuffledChannelBreaksTokenContextPairing
+  - 277 ShuffledUtteranceReachesListenerOfAnotherColony
+  - 292 DeliveryDoesNotAllocateInAnyArm
+  - 322 SpeakerConsistencyIsZeroForIndependentTokensAndHighWhenDeterministic
+  - 343 ListenerShiftIsTotalVariationBetweenFreshAndSilent
+  - 361 GradientConflictCosinesAndNorms
+  - 387 Input
+  - 397 NullPolicyDrawsUniformlyFromAdmissibleSetAndNeverTrains
+  - 463 GradientConflictIsMeasuredOnlyWhenTheFlagIsOn
+  - 493 Run
+  - 106–159 class Room
+    - 113 Room
+    - 131 Newest
+    - 142 Say
+    - 152 Dispose
+
+## `Assets/Tests/EditMode/SkillGraphAgentTests.cs`
+
+- 6–512 class SkillGraphAgentTests
   - 14 SetUp
-  - 22 TearDown
-  - 30 Set
-  - 36 DefaultRulesAssignControlOnly
-  - 42 WildColonyIsAlwaysControl
-  - 49 FractionsSelectTheArm
-  - 64 SkillBlindFractionSelectsTheArmAndKeepsItsName
-  - 74 KnowledgeBlindFractionSelectsTheArmAndOnlyBlindsTheBrain
-  - 97 ArmNamesAreStableAndUnknownFallsBackToControl
-  - 160 ArmFollowsSwapBackInSpeechBus
-  - 174 ControlDeliversTheSentToken
-  - 189 MutedSpeakerDeliversNothingAndStillEmits
-  - 204 ShuffledKeepsTimingRadiusAndCountOfControl
-  - 234 ShuffledTokensComeFromTheRecentDistribution
-  - 253 ShuffledChannelBreaksTokenContextPairing
-  - 276 ShuffledUtteranceReachesListenerOfAnotherColony
-  - 291 DeliveryDoesNotAllocateInAnyArm
-  - 320 SpeakerConsistencyIsZeroForIndependentTokensAndHighWhenDeterministic
-  - 341 ListenerShiftIsTotalVariationBetweenFreshAndSilent
-  - 359 GradientConflictCosinesAndNorms
-  - 385 Input
-  - 395 NullPolicyDrawsUniformlyFromAdmissibleSetAndNeverTrains
-  - 461 GradientConflictIsMeasuredOnlyWhenTheFlagIsOn
-  - 491 Run
-  - 105–158 class Room
-    - 112 Room
-    - 130 Newest
-    - 141 Say
-    - 151 Dispose
+  - 23 TearDown
+  - 32 Genes
+  - 40 SkillGenesHaveDefaultsAndRanges
+  - 62 SkillGenesStayInRangeAndAreIndividualTraits
+  - 90 ResetReadsOriginAndPlasticityFromTheGenes
+  - 107 RetargetKeepsLevelsAndPeaksButMovesRootAndTalent
+  - 129 ColonyTopologyIsCreatedWithTheColony
+  - 148 StrikeLevelRaisesAttackDamageAndNothingElse
+  - 197 DividerChannelsLowerCosts
+  - 213 CombineMultipliesTheSharedChannels
+  - 227 DecayJobMatchesTheReferenceAndMarksIntegerChanges
+  - 266 DecayJobVisitsEveryAgentOncePerSlidingWindow
+  - 287 SolverBuildsAnEdgeForAColonyWithFreePoints
+  - 327 BrainFreeMembersRespondToLocalStressAndSharedColdRegardlessOfOrder
+  - 378 FuelShortageOpensAThermalSkillWithOneLink
+  - 403 ColonySelectionDoesNotAllocateOrSpendThePlayersPool
+  - 424 SolverDoesNothingWithoutMembersOrPoints
+  - 449 XpAwardNeverAllocates
+  - 465 XpAwardIgnoresActionsWithoutSources
+  - 475 XpAwardRaisesAnAvailableSkillOfTheAction
+  - 492 CountEdges
+  - 499–504 class AtlasHandle
+    - 502 AtlasHandle
+    - 503 Dispose
+  - 506–511 class TopologyHandle
+    - 509 TopologyHandle
+    - 510 Dispose
 
 ## `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralKernels.cs`
 
@@ -3225,111 +3261,147 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 489 EnsureRndCapacity
   - 497 EnsureDeciderCapacity
 
-## `Assets/Tests/EditMode/SkillGraphAgentTests.cs`
-
-- 6–509 class SkillGraphAgentTests
-  - 13 SetUp
-  - 22 TearDown
-  - 31 Genes
-  - 39 SkillGenesHaveDefaultsAndRanges
-  - 61 SkillGenesStayInRangeAndAreIndividualTraits
-  - 89 ResetReadsOriginAndPlasticityFromTheGenes
-  - 106 RetargetKeepsLevelsAndPeaksButMovesRootAndTalent
-  - 128 ColonyTopologyIsCreatedWithTheColony
-  - 147 StrikeLevelRaisesAttackDamageAndNothingElse
-  - 196 DividerChannelsLowerCosts
-  - 212 CombineMultipliesTheSharedChannels
-  - 226 DecayJobMatchesTheReferenceAndMarksIntegerChanges
-  - 265 DecayJobVisitsEveryAgentOncePerSlidingWindow
-  - 286 SolverBuildsAnEdgeForAColonyWithFreePoints
-  - 326 BrainFreeMembersRespondToLocalStressAndSharedColdRegardlessOfOrder
-  - 377 FuelShortageOpensAThermalSkillWithOneLink
-  - 402 ColonySelectionDoesNotAllocateOrSpendThePlayersPool
-  - 422 SolverDoesNothingWithoutMembersOrPoints
-  - 447 XpAwardNeverAllocates
-  - 462 XpAwardIgnoresActionsWithoutSources
-  - 472 XpAwardRaisesAnAvailableSkillOfTheAction
-  - 489 CountEdges
-  - 496–501 class AtlasHandle
-    - 499 AtlasHandle
-    - 500 Dispose
-  - 503–508 class TopologyHandle
-    - 506 TopologyHandle
-    - 507 Dispose
-
 ## `Assets/Tests/EditMode/CritterInteractionTests.cs`
 
-- 9–504 class CritterInteractionTests
-  - 11 Set
-  - 16 SetUp
-  - 27 TearDown
-  - 30 Make
-  - 33 AddBody
-  - 51 Sample
-  - 55 FightersAt
-  - 69 AHunterAttacksAnOrthogonalAndADiagonalNeighbour
-  - 84 AHunterDoesNotAttackAtTwoCells
-  - 99 TheReachIsARuleInCells
-  - 116 ATargetThatSteppedAwayInTheSameTickIsNotStruck
-  - 132 AGrazerPaysTheToxinFormulaAndTheLedgerStaysClosed
-  - 154 AGrazerThatCannotPayTheToxinDiesOfIt
-  - 172 TheResultOfAGrazerThatIsGoneGoesToTheSoil
-  - 190 AResultFindsItsCritterAfterTheStoreReordered
-  - 207 ACritterAndAnAgentPayTheSameFruitToxin
-  - 222 ARaidTakesFromTheNestAndTheLedgerStaysClosed
-  - 240 ACritterAndAForeignAgentRaidByTheSameLaw
-  - 272 Strain
-  - 279 AStrainGoesFromFoodToCritterToCritterToCorpse
-  - 309 AStruckWoodEaterLeavesThreadAndNobodyElse
-  - 329 AStrainReachesOnlyTheCellsAroundItsCarrier
-  - 346 AStrainSeldomJumpsToAnotherSpeciesAndAdaptsWhenItDoes
-  - 368 EveryPoolSlotIsReturnedAfterAThousandTicksWithInfectionOn
-  - 406 ACritterSensesTheDangerOfTheNestsAtItsCell
-  - 424 AFleeingCritterAndAPanickingAgentLeaveTheSameMark
-  - 456 ACrittersDangerSnapshotAndTheFlightMarksAllocateNothing
-  - 480 ACritterSnapshotReadsTheStrongestDangerOfTheNestsThatCoverTheChunk
+- 9–506 class CritterInteractionTests
+  - 12 Set
+  - 17 SetUp
+  - 28 TearDown
+  - 31 Make
+  - 34 AddBody
+  - 52 Sample
+  - 56 FightersAt
+  - 70 AHunterAttacksAnOrthogonalAndADiagonalNeighbour
+  - 85 AHunterDoesNotAttackAtTwoCells
+  - 100 TheReachIsARuleInCells
+  - 117 ATargetThatSteppedAwayInTheSameTickIsNotStruck
+  - 133 AGrazerPaysTheToxinFormulaAndTheLedgerStaysClosed
+  - 155 AGrazerThatCannotPayTheToxinDiesOfIt
+  - 173 TheResultOfAGrazerThatIsGoneGoesToTheSoil
+  - 191 AResultFindsItsCritterAfterTheStoreReordered
+  - 208 ACritterAndAnAgentPayTheSameFruitToxin
+  - 223 ARaidTakesFromTheNestAndTheLedgerStaysClosed
+  - 241 ACritterAndAForeignAgentRaidByTheSameLaw
+  - 273 Strain
+  - 280 AStrainGoesFromFoodToCritterToCritterToCorpse
+  - 310 AStruckWoodEaterLeavesThreadAndNobodyElse
+  - 330 AStrainReachesOnlyTheCellsAroundItsCarrier
+  - 347 AStrainSeldomJumpsToAnotherSpeciesAndAdaptsWhenItDoes
+  - 369 EveryPoolSlotIsReturnedAfterAThousandTicksWithInfectionOn
+  - 407 ACritterSensesTheDangerOfTheNestsAtItsCell
+  - 425 AFleeingCritterAndAPanickingAgentLeaveTheSameMark
+  - 457 ACrittersDangerSnapshotAndTheFlightMarksAllocateNothing
+  - 482 ACritterSnapshotReadsTheStrongestDangerOfTheNestsThatCoverTheChunk
 
 ## `Assets/Tests/EditMode/WorldCommandBufferTests.cs`
 
-- 10–503 class WorldCommandBufferTests
-  - 80 SetUp
-  - 88 TearDown
-  - 108 CheckpointRestoresHeldFuelOnAgent
-  - 138 DirtyChunksAreQueuedWithoutAllocationsAndCanBeReused
-  - 183 DisposeChunks
-  - 192 DirtyChunkReusedDuringNotificationIsReportedAgain
-  - 228 SuccessfulAgentPickupAndDropAcrossChunksDoNotAllocate
-  - 300 PublishedRemovalIsReportedOnlyWhenApplied
-  - 318 CommandsApplyInPushOrder
-  - 334 ExpectedPrefabMismatchIsStaleAndKeepsObject
-  - 348 ExpectedPrefabOfMissingObjectIsStale
-  - 358 MatchingExpectationRemoves
-  - 370 UncheckedRemoveOfMissingObjectHasNoEffect
-  - 381 AddOnOccupiedCellIsRejected
-  - 393 ExhaustedBudgetAppliesOneCommandAndCarriesRemainder
-  - 411 CarriedCommandsKeepOrderAcrossFrames
-  - 424 ApplyOneReportsResultWithoutBuffering
-  - 436 PendingRemoveCoversItsBuildCellOnlyUntilApplied
-  - 453 PendingRemovesAreCountedPerCell
-  - 469 PendingRemoveOfOneBuildCellDoesNotHoldItsTerrainCellNeighbours
-  - 483 AddsDoNotMarkPendingRemoves
-  - 492 DisposeReleasesAllocationsAndIsRepeatable
-  - 12–25 class DirtyObserver
-    - 17 UpdateChunk
-    - 18 Tick
-    - 19 OnChunkDirty
-    - 24 Dispose
-  - 27–39 class StationaryMotor
-    - 30 StationaryMotor
-    - 31 Position
-    - 32 BindSlot
-    - 33 BeginMove
+- 10–506 class WorldCommandBufferTests
+  - 81 SetUp
+  - 89 TearDown
+  - 109 CheckpointRestoresHeldFuelOnAgent
+  - 139 DirtyChunksAreQueuedWithoutAllocationsAndCanBeReused
+  - 185 DisposeChunks
+  - 194 DirtyChunkReusedDuringNotificationIsReportedAgain
+  - 230 SuccessfulAgentPickupAndDropAcrossChunksDoNotAllocate
+  - 303 PublishedRemovalIsReportedOnlyWhenApplied
+  - 321 CommandsApplyInPushOrder
+  - 337 ExpectedPrefabMismatchIsStaleAndKeepsObject
+  - 351 ExpectedPrefabOfMissingObjectIsStale
+  - 361 MatchingExpectationRemoves
+  - 373 UncheckedRemoveOfMissingObjectHasNoEffect
+  - 384 AddOnOccupiedCellIsRejected
+  - 396 ExhaustedBudgetAppliesOneCommandAndCarriesRemainder
+  - 414 CarriedCommandsKeepOrderAcrossFrames
+  - 427 ApplyOneReportsResultWithoutBuffering
+  - 439 PendingRemoveCoversItsBuildCellOnlyUntilApplied
+  - 456 PendingRemovesAreCountedPerCell
+  - 472 PendingRemoveOfOneBuildCellDoesNotHoldItsTerrainCellNeighbours
+  - 486 AddsDoNotMarkPendingRemoves
+  - 495 DisposeReleasesAllocationsAndIsRepeatable
+  - 13–26 class DirtyObserver
+    - 18 UpdateChunk
+    - 19 Tick
+    - 20 OnChunkDirty
+    - 25 Dispose
+  - 28–40 class StationaryMotor
+    - 31 StationaryMotor
+    - 32 Position
+    - 33 BindSlot
     - 34 BeginMove
-    - 37 DrainEnergy
-    - 38 Stop
-  - 41–74 class FakeWorld
-    - 46 TryGetObject
-    - 58 RemoveObject
-    - 64 TryAddObject
-    - 73 GetRealPosition
+    - 35 BeginMove
+    - 38 DrainEnergy
+    - 39 Stop
+  - 42–75 class FakeWorld
+    - 47 TryGetObject
+    - 59 RemoveObject
+    - 65 TryAddObject
+    - 74 GetRealPosition
+
+## `Assets/Tests/EditMode/SpatialMemoryTests.cs`
+
+- 7–502 class SpatialMemoryTests
+  - 13 At
+  - 16 New
+  - 24 Visit
+  - 27 Set
+  - 33 Begin
+  - 40 End
+  - 49 ConfidenceUsesSimulationSeconds
+  - 67 ReinforcementNeedsReentryAndEventuallyFades
+  - 87 RememberedSupplyDoesNotAuthorizeCollection
+  - 95 EmptyVisitSuppressesOnlyObservedLocationUntilRediscovery
+  - 118 TemporaryAndPhysicalBlockagesDecaySeparately
+  - 132 SlicedSearchResumesAndReusesRemainingRoute
+  - 153 OnlyExperiencedStraightEdgesCanBeSkipped
+  - 166 UnknownGoalOnlyYieldsKnownPrefix
+  - 179 DisconnectedDiagonalDoesNotCertifyCorners
+  - 190 BlockedShortcutUsesDetourAndNeverSmoothsAcrossIt
+  - 206 UnwitnessedSteepEdgeIsExcluded
+  - 217 DirectDangerMakesThePreviouslyShortRouteLessAttractive
+  - 239 ExplorationRetainsAnIntentionAndRecognizesShortLoops
+  - 254 MemoryPressureDoesNotLeaveDanglingLinks
+  - 271 ObservationAndRepeatedRouteSearchReuseStorage
+  - 286 SaveAgesSurviveClockRebaseAndDoNotAlias
+  - 306 SharedBudgetResumesAllRequestsAndReleasesSlots
+  - 347 HotPoolReuseAndCancellationDoNotAllocate
+  - 374 IndependentExitAgesSurviveRebaseAndOscillation
+  - 404 FrontierComesFromKnownBoundaryAndSurvivesOnlyWhileUseful
+  - 427 DifferentSightingsCannotDisproveOrRedirectFuelTrip
+  - 446 PursuitKeepsPendingSearchUntilTargetChangesRegion
+  - 472 DiagonalCannotSkipADecayingSideFailure
+  - 485 ReducedCapacityRetainsRecentStrongRegionsAndOnlyTheirLinks
+
+## `Assets/Tests/EditMode/WorldCodexServiceTests.cs`
+
+- 7–501 class WorldCodexServiceTests
+  - 32 SetUp
+  - 44 TearDown
+  - 51 Delta
+  - 58 ProposeMetabolism
+  - 64 ProposalDebitsOnceAndRecordsOutflow
+  - 76 RefusedProposalLeavesWorldUnchanged
+  - 105 BalancedLawIsAdmissibleByPrice
+  - 112 LawWithSupportChangesFrameFieldsOfItsAxis
+  - 129 UnsupportedLawIsPrunedAndFrameReturnsToWorldVariant
+  - 144 InvestmentDebitsOnceAndAddsQuadraticSupport
+  - 158 SupportOf
+  - 164 SplittingAnInvestmentBuysNoMoreSupport
+  - 184 TwoAuthorsEachGetTheirOwnRoot
+  - 198 ProposingAndInvestingAreOneStake
+  - 214 SplitOppositionBuysNoMore
+  - 223 TheStakeDecaysWithTheSupportAndIsSaved
+  - 255 RefusedInvestmentChargesNothing
+  - 276 OppositionWeakensTheEffect
+  - 291 StepDoesNotAllocateAfterWarmUp
+  - 303 FullCodexRefusesWithoutCharging
+  - 320 PricesAreSampledOnlyAtWindowBoundaryFromFiniteFlows
+  - 344 SaveRoundTripReproducesTheta
+  - 390 OldSaveWithoutCodexLoadsEmpty
+  - 407 CorruptSaveLoadsEmpty
+  - 434 Mutate
+  - 441 FoodValuePublishesOnlyAtBoundariesAndRevertsBeforeEcology
+  - 475 CameraInputsFollowTheBoundWorldAndRetainTheControlDefaults
+  - 12–24 class Purse
+    - 16 Balance
+    - 18 TryDebit
 

@@ -4,6 +4,7 @@ using Unity.Collections;
 using Unity.Mathematics;
 using UnityEngine;
 
+[Category("Core")]
 public class ColonyMembershipTests
 {
     private SimulationRules _rules;
@@ -115,6 +116,7 @@ public class ColonyMembershipTests
     }
 
     [Test]
+    [Category("Performance")]
     public void MemberRemovalAndAddAllocateNothing()
     {
         var registry = new ColonyRegistry();
@@ -184,6 +186,7 @@ public class ColonyMembershipTests
     }
 
     [Test]
+    [Category("Performance")]
     public void StaleGridQueriesDoNotAllocate()
     {
         const int n = 4;

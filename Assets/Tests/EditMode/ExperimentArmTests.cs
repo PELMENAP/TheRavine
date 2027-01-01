@@ -5,6 +5,7 @@ using Unity.Collections;
 using Unity.Mathematics;
 using UnityEngine;
 
+[Category("Experiments")]
 public class ExperimentArmTests
 {
     private const int LstmHidden = 32;
@@ -289,6 +290,7 @@ public class ExperimentArmTests
     }
 
     [Test]
+    [Category("Performance")]
     public void DeliveryDoesNotAllocateInAnyArm()
     {
         foreach (var arm in new[] { ColonyArm.Control, ColonyArm.SpeechMuted, ColonyArm.SpeechShuffled })

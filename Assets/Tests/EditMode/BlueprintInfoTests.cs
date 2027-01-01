@@ -3,6 +3,7 @@ using NUnit.Framework;
 using TheRavine.ObjectControl;
 using UnityEngine;
 
+[Category("Core")]
 public class BlueprintInfoTests
 {
     private const int Wall = 1;

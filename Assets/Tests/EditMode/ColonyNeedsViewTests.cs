@@ -4,6 +4,7 @@ using Unity.Mathematics;
 using TheRavine.EntityControl;
 using TheRavine.Inventory;
 
+[Category("Core")]
 public class ColonyNeedsViewTests : RussianUiTests
 {
     private static readonly float2 Forward = new(0f, 1f);

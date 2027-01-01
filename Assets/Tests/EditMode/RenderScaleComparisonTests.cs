@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using TheRavine.Base;
 
+[Category("Core")]
 public class RenderScaleComparisonTests
 {
     // Stands for the pipeline: the "previous" scale is what the player had before the comparison.

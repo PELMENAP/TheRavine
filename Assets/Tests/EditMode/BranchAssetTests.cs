@@ -4,6 +4,7 @@ using UnityEditor;
 using TheRavine.Generator;
 using TheRavine.ObjectControl;
 
+[Category("Assets")]
 public class BranchAssetTests
 {
     private const string MenuPath = "Tools/Ravine/World/Create Branches";

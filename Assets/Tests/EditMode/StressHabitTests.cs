@@ -2,6 +2,7 @@ using System.IO;
 using NUnit.Framework;
 using Unity.Collections;
 
+[Category("Core")]
 public class StressHabitTests
 {
     private const int Seeds = 400;

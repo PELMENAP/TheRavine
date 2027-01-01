@@ -5,6 +5,7 @@ using UnityEngine;
 
 using TheRavine.EntityControl;
 
+[Category("Core")]
 public class HeldFlameTests
 {
     private const BindingFlags Flags = BindingFlags.Instance | BindingFlags.NonPublic;

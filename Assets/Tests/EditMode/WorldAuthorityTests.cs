@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using TheRavine.Base;
 
+[Category("Regression")]
 public class WorldAuthorityTests
 {
     [Test]

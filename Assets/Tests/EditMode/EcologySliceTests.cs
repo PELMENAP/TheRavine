@@ -10,6 +10,7 @@ using TheRavine.ObjectControl;
 using Unity.Collections;
 using UnityEngine;
 
+[Category("Core")]
 public class EcologySliceTests
 {
     private const int Side = 20;
@@ -364,6 +365,7 @@ public class EcologySliceTests
     }
 
     [Test]
+    [Category("Performance")]
     public void LoadedChunksReserveScratchBeforeTheFirstSliceAndReuseIt()
     {
         var world = MakeWorld();

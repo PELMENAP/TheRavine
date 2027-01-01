@@ -2,6 +2,7 @@ using System;
 using NUnit.Framework;
 using Unity.Mathematics;
 
+[Category("Core")]
 public class ColonyBoardTests
 {
     private static readonly float2 Forward = new(0f, 1f);

@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using NUnit.Framework;
 using TheRavine.Base;
 
+[Category("Regression")]
 public class SettingsWriteSequencerTests
 {
     private string _stored = "none";

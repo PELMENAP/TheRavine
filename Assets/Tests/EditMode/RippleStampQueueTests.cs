@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using UnityEngine;
 
+[Category("Core")]
 public class RippleStampQueueTests
 {
     private const float Window = 96f;
@@ -18,6 +19,7 @@ public class RippleStampQueueTests
         => queue.Drain(new Vector2(centerX, centerZ), Half, output);
 
     [Test]
+    [Category("Performance")]
     public void WetStampsWakeAndDecayButDryWindowsDiscardActivity()
     {
         const float damping = 0.985f;

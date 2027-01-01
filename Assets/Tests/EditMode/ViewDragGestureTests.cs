@@ -2,6 +2,7 @@ using NUnit.Framework;
 using Unity.Mathematics;
 using TheRavine.EntityControl;
 
+[Category("Core")]
 public class ViewDragGestureTests
 {
     private static readonly float2 Screen = new(1920f, 1080f);

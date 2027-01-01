@@ -7,6 +7,7 @@ using TheRavine.Extensions;
 using TheRavine.Generator;
 using UnityEngine;
 
+[Category("Core")]
 public class FireSenseTests
 {
     private static void Fill(int2[] cells, out NativeHashMap<long, FireCell> map, out NativeList<long> dense)
@@ -32,6 +33,7 @@ public class FireSenseTests
     }
 
     [Test]
+    [Category("Fuzz")]
     public void DenseScanMatchesTheSquareScanOnRandomInputs()
     {
         var rng = new System.Random(5);
@@ -129,6 +131,7 @@ public class FireSenseTests
     }
 
     [Test]
+    [Category("Performance")]
     public void DenseScanDoesNotAllocate()
     {
         Fill(new[] { new int2(3, 0), new int2(0, 5), new int2(-4, 2) }, out var map, out var dense);

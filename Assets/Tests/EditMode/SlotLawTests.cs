@@ -2,6 +2,7 @@ using System;
 using NUnit.Framework;
 using Random = Unity.Mathematics.Random;
 
+[Category("Core")]
 public class SlotLawTests
 {
     private const byte Branch = 0, Bark = 1, Resin = 2, Porcini = 3, Maul = 4, Radio = 5, Wild = 6, Torch = 7;
@@ -183,6 +184,7 @@ public class SlotLawTests
     }
 
     [Test]
+    [Category("Performance")]
     public void ASpinAllocatesNothing()
     {
         var rng = new Random(5u);

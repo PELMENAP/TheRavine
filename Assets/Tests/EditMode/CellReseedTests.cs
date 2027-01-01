@@ -7,6 +7,7 @@ using UnityEngine;
 using TheRavine.EntitySystem.Biosphere;
 using TheRavine.Extensions;
 
+[Category("Core")]
 public class CellReseedTests
 {
     private SimulationRules _rules;

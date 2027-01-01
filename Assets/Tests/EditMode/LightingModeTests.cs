@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using NUnit.Framework;
 using TheRavine.Base;
 
+[Category("Core")]
 public class LightingModeTests
 {
     private static LightingCapabilities Caps(bool headless = false, bool nullDevice = false, bool urp = true, bool compute = true,
@@ -91,6 +92,7 @@ public class LightingModeTests
     }
 }
 
+[Category("Core")]
 public class RuntimeProbeSetTests
 {
     private static long Key(int x, int z) => ((long)x << 32) | (uint)z;
@@ -265,6 +267,7 @@ public class RuntimeProbeSetTests
     }
 }
 
+[Category("Core")]
 public class ProbeDaylightTests
 {
     [Test]

@@ -10,6 +10,7 @@ using TheRavine.Generator;
 using TheRavine.ObjectControl;
 using UnityEngine;
 
+[Category("Regression")]
 public class ChunkCheckpointWriteTests
 {
     private const int Seed = 42;

@@ -7,6 +7,7 @@ using UnityEngine.UIElements;
 using TheRavine.Inventory;
 using TheRavine.InventoryElements;
 
+[Category("Core")]
 public class PlayerItemLedgerTests
 {
     private InventoryItemInfo _a, _b;

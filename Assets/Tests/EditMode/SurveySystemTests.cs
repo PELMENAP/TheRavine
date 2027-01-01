@@ -3,6 +3,7 @@ using Unity.Collections;
 using Unity.Mathematics;
 using UnityEngine;
 
+[Category("Core")]
 public class SurveySystemTests
 {
     private SimulationRules _rules;
@@ -39,6 +40,7 @@ public class SurveySystemTests
     }
 
     [Test]
+    [Category("Fuzz")]
     public void JobMatchesManagedSurveyOnRandomPopulations()
     {
         for (int seed = 1; seed <= 6; seed++)
@@ -337,6 +339,7 @@ public class SurveySystemTests
     }
 
     [Test]
+    [Category("Performance")]
     public void WriteAndOutputDoNotAllocate()
     {
         var system = new SurveySystem(8);

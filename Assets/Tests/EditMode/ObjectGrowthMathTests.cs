@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using UnityEngine;
 
+[Category("Core")]
 public class ObjectGrowthMathTests
 {
     private static void AssertVector(Vector3 expected, Vector3 actual)

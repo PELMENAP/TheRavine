@@ -3,6 +3,7 @@ using System.IO;
 using NUnit.Framework;
 using Unity.Mathematics;
 
+[Category("Core")]
 public class PlanTerminationTests
 {
     private SimulationRules _rules;

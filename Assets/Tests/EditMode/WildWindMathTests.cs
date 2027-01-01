@@ -6,6 +6,7 @@ using Unity.Mathematics;
 using TheRavine.Generator;
 using UnityEngine;
 
+[Category("Core")]
 public class WildWindMathTests
 {
     private const float Bottom = 3000f;

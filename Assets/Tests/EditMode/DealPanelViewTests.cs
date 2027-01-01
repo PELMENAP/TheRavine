@@ -2,6 +2,7 @@ using System;
 using NUnit.Framework;
 using Unity.Mathematics;
 
+[Category("Core")]
 public class DealPanelViewTests
 {
     private static readonly DealVerb[] Actions = new DealVerb[DealPanelView.MaxActions];

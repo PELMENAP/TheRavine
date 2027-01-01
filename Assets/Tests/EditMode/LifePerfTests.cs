@@ -5,6 +5,7 @@ using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
 
+[Category("Performance")]
 public class LifePerfTests
 {
     private SimulationRules _rules;

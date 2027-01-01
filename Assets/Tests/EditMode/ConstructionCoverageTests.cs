@@ -5,6 +5,7 @@ using TheRavine.Generator;
 using TheRavine.Generator.EndlessGenerators;
 using UnityEngine;
 
+[Category("Core")]
 public class ConstructionCoverageTests
 {
     private sealed class World : ConstructionCoverage.IWorld, IDisposable

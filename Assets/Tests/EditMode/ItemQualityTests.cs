@@ -8,6 +8,7 @@ using TheRavine.Inventory;
 using Random = System.Random;
 
 // A flaw follows its unit through the inventory, the ledger, both saves and every use.
+[Category("Core")]
 public class ItemQualityTests
 {
     private static readonly ItemQuality Rough = new(40, 3);

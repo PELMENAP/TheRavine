@@ -3,6 +3,7 @@ using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
 
+[Category("Balance")]
 public class EvolutionDynamicsTests
 {
     private const int K = (int)VarianceAxis.Count;

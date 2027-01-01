@@ -4,6 +4,7 @@ using TheRavine.Base;
 using TheRavine.EntityControl;
 using TheRavine.Inventory;
 
+[Category("Core")]
 public class UiErgonomicsTests
 {
     [Test]

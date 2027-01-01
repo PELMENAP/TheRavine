@@ -5,6 +5,7 @@ using Unity.Mathematics;
 using UnityEngine;
 using TheRavine.EntitySystem.Biosphere;
 
+[Category("Core")]
 public class CellTests
 {
     private SimulationRules _rules;
@@ -611,6 +612,7 @@ public class CellTests
     }
 
     [Test]
+    [Category("Performance")]
     public void SchedulingTheChunkTickAllocatesNothing()
     {
         Build();

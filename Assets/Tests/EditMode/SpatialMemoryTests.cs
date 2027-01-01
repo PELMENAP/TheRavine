@@ -4,6 +4,7 @@ using TheRavine.Base;
 using TheRavine.EntitySystem.AI.Perception;
 using Unity.Mathematics;
 
+[Category("Core")]
 public class SpatialMemoryTests
 {
     private SimulationRules _rules;
@@ -268,6 +269,7 @@ public class SpatialMemoryTests
     }
 
     [Test]
+    [Category("Performance")]
     public void ObservationAndRepeatedRouteSearchReuseStorage()
     {
         var m = New();
@@ -343,6 +345,7 @@ public class SpatialMemoryTests
     }
 
     [Test]
+    [Category("Performance")]
     public void HotPoolReuseAndCancellationDoNotAllocate()
     {
         Set("spatialExpansions", 1);

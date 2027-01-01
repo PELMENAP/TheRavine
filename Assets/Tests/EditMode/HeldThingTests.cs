@@ -5,6 +5,7 @@ using Unity.Mathematics;
 using TheRavine.EntityControl;
 
 // What a thing in the hands does for a blow and a flame, and how long it lasts.
+[Category("Core")]
 public class HeldThingTests
 {
     private const float Bare = 30f;

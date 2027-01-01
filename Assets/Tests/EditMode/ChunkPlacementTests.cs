@@ -4,6 +4,7 @@ using System;
 using TheRavine.Extensions;
 using TheRavine.Generator;
 
+[Category("Core")]
 public class ChunkPlacementTests
 {
     private ChunkData _chunk;
@@ -30,6 +31,7 @@ public class ChunkPlacementTests
     }
 
     [Test]
+    [Category("Performance")]
     public void DryCoverageNeedsEveryBorderAndTracksEdits()
     {
         var go = new GameObject("coverage");

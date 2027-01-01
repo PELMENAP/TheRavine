@@ -2,6 +2,7 @@ using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
 
+[Category("Core")]
 public class SignalMaskTests
 {
     private SimulationRules _rules;
@@ -70,6 +71,7 @@ public class SignalMaskTests
     }
 
     [Test]
+    [Category("Performance")]
     public void MaskedVectorizeDoesNotAllocate()
     {
         Set("maskStressInput", true);

@@ -4,6 +4,7 @@ using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
 
+[Category("Core")]
 public class LtcNeuronTests
 {
     private const int Neurons = 3;

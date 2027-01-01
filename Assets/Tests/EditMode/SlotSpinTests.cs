@@ -1,5 +1,6 @@
 using NUnit.Framework;
 
+[Category("Core")]
 public class SlotSpinTests
 {
     private const double Tick = 0.01d;

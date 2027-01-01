@@ -4,6 +4,7 @@ using TheRavine.Generator;
 using Unity.Mathematics;
 using UnityEngine;
 
+[Category("Core")]
 public class BuildingPlanTests : BuildingWorldFixture
 {
     [SetUp]
@@ -144,6 +145,7 @@ public class BuildingPlanTests : BuildingWorldFixture
     }
 
     [Test]
+    [Category("Performance")]
     public void DevelopmentAllocatesNothingOnceWarm()
     {
         var genes = WalledGenes();

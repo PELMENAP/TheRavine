@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using Unity.Mathematics;
 
+[Category("Core")]
 public class ColonyPhenotypeTests
 {
     private static readonly float3 Luma = new(0.2126f, 0.7152f, 0.0722f);
@@ -177,6 +178,7 @@ public class ColonyPhenotypeTests
     }
 
     [Test]
+    [Category("Performance")]
     public void TintLookupsAllocateNothing()
     {
         float sink = 0f;

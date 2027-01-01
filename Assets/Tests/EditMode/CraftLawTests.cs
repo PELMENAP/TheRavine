@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using Unity.Mathematics;
 
+[Category("Core")]
 public class CraftLawTests
 {
     private SimulationRules _rules;
@@ -238,6 +239,7 @@ public class CraftLawTests
     }
 
     [Test]
+    [Category("Performance")]
     public void EvaluatingAllocatesNothing()
     {
         CraftMix mix = CraftFixtures.Mix((CraftFixtures.Resin, 1), (CraftFixtures.Branch, 2), (CraftFixtures.Bark, 3));

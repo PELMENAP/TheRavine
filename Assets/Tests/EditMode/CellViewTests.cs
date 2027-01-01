@@ -6,6 +6,7 @@ using TheRavine.EntitySystem.Biosphere;
 using TheRavine.Extensions;
 using TheRavine.ViewControl;
 
+[Category("Core")]
 public class CellViewTests
 {
     private SimulationRules _rules;
@@ -31,6 +32,7 @@ public class CellViewTests
     }
 
     [Test]
+    [Category("Performance")]
     public void RotationRebuildsOnlyWhenTheSelectedChunksChange()
     {
         Place(0, Cell(10, 5), 0, 0, _look.EnergyMax, 7f);
@@ -291,6 +293,7 @@ public class CellViewTests
     }
 
     [Test]
+    [Category("Performance")]
     public void RebuildAllocatesNothingAfterWarmUp()
     {
         for (int i = 0; i < 8; i++) Place(i, Cell(i, 3), i % 4, i % 3, 5f, 1f);

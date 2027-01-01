@@ -1,5 +1,6 @@
 using NUnit.Framework;
 
+[Category("Balance")]
 public class AgentHungerTests
 {
     private SimulationRules _rules;

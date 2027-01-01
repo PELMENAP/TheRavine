@@ -9,6 +9,7 @@ using TheRavine.Base;
 using TheRavine.EntityControl;
 using TheRavine.EntityControl.Virology;
 
+[Category("Core")]
 public class PlayerLineageTests
 {
     private SimulationRules _rules;
@@ -280,6 +281,7 @@ public class PlayerLineageTests
     }
 
     [Test]
+    [Category("Performance")]
     public void TournamentAllocatesNothing()
     {
         var self = new Fake(1f);
@@ -426,6 +428,7 @@ public class PlayerLineageTests
     }
 
     [Test]
+    [Category("Performance")]
     public void BodyMarkingAllocatesNothing()
     {
         var registry = new ColonyRegistry();
@@ -669,6 +672,7 @@ public class PlayerLineageTests
     }
 
     [Test]
+    [Category("Performance")]
     public void SharedCreatureRulesAllocateNothing()
     {
         var registry = new ColonyRegistry();

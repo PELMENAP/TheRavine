@@ -6,6 +6,7 @@ using Unity.Mathematics;
 using UnityEngine;
 using TheRavine.Generator;
 
+[Category("Core")]
 public class StructureGeneratorTests
 {
     private const BindingFlags Flags = BindingFlags.Instance | BindingFlags.NonPublic;

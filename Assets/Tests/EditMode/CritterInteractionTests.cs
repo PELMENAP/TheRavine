@@ -6,6 +6,7 @@ using TheRavine.EntitySystem.Biosphere;
 using TheRavine.EntitySystem.Critters;
 using TheRavine.Extensions;
 
+[Category("Core")]
 public class CritterInteractionTests
 {
     private static void Set<T>(NativeArray<T> column, int index, T value) where T : struct => column[index] = value;
@@ -454,6 +455,7 @@ public class CritterInteractionTests
     }
 
     [Test]
+    [Category("Performance")]
     public void ACrittersDangerSnapshotAndTheFlightMarksAllocateNothing()
     {
         var registry = new ColonyRegistry();

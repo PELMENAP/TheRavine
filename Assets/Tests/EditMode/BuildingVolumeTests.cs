@@ -2,6 +2,7 @@ using NUnit.Framework;
 using UnityEngine;
 using TheRavine.Generator;
 
+[Category("Core")]
 public class BuildingVolumeTests
 {
     private ChunkData _chunk;

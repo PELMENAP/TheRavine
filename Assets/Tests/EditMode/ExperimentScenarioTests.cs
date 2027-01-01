@@ -3,6 +3,7 @@ using Unity.Mathematics;
 using UnityEditor;
 using UnityEngine;
 
+[Category("Experiments")]
 public class ExperimentScenarioTests
 {
     private ExperimentScenario _scenario;
@@ -120,6 +121,7 @@ public class ExperimentScenarioTests
     }
 
     [Test]
+    [Category("Performance")]
     public void ZoneLookupDoesNotAllocate()
     {
         _scenario.ColonyAt(0).foodMultiplier = 0.5f;

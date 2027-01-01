@@ -6,6 +6,7 @@ using Unity.Jobs;
 
 using TheRavine.Generator;
 
+[Category("Core")]
 public class LandformBlendTests
 {
     private const int Size = MapGenerator.TerrainSide;

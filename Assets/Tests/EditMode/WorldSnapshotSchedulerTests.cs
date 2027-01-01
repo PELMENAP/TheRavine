@@ -6,6 +6,7 @@ using TheRavine.ObjectControl;
 using UnityEngine;
 using Unity.Mathematics;
 
+[Category("Regression")]
 public class WorldSnapshotSchedulerTests
 {
     private sealed class TestMotor : IEntityMotor
@@ -184,6 +185,7 @@ public class WorldSnapshotSchedulerTests
     }
 
     [Test]
+    [Category("Performance")]
     public void AgentWorldEditCycleDoesNotAllocate()
     {
         long cell = CellOf(8, 8);
@@ -200,6 +202,7 @@ public class WorldSnapshotSchedulerTests
     }
 
     [Test]
+    [Category("Performance")]
     public void AgentPickupAndDropMatchPlayerWorldEdits()
     {
         var oldRules = SimulationRules.IsBound ? SimulationRules.Active : null;
@@ -341,6 +344,7 @@ public class WorldSnapshotSchedulerTests
     }
 
     [Test]
+    [Category("Performance")]
     public void StalledSenderReusesQueueAndSkipsPendingLookups()
     {
         int lookups = 0;

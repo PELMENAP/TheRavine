@@ -3,6 +3,7 @@ using Unity.Collections;
 using UnityEngine;
 using TheRavine.Generator;
 
+[Category("Core")]
 public class RandomTickJobTests
 {
     private const int Prefab = 5;
@@ -63,6 +64,7 @@ public class RandomTickJobTests
     }
 
     [Test]
+    [Category("Performance")]
     public void EmptySourceConsumesNoEventsAndKeepsFollowingSampleIndices()
     {
         Setup(1, true, 64, 2, 0, 1);

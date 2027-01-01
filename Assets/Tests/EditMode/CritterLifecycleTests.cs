@@ -8,6 +8,7 @@ using TheRavine.Extensions;
 
 [TestFixture(false)]
 [TestFixture(true)]
+[Category("Core")]
 public class CritterLifecycleTests
 {
     private readonly bool _deferred;
@@ -284,6 +285,7 @@ public class CritterLifecycleTests
     }
 
     [Test]
+    [Category("Performance")]
     public void AChunkIsNearWithinTheDistanceOfAnyObserver()
     {
         using var near = new NearChunks();
@@ -388,6 +390,7 @@ public class CritterLifecycleTests
     }
 
     [Test]
+    [Category("Performance")]
     public void FlagOffAllocatesNothing()
     {
         typeof(SimulationRules).GetField("crittersEnabled", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)

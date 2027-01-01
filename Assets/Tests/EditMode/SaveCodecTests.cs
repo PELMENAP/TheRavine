@@ -4,9 +4,11 @@ using System.IO;
 using NUnit.Framework;
 using TheRavine.Base;
 
+[Category("Regression")]
 public class SaveCodecTests
 {
     [Test]
+    [Category("Performance")]
     public void ValueChangesOnlyOnTransitionAndStopsOnDisposal()
     {
         var value = new ObservableValue<int>(1);

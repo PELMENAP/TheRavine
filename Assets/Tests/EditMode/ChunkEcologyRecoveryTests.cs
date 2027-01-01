@@ -6,6 +6,7 @@ using TheRavine.Extensions;
 using TheRavine.Generator;
 using UnityEngine;
 
+[Category("Regression")]
 public class ChunkEcologyRecoveryTests
 {
     private const int Seed = 42;
@@ -262,6 +263,7 @@ public class ChunkEcologyRecoveryTests
     }
 
     [Test]
+    [Category("Fuzz")]
     public void RandomEcologyTailsNeverThrowAndNeverYieldInvalidValues()
     {
         long key = Position2Int.Pack(0, 0);

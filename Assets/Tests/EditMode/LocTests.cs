@@ -18,6 +18,7 @@ public abstract class RussianUiTests
     public void RestoreLanguage() => Loc.Init(previousLanguage);
 }
 
+[Category("Core")]
 public class LocTests
 {
     private string previous;
@@ -67,6 +68,7 @@ public class LocTests
     }
 
     [Test]
+    [Category("Performance")]
     public void FirstAvailableTranslationWins()
     {
         var overlay = Loc.Parse("a\t++");

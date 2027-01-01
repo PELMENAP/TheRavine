@@ -7,6 +7,7 @@ using Unity.Mathematics;
 using UnityEngine;
 
 // Taking any thing, putting it anywhere: what a body sees, what it can lift, and what becomes of it on the ground.
+[Category("Core")]
 public class HandleThingsTests : BuildingWorldFixture
 {
     private const int Branch = 50, Rock = 51, Berry = 52, Inert = 53, Meat = 54, Boulder = 55;
@@ -176,6 +177,7 @@ public class HandleThingsTests : BuildingWorldFixture
     }
 
     [Test]
+    [Category("Performance")]
     public void TheScanAllocatesNothing()
     {
         Lay(Inert, 24, 20);

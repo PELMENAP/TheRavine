@@ -9,6 +9,7 @@ using TheRavine.ObjectControl;
 using UnityEngine;
 using UnityEngine.TestTools;
 
+[Category("Regression")]
 public class ChunkStoreTests
 {
     private const int Seed = 42;
@@ -543,6 +544,7 @@ public class ChunkStoreTests
     }
 
     [Test]
+    [Category("Fuzz")]
     public void RandomTailsAfterAValidHeaderNeverThrow()
     {
         long key = Position2Int.Pack(5, 1);

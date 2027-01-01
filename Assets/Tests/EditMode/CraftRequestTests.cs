@@ -3,6 +3,7 @@ using NUnit.Framework;
 using TheRavine.EntityControl;
 using TheRavine.Inventory;
 
+[Category("Core")]
 public class CraftRequestTests
 {
     private const float Energy = 100f;

@@ -1,5 +1,6 @@
 using NUnit.Framework;
 
+[Category("Core")]
 public class TickWindowBudgetTests
 {
     private static int RunWindow(ref TickWindowBudget budget, float dt, float interval, int count, int frames)
@@ -117,6 +118,7 @@ public class TickWindowBudgetTests
     [TestCase(56)]
     [TestCase(57)]
     [TestCase(1024)]
+    [Category("Performance")]
     public void SnapshotAndPromotionSlotsAreReservedBeforeTheFirstWindow(int count)
     {
         var agents = System.Array.Empty<EntityModel>();

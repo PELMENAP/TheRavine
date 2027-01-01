@@ -2,6 +2,7 @@ using System.Reflection;
 using NUnit.Framework;
 using Unity.Mathematics;
 
+[Category("Core")]
 public class ShadowMarketTests
 {
     [Test]

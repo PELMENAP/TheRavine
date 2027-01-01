@@ -9,6 +9,7 @@ using NUnit.Framework;
 using TheRavine.Base;
 using UnityEngine.TestTools;
 
+[Category("Regression")]
 public class RiveInterpreterSecurityTests
 {
     private RavineLogger _logger;

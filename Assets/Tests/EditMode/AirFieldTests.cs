@@ -4,6 +4,7 @@ using Unity.Collections;
 using Unity.Mathematics;
 using TheRavine.Generator;
 
+[Category("Core")]
 public class AirFieldTests
 {
     private const int Side = 32;

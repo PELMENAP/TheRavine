@@ -3,6 +3,7 @@ using Unity.Mathematics;
 using TheRavine.Generator;
 using TheRavine.ViewControl;
 
+[Category("Core")]
 public class SunReachTests
 {
     private const float Limit = 4.5f * SunReach.BlockWorld;

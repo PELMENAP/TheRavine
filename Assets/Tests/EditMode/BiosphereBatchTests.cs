@@ -12,6 +12,7 @@ using Unity.Jobs;
 using Unity.Mathematics;
 using UnityEngine;
 
+[Category("Core")]
 public class BiosphereBatchTests
 {
     private const int Side = 8;
@@ -282,6 +283,7 @@ public class BiosphereBatchTests
     }
 
     [Test]
+    [Category("Performance")]
     public void TickAndCompletePendingAllocateNothingAfterWarmUp()
     {
         var ledger = new EnergyLedger();

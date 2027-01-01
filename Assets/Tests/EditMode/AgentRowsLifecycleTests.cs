@@ -10,6 +10,7 @@ using UnityEngine.TestTools;
 // The production removal coordinator (AgentRows with the production registry builder) against a reference keyed by
 // stable entity id. Every value an agent carries is a pure function of its id, so after any sequence of spawns and
 // removals each row must hold exactly the values of the agent that sits in it, and every vacated row must be clean.
+[Category("Regression")]
 public class AgentRowsLifecycleTests
 {
     private const int Capacity = 48;
@@ -331,6 +332,7 @@ public class AgentRowsLifecycleTests
 
     [TestCase(false)]
     [TestCase(true)]
+    [Category("Fuzz")]
     public void RandomRemovalsAndRespawnsMatchTheReference(bool optionalOn)
     {
         using var w = new World(optionalOn);
@@ -569,6 +571,7 @@ public class AgentRowsLifecycleTests
     }
 
     [Test]
+    [Category("Performance")]
     public void RemovalAndReinsertionAllocateNothingAfterWarmUp()
     {
         using var w = new World(true);

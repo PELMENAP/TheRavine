@@ -4,6 +4,7 @@ using Unity.Mathematics;
 using UnityEngine;
 using TheRavine.Base;
 
+[Category("Core")]
 public class WorldCodexServiceTests
 {
     private const int K = (int)VarianceAxis.Count;
@@ -288,6 +289,7 @@ public class WorldCodexServiceTests
     }
 
     [Test]
+    [Category("Performance")]
     public void StepDoesNotAllocateAfterWarmUp()
     {
         int id = ProposeMetabolism(0.2f);
@@ -438,6 +440,7 @@ public class WorldCodexServiceTests
 
     [TestCase(0)]
     [TestCase(1)]
+    [Category("Performance")]
     public void FoodValuePublishesOnlyAtBoundariesAndRevertsBeforeEcology(int population)
     {
         var previous = SimulationRules.IsBound ? SimulationRules.Active : null;

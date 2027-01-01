@@ -8,6 +8,7 @@ using TheRavine.SFX.Audio;
 using TheRavine.Extensions;
 using TheRavine.SFX.AmbientSounds;
 
+[Category("Core")]
 public class SoundIntakeTests
 {
     [Test]
@@ -224,6 +225,7 @@ public class SoundIntakeTests
     }
 
     [Test]
+    [Category("Performance")]
     public void SubmitAndDequeueDoNotAllocateOnceWarm()
     {
         var queue = new SoundRequestQueue(8, 4);
@@ -300,6 +302,7 @@ public class SoundIntakeTests
     }
 
     [Test]
+    [Category("Performance")]
     public void DedupeChecksAndMarksDoNotAllocate()
     {
         var dedupe = new SoundDedupe(64);
@@ -349,6 +352,7 @@ public class SoundIntakeTests
     }
 
     [Test]
+    [Category("Performance")]
     public void TopKOfferDoesNotAllocate()
     {
         var topK = new SoundTopK(4);
@@ -468,6 +472,7 @@ public class SoundIntakeTests
     }
 
     [Test]
+    [Category("Performance")]
     public void ClusterAddAndAdvanceDoNotAllocate()
     {
         var field = new FootstepClusterField(8, 2, 30f, 0.1f, 0.3f, 0.8f, 0.05f, 1f, 16);

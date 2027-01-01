@@ -5,6 +5,7 @@ using UnityEngine;
 using TheRavine.EntityControl;
 using TheRavine.Inventory;
 
+[Category("Core")]
 public class PlayerEatingTests
 {
     private const BindingFlags Flags = BindingFlags.Instance | BindingFlags.NonPublic;

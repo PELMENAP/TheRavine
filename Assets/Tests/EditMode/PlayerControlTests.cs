@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using TheRavine.EntityControl;
 
+[Category("Core")]
 public class PlayerControlTests
 {
     [Test]

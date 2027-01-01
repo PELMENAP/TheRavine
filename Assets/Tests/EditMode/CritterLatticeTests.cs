@@ -5,6 +5,7 @@ using Unity.Mathematics;
 using TheRavine.Generator;
 using TheRavine.EntitySystem.Critters;
 
+[Category("Core")]
 public class CritterLatticeTests
 {
     private const float Dt = 0.25f;
@@ -172,6 +173,7 @@ public class CritterLatticeTests
     }
 
     [Test]
+    [Category("Performance")]
     public void StepAllocatesNothingOnTheLattice()
     {
         var system = Make();

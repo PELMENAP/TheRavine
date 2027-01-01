@@ -10,6 +10,7 @@ using UnityEngine;
 using UnityEngine.TestTools;
 using GlobalSettings = TheRavine.Base.GlobalSettings;
 
+[Category("Regression")]
 public class GlobalSettingsHandoverTests
 {
     private sealed class GatedStorage : IAsyncPersistentStorage

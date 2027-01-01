@@ -4,6 +4,7 @@ using Cysharp.Threading.Tasks;
 using NUnit.Framework;
 using TheRavine.Base;
 
+[Category("Regression")]
 public class SceneSessionTests
 {
     private sealed class Service : ISetAble

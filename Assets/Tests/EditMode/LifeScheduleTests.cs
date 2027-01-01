@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using TheRavine.EntitySystem.Critters;
 
+[Category("Core")]
 public class LifeScheduleTests
 {
     private struct Run

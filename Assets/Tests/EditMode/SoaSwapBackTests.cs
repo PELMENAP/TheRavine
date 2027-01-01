@@ -3,6 +3,7 @@ using Unity.Collections;
 using Unity.Mathematics;
 using UnityEngine;
 
+[Category("Regression")]
 public class SoaSwapBackTests
 {
     [SetUp]
@@ -341,6 +342,7 @@ public class SoaSwapBackTests
     }
 
     [Test]
+    [Category("Performance")]
     public void BehaviourMotifsCountTrigramsWithTheContextAtTheirStartAndDoNotAllocate()
     {
         var log = new BehaviourMotifLog(2, 4);

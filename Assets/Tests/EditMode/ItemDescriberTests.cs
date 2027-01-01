@@ -6,6 +6,7 @@ using TheRavine.Lore;
 using UnityEngine;
 using UnityEngine.TestTools;
 
+[Category("Core")]
 public class ItemDescriberTests
 {
     private static readonly string[] Starts = { "cut", "dragged", "pulled", "carried", "worn", "kept" };
@@ -559,6 +560,7 @@ public class ItemDescriberTests
     }
 }
 
+[Category("Core")]
 public class ItemLoreValidatorTests
 {
     private static List<string> _errors;
@@ -1107,6 +1109,7 @@ public class ItemLoreValidatorTests
     }
 }
 
+[Category("Core")]
 public class ItemDescriptionRegistryTests
 {
     private sealed class StubInfo : IInventoryItemInfo
@@ -1252,6 +1255,7 @@ public class ItemDescriptionRegistryTests
     }
 }
 
+[Category("Regression")]
 public class ItemLoreGroupTests
 {
     private sealed class Source : IItemLoreSource

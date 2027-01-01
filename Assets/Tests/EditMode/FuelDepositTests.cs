@@ -6,6 +6,7 @@ using UnityEngine;
 using TheRavine.EntityControl;
 using TheRavine.Generator;
 
+[Category("Core")]
 public class FuelDepositTests
 {
     private SimulationRules _rules;
@@ -303,6 +304,7 @@ public class FuelDepositTests
     }
 
     [Test]
+    [Category("Performance")]
     public void DepositAllocatesNothing()
     {
         var colony = _registry.Add(new float2(0f, 0f), null, 8);

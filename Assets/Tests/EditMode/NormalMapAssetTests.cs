@@ -2,6 +2,7 @@ using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
 
+[Category("Assets")]
 public class NormalMapAssetTests
 {
     private const string Folder = "Assets/Sprites/Textures/Normals/";

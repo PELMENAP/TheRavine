@@ -3,6 +3,7 @@ using NUnit.Framework;
 using TheRavine.Base;
 using UnityEngine;
 
+[Category("Core")]
 public class BuildingGeneTests
 {
     private const int First = GeneticParameters.IdxBuildRadius;

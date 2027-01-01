@@ -4,6 +4,7 @@ using TheRavine.EntitySystem.AI.Codex;
 using TheRavine.UI.Laws;
 using UnityEngine;
 
+[Category("Core")]
 public class CodexReadingTests : RussianUiTests
 {
     private sealed class Purse : ICodexPurse

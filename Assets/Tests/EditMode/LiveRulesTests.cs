@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEngine;
 
+[Category("Core")]
 public class LiveRulesTests
 {
     private SimulationRules _asset;

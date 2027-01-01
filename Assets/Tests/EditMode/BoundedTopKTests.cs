@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using NUnit.Framework;
 
+[Category("Core")]
 public class BoundedTopKTests
 {
     private static int[] Select(float[] scores, int k)
@@ -91,6 +92,7 @@ public class BoundedTopKTests
     }
 
     [Test]
+    [Category("Performance")]
     public void RepeatedSelectionAllocatesNothing()
     {
         var scores = new float[5000];

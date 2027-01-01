@@ -3,6 +3,7 @@ using Unity.Mathematics;
 
 using TheRavine.EntityControl;
 
+[Category("Core")]
 public class ColonyTaskBoardTests
 {
     private SimulationRules _rules;
@@ -293,6 +294,7 @@ public class ColonyTaskBoardTests
     }
 
     [Test]
+    [Category("Performance")]
     public void BoardOperationsAllocateNothing()
     {
         var board = new ColonyTaskBoard(8);

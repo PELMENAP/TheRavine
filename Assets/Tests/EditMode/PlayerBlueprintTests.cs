@@ -7,6 +7,7 @@ using TheRavine.ObjectControl;
 using Unity.Mathematics;
 using UnityEngine;
 
+[Category("Core")]
 public class PlayerBlueprintTests
 {
     private const int Wall = 1;

@@ -2,6 +2,7 @@ using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
 
+[Category("Core")]
 public class KnowledgeTests
 {
     private SimulationRules _rules;
@@ -134,6 +135,7 @@ public class KnowledgeTests
     }
 
     [Test]
+    [Category("Performance")]
     public void SearchAllocatesNothing()
     {
         ref readonly var r = ref SimulationRules.Frame;

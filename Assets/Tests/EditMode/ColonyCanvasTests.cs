@@ -2,6 +2,7 @@ using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
 
+[Category("Core")]
 public class ColonyCanvasTests
 {
     private SimulationRules _rules;

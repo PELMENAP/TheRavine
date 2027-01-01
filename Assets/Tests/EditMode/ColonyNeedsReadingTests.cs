@@ -3,6 +3,7 @@ using NUnit.Framework;
 using Unity.Mathematics;
 
 // One reading for every member: the agent's decision and the player body's view take their values from ColonyNeedsReading.Fill.
+[Category("Core")]
 public class ColonyNeedsReadingTests : BuildingWorldFixture
 {
     private readonly float2 _at = new(26f, 22f);

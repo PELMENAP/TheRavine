@@ -2,6 +2,7 @@ using NUnit.Framework;
 using TheRavine.EntityControl;
 using Unity.Mathematics;
 
+[Category("Core")]
 public class PlayerMarketTests
 {
     private SimulationRules _rules;

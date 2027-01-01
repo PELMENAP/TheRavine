@@ -8,6 +8,7 @@ using TheRavine.Extensions;
 using TheRavine.Generator;
 using TheRavine.ObjectControl;
 
+[Category("Core")]
 public class StandingObjectsTests
 {
     private const int Radio = 7;

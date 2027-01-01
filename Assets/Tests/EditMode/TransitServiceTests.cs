@@ -4,6 +4,7 @@ using TheRavine.Base;
 using Unity.Mathematics;
 using UnityEngine;
 
+[Category("Core")]
 public class TransitServiceTests
 {
     private sealed class FlatWorld : ICaravanWorld

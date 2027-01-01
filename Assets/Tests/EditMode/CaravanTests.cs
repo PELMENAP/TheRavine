@@ -2,6 +2,7 @@ using System.Reflection;
 using NUnit.Framework;
 using Unity.Mathematics;
 
+[Category("Core")]
 public class CaravanTests
 {
     private const int Guardian = 5;

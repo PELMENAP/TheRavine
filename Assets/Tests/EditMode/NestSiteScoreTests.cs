@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using UnityEngine;
 
+[Category("Balance")]
 public class NestSiteScoreTests
 {
     private SimulationRules _rules;
@@ -88,6 +89,7 @@ public class NestSiteScoreTests
     }
 
     [Test]
+    [Category("Performance")]
     public void SiteScoreAllocatesNothing()
     {
         var t = Terrain(0.2f, -0.1f);

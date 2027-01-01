@@ -4,6 +4,7 @@ using UnityEngine.UIElements;
 
 using TheRavine.Base;
 
+[Category("Core")]
 public class UiElementsTests : RussianUiTests
 {
     private sealed class FakeStore : IIntStore

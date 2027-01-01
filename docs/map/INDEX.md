@@ -137,8 +137,8 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Slot` | 5 | 857 |
 | `Assets/Scripts/UI/View` | 5 | 425 |
 | `Assets/Scripts/UI/Windows` | 2 | 375 |
-| `Assets/Tests/EditMode` | 284 | 64664 |
-| `Assets/Tests/EditMode/Menu` | 1 | 207 |
+| `Assets/Tests/EditMode` | 284 | 65139 |
+| `Assets/Tests/EditMode/Menu` | 1 | 208 |
 | `Assets/Tests/Performance` | 1 | 56 |
 
 ## Assemblies
@@ -408,7 +408,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | FamiliarityMath | class | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Social.cs` | 342 |
 | FarBatchMath | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/FarObjectRenderer.cs` | 1747 |
 | FarMode | enum | `Assets/Scripts/ObjectSystem/ObjectInfo/ObjectInfo.cs` | 279 |
-| FeedingLatchTests | class | `Assets/Tests/EditMode/StartleTests.cs` | 82 |
+| FeedingLatchTests | class | `Assets/Tests/EditMode/StartleTests.cs` | 83 |
 | FightAct | enum | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerFight.cs` | 7 |
 | FightResult | enum | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerFight.cs` | 16 |
 | FightResultEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 25 |
@@ -529,7 +529,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | ISunCaster | interface | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/IEndless.cs` | 18 |
 | ItemContext | struct | `Assets/Scripts/Model/BehavioursMap/EntityBaseComponents/Contexts.cs` | 22 |
 | ItemLore | class | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreData.cs` | 49 |
-| ItemLoreValidatorTests | class | `Assets/Tests/EditMode/ItemDescriberTests.cs` | 562 |
+| ItemLoreValidatorTests | class | `Assets/Tests/EditMode/ItemDescriberTests.cs` | 563 |
 | ItemNames | class | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreData.cs` | 15 |
 | ItemStocks | class | `Assets/Scripts/Model/InventoryModel/IItemStock.cs` | 12 |
 | ITerrainHeightSampler | interface | `Assets/Scripts/Core/Rendering/TerrainHorizonOcclusion.cs` | 9 |
@@ -604,7 +604,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | MineEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 5 |
 | MiningWork | struct | `Assets/Scripts/EntitySystem/AI/Entity/MiningLaw.cs` | 17 |
 | MobNAL | class | `Assets/Scripts/EntitySystem/MobGenerator.cs` | 276 |
-| MobPrefabTests | class | `Assets/Tests/EditMode/ServiceContainerTests.cs` | 343 |
+| MobPrefabTests | class | `Assets/Tests/EditMode/ServiceContainerTests.cs` | 345 |
 | MobSpawnData | struct | `Assets/Scripts/EntitySystem/MobGenerator.cs` | 269 |
 | MoneyReason | enum | `Assets/Scripts/EntitySystem/Economy/MoneyLedger.cs` | 1 |
 | MoneyResult | enum | `Assets/Scripts/EntitySystem/Economy/MoneyAccounts.cs` | 4 |
@@ -640,7 +640,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | OriginalCaptureSession | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/OriginalCaptureSnapshot.cs` | 10 |
 | OwnerDamagedEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 38 |
 | OwnLot | struct | `Assets/Scripts/EntitySystem/Economy/MarketPacket.cs` | 13 |
-| PackLeashTests | class | `Assets/Tests/EditMode/PredatorPressureTests.cs` | 64 |
+| PackLeashTests | class | `Assets/Tests/EditMode/PredatorPressureTests.cs` | 65 |
 | Pair | struct | `Assets/Scripts/Core/Utilities/Extentions.cs` | 97 |
 | ParticleBillboardMode | enum | `Assets/Scripts/ObjectSystem/Particles/ParticlePreset.cs` | 8 |
 | ParticleGpuData | struct | `Assets/Scripts/ObjectSystem/Particles/ParticlePreset.cs` | 14 |
@@ -683,7 +683,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | PooledObject | class | `Assets/Scripts/Core/PoolManager.cs` | 8 |
 | PriceBucket | struct | `Assets/Scripts/EntitySystem/Economy/PriceHistory.cs` | 4 |
 | PrintCommand | class | `Assets/Scripts/Terminal/BaseCommands.cs` | 42 |
-| ProbeDaylightTests | class | `Assets/Tests/EditMode/LightingModeTests.cs` | 268 |
+| ProbeDaylightTests | class | `Assets/Tests/EditMode/LightingModeTests.cs` | 270 |
 | ProgramNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 121 |
 | ProjectedSizePreset | enum | `Assets/Scripts/Core/Rendering/VisibilityConfig.cs` | 16 |
 | ProteinAction | enum | `Assets/Scripts/EntitySystem/Virology/ProteinTable.cs` | 6 |
@@ -730,7 +730,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | RotateCommand | class | `Assets/Scripts/Terminal/GeneratorCommands.cs` | 11 |
 | RuleEdit | enum | `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Access.cs` | 8 |
 | RulesCommand | class | `Assets/Scripts/Terminal/DebugLifeCommands.cs` | 300 |
-| RuntimeProbeSetTests | class | `Assets/Tests/EditMode/LightingModeTests.cs` | 94 |
+| RuntimeProbeSetTests | class | `Assets/Tests/EditMode/LightingModeTests.cs` | 95 |
 | RussianUiTests | class | `Assets/Tests/EditMode/LocTests.cs` | 6 |
 | SalvagePart | struct | `Assets/Scripts/ObjectSystem/ObjectInfo/CraftAttractor.cs` | 50 |
 | SaveScriptCommand | class | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 382 |
@@ -891,9 +891,9 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | WholeStock | struct | `Assets/Scripts/EntitySystem/Entities/Player/Components/BlueprintUnits.cs` | 93 |
 | WildWindStepJob | struct | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Wind/WildWindEvent.cs` | 190 |
 | WildWindViewSettings | class | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Wind/WildWindView.cs` | 9 |
-| WillContestTests | class | `Assets/Tests/EditMode/WillTests.cs` | 253 |
-| WillJobBench | class | `Assets/Tests/EditMode/WillTests.cs` | 201 |
-| WillLearningTests | class | `Assets/Tests/EditMode/WillTests.cs` | 492 |
+| WillContestTests | class | `Assets/Tests/EditMode/WillTests.cs` | 254 |
+| WillJobBench | class | `Assets/Tests/EditMode/WillTests.cs` | 202 |
+| WillLearningTests | class | `Assets/Tests/EditMode/WillTests.cs` | 494 |
 | WillPriceTests | class | `Assets/Tests/EditMode/WillTests.cs` | 10 |
 | WindLoop | class | `Assets/Scripts/SFX/AmbientSounds/AmbientLibrary.cs` | 57 |
 | WindowTab | struct | `Assets/Scripts/UI/Windows/WindowTabs.cs` | 6 |

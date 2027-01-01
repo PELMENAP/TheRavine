@@ -5,6 +5,7 @@ using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
 
+[Category("Core")]
 public class BrainLearningTests
 {
     private const int   LstmHidden = 32;
@@ -217,6 +218,7 @@ public class BrainLearningTests
     }
 
     [Test]
+    [Category("Performance")]
     public void WarmDecisionBatchDoesNotAllocate()
     {
         var a  = NewContext();

@@ -2,6 +2,7 @@ using NUnit.Framework;
 
 using TheRavine.EntityControl;
 
+[Category("Core")]
 public class PlayerStaminaTests
 {
     private const float Dt = 0.02f;

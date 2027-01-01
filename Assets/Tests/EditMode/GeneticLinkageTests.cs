@@ -1,5 +1,6 @@
 using NUnit.Framework;
 
+[Category("Balance")]
 public class GeneticLinkageTests
 {
     private const int Children = 10000;
@@ -145,6 +146,7 @@ public class GeneticLinkageTests
     }
 
     [Test]
+    [Category("Performance")]
     public void LinkedCrossoverAllocatesNothing()
     {
         Parents(0.1f, out var a, out var b);

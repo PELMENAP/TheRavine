@@ -6,6 +6,7 @@ using NUnit.Framework;
 using TheRavine.Base;
 using UnityEngine;
 
+[Category("Core")]
 public class RiveEventTests
 {
     private static readonly int[] None = Array.Empty<int>();

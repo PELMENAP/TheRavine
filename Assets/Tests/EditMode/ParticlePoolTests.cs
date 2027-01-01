@@ -5,6 +5,7 @@ using Unity.Collections;
 using Unity.Mathematics;
 using UnityEngine;
 
+[Category("Core")]
 public class ParticlePoolTests
 {
     private static ParticleSimParams BaseLeaves(float flutterStrength = 0f, float viewDistance = 200f)
@@ -217,6 +218,7 @@ public class ParticlePoolTests
     }
 
     [Test]
+    [Category("Performance")]
     public void SteadyStateStepAllocatesNothing()
     {
         var p = BaseLeaves(flutterStrength: 0.45f, viewDistance: 500f);

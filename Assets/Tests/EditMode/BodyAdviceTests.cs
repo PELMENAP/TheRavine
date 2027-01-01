@@ -2,6 +2,7 @@ using NUnit.Framework;
 
 using TheRavine.EntityControl;
 
+[Category("Core")]
 public class BodyAdviceTests : RussianUiTests
 {
     private static BodyReading Reading(params Reason[] rows)

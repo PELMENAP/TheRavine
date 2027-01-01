@@ -9,6 +9,7 @@ using Unity.Mathematics;
 using UnityEngine;
 
 // A rock that no hand lifts, the tool that breaks it off and the time it takes.
+[Category("Core")]
 public class MiningTests
 {
     private const int Rock = 1;

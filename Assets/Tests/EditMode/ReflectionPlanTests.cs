@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using TheRavine.Base;
 
+[Category("Core")]
 public class ReflectionPlanTests
 {
     private static ReflectionCapabilities Caps(bool camera = true, bool baseCamera = true, bool perspective = true,

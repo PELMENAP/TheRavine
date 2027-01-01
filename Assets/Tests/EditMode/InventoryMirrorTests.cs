@@ -4,6 +4,7 @@ using TheRavine.EntityControl;
 using TheRavine.Inventory;
 using UnityEngine;
 
+[Category("Regression")]
 public class InventoryMirrorTests
 {
     [Test]

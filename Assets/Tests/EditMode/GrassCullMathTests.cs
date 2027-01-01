@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using Unity.Mathematics;
 
+[Category("Core")]
 public class GrassCullMathTests
 {
     [TestCase(true, false, false, false)]

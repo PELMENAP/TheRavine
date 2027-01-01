@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using Unity.Mathematics;
 
+[Category("Core")]
 public class HelpLogTests
 {
     private const float Tau = 300f;
@@ -136,6 +137,7 @@ public class HelpLogTests
     }
 
     [Test]
+    [Category("Performance")]
     public void NotesDoNotAllocate()
     {
         var log = new HelpLog(4, 4);

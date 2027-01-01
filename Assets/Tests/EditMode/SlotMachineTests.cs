@@ -2,6 +2,7 @@ using System;
 using NUnit.Framework;
 using Random = Unity.Mathematics.Random;
 
+[Category("Core")]
 public class SlotMachineTests
 {
     private const int Player = -1;

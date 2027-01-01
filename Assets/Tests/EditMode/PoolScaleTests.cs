@@ -2,6 +2,7 @@ using NUnit.Framework;
 using UnityEngine;
 using TheRavine.ObjectControl;
 
+[Category("Core")]
 public class PoolScaleTests
 {
     private GameObject host;

@@ -7,6 +7,7 @@ using NUnit.Framework;
 using TheRavine.Base;
 using UnityEngine.TestTools;
 
+[Category("Core")]
 public class RiveLanguageTests
 {
     private RavineLogger _logger;

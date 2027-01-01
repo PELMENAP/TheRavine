@@ -3,6 +3,7 @@ using UnityEditor;
 using UnityEngine;
 using TheRavine.Inventory;
 
+[Category("Core")]
 public class InventoryItemIdentityTests
 {
     private InventoryItemInfo _birch, _aspen;

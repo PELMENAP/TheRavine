@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using UnityEngine;
 
+[Category("Performance")]
 public class FrameBottleneckTests
 {
     // Busy times as the tests think of them; waits are added on top so the thread frame time includes them.

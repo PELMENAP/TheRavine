@@ -7,6 +7,7 @@ using TheRavine.ObjectControl;
 using Unity.Mathematics;
 using UnityEngine;
 
+[Category("Core")]
 public class ShelterTests
 {
     private const int Wall = 1;
@@ -136,6 +137,7 @@ public class ShelterTests
     }
 
     [Test]
+    [Category("Performance")]
     public void ShelteredDoesNotAllocate()
     {
         Enable(true);

@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using NUnit.Framework;
 using Random = System.Random;
 
+[Category("Core")]
 public class ExchangeTests
 {
     private const int Good = 12;
@@ -150,6 +151,7 @@ public class ExchangeTests
     }
 
     [Test]
+    [Category("Fuzz")]
     public void RandomOrdersConserveGoodsAndMoney()
     {
         var random = new Random(99);

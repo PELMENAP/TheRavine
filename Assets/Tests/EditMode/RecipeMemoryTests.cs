@@ -6,6 +6,7 @@ using TheRavine.EntityControl;
 using Unity.Mathematics;
 
 // What a line and a colony know how to make, and who takes it over.
+[Category("Core")]
 public class RecipeMemoryTests
 {
     private SimulationRules _rules;

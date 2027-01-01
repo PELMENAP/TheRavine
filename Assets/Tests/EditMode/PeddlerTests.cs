@@ -3,6 +3,7 @@ using System.Reflection;
 using NUnit.Framework;
 using Unity.Mathematics;
 
+[Category("Core")]
 public class PeddlerTests
 {
     private const int Toadstool = 12;

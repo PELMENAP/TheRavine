@@ -8,6 +8,7 @@ using TheRavine.ObjectControl;
 using Unity.Collections;
 using UnityEngine;
 
+[Category("Core")]
 public class BuildGridSystemsTests
 {
     private const int Seed = 7;

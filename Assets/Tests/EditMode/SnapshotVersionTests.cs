@@ -4,6 +4,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 
+[Category("Regression")]
 public class SnapshotVersionTests
 {
     private SimulationRules _rules;

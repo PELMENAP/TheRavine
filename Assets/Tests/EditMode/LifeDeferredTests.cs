@@ -2,6 +2,7 @@ using NUnit.Framework;
 using Unity.Mathematics;
 using TheRavine.EntitySystem.Critters;
 
+[Category("Core")]
 public class LifeDeferredTests
 {
     private SimulationRules _rules;
@@ -124,6 +125,7 @@ public class LifeDeferredTests
 
     [TestCase(false)]
     [TestCase(true)]
+    [Category("Performance")]
     public void DeferredTickAllocatesNothingAndClosesOncePerStep(bool levers)
     {
         if (levers)

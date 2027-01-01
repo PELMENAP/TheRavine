@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using NUnit.Framework;
 
+[Category("Core")]
 public class SlotViewTests : RussianUiTests
 {
     private SimulationRules _rules;

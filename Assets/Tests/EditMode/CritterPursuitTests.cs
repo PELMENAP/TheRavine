@@ -4,6 +4,7 @@ using Unity.Mathematics;
 using TheRavine.EntitySystem.Critters;
 
 // Speed gene and its price, several steps per tick, the forward bearing and committed movement legs.
+[Category("Core")]
 public class CritterPursuitTests
 {
     private static void Set<T>(NativeArray<T> column, int index, T value) where T : struct => column[index] = value;

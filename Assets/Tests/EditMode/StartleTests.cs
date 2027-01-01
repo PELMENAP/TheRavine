@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using Unity.Collections;
 
+[Category("Core")]
 public class StartleTests
 {
     private NativeArray<InstinctInput>  _inputs;
@@ -79,6 +80,7 @@ public class StartleTests
     }
 }
 
+[Category("Core")]
 public class FeedingLatchTests
 {
     private NativeArray<InstinctInput>  _inputs;

@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using Unity.Mathematics;
 
+[Category("Core")]
 public class NativeColumnTests
 {
     [Test]
@@ -194,6 +195,7 @@ public class NativeColumnTests
     }
 
     [Test]
+    [Category("Performance")]
     public void SwapBackAndRowResetDoNotAllocate()
     {
         var column = new NativeColumn<ushort>(64, 32, ushort.MaxValue);

@@ -7,6 +7,7 @@ using Unity.Mathematics;
 
 using TheRavine.EntityControl;
 
+[Category("Balance")]
 public class WillPriceTests
 {
     private SimulationRules _rules;
@@ -250,6 +251,7 @@ public sealed class WillJobBench : IDisposable
     }
 }
 
+[Category("Core")]
 public class WillContestTests
 {
     private const float Cooldown = 2f;
@@ -489,6 +491,7 @@ public class WillContestTests
     private static byte Flip(ref Unity.Mathematics.Random random) => random.NextBool() ? (byte)1 : (byte)0;
 }
 
+[Category("Core")]
 public class WillLearningTests
 {
     private const int   LstmHidden = 32;
@@ -621,6 +624,7 @@ public class WillLearningTests
     }
 
     [Test]
+    [Category("Performance")]
     public void AWarmContestDoesNotAllocate()
     {
         float t = 0f;

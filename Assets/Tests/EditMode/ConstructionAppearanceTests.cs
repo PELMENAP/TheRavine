@@ -2,6 +2,7 @@ using NUnit.Framework;
 using TheRavine.Generator;
 using UnityEngine;
 
+[Category("Core")]
 public class ConstructionAppearanceTests
 {
     [Test]

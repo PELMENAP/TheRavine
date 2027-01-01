@@ -5,6 +5,7 @@ using NUnit.Framework;
 using TheRavine.Base;
 using Unity.Mathematics;
 
+[Category("Core")]
 public class WorldEconomyTests
 {
     [Test]

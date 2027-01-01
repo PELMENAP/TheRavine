@@ -5,6 +5,7 @@ using Unity.Mathematics;
 using UnityEngine;
 using TheRavine.EntitySystem.Biosphere;
 
+[Category("Core")]
 public class CellGrazeTests
 {
     private const float Toxicity = 2f;

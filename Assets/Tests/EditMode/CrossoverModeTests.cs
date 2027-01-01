@@ -4,6 +4,7 @@ using Unity.Mathematics;
 using UnityEngine;
 using TheRavine.EntityControl;
 
+[Category("Core")]
 public class CrossoverModeTests
 {
     private SimulationRules _rules;

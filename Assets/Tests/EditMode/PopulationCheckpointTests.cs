@@ -9,6 +9,7 @@ using TheRavine.Base;
 using UnityEngine;
 using UnityEngine.TestTools;
 
+[Category("Regression")]
 public class PopulationCheckpointTests
 {
     private readonly string world = Guid.NewGuid().ToString("N");

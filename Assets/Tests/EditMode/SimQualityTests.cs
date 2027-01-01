@@ -5,6 +5,7 @@ using UnityEngine;
 using TheRavine.Extensions;
 using TheRavine.Generator;
 
+[Category("Core")]
 public class SimQualityTests
 {
     private SimulationRules _rules;
@@ -148,6 +149,7 @@ public class SimQualityTests
     }
 
     [Test]
+    [Category("Performance")]
     public void FireQueryDoesNotAllocate()
     {
         var map = Burning(new int2(3, 0), new int2(0, 5));
@@ -173,6 +175,7 @@ public class SimQualityTests
         => typeof(EntityModel).GetProperty("Colony").GetSetMethod(true).Invoke(model, new object[] { colony });
 
     [Test]
+    [Category("Performance")]
     public void SurveyPrefersTheLastVictimAndDoesNotAllocate()
     {
         var registry  = new ColonyRegistry();

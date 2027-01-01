@@ -3,6 +3,7 @@ using Unity.Mathematics;
 
 using TheRavine.EntityControl;
 
+[Category("Core")]
 public class PlayerForagingTests
 {
     private SimulationRules _rules;

@@ -5,6 +5,7 @@ using UnityEditor;
 using UnityEngine;
 
 // The founder templates written by Tools/Ravine/Buildings/Create Founder Templates. The first run creates them when the folder is empty.
+[Category("Assets")]
 public class FounderBuildingTemplateTests
 {
     private const string Folder = "Assets/Scripts/EntitySystem/AI/Buildings/Founders";

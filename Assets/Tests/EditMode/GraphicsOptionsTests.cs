@@ -3,6 +3,7 @@ using NUnit.Framework;
 using TheRavine.Base;
 using GlobalSettings = TheRavine.Base.GlobalSettings;
 
+[Category("Core")]
 public class GraphicsOptionsTests
 {
     [Test]

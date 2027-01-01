@@ -4,6 +4,7 @@ using Unity.Collections;
 using Unity.Mathematics;
 using TheRavine.Generator;
 
+[Category("Core")]
 public class CloudMeshTests
 {
     private static readonly int[] TriangleBudget = { 1500, 400, 100 };

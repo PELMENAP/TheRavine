@@ -3,6 +3,7 @@ using Unity.Mathematics;
 using TheRavine.Base;
 using TheRavine.Generator;
 
+[Category("Core")]
 public class CloudMotionTests
 {
     [Test]

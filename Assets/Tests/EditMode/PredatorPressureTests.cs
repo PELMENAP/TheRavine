@@ -3,6 +3,7 @@ using Unity.Collections;
 using Unity.Mathematics;
 using UnityEngine;
 
+[Category("Balance")]
 public class PredatorPressureTests
 {
     private SimulationRules _rules;
@@ -61,6 +62,7 @@ public class PredatorPressureTests
     }
 }
 
+[Category("Core")]
 public class PackLeashTests
 {
     private NativeArray<InstinctInput>  _inputs;

@@ -6,6 +6,7 @@ using UnityEngine.U2D;
 
 namespace TheRavine.Tests.EditMode
 {
+    [Category("Assets")]
     public class ItemModelAssetTests
     {
         private const string Folder = "Assets/Prefabs/Structs/Enviroment/";

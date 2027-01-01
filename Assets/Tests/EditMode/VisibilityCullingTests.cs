@@ -5,6 +5,7 @@ using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.Rendering;
 
+[Category("Core")]
 public class VisibilityCullingTests
 {
     private struct SyntheticSampler : ITerrainHeightSampler
@@ -383,6 +384,7 @@ public class VisibilityCullingTests
     }
 
     [Test]
+    [Category("Performance")]
     public void SteadyStateFrustumTestDoesNotAllocate()
     {
         Frustum6 f = ForwardPerspective(float3.zero);

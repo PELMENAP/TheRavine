@@ -5,6 +5,7 @@ using NUnit.Framework;
 using TheRavine.Base;
 using UnityEngine;
 
+[Category("Regression")]
 public class WorldRegistryPathTests
 {
     [Test]

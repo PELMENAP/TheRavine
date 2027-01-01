@@ -7,6 +7,7 @@ using TheRavine.Extensions;
 using TheRavine.Generator;
 using TheRavine.ObjectControl;
 
+[Category("Core")]
 public class WorldCommandBufferTests
 {
     private sealed class DirtyObserver : IEndless
@@ -136,6 +137,7 @@ public class WorldCommandBufferTests
     }
 
     [Test]
+    [Category("Performance")]
     public void DirtyChunksAreQueuedWithoutAllocationsAndCanBeReused()
     {
         var go = new GameObject("dirty chunk queue");
@@ -226,6 +228,7 @@ public class WorldCommandBufferTests
     }
 
     [Test]
+    [Category("Performance")]
     public void SuccessfulAgentPickupAndDropAcrossChunksDoNotAllocate()
     {
         var oldRules = SimulationRules.IsBound ? SimulationRules.Active : null;

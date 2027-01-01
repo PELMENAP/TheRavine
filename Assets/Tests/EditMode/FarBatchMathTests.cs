@@ -9,6 +9,7 @@ using TheRavine.ObjectControl;
 using Unity.Mathematics;
 using TheRavine.Generator.EndlessGenerators;
 
+[Category("Core")]
 public class FarBatchMathTests
 {
     [Test]

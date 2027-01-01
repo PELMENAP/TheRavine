@@ -4,6 +4,7 @@ using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.UIElements;
 
+[Category("Core")]
 public class SkillGraphViewTests : RussianUiTests
 {
     private sealed class Source : ISkillGraphSource
@@ -190,6 +191,7 @@ public class SkillGraphViewTests : RussianUiTests
     }
 
     [Test]
+    [Category("Performance")]
     public void FillDoesNotAllocate()
     {
         _store.SetLevel(0, _store.Root(0), 4f, 0f);

@@ -2,6 +2,7 @@ using System.Reflection;
 using NUnit.Framework;
 using Unity.Mathematics;
 
+[Category("Core")]
 public class BountyTests
 {
     private const int Creature = 5;

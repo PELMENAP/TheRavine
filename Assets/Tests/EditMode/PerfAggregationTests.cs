@@ -1,5 +1,6 @@
 using NUnit.Framework;
 
+[Category("Performance")]
 public class PerfAggregationTests
 {
     private static bool Reduce(double[] values, long[] counts, int n, bool weighted, out double mean, out double p95, out double max, out double sum, out long calls)

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using NUnit.Framework;
 using TheRavine.Base;
 
+[Category("Regression")]
 public class LaunchAttemptTests
 {
     private int _starts;

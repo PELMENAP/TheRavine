@@ -4,6 +4,7 @@ using Unity.Mathematics;
 
 using TheRavine.Extensions;
 
+[Category("Core")]
 public class SiteServicesTests
 {
     private const int Toadstool = 12;

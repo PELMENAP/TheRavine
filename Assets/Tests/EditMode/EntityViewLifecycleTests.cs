@@ -3,6 +3,7 @@ using NUnit.Framework;
 using UnityEngine;
 using TheRavine.EntityControl;
 
+[Category("Regression")]
 public class EntityViewLifecycleTests
 {
     private sealed class Probe : IDisposable
@@ -124,6 +125,7 @@ public class EntityViewLifecycleTests
     }
 
     [Test]
+    [Category("Performance")]
     public void LabelNearToggleDoesNotAllocate()
     {
         var culling = MakeCulling();

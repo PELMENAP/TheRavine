@@ -12,6 +12,7 @@ using Unity.Jobs;
 using Unity.Mathematics;
 using UnityEngine;
 
+[Category("Core")]
 public class FoodWebTests
 {
     private const int CellX = 10, CellZ = 10;
@@ -309,6 +310,7 @@ public class FoodWebTests
     }
 
     [Test]
+    [Category("Performance")]
     public void TheEaterFilterMatchesACellByCellSearch()
     {
         const int side = MapGenerator.TerrainSide;

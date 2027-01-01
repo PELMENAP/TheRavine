@@ -5,6 +5,7 @@ using TheRavine.ObjectControl;
 using UnityEditor;
 
 // The recipes and materials as they lie in the project.
+[Category("Assets")]
 public class CraftDataTests
 {
     private const string Menu = "Tools/Ravine/World/Create Craft Things";

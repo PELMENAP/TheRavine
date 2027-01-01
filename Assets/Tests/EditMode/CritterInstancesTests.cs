@@ -3,6 +3,7 @@ using Unity.Mathematics;
 using UnityEngine;
 using TheRavine.EntitySystem.Critters;
 
+[Category("Core")]
 public class CritterInstancesTests
 {
     private SimulationRules _rules;
@@ -76,6 +77,7 @@ public class CritterInstancesTests
     }
 
     [Test]
+    [Category("Performance")]
     public void TheJobsDrawWhatACritterByCritterPassDraws()
     {
         var look = CritterLook.Build(_rules);

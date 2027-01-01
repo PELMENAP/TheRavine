@@ -12,6 +12,7 @@ using Unity.Collections;
 using Unity.Mathematics;
 using UnityEngine;
 
+[Category("Core")]
 public class CritterSeedTests
 {
     private static readonly long Key = Position2Int.Pack(0, 0);

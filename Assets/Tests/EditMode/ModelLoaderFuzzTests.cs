@@ -4,6 +4,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 
+[Category("Fuzz")]
 public class ModelLoaderFuzzTests
 {
     private const int LstmInput = 8;
@@ -70,7 +71,7 @@ public class ModelLoaderFuzzTests
         Assert.Throws<InvalidDataException>(() => LSTMMemory.Deserialize(data, LstmInput + 1));
     }
 
-    [Test]
+    [Test, Category("Performance")]
     public void LstmHeaderDimensionsAreBoundedBeforeAllocation()
     {
         int[][] headers =
@@ -144,7 +145,7 @@ public class ModelLoaderFuzzTests
         Assert.Throws<InvalidDataException>(() => DelayedPerceptron.Deserialize(data, new[] { 6, 4, 3, 3 }));
     }
 
-    [Test]
+    [Test, Category("Performance")]
     public void PerceptronHeaderDimensionsAreBoundedBeforeAllocation()
     {
         int[][] headers =
@@ -252,7 +253,7 @@ public class ModelLoaderFuzzTests
         LogAssert.Expect(LogType.Error, $"Снапшот мозга v{SharedBrainSnapshot.Version}: повреждённые данные (Ошибка десериализации: {reason}), загрузка отменена");
     }
 
-    [Test]
+    [Test, Category("Performance")]
     public void SnapshotWithBadModelBlocksIsRefused()
     {
         using var brain = new SharedHierarchicalBrain(InputVectorizer.VectorSize, 32);

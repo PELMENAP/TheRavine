@@ -7,6 +7,7 @@ using TheRavine.Extensions;
 using TheRavine.Generator;
 using UnityEngine;
 
+[Category("Regression")]
 public class ChunkSnapshotTests
 {
     private const int Seed = 42;

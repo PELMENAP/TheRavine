@@ -6,6 +6,7 @@ using TheRavine.Inventory;
 using TheRavine.InventoryElements;
 using UnityEngine;
 
+[Category("Core")]
 public class CraftViewTests : RussianUiTests
 {
     private SimulationRules _rules;

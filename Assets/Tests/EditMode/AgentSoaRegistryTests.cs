@@ -4,6 +4,7 @@ using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
 
+[Category("Core")]
 public class AgentSoaRegistryTests
 {
     private sealed class Probe : IAgentSoaTable
@@ -99,6 +100,7 @@ public class AgentSoaRegistryTests
     }
 
     [Test]
+    [Category("Performance")]
     public void RemovalDoesNotAllocate()
     {
         var registry = new AgentSoaRegistry();

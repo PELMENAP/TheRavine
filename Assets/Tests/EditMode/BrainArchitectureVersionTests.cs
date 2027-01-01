@@ -2,6 +2,7 @@ using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
 
+[Category("Regression")]
 public class BrainArchitectureVersionTests
 {
     private const int ExpectedVersion          = 21;

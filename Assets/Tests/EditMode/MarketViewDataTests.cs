@@ -5,6 +5,7 @@ using Unity.Mathematics;
 
 using TheRavine.EntityControl;
 
+[Category("Core")]
 public class MarketViewDataTests
 {
     private const int Toadstool = 12;

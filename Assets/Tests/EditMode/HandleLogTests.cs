@@ -3,6 +3,7 @@ using TheRavine.EntityControl;
 using TheRavine.Extensions;
 using Unity.Mathematics;
 
+[Category("Core")]
 public class HandleLogTests
 {
     [Test]
@@ -27,6 +28,7 @@ public class HandleLogTests
     }
 
     [Test]
+    [Category("Performance")]
     public void TheOldestPutIsForgottenFirstAndNothingIsAllocated()
     {
         var stats = new ColonyStats();

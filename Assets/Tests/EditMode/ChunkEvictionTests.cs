@@ -8,6 +8,7 @@ using TheRavine.Generator;
 using Unity.Mathematics;
 using UnityEngine;
 
+[Category("Regression")]
 public class ChunkEvictionTests
 {
     private const int Seed = 42;

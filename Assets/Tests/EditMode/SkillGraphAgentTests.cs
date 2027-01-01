@@ -3,6 +3,7 @@ using Unity.Collections;
 using Unity.Mathematics;
 using UnityEngine;
 
+[Category("Core")]
 public class SkillGraphAgentTests
 {
     private SimulationRules _rules;
@@ -400,6 +401,7 @@ public class SkillGraphAgentTests
     }
 
     [Test]
+    [Category("Performance")]
     public void ColonySelectionDoesNotAllocateOrSpendThePlayersPool()
     {
         using var registry = new ColonyRegistry();
@@ -445,6 +447,7 @@ public class SkillGraphAgentTests
     }
 
     [Test]
+    [Category("Performance")]
     public void XpAwardNeverAllocates()
     {
         _store.Reset(0, Genes(), _topology, _atlas);

@@ -4,6 +4,7 @@ using TheRavine.EntityControl;
 using Unity.Mathematics;
 using UnityEngine;
 
+[Category("Core")]
 public class PlayerSkillGraphTests
 {
     private SimulationRules _rules;
@@ -670,6 +671,7 @@ public class PlayerSkillGraphTests
     }
 
     [Test]
+    [Category("Performance")]
     public void AwardNeverAllocates()
     {
         float now = 0f;

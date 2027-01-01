@@ -7,6 +7,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 
+[Category("Regression")]
 public class AtomicFileTests
 {
     private string _directory;

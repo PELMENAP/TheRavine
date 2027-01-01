@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using TheRavine.Base;
 
+[Category("Core")]
 public class DebugCommandArgsTests
 {
     private static string[] Args(params string[] parts) => parts;

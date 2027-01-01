@@ -6,6 +6,7 @@ using TheRavine.ObjectControl;
 using Unity.Mathematics;
 using UnityEngine;
 
+[Category("Core")]
 public class BlueprintPlacementTests
 {
     private const int Wall = 1;

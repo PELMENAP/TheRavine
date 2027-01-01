@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using UnityEngine;
 
+[Category("Core")]
 public class SpeechAudioTests
 {
     private const int SampleRate = 11025;

@@ -5,6 +5,7 @@ using TheRavine.Generator;
 using TheRavine.ObjectControl;
 
 // Loose rocks a body can lift and the nest's dressing of them into blocks.
+[Category("Core")]
 public class StoneTests : BuildingWorldFixture
 {
     private readonly List<ObjectInfo> _rocks = new();

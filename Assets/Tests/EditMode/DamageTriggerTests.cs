@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using TheRavine.EntityControl;
 
+[Category("Core")]
 public class DamageTriggerTests
 {
     private const float Epsilon = 0.5f;

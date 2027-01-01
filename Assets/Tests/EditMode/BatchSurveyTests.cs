@@ -3,6 +3,7 @@ using NUnit.Framework;
 using Unity.Collections;
 using Unity.Mathematics;
 
+[Category("Core")]
 public class BatchSurveyTests
 {
     private SimulationRules _rules;

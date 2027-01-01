@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using TheRavine.EntityControl;
 
+[Category("Balance")]
 public class BodyStackRuleTests
 {
     private BodyStackSettings _settings;

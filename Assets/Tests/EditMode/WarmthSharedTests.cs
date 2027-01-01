@@ -4,6 +4,7 @@ using Unity.Mathematics;
 
 using TheRavine.EntityControl;
 
+[Category("Core")]
 public class WarmthSharedTests
 {
     private SimulationRules _rules;
@@ -100,6 +101,7 @@ public class WarmthSharedTests
     }
 
     [Test]
+    [Category("Performance")]
     public void WarmthStepAllocatesNothing()
     {
         float2 at = new float2(2f, 2f);

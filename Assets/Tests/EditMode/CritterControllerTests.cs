@@ -4,6 +4,7 @@ using Unity.Jobs;
 using Unity.Mathematics;
 using TheRavine.EntitySystem.Critters;
 
+[Category("Core")]
 public class CritterControllerTests
 {
     private SimulationRules _rules;
@@ -103,6 +104,7 @@ public class CritterControllerTests
     }
 
     [Test]
+    [Category("Performance")]
     public void ChainCompletesOncePerTickAndAllocatesNothing()
     {
         var p = _rules.BuildCritterParams();

@@ -7,6 +7,7 @@ using UnityEngine;
 using TheRavine.Generator;
 
 // The world presets written by Tools/Ravine/World/Create Structure Presets. The first run creates them when the folder is empty.
+[Category("Assets")]
 public class StructurePresetAssetTests
 {
     private const string Folder = "Assets/Scripts/ObjectSystem/Map/WorldGeneration/StructGenerator/Presets";

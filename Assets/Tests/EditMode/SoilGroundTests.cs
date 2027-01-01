@@ -13,6 +13,7 @@ using Unity.Collections;
 using Unity.Mathematics;
 using UnityEngine;
 
+[Category("Core")]
 public class SoilGroundTests
 {
     private const int Seed = 7;
@@ -178,6 +179,7 @@ public class SoilGroundTests
     }
 
     [Test]
+    [Category("Performance")]
     public void TreadOnTheHotPathAllocatesNothing()
     {
         float2 at = new float2(10f, 10f);
@@ -225,6 +227,7 @@ public class SoilGroundTests
     }
 
     [Test]
+    [Category("Performance")]
     public void ContactPassVisitsMovingRowsInOrderWithManyIdleCreatures()
     {
         const int count = 256;
@@ -456,6 +459,7 @@ public class SoilGroundTests
     }
 
     [Test]
+    [Category("Performance")]
     public void FeedPublishesBothFieldsWithoutAllocating()
     {
         _index.RestoreLoadedChunk(Key);
@@ -493,6 +497,7 @@ public class SoilGroundTests
     }
 
     [Test]
+    [Category("Performance")]
     public void CritterAndAgentTreadByTheSameLaw()
     {
         var walk = new float2(3f, 0f);

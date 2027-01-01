@@ -6,6 +6,7 @@ using UnityEngine;
 
 using TheRavine.EntityControl.Virology;
 
+[Category("Core")]
 public class PlanAdviceTests
 {
     [Test]

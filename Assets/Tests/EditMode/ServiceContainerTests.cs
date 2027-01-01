@@ -8,6 +8,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 
+[Category("Regression")]
 public class ServiceContainerTests
 {
     private sealed class Probe : IDisposable
@@ -274,6 +275,7 @@ public class ServiceContainerTests
     }
 
     [Test]
+    [Category("Performance")]
     public void LocatorSlotsTrackLifetimeAndStayIsolatedFromOtherContainers()
     {
         var services = ServiceLocator.Services;
@@ -340,6 +342,7 @@ public class ServiceContainerTests
     }
 }
 
+[Category("Core")]
 public class MobPrefabTests
 {
     private static void Configure(EntityInfo info, GameObject prefab, float radius, float height, float offset)

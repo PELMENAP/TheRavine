@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using Unity.Mathematics;
 
+[Category("Regression")]
 public class ColonyNeedsCodecTests
 {
     private static ColonyNeedsReading Sample() => new()

@@ -2,6 +2,7 @@ using NUnit.Framework;
 using TheRavine.Inventory;
 using UnityEngine;
 
+[Category("Core")]
 public class DevBlockGrantTests
 {
     private const int Target = 100;

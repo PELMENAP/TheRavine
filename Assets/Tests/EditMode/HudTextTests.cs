@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using TheRavine.Inventory;
 
+[Category("Core")]
 public class HudTextTests : RussianUiTests
 {
     [Test]

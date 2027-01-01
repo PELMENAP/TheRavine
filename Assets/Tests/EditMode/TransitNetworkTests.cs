@@ -4,6 +4,7 @@ using TheRavine.Base;
 using Unity.Mathematics;
 using UnityEngine;
 
+[Category("Core")]
 public class TransitNetworkTests
 {
     private static TransitNetwork BuildRandom(int seed, int count, float halfExtent = 2000f, float poleSpacing = 100f)

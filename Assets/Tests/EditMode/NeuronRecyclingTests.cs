@@ -3,6 +3,7 @@ using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
 
+[Category("Core")]
 public class NeuronRecyclingTests
 {
     private static readonly int[] Sizes = { 4, 6, 5, 3 };

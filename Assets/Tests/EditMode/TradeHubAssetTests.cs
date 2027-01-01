@@ -6,6 +6,7 @@ using UnityEngine;
 using TheRavine.Generator;
 
 // The assets of Tools/Ravine/World/Create Trade Hub. Ignored until the author has run the menu.
+[Category("Assets")]
 public class TradeHubAssetTests
 {
     private const string MenuPath = "Tools/Ravine/World/Create Trade Hub";
@@ -14,7 +15,6 @@ public class TradeHubAssetTests
     private const string Cross = "MarketCross";
     private const string Terminal = "MarketTerminal";
     private const string GeneratorPath = "Assets/Prefabs/MainPrefabs/World/MapGenerator.prefab";
-    private const int Side = 18;
 
     private static GenerationSettingsSO Load()
     {
@@ -24,12 +24,13 @@ public class TradeHubAssetTests
     }
 
     [Test]
-    public void TheHubStandsWholeWithItsThingsInARow()
+    public void TheHubStaysWholeWithAnAccessibleTerminal()
     {
         GenerationSettingsSO preset = Load();
         Assert.IsTrue(preset.standsWhole);
         Assert.AreEqual(1f, preset.integrity);
 
+        int width = preset.gridSize.x, height = preset.gridSize.y;
         using StructureTable table = StructureTable.Bake(new[] { preset }, Allocator.Temp);
         Assert.IsFalse(table.Presets[0].Rocky, "a hub stands in every biome");
         StructureCollapse collapse = StructureCollapse.Create(Allocator.Temp);
@@ -38,14 +39,27 @@ public class TradeHubAssetTests
             for (uint seed = 1; seed <= 20; seed++)
             {
                 var rng = new FastRandom(seed);
-                Assert.AreEqual(Side * Side, collapse.Run(table.Presets[0], table.Allow, table.Weights, table.Seeds, ref rng));
-                Assert.AreEqual(Cross, At(9, 9));
-                Assert.AreEqual(Terminal, At(9, 13));
-                Assert.That(At(5, 13), Is.EqualTo("Radio").Or.EqualTo(""));
-                Assert.That(At(13, 13), Is.EqualTo("SlotMachine").Or.EqualTo(""));
-                Assert.AreEqual("", At(9, 14), "the way to the terminal is open");
-                int objects = Enumerable.Range(0, Side * Side).Count(i => At(i % Side, i / Side) != "");
-                Assert.That(objects, Is.InRange(14, 16), "twelve cells of wall, the cross and the things");
+                Assert.AreEqual(width * height, collapse.Run(table.Presets[0], table.Allow, table.Weights, table.Seeds, ref rng));
+                var cells = Enumerable.Range(0, width * height).Select(i => At(i % width, i / width)).ToArray();
+                Assert.AreEqual(1, cells.Count(id => id == Cross));
+                Assert.AreEqual(Cross, At(width / 2, height / 2));
+                Assert.AreEqual(1, cells.Count(id => id == Terminal));
+                int terminal = System.Array.IndexOf(cells, Terminal);
+                int x = terminal % width, y = terminal / width;
+                Assert.AreEqual(width / 2, x);
+                Assert.That(y, Is.GreaterThan(height / 2).And.LessThan(height - 1));
+                Assert.AreEqual("", At(x, y + 1), "the way to the terminal is open");
+                Assert.AreEqual(12, cells.Count(id => id == "SolidBlock"), "corner walls");
+                foreach (string id in new[] { "Radio", "SlotMachine" })
+                {
+                    int index = System.Array.IndexOf(cells, id);
+                    if (!table.TileInfos.Any(info => info != null && info.name == id)) continue;
+                    Assert.GreaterOrEqual(index, 0, id);
+                    Assert.AreEqual(1, cells.Count(cell => cell == id), id);
+                    Assert.AreEqual(y, index / width, id);
+                    Assert.IsTrue(id == "Radio" ? index < terminal : index > terminal, id);
+                }
+                Assert.IsTrue(cells.All(id => id is "" or Cross or Terminal or "SolidBlock" or "Radio" or "SlotMachine"));
             }
         }
         finally
@@ -55,7 +69,7 @@ public class TradeHubAssetTests
 
         string At(int x, int y)
         {
-            int tile = collapse.Result[y * Side + x];
+            int tile = collapse.Result[y * width + x];
             return tile >= 0 && table.TileInfos[tile] != null ? table.TileInfos[tile].name : "";
         }
     }

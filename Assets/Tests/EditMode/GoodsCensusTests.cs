@@ -3,6 +3,7 @@ using TheRavine.Extensions;
 using TheRavine.Generator;
 using UnityEngine;
 
+[Category("Core")]
 public class GoodsCensusTests
 {
     private const int Food = 12;

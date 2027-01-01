@@ -5,6 +5,7 @@ using UnityEngine;
 using TheRavine.EntityControl;
 
 // One body budget, one eating rule, one rest and one passive heal for agents and player bodies.
+[Category("Balance")]
 public class FoodAndHealingTests
 {
     private const BindingFlags Flags = BindingFlags.Instance | BindingFlags.NonPublic;

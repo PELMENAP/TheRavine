@@ -3,6 +3,7 @@ using UnityEngine;
 using TheRavine.EntityControl;
 using TheRavine.Generator;
 
+[Category("Core")]
 public class PlacementPreviewTests
 {
     [Test]

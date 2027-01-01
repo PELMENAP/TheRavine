@@ -1,6 +1,7 @@
 using System;
 using NUnit.Framework;
 
+[Category("Regression")]
 public class SlotPacketTests
 {
     private static SlotPacket Spun(int grids)

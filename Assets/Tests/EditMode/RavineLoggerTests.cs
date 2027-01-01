@@ -4,6 +4,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 
+[Category("Core")]
 public class RavineLoggerTests
 {
     private string _fileName;

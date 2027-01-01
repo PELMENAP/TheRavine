@@ -2,6 +2,7 @@ using NUnit.Framework;
 using TheRavine.Base;
 using TheRavine.EntityControl;
 
+[Category("Core")]
 public class MusicTests
 {
     private readonly WellbeingSettings _settings = WellbeingSettings.Default;

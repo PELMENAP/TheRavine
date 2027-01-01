@@ -2,6 +2,7 @@ using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
 
+[Category("Assets")]
 public class RemainsAssetTests
 {
     private const string MenuPath = "Tools/Ravine/World/Build Stumps, Logs, Meat and Saplings";

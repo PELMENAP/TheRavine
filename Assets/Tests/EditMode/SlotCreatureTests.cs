@@ -10,6 +10,7 @@ using UnityEngine;
 using Random = Unity.Mathematics.Random;
 
 // Creatures at a slot machine: bare hands put a coin in by the verb Put, and the money and the reward follow the law a player spins by.
+[Category("Core")]
 public class SlotCreatureTests : BuildingWorldFixture
 {
     private const int Machine = 60, Rock = 61;
@@ -345,6 +346,7 @@ public class SlotCreatureTests : BuildingWorldFixture
     }
 
     [Test]
+    [Category("Performance")]
     public void NeitherTheCheckNorTheSpinAllocates()
     {
         EntityModel agent = Creature(10_000);

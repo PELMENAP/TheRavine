@@ -7,6 +7,7 @@ using TheRavine.ObjectControl;
 using Unity.Mathematics;
 using UnityEngine;
 
+[Category("Core")]
 public class BuildGridEditTests
 {
     private const int Block = 1;

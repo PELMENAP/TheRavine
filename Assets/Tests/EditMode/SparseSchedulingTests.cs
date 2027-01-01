@@ -3,6 +3,7 @@ using System.Reflection;
 using NUnit.Framework;
 using Unity.Jobs;
 
+[Category("Core")]
 public class SparseSchedulingTests
 {
     private const int Plans = PlanCatalog.Count;
@@ -611,6 +612,7 @@ public class SparseSchedulingTests
     }
 
     [Test]
+    [Category("Performance")]
     public void SparseSchedulingAllocatesNothing()
     {
         const int n = 4096;
@@ -628,6 +630,7 @@ public class SparseSchedulingTests
     }
 
     [Test]
+    [Category("Performance")]
     public void PromotionAndBatchMapAllocateNothing()
     {
         const int n = 64;

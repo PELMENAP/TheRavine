@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using Unity.Mathematics;
 
+[Category("Regression")]
 public class AgentSnapshotCodecTests
 {
     private static byte[] Build(int count, float3 origin, int ttlMs = 500)
@@ -152,6 +153,7 @@ public class AgentSnapshotCodecTests
     }
 
     [Test]
+    [Category("Fuzz")]
     public void RandomBytesNeverThrowAndAreAlmostAlwaysRefused()
     {
         var rng = new System.Random(11);
@@ -173,6 +175,7 @@ public class AgentSnapshotCodecTests
     }
 
     [Test]
+    [Category("Performance")]
     public void WriteAndReadDoNotAllocate()
     {
         var buffer = new byte[AgentSnapshotCodec.MaxMessageSize];

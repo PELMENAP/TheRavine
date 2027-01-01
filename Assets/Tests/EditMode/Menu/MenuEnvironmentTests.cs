@@ -5,6 +5,7 @@ using UnityEngine.Rendering;
 
 namespace TheRavine.Tests.EditMode
 {
+    [Category("Assets")]
     public sealed class MenuEnvironmentTests
     {
         [Test]

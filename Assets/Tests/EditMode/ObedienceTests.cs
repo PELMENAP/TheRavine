@@ -6,6 +6,7 @@ using Unity.Mathematics;
 
 using TheRavine.EntityControl.Virology;
 
+[Category("Core")]
 public class ObedienceTests
 {
     private const int LstmHidden = 32;

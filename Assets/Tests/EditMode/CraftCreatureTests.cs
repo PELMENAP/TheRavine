@@ -10,6 +10,7 @@ using Unity.Mathematics;
 using UnityEngine;
 
 // Creatures that make things: the mix out of the hands and the ground, the attempt, what the colony gains and what the brain is told.
+[Category("Core")]
 public class CraftCreatureTests : BuildingWorldFixture
 {
     private const BindingFlags Static = BindingFlags.Static | BindingFlags.NonPublic;
@@ -207,6 +208,7 @@ public class CraftCreatureTests : BuildingWorldFixture
     }
 
     [Test]
+    [Category("Performance")]
     public void AWorkBrokenOffOrAMixThatChangedCostsNothing()
     {
         Lay(CraftFixtures.Rock, 22, 20);
@@ -235,6 +237,7 @@ public class CraftCreatureTests : BuildingWorldFixture
     }
 
     [Test]
+    [Category("Performance")]
     public void TheEndOfTheWorkAllocatesNothing()
     {
         Lay(CraftFixtures.Rock, 22, 20);

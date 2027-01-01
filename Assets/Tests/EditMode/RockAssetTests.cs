@@ -8,6 +8,7 @@ using TheRavine.Generator;
 using TheRavine.ObjectControl;
 
 // The rocks written by Tools/Ravine/World/Create Rocks: the rock mass block and the outcrop presets.
+[Category("Assets")]
 public class RockAssetTests
 {
     private const string MenuPath = "Tools/Ravine/World/Create Rocks";

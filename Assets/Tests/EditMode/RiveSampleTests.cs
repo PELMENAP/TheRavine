@@ -4,6 +4,7 @@ using Cysharp.Threading.Tasks;
 using NUnit.Framework;
 using TheRavine.Base;
 
+[Category("Core")]
 public class RiveSampleTests
 {
     private sealed class MemoryStorage : IAsyncPersistentStorage

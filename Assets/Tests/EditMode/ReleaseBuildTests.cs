@@ -4,6 +4,7 @@ using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.Build;
 
+[Category("Assets")]
 public class ReleaseBuildTests
 {
     // An asmdef cannot reference the predefined Assembly-CSharp-Editor assembly.

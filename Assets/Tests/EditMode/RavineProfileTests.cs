@@ -2,6 +2,7 @@ using NUnit.Framework;
 using Unity.Mathematics;
 using TheRavine.Generator;
 
+[Category("Core")]
 public class RavineProfileTests
 {
     private const float HalfWidth = 10000f;

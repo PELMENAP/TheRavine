@@ -4,6 +4,7 @@ using Unity.Mathematics;
 using Unity.Jobs;
 using TheRavine.Generator;
 
+[Category("Core")]
 public class WeatherFieldJobTests
 {
     private const int Side = 8;
@@ -160,6 +161,7 @@ public class WeatherFieldJobTests
     }
 
     [Test]
+    [Category("Performance")]
     public void WeatherMathDoesNotAllocate()
     {
         var r = new WeatherRules();

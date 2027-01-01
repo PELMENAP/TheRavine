@@ -6,6 +6,7 @@ using TheRavine.Generator;
 using Unity.Mathematics;
 using UnityEngine;
 
+[Category("Core")]
 public class BuildingSiteTests : BuildingWorldFixture
 {
     [SetUp]

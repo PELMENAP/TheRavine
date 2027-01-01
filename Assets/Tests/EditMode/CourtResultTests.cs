@@ -4,6 +4,7 @@ using Unity.Mathematics;
 
 using TheRavine.EntityControl;
 
+[Category("Core")]
 public class CourtResultTests
 {
     private SimulationRules _rules;
