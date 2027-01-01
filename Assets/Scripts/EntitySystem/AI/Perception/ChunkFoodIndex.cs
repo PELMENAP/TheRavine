@@ -1564,14 +1564,15 @@ public sealed partial class ChunkFoodIndex : ISeedSite
                       (Position2Int.GetY(chunkKey) << ChunkShift) * MapGenerator.TerrainScale + Size * HalfCell);
 
     public bool TryAddFruit(long chunkKey, int localIdx, int searchCells, int maxFood, out float nutrition)
-        => TryAddFruit(chunkKey, localIdx, searchCells, maxFood, out nutrition, default, 0, 0, false);
+        => TryAddFruit(chunkKey, localIdx, searchCells, maxFood, out nutrition, default, 0, 0, false, 0f, null);
 
     public bool TryAddFruit(long chunkKey, int localIdx, int searchCells, int maxFood, out float nutrition,
-        NativeArray<TheRavine.EntitySystem.Biosphere.CellGene> genes, int geneOffset, int species, bool withOrigin, float toxin = 0f)
+        NativeArray<TheRavine.EntitySystem.Biosphere.CellGene> genes, int geneOffset, int species, bool withOrigin, float toxin = 0f, ObjectInfo overrideObject = null)
     {
         nutrition = 0f;
         if (_map == null || FoodCount >= maxFood) return false;
 
+        ObjectInfo placed = overrideObject != null ? overrideObject : FoodByKind(FoodKind.Plant);
         int cx = (Position2Int.GetX(chunkKey) << ChunkShift) + (localIdx & ChunkMask);
         int cz = (Position2Int.GetY(chunkKey) << ChunkShift) + localIdx / Size;
 
@@ -1601,12 +1602,25 @@ public sealed partial class ChunkFoodIndex : ISeedSite
                 lastFc = fc;
                 lastCd = cd;
             }
-            if (fc == null || !AddAt(fc, cd, x, z, FoodKind.Plant)) continue;
+            if (fc == null || !AddAt(fc, cd, x, z, FoodKind.Plant, placed)) continue;
 
             _fruit[Position2Int.Pack(x, z)] = withOrigin ? Origins.Rent(species, genes, geneOffset, toxin) : FruitOrigin.None;
-            nutrition = NutritionOf(fc, (z & ChunkMask) * Size + (x & ChunkMask), FoodByKind(FoodKind.Plant));
+            nutrition = NutritionOf(fc, (z & ChunkMask) * Size + (x & ChunkMask), placed);
             return true;
         }
+        return false;
+    }
+
+    internal MapGenerator Map => _map;
+
+    public bool TryGetMoisture(long chunkKey, out float moisture)
+    {
+        if (_chunks.TryGetValue(chunkKey, out FoodChunk fc) && fc.Fertility >= 0f)
+        {
+            moisture = fc.Moisture;
+            return true;
+        }
+        moisture = 0f;
         return false;
     }
 

@@ -72,12 +72,14 @@ namespace TheRavine.EntityControl
                 infection?.InfectFromPayload(body.Virology, in payload);
                 ViralPayloadPool.Release(ref payload);
             }
+            float seed = 0f;
             if (claim.Origin >= 0)
             {
                 damage = CreatureCore.ToxinCost(index.ToxinOf(claim.Origin), in r, body.Equipment.ToxinMul);
-                index.FreeOrigin(claim.Origin);
+                if (energy != null) seed = CreatureCore.TakeSeed(ref body.Gut, index, claim.Origin, claim.Energy, in r, ref energy.Flows);
+                else index.FreeOrigin(claim.Origin);
             }
-            Eat(body, digestion, energy, claim.Energy, yield);
+            Eat(body, digestion, energy, claim.Energy - seed, yield);
             return kind == FoodKind.Meat ? ForageResult.Meat : ForageResult.Plant;
         }
 

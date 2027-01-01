@@ -88,7 +88,7 @@ namespace TheRavine.EntitySystem.Biosphere
         public const int GenomeSize    = 8;
         public const int MaxMorphogens = 4;
         public const int MaxTypes      = 8;
-        public const int MaxSpecies    = 8;
+        public const int MaxSpecies    = 16;
 
         public static float Read(in CellSense sense, GeneSensor sensor)
         {

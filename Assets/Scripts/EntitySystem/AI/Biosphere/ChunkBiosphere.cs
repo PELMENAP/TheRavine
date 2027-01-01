@@ -52,8 +52,15 @@ namespace TheRavine.EntitySystem.Biosphere
         public NativeArray<GrazeRequest> Grazes;
         public NativeArray<GrazeResult> GrazeResults;
         public NativeArray<float> DeathSoil;
+        public NativeArray<float> Humus;
+        public NativeArray<float> Compaction;
+        public NativeArray<byte>  Burning;
         public NativeArray<int>   Counters;
         public NativeArray<float> Sums;
+        public float Moisture = 1f;
+        public float Season;
+        public bool HasSoil;
+        public bool HadFire;
         public int Stamp;
         public int SeedCount;
         public int GrazeCount;
@@ -120,6 +127,9 @@ namespace TheRavine.EntitySystem.Biosphere
             Grazes     = new NativeArray<GrazeRequest>(GrazeCapacity, Allocator.Persistent);
             GrazeResults = new NativeArray<GrazeResult>(GrazeCapacity, Allocator.Persistent);
             DeathSoil  = new NativeArray<float>(TheRavine.Generator.SoilGrid.Cells, Allocator.Persistent);
+            Humus      = new NativeArray<float>(TheRavine.Generator.SoilGrid.Cells, Allocator.Persistent);
+            Compaction = new NativeArray<float>(TheRavine.Generator.SoilGrid.Cells, Allocator.Persistent);
+            Burning    = new NativeArray<byte>(TheRavine.Generator.SoilGrid.Cells, Allocator.Persistent);
             Counters   = new NativeArray<int>(CellTally.CounterLength, Allocator.Persistent);
             Sums       = new NativeArray<float>(CellTally.SumLength, Allocator.Persistent);
         }
@@ -289,6 +299,23 @@ namespace TheRavine.EntitySystem.Biosphere
             for (int i = 0; i < Land.Length; i++) Land[i] = value;
         }
 
+        public void FillHumus(float value)
+        {
+            for (int i = 0; i < Humus.Length; i++) Humus[i] = value;
+            HasSoil = true;
+        }
+
+        public void FillCompaction(float value)
+        {
+            for (int i = 0; i < Compaction.Length; i++) Compaction[i] = value;
+        }
+
+        public void ClearBurning()
+        {
+            for (int i = 0; i < Burning.Length; i++) Burning[i] = 0;
+            HadFire = false;
+        }
+
         public unsafe void Bind(ref ChunkSlot slot)
         {
             slot.Structure = (float*)Structure.GetUnsafePtr();
@@ -316,6 +343,9 @@ namespace TheRavine.EntitySystem.Biosphere
             slot.Grazes     = (GrazeRequest*)Grazes.GetUnsafePtr();
             slot.GrazeResults = (GrazeResult*)GrazeResults.GetUnsafePtr();
             slot.DeathSoil  = (float*)DeathSoil.GetUnsafePtr();
+            slot.Humus      = (float*)Humus.GetUnsafePtr();
+            slot.Compaction = (float*)Compaction.GetUnsafePtr();
+            slot.Burning    = (byte*)Burning.GetUnsafePtr();
             slot.Counters   = (int*)Counters.GetUnsafePtr();
             slot.Sums       = (float*)Sums.GetUnsafePtr();
             slot.FieldA     = null;
@@ -338,6 +368,9 @@ namespace TheRavine.EntitySystem.Biosphere
             Owed             = 0f;
             Waited           = false;
             slot.SoilBudget  = soilBudget;
+            slot.Moisture    = Moisture;
+            slot.Season      = Season;
+            slot.HasSoil     = (byte)(HasSoil ? 1 : 0);
             slot.Seed        = seed;
             slot.SeedCount   = SeedCount;
             slot.GrazeCount  = GrazeCount;
@@ -419,6 +452,9 @@ namespace TheRavine.EntitySystem.Biosphere
             if (Grazes.IsCreated)     Grazes.Dispose();
             if (GrazeResults.IsCreated) GrazeResults.Dispose();
             if (DeathSoil.IsCreated)  DeathSoil.Dispose();
+            if (Humus.IsCreated)      Humus.Dispose();
+            if (Compaction.IsCreated) Compaction.Dispose();
+            if (Burning.IsCreated)    Burning.Dispose();
             if (Counters.IsCreated)   Counters.Dispose();
             if (Sums.IsCreated)       Sums.Dispose();
         }

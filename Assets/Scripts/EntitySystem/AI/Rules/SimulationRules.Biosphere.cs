@@ -64,6 +64,26 @@ public sealed partial class SimulationRules
         public Color  color;
         public CellShape shape;
         public CellGene[] genome;
+        [Tooltip("Optional fruiting-body ObjectInfo spawned when a bonded cluster fruits (e.g. a mushroom). Null falls back to generic Plant.")]
+        public ObjectInfo fruitingBody;
+        [Tooltip("Minimum pooled energy of a bonded cluster (self + bonded neighbours) required to fruit. 0 disables cluster-pool gating.")]
+        public float  fruitPoolThreshold;
+        [Tooltip("Minimum chunk soil moisture (0..1) required to fruit. 0 disables moisture gating.")]
+        [Range(0f, 1f)] public float minMoisture;
+        [Tooltip("Minimum SeasonClock.Value (-1..1) required to fruit. -1 allows any season.")]
+        [Range(-1f, 1f)] public float minSeason;
+        [Tooltip("Minimum local SoilGrid humus before humusStarveDrain applies. 0 disables.")]
+        public float  minHumus;
+        [Tooltip("Extra basal drain per second when local humus falls below minHumus.")]
+        public float  humusStarveDrain;
+        [Tooltip("Extra basal drain per second scaled by local SoilGrid compaction (0..1).")]
+        public float  compactionDrain;
+        [Tooltip("Extra basal drain per second while the terrain tile is burning.")]
+        public float  fireDrain;
+        [Tooltip("Minimum bonded neighbours required before a cell can emit a fruiting body.")]
+        [Range(0, 8)] public int minBondsForFruit;
+        [Tooltip("Appearance only: draw subtle pale hyphal web on ground near viewer. Never read by simulation.")]
+        public bool   myceliumWeb;
     }
 
     [SerializeField, FrameField] private bool biosphereEnabled = true;
@@ -138,6 +158,10 @@ public sealed partial class SimulationRules
     [SerializeField] private float biosphereViewCellSize = 1.4f;
     [SerializeField] private float biosphereViewEnergyScaleMin = 0.6f;
     [SerializeField] private Material biosphereViewMaterial;
+    [Tooltip("Appearance only: max alpha of the pale hyphal ground web signifier.")]
+    [SerializeField, Range(0f, 1f)] private float myceliumWebAlpha = 0.45f;
+    [Tooltip("Appearance only: bonded mycelium neighbour share corresponding to full web opacity.")]
+    [SerializeField, Range(0.05f, 1f)] private float myceliumWebDensityRef = 0.625f;
 
     [SerializeField] private string[] biosphereElements = { "C", "H", "O", "N" };
 
@@ -270,6 +294,96 @@ public sealed partial class SimulationRules
                 new CellGene { sensor = GeneSensor.Morphogen1, compare = GeneCompare.Above, action = GeneAction.Spore, arg = 0, threshold = 2.5f, rate = 0.4f },
             }
         },
+        new CellSpeciesRule
+        {
+            name = "AspenBoleteMycelium", weight = 0.4f, founderEnergy = 4f,
+            color = new Color(0.86f, 0.80f, 0.66f, 1f), shape = CellShape.Sphere,
+            fruitPoolThreshold = 10f, minMoisture = 0.25f, minSeason = -0.35f,
+            minHumus = 0.08f, humusStarveDrain = 0.25f, compactionDrain = 0.2f, fireDrain = 2f,
+            minBondsForFruit = 1, myceliumWeb = true,
+            genome = new[]
+            {
+                new CellGene { sensor = GeneSensor.Always, compare = GeneCompare.Above, action = GeneAction.Produce, arg = 0, threshold = 0f, rate = 0.2f },
+                new CellGene { sensor = GeneSensor.Always, compare = GeneCompare.Above, action = GeneAction.Adhere, arg = 10, threshold = 0f, rate = 0.9f },
+                new CellGene { sensor = GeneSensor.Bonds, compare = GeneCompare.Below, action = GeneAction.SetType, arg = 1, threshold = 0.1f, rate = 0f },
+                new CellGene { sensor = GeneSensor.Bonds, compare = GeneCompare.Above, action = GeneAction.SetType, arg = 2, threshold = 0.1f, rate = 0f },
+                new CellGene { sensor = GeneSensor.Detritus, compare = GeneCompare.Above, action = GeneAction.Divide, arg = 0, threshold = 0.05f, rate = 0f },
+                new CellGene { sensor = GeneSensor.Timer, compare = GeneCompare.Above, action = GeneAction.Divide, arg = 0, threshold = 28f, rate = 0f },
+                new CellGene { sensor = GeneSensor.Morphogen0, compare = GeneCompare.Above, action = GeneAction.Spore, arg = 0, threshold = 12f, rate = 0.2f },
+            }
+        },
+        new CellSpeciesRule
+        {
+            name = "BirchBoleteMycelium", weight = 0.4f, founderEnergy = 4f,
+            color = new Color(0.82f, 0.79f, 0.71f, 1f), shape = CellShape.Sphere,
+            fruitPoolThreshold = 10f, minMoisture = 0.25f, minSeason = -0.35f,
+            minHumus = 0.08f, humusStarveDrain = 0.25f, compactionDrain = 0.2f, fireDrain = 2f,
+            minBondsForFruit = 1, myceliumWeb = true,
+            genome = new[]
+            {
+                new CellGene { sensor = GeneSensor.Always, compare = GeneCompare.Above, action = GeneAction.Produce, arg = 0, threshold = 0f, rate = 0.2f },
+                new CellGene { sensor = GeneSensor.Always, compare = GeneCompare.Above, action = GeneAction.Adhere, arg = 11, threshold = 0f, rate = 0.9f },
+                new CellGene { sensor = GeneSensor.Bonds, compare = GeneCompare.Below, action = GeneAction.SetType, arg = 1, threshold = 0.1f, rate = 0f },
+                new CellGene { sensor = GeneSensor.Bonds, compare = GeneCompare.Above, action = GeneAction.SetType, arg = 2, threshold = 0.1f, rate = 0f },
+                new CellGene { sensor = GeneSensor.Detritus, compare = GeneCompare.Above, action = GeneAction.Divide, arg = 0, threshold = 0.05f, rate = 0f },
+                new CellGene { sensor = GeneSensor.Timer, compare = GeneCompare.Above, action = GeneAction.Divide, arg = 0, threshold = 28f, rate = 0f },
+                new CellGene { sensor = GeneSensor.Morphogen0, compare = GeneCompare.Above, action = GeneAction.Spore, arg = 0, threshold = 12f, rate = 0.2f },
+            }
+        },
+        new CellSpeciesRule
+        {
+            name = "PorchiniMycelium", weight = 0.35f, founderEnergy = 4.5f,
+            color = new Color(0.88f, 0.82f, 0.62f, 1f), shape = CellShape.Sphere,
+            fruitPoolThreshold = 12f, minMoisture = 0.28f, minSeason = -0.30f,
+            minHumus = 0.10f, humusStarveDrain = 0.28f, compactionDrain = 0.22f, fireDrain = 2f,
+            minBondsForFruit = 1, myceliumWeb = true,
+            genome = new[]
+            {
+                new CellGene { sensor = GeneSensor.Always, compare = GeneCompare.Above, action = GeneAction.Produce, arg = 0, threshold = 0f, rate = 0.22f },
+                new CellGene { sensor = GeneSensor.Always, compare = GeneCompare.Above, action = GeneAction.Adhere, arg = 12, threshold = 0f, rate = 0.92f },
+                new CellGene { sensor = GeneSensor.Bonds, compare = GeneCompare.Below, action = GeneAction.SetType, arg = 1, threshold = 0.1f, rate = 0f },
+                new CellGene { sensor = GeneSensor.Bonds, compare = GeneCompare.Above, action = GeneAction.SetType, arg = 2, threshold = 0.1f, rate = 0f },
+                new CellGene { sensor = GeneSensor.Detritus, compare = GeneCompare.Above, action = GeneAction.Divide, arg = 0, threshold = 0.05f, rate = 0f },
+                new CellGene { sensor = GeneSensor.Timer, compare = GeneCompare.Above, action = GeneAction.Divide, arg = 0, threshold = 32f, rate = 0f },
+                new CellGene { sensor = GeneSensor.Morphogen0, compare = GeneCompare.Above, action = GeneAction.Spore, arg = 0, threshold = 13f, rate = 0.18f },
+            }
+        },
+        new CellSpeciesRule
+        {
+            name = "SaffronMycelium", weight = 0.35f, founderEnergy = 4f,
+            color = new Color(0.90f, 0.78f, 0.56f, 1f), shape = CellShape.Sphere,
+            fruitPoolThreshold = 10f, minMoisture = 0.30f, minSeason = -0.25f,
+            minHumus = 0.08f, humusStarveDrain = 0.25f, compactionDrain = 0.2f, fireDrain = 2f,
+            minBondsForFruit = 1, myceliumWeb = true,
+            genome = new[]
+            {
+                new CellGene { sensor = GeneSensor.Always, compare = GeneCompare.Above, action = GeneAction.Produce, arg = 0, threshold = 0f, rate = 0.2f },
+                new CellGene { sensor = GeneSensor.Always, compare = GeneCompare.Above, action = GeneAction.Adhere, arg = 13, threshold = 0f, rate = 0.9f },
+                new CellGene { sensor = GeneSensor.Bonds, compare = GeneCompare.Below, action = GeneAction.SetType, arg = 1, threshold = 0.1f, rate = 0f },
+                new CellGene { sensor = GeneSensor.Bonds, compare = GeneCompare.Above, action = GeneAction.SetType, arg = 2, threshold = 0.1f, rate = 0f },
+                new CellGene { sensor = GeneSensor.Detritus, compare = GeneCompare.Above, action = GeneAction.Divide, arg = 0, threshold = 0.05f, rate = 0f },
+                new CellGene { sensor = GeneSensor.Timer, compare = GeneCompare.Above, action = GeneAction.Divide, arg = 0, threshold = 28f, rate = 0f },
+                new CellGene { sensor = GeneSensor.Morphogen0, compare = GeneCompare.Above, action = GeneAction.Spore, arg = 0, threshold = 12f, rate = 0.2f },
+            }
+        },
+        new CellSpeciesRule
+        {
+            name = "ToadstoolMycelium", weight = 0.35f, founderEnergy = 4f,
+            color = new Color(0.88f, 0.77f, 0.74f, 1f), shape = CellShape.Sphere,
+            fruitPoolThreshold = 9f, minMoisture = 0.20f, minSeason = -0.50f,
+            minHumus = 0.06f, humusStarveDrain = 0.22f, compactionDrain = 0.2f, fireDrain = 2f,
+            minBondsForFruit = 1, myceliumWeb = true,
+            genome = new[]
+            {
+                new CellGene { sensor = GeneSensor.Always, compare = GeneCompare.Above, action = GeneAction.Produce, arg = 0, threshold = 0f, rate = 0.2f },
+                new CellGene { sensor = GeneSensor.Always, compare = GeneCompare.Above, action = GeneAction.Adhere, arg = 14, threshold = 0f, rate = 0.9f },
+                new CellGene { sensor = GeneSensor.Bonds, compare = GeneCompare.Below, action = GeneAction.SetType, arg = 1, threshold = 0.1f, rate = 0f },
+                new CellGene { sensor = GeneSensor.Bonds, compare = GeneCompare.Above, action = GeneAction.SetType, arg = 2, threshold = 0.1f, rate = 0f },
+                new CellGene { sensor = GeneSensor.Detritus, compare = GeneCompare.Above, action = GeneAction.Divide, arg = 0, threshold = 0.05f, rate = 0f },
+                new CellGene { sensor = GeneSensor.Timer, compare = GeneCompare.Above, action = GeneAction.Divide, arg = 0, threshold = 26f, rate = 0f },
+                new CellGene { sensor = GeneSensor.Morphogen0, compare = GeneCompare.Above, action = GeneAction.Spore, arg = 0, threshold = 11f, rate = 0.22f },
+            }
+        },
     };
 
     public bool BiosphereEnabled => biosphereEnabled;
@@ -282,6 +396,8 @@ public sealed partial class SimulationRules
     public float BiosphereViewCellSize => biosphereViewCellSize;
     public float BiosphereViewEnergyScaleMin => biosphereViewEnergyScaleMin;
     public Material BiosphereViewMaterial => biosphereViewMaterial;
+    public float MyceliumWebAlpha => myceliumWebAlpha;
+    public float MyceliumWebDensityRef => myceliumWebDensityRef;
     public string[] BiosphereElements => biosphereElements;
     public SubstanceRule[] BiosphereSubstances => biosphereSubstances;
     public ReactionRule[] BiosphereReactions => biosphereReactions;
@@ -358,7 +474,9 @@ public sealed partial class SimulationRules
             TimeScale         = math.clamp(biosphereTimeScale, 0.1f, 8f),
             ReseedEmptyOnly   = biosphereReseedEmptyOnly,
             FarTicks          = LeverTicks(biosphereFarTicks),
-            FarDistance       = math.max(lifeFarDistance, 0f)
+            FarDistance       = math.max(lifeFarDistance, 0f),
+            MyceliumWebAlpha  = math.saturate(myceliumWebAlpha),
+            MyceliumWebDensityRef = math.clamp(myceliumWebDensityRef, 0.05f, 1f)
         };
     }
 
@@ -369,6 +487,8 @@ public sealed partial class SimulationRules
         biosphereViewMaxInstances = math.clamp(biosphereViewMaxInstances, 0, 200000);
         biosphereViewCellSize = math.max(biosphereViewCellSize, 0.01f);
         biosphereViewEnergyScaleMin = math.saturate(biosphereViewEnergyScaleMin);
+        myceliumWebAlpha = math.saturate(myceliumWebAlpha);
+        myceliumWebDensityRef = math.clamp(myceliumWebDensityRef, 0.05f, 1f);
         biosphereFieldSide = NormalizeFieldSide(biosphereFieldSide);
         biosphereMaxCellsPerChunk = math.clamp(biosphereMaxCellsPerChunk, 1, 4095);
         biosphereFoundersPerChunk = math.max(biosphereFoundersPerChunk, 0);
@@ -408,6 +528,14 @@ public sealed partial class SimulationRules
         {
             cellSpecies[i].weight = math.max(cellSpecies[i].weight, 0f);
             cellSpecies[i].founderEnergy = math.max(cellSpecies[i].founderEnergy, 0f);
+            cellSpecies[i].fruitPoolThreshold = math.max(cellSpecies[i].fruitPoolThreshold, 0f);
+            cellSpecies[i].minMoisture = math.saturate(cellSpecies[i].minMoisture);
+            cellSpecies[i].minSeason = math.clamp(cellSpecies[i].minSeason, -1f, 1f);
+            cellSpecies[i].minHumus = math.max(cellSpecies[i].minHumus, 0f);
+            cellSpecies[i].humusStarveDrain = math.max(cellSpecies[i].humusStarveDrain, 0f);
+            cellSpecies[i].compactionDrain = math.max(cellSpecies[i].compactionDrain, 0f);
+            cellSpecies[i].fireDrain = math.max(cellSpecies[i].fireDrain, 0f);
+            cellSpecies[i].minBondsForFruit = math.clamp(cellSpecies[i].minBondsForFruit, 0, 8);
             if (cellSpecies[i].genome == null) cellSpecies[i].genome = Array.Empty<CellGene>();
             if (cellSpecies[i].genome.Length > CellProgram.GenomeSize) Array.Resize(ref cellSpecies[i].genome, CellProgram.GenomeSize);
         }

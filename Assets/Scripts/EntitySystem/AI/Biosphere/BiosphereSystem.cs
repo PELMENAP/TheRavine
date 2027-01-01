@@ -24,6 +24,7 @@ namespace TheRavine.EntitySystem.Biosphere
         private readonly float[] _weights = new float[CellProgram.MaxSpecies];
         private readonly float[] _energies = new float[CellProgram.MaxSpecies];
         private readonly float[] _effective = new float[CellProgram.MaxSpecies];
+        private readonly ObjectInfo[] _fruitingBodies = new ObjectInfo[CellProgram.MaxSpecies];
         private uint _killMask;
         private bool _forceReseed;
         private BiosphereTools _tools;
@@ -139,6 +140,7 @@ namespace TheRavine.EntitySystem.Biosphere
             {
                 _weights[k] = species[k].weight;
                 _energies[k] = species[k].founderEnergy;
+                _fruitingBodies[k] = species[k].fruitingBody;
                 var genome = species[k].genome ?? System.Array.Empty<CellGene>();
                 for (int g = 0; g < math.min(genome.Length, CellProgram.GenomeSize); g++)
                     _founder[k * CellProgram.GenomeSize + g] = genome[g];
@@ -198,6 +200,9 @@ namespace TheRavine.EntitySystem.Biosphere
             // The mass sum needs every chunk stepped.
             bool far = p.FarTicks > 1 && Observers != null && !computeMass;
             if (far) RefreshNear(p.FarDistance);
+            float season = SeasonClock.Value(SimulationClock.Time);
+            var fire = index.Map?.Events?.Fire;
+            SyncEnvironment(index, season, fire);
             uint tick = _ticks++;
             uint seed = (uint)RavineRandom.RangeInt(1, int.MaxValue);
             ChunkSlot* slots = (ChunkSlot*)_slots.GetUnsafePtr();
@@ -223,6 +228,42 @@ namespace TheRavine.EntitySystem.Biosphere
             _pendingIndex = index;
             _pendingLedger = ledger;
             if (!Deferred) CompletePending();
+        }
+
+        private void SyncEnvironment(ChunkFoodIndex index, float season, TheRavine.Generator.FireEvent fire)
+        {
+            for (int i = 0; i < _count; i++)
+            {
+                ChunkBiosphere chunk = _active[i];
+                chunk.Season = season;
+                if (index.TryGetMoisture(chunk.Key, out float moisture)) chunk.Moisture = moisture;
+                if (index.TryGetGround(chunk.Key, out TheRavine.Generator.ChunkData cd, out float[] humus))
+                {
+                    var dstHumus = chunk.Humus;
+                    var dstComp = chunk.Compaction;
+                    var srcComp = cd.Compaction;
+                    bool hasComp = srcComp.IsCreated;
+                    for (int s = 0; s < TheRavine.Generator.SoilGrid.Cells; s++)
+                    {
+                        dstHumus[s] = humus[s];
+                        dstComp[s] = hasComp ? srcComp[s] : 0f;
+                    }
+                    chunk.HasSoil = true;
+                }
+                if (chunk.HadFire) chunk.ClearBurning();
+            }
+
+            if (fire == null || fire.BurningCount <= 0) return;
+            foreach (var kv in fire.Burning)
+            {
+                int cellX = TheRavine.Extensions.Position2Int.GetX(kv.Key);
+                int cellZ = TheRavine.Extensions.Position2Int.GetY(kv.Key);
+                long chunkKey = TheRavine.Extensions.Position2Int.Pack(cellX >> 6, cellZ >> 6);
+                if (!_byKey.TryGetValue(chunkKey, out ChunkBiosphere chunk)) continue;
+                int sub = TheRavine.Generator.SoilGrid.OfLocalCell(cellX & 63, cellZ & 63);
+                chunk.Burning[sub] = 1;
+                chunk.HadFire = true;
+            }
         }
 
         private void RefreshNear(float distance)
@@ -344,8 +385,10 @@ namespace TheRavine.EntitySystem.Biosphere
                 int fruits = chunk.FruitCount;
                 for (int f = 0; f < fruits; f++)
                 {
+                    int fSpecies = fruit[f].Species;
+                    ObjectInfo fruitInfo = (uint)fSpecies < (uint)_speciesCount ? _fruitingBodies[fSpecies] : null;
                     if (index.HasPlantRoom(chunk.Key) && index.TryAddFruit(chunk.Key, fruit[f].Pos, fruitSearchCells, maxFood, out float nutrition,
-                            chunk.FruitGenes, f * CellProgram.GenomeSize, fruit[f].Species, true, fruit[f].Toxin))
+                            chunk.FruitGenes, f * CellProgram.GenomeSize, fSpecies, true, fruit[f].Toxin, fruitInfo))
                     {
                         flows.FruitsPlaced++;
                         flows.FruitSource += math.max(0f, nutrition - fruit[f].Energy);

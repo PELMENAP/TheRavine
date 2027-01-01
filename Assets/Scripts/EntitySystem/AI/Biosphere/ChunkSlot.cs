@@ -33,6 +33,9 @@ namespace TheRavine.EntitySystem.Biosphere
         [NativeDisableUnsafePtrRestriction] public GrazeRequest* Grazes;
         [NativeDisableUnsafePtrRestriction] public GrazeResult*  GrazeResults;
         [NativeDisableUnsafePtrRestriction] public float* DeathSoil;
+        [NativeDisableUnsafePtrRestriction] public float* Humus;
+        [NativeDisableUnsafePtrRestriction] public float* Compaction;
+        [NativeDisableUnsafePtrRestriction] public byte*  Burning;
         [NativeDisableUnsafePtrRestriction] public int*   Counters;
         [NativeDisableUnsafePtrRestriction] public float* Sums;
         [NativeDisableUnsafePtrRestriction] public float* FieldA;
@@ -46,6 +49,8 @@ namespace TheRavine.EntitySystem.Biosphere
         public int  FieldShift;
 
         public float SoilBudget;
+        public float Moisture;
+        public float Season;
         public uint  Seed;
         public int   SeedCount;
         public int   GrazeCount;
@@ -58,6 +63,7 @@ namespace TheRavine.EntitySystem.Biosphere
         public byte  Flip;
         public byte  ComputeMass;
         public byte  Uniform;
+        public byte  HasSoil;
     }
 
     [BurstCompile(FloatMode = FloatMode.Fast)]

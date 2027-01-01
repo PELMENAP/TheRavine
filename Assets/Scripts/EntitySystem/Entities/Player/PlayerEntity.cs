@@ -159,9 +159,11 @@ namespace TheRavine.EntityControl
             body.SetPosition(position);
             if (body.StepAge(dt, in rules))
             {
+                body.DropHeldSeed(foodIndex, energyLedger, here, false);
                 EndRest(RestResult.Dead);
                 return;
             }
+            body.StepSeedGut(dt, foodIndex, energyLedger, here);
             body.StepHunger(digestion);
             if (rest.Check(body, out RestResult ended)) playerController.NotifyRest((byte)ended, false);
 
@@ -736,6 +738,7 @@ namespace TheRavine.EntityControl
             playerController.CancelMarketLots();
             float3 position = transformComponent != null ? (float3)transformComponent.GetEntityPosition() : float3.zero;
             ResolveSimulation();
+            body.DropHeldSeed(foodIndex, energyLedger, position.xz, false);
             if (population != null) population.QueueSuccession(body, position, mortality.Cause, ApplySuccession);
             else ApplySuccession(default);
         }

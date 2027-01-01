@@ -24,6 +24,7 @@ namespace TheRavine.EntityControl
         private Action<byte> birthReport;
         private HeldThing hand;
         private Action handBroke;
+        public SeedGut Gut = SeedGut.Empty;
         private Vector3 position;
         private EntityModel attacker;
         private double attackTime;
@@ -260,6 +261,18 @@ namespace TheRavine.EntityControl
         }
 
         public void NoteEaten() => Fitness.Register(EntityModel.FitnessEvent.FoodEaten, 0f);
+
+        public void StepSeedGut(float dt, ChunkFoodIndex index, EnergyLedger energy, float2 at)
+        {
+            if (energy == null || index == null || !CreatureCore.SeedDue(ref Gut, dt)) return;
+            CreatureCore.DropSeed(ref Gut, at, index, true, ref energy.Flows);
+        }
+
+        public void DropHeldSeed(ChunkFoodIndex index, EnergyLedger energy, float2 at, bool plant)
+        {
+            if (!Gut.Held || energy == null) return;
+            CreatureCore.DropSeed(ref Gut, at, index, plant, ref energy.Flows);
+        }
 
         public void RecordStored(float amount) => StoredTotal += math.max(0f, amount);
 

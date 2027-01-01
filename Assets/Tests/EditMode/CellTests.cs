@@ -933,4 +933,237 @@ public class CellTests
             Object.DestroyImmediate(defaults);
         }
     }
+
+    private sealed class StubSeedSite : ISeedSite
+    {
+        public int Planted;
+        public int Freed;
+        public float Returned;
+        public int LastBlock = -1;
+        public float LastEnergy;
+        public float Toxin;
+
+        public bool TryPlantSeed(float2 position, int block, float energy)
+        {
+            Planted++;
+            LastBlock = block;
+            LastEnergy = energy;
+            return true;
+        }
+
+        public float ReturnSeedToSoil(float2 position, float amount)
+        {
+            Returned += amount;
+            return amount;
+        }
+
+        public void FreeOrigin(int block) => Freed++;
+
+        public float ToxinOf(int block) => Toxin;
+    }
+
+    private static int FindDefaultSpeciesIndex(SimulationRules rules, string name)
+    {
+        var list = rules.BiosphereSpecies;
+        for (int i = 0; i < list.Length; i++)
+            if (list[i].name == name) return i;
+        return -1;
+    }
+
+    [Test]
+    public void DefaultSpeciesIncludeFiveDistinctMyceliumNetworks()
+    {
+        var species = _rules.BiosphereSpecies;
+        Assert.GreaterOrEqual(species.Length, 9);
+        Assert.LessOrEqual(species.Length, CellProgram.MaxSpecies);
+
+        int webCount = 0;
+        var adhesins = new System.Collections.Generic.HashSet<int>();
+        for (int i = 0; i < species.Length; i++)
+        {
+            if (!species[i].myceliumWeb) continue;
+            webCount++;
+            Assert.Greater(species[i].fruitPoolThreshold, 0f, species[i].name);
+            Assert.Greater(species[i].minMoisture, 0f, species[i].name);
+            Assert.Greater(species[i].minHumus, 0f, species[i].name);
+            Assert.Greater(species[i].humusStarveDrain, 0f, species[i].name);
+            Assert.Greater(species[i].compactionDrain, 0f, species[i].name);
+            Assert.Greater(species[i].fireDrain, 0f, species[i].name);
+            Assert.GreaterOrEqual(species[i].minBondsForFruit, 1, species[i].name);
+
+            bool hasAdhere = false, hasDetritus = false;
+            foreach (var g in species[i].genome)
+            {
+                if (g.action == GeneAction.Adhere && g.rate >= 0.8f) { hasAdhere = true; Assert.IsTrue(adhesins.Add(g.arg), "distinct adhesin"); }
+                if (g.sensor == GeneSensor.Detritus) hasDetritus = true;
+            }
+            Assert.IsTrue(hasAdhere, species[i].name + " high Adhere");
+            Assert.IsTrue(hasDetritus, species[i].name + " Detritus gene");
+        }
+        Assert.AreEqual(5, webCount);
+    }
+
+    [Test]
+    public void MyceliumFeedsOnDetritusAndConservesTotalStock()
+    {
+        Build();
+        int sp = FindDefaultSpeciesIndex(_rules, "PorchiniMycelium");
+        Assert.GreaterOrEqual(sp, 0);
+        _p.Selection = false;
+        _p.SoilUptake = 0f;
+        _p.BasalDrain = 0.01f;
+        _p.UptakeRate = 0.5f;
+        _chunk.Detritus[0] = 8f;
+        _chunk.QueueSeed(0, 3f, sp);
+        Run(0.5f);
+
+        Assert.Less(_chunk.Detritus[0], 8f, "mycelium eats detritus");
+        float total = EnergyTotal() + _chunk.Detritus[0];
+        var s = _chunk.Sums;
+        float expected = 8f + s[CellTally.Seed] + s[CellTally.Yield] - s[CellTally.Basal] - s[CellTally.FruitCost] - s[CellTally.Division] - s[CellTally.Death] - s[CellTally.Emigrated];
+        Assert.AreEqual(expected, total, 1e-3f);
+        Assert.AreEqual(expected, _chunk.EnergyStock, 1e-3f);
+    }
+
+    [Test]
+    public void MyceliumClusterSharesEnergyAndFruitsOnlyAboveThresholdAndMoisture()
+    {
+        Build();
+        int sp = FindDefaultSpeciesIndex(_rules, "AspenBoleteMycelium");
+        Assert.GreaterOrEqual(sp, 0);
+        _p.SoilUptake = 0f;
+        _p.BasalDrain = 0f;
+        _p.AdhesionCost = 0f;
+        _p.BondShareRate = 2f;
+        _p.EnergyMax = 20f;
+        _chunk.QueueSeed(0, 2f, sp);
+        _chunk.QueueSeed(1, 2f, sp);
+        _chunk.Moisture = 1f;
+        _chunk.Season = 0.5f;
+        Run(1f);
+        Assert.AreEqual(2, _chunk.CellCount);
+        Assert.Greater(CellBond.Between(_chunk.Bond[0], _chunk.Bond[1]), 0f);
+
+        // Step past fruitInterval with pooled energy below threshold (4 < 10): no fruit.
+        Run(25f);
+        Assert.AreEqual(0, _chunk.FruitCount);
+
+        // Raise energy above pool threshold, but dry soil blocks fruiting.
+        _chunk.Energy[0] = 9f;
+        _chunk.Energy[1] = 5f;
+        _chunk.Moisture = 0.05f;
+        Run(1f);
+        Assert.AreEqual(0, _chunk.FruitCount);
+
+        // Cold season blocks fruiting even with wet soil and energy.
+        _chunk.Moisture = 1f;
+        _chunk.Season = -0.9f;
+        Run(1f);
+        Assert.AreEqual(0, _chunk.FruitCount);
+
+        // Favourable moisture, season, and pooled energy emit a fruit while keeping both cells alive.
+        _chunk.Season = 0.5f;
+        float before = EnergyTotal();
+        Run(1f);
+        Assert.GreaterOrEqual(_chunk.FruitCount, 1);
+        Assert.AreEqual(2, _chunk.CellCount);
+        Assert.AreEqual(_rules.BiosphereCellTypes[2].fruitEnergy * _chunk.FruitCount, _chunk.Sums[CellTally.FruitCost], 1e-4f);
+        Assert.AreEqual(before - _chunk.Sums[CellTally.FruitCost] - _chunk.Sums[CellTally.Basal], EnergyTotal(), 1e-3f);
+    }
+
+    [Test]
+    public void MyceliumDiesUnderDepletedHumusCompactionOrFire()
+    {
+        Build();
+        int sp = FindDefaultSpeciesIndex(_rules, "SaffronMycelium");
+        _p.SoilUptake = 0f;
+        _p.BasalDrain = 0f;
+        _p.AdhesionCost = 0f;
+
+        // Depleted humus kills cell.
+        _chunk.FillHumus(0f);
+        _chunk.QueueSeed(0, 1f, sp);
+        Run(10f);
+        Assert.AreEqual(0, _chunk.CellCount);
+        Assert.AreEqual(1, _chunk.Counters[CellTally.Starved]);
+        Assert.AreEqual(1f, _chunk.Sums[CellTally.Basal], 1e-3f);
+
+        // Heavy compaction kills cell.
+        _chunk.FillHumus(1f);
+        _chunk.FillCompaction(1f);
+        _chunk.QueueSeed(0, 1f, sp);
+        Run(10f);
+        Assert.AreEqual(0, _chunk.CellCount);
+
+        // Active fire kills cell rapidly.
+        _chunk.FillCompaction(0f);
+        _chunk.Burning[0] = 1;
+        _chunk.HadFire = true;
+        _chunk.QueueSeed(0, 2f, sp);
+        Run(2f);
+        Assert.AreEqual(0, _chunk.CellCount);
+    }
+
+    [Test]
+    public void HarvestingFruitingBodyCarriesSporeWithoutDestroyingNetwork()
+    {
+        Build();
+        int sp = FindDefaultSpeciesIndex(_rules, "BirchBoleteMycelium");
+        _p.SoilUptake = 0f;
+        _p.BasalDrain = 0f;
+        _p.AdhesionCost = 0f;
+        _chunk.Moisture = 1f;
+        _chunk.Season = 0.5f;
+        _chunk.QueueSeed(0, 9f, sp);
+        _chunk.QueueSeed(1, 3f, sp);
+        Run(1f);
+        Run(21f);
+        Assert.AreEqual(1, _chunk.FruitCount);
+        Assert.AreEqual(2, _chunk.CellCount);
+
+        var origins = new FruitOrigin();
+        int block = origins.Rent(_chunk.Fruit[0].Species, _chunk.FruitGenes, 0, 0f);
+        var site = new StubSeedSite();
+        var gut = SeedGut.Empty;
+        var flows = default(EnergyFlows);
+        float seed = CreatureCore.TakeSeed(ref gut, site, block, 6f, in SimulationRules.Frame, ref flows);
+        Assert.Greater(seed, 0f);
+        Assert.IsTrue(gut.Held);
+        Assert.IsTrue(CreatureCore.SeedDue(ref gut, SimulationRules.Frame.CellSeedGutSeconds + 1f));
+        CreatureCore.DropSeed(ref gut, new float2(10f, 10f), site, true, ref flows);
+        Assert.AreEqual(1, site.Planted);
+        Assert.AreEqual(1, site.Freed);
+        Assert.AreEqual(block, site.LastBlock);
+        Assert.AreEqual(2, _chunk.CellCount, "bonded network remains intact after fruiting harvest");
+    }
+
+    [Test]
+    public void MyceliumInstancesFiltersByRadiusBondsAndAllocatesNothing()
+    {
+        Build();
+        int sp = FindDefaultSpeciesIndex(_rules, "ToadstoolMycelium");
+        _chunk.QueueSeed(0, 6f, sp);
+        _chunk.QueueSeed(1, 6f, sp);
+        _chunk.QueueSeed(200, 6f, sp); // isolated, unbonded
+        _chunk.QueueSeed(50, 6f, 0);   // non-mycelium species
+        Run(1f);
+
+        var look = CellLook.Build(_rules);
+        look.Radius = 60f;
+        var chunks = new LongDictionary<ChunkBiosphere>(4);
+        chunks[0L] = _chunk;
+
+        using var web = new MyceliumInstances();
+        web.Rebuild(chunks, 0f, 0f, look);
+        Assert.AreEqual(2, web.Total, "only the 2 bonded mycelium cells emit ground web instances");
+        Assert.Greater(web.Instances[0].w, 0f);
+
+        // Outside view radius: nothing rendered.
+        web.Rebuild(chunks, 500f, 500f, look);
+        Assert.AreEqual(0, web.Total);
+
+        // Zero allocation on steady-state rebuild.
+        web.Rebuild(chunks, 0f, 0f, look);
+        AllocationAssert.Zero(() => web.Rebuild(chunks, 0f, 0f, look), "MyceliumInstances.Rebuild");
+    }
 }

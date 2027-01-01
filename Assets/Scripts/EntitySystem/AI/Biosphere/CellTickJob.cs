@@ -99,6 +99,8 @@ namespace TheRavine.EntitySystem.Biosphere
         public BiosphereParams P;
         public float Dt;
         public float SoilBudget;
+        public float Moisture;
+        public float Season;
         public uint  Seed;
         public int   FieldSide;
         public int   FieldShift;
@@ -113,6 +115,7 @@ namespace TheRavine.EntitySystem.Biosphere
         public int   OutboxCapacity;
         public bool  ComputeMass;
         public bool  Uniform;
+        public bool  HasSoil;
 
         public float* Field;
         public int*   Pos;
@@ -139,6 +142,9 @@ namespace TheRavine.EntitySystem.Biosphere
         public GrazeRequest* Grazes;
         public GrazeResult*  GrazeResults;
         public float* DeathSoil;
+        public float* Humus;
+        public float* Compaction;
+        public byte*  Burning;
         public int*   Counters;
         public float* Sums;
 
@@ -149,7 +155,7 @@ namespace TheRavine.EntitySystem.Biosphere
             return new CellTickJob
             {
                 Chem = chem, P = p, Dt = dt,
-                SoilBudget = slot.SoilBudget, Seed = slot.Seed,
+                SoilBudget = slot.SoilBudget, Moisture = slot.Moisture, Season = slot.Season, Seed = slot.Seed,
                 FieldSide = slot.FieldSide, FieldShift = slot.FieldShift,
                 SeedCount = slot.SeedCount, GrazeCount = slot.GrazeCount, SpeciesCount = speciesCount, KillMask = slot.KillMask,
                 Capacity = slot.Capacity, FruitCapacity = math.min(math.max(p.FruitPerChunkTick, 1) * slot.Ticks, slot.FruitCapacity),
@@ -158,7 +164,7 @@ namespace TheRavine.EntitySystem.Biosphere
                 EmigrantCapacity = math.min(p.EmigrantsPerChunkTick * slot.Ticks, slot.EmigrantCapacity),
                 SporeCapacity = math.min(p.SporesPerChunkTick * slot.Ticks, slot.EmigrantCapacity),
                 OutboxCapacity = slot.EmigrantCapacity,
-                ComputeMass = slot.ComputeMass != 0, Uniform = slot.Uniform != 0,
+                ComputeMass = slot.ComputeMass != 0, Uniform = slot.Uniform != 0, HasSoil = slot.HasSoil != 0,
                 _snapshot = flip ? slot.FieldA : slot.FieldB,
                 Field = flip ? slot.FieldB : slot.FieldA,
                 Structure = slot.Structure,
@@ -170,7 +176,8 @@ namespace TheRavine.EntitySystem.Biosphere
                 ProgramOffsets = slot.ProgramOffsets, Parameters = slot.Parameters, Programs = programs, FounderPrograms = founderPrograms,
                 Occupancy = slot.Occupancy, Land = slot.Land, Seeds = slot.Seeds, Founder = founder,
                 SeedGenes = slot.SeedGenes, FruitGenes = slot.FruitGenes,
-                Fruit = slot.Fruit, Emigrants = slot.Emigrants, EmigrantGenes = slot.EmigrantGenes, Grazes = slot.Grazes, GrazeResults = slot.GrazeResults, DeathSoil = slot.DeathSoil, Counters = slot.Counters, Sums = slot.Sums
+                Fruit = slot.Fruit, Emigrants = slot.Emigrants, EmigrantGenes = slot.EmigrantGenes, Grazes = slot.Grazes, GrazeResults = slot.GrazeResults,
+                DeathSoil = slot.DeathSoil, Humus = slot.Humus, Compaction = slot.Compaction, Burning = slot.Burning, Counters = slot.Counters, Sums = slot.Sums
             };
         }
 
@@ -373,6 +380,7 @@ namespace TheRavine.EntitySystem.Biosphere
             sense.Energy = Energy[i] / P.EnergyMax;
             sense.Timer = Timer[i];
             if (P.Selection) sense.Detritus = _detritusBefore[fieldCell];
+            else if (Detritus != null) sense.Detritus = Detritus[fieldCell];
             sense.Bonds = bonded;
 
             GeneInstruction* program = Programs + ProgramOffsets[i];
@@ -404,6 +412,12 @@ namespace TheRavine.EntitySystem.Biosphere
                 Detritus[fieldCell] -= eaten;
                 Energy[i] += eaten;
             }
+            else if (Detritus != null && Detritus[fieldCell] > 0f)
+            {
+                float eaten = math.min(Detritus[fieldCell], math.min(Detritus[fieldCell] * uptake, math.max(P.EnergyMax - Energy[i], 0f)));
+                Detritus[fieldCell] -= eaten;
+                Energy[i] += eaten;
+            }
             float intake = math.min(math.min(P.SoilUptake * td.UptakeMul * Dt, soil), math.max(P.EnergyMax - Energy[i], 0f));
             if (intake > 0f)
             {
@@ -412,7 +426,22 @@ namespace TheRavine.EntitySystem.Biosphere
                 Sums[CellTally.Soil] += intake;
             }
 
-            float paid = math.min(Energy[i], (P.BasalDrain * td.DrainMul * (1f - P.BondDrainSave * bonded) + P.AdhesionCost * (d.Adhesion + d.Polarity)) * Dt);
+            int spIdx = Species[i];
+            bool hasSpeciesDef = (uint)spIdx < (uint)Chem.Species.Length;
+            CellSpeciesDef sd = hasSpeciesDef ? Chem.Species[spIdx] : default;
+            float envDrain = 0f;
+            if (hasSpeciesDef)
+            {
+                int soilSub = TheRavine.Generator.SoilGrid.OfCellIndex(p);
+                if (HasSoil && sd.MinHumus > 0f && Humus != null && Humus[soilSub] < sd.MinHumus)
+                    envDrain += sd.HumusStarveDrain;
+                if (sd.CompactionDrain > 0f && Compaction != null)
+                    envDrain += sd.CompactionDrain * math.saturate(Compaction[soilSub]);
+                if (sd.FireDrain > 0f && Burning != null && Burning[soilSub] != 0)
+                    envDrain += sd.FireDrain;
+            }
+
+            float paid = math.min(Energy[i], (P.BasalDrain * td.DrainMul * (1f - P.BondDrainSave * bonded) + envDrain + P.AdhesionCost * (d.Adhesion + d.Polarity)) * Dt);
             Energy[i] -= paid;
             Sums[CellTally.Basal] += paid;
             if (!(Energy[i] > 0f))
@@ -443,7 +472,8 @@ namespace TheRavine.EntitySystem.Biosphere
             {
                 FruitTimer[i] += Dt;
                 int fruits = Counters[CellTally.Fruits];
-                if (FruitTimer[i] >= td.FruitInterval && Energy[i] >= td.FruitEnergy && fruits < FruitCapacity)
+                if (FruitTimer[i] >= td.FruitInterval && Energy[i] >= td.FruitEnergy && fruits < FruitCapacity
+                    && CanSpeciesFruit(i, in sd, hasSpeciesDef, bonded))
                 {
                     Energy[i] -= td.FruitEnergy;
                     Sums[CellTally.FruitCost] += td.FruitEnergy;
@@ -477,6 +507,23 @@ namespace TheRavine.EntitySystem.Biosphere
 
             if (d.Divide && beforeDivision == Counters[CellTally.Count] + Counters[CellTally.Emigrants])
                 Counters[CellTally.Failed]++;
+            return true;
+        }
+
+        private bool CanSpeciesFruit(int i, in CellSpeciesDef sd, bool hasSpeciesDef, float bonded)
+        {
+            if (!hasSpeciesDef) return true;
+            if (sd.MinMoisture > 0f && Moisture < sd.MinMoisture) return false;
+            if (sd.MinSeason > -1f && Season < sd.MinSeason) return false;
+            int bondCount = (int)math.round(bonded * 8f);
+            if (sd.MinBondsForFruit > 0 && bondCount < sd.MinBondsForFruit) return false;
+            if (sd.FruitPoolThreshold > 0f)
+            {
+                float pool = Energy[i];
+                for (int d = 0; d < 9; d++)
+                    if (TryBonded(i, d, out int j, out _)) pool += Energy[j];
+                if (pool < sd.FruitPoolThreshold) return false;
+            }
             return true;
         }
 
@@ -746,7 +793,7 @@ namespace TheRavine.EntitySystem.Biosphere
             }
 
             float litter = 0f;
-            if (P.Selection)
+            if (Detritus != null)
                 for (int j = 0; j < FieldSide * FieldSide; j++) litter += Detritus[j];
             Sums[CellTally.Detritus] = litter;
             Sums[CellTally.Energy] = energy + litter;

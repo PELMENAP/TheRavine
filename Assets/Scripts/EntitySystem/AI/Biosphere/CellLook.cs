@@ -10,6 +10,7 @@ namespace TheRavine.EntitySystem.Biosphere
         public string[] SpeciesName;
         public CellShape[] SpeciesShape;
         public Color[] SpeciesColor;
+        public bool[] SpeciesWeb;
         public float[] TypeScale;
         public Color[] TypeTint;
         public float CellSize;
@@ -18,6 +19,8 @@ namespace TheRavine.EntitySystem.Biosphere
         public float Radius;
         public float RefreshDistance;
         public int MaxInstances;
+        public float WebAlpha;
+        public float WebDensityRef;
 
         public int Groups => SpeciesCount * TypeCount;
 
@@ -34,17 +37,21 @@ namespace TheRavine.EntitySystem.Biosphere
                 EnergyMax       = math.max(rules.BuildBiosphereParams().EnergyMax, 1e-3f),
                 Radius          = math.max(rules.BiosphereViewRadius, 0f),
                 RefreshDistance = math.max(rules.BiosphereViewRefreshDistance, 0.1f),
-                MaxInstances    = math.max(rules.BiosphereViewMaxInstances, 0)
+                MaxInstances    = math.max(rules.BiosphereViewMaxInstances, 0),
+                WebAlpha        = math.saturate(rules.MyceliumWebAlpha),
+                WebDensityRef   = math.clamp(rules.MyceliumWebDensityRef, 0.05f, 1f)
             };
 
             look.SpeciesName  = new string[look.SpeciesCount];
             look.SpeciesShape = new CellShape[look.SpeciesCount];
             look.SpeciesColor = new Color[look.SpeciesCount];
+            look.SpeciesWeb   = new bool[look.SpeciesCount];
             for (int k = 0; k < look.SpeciesCount; k++)
             {
                 look.SpeciesName[k]  = string.IsNullOrEmpty(species[k].name) ? "species " + k : species[k].name;
                 look.SpeciesShape[k] = species[k].shape;
                 look.SpeciesColor[k] = species[k].color;
+                look.SpeciesWeb[k]   = species[k].myceliumWeb;
             }
 
             look.TypeScale = new float[look.TypeCount];

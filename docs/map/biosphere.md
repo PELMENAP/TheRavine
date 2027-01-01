@@ -37,8 +37,9 @@ The view uses the local camera pivot, then the main camera or an active game cam
 | `CellBodyJob` | `Assets/Scripts/EntitySystem/AI/Biosphere/CellBodyJob.cs` | Bodies of bonded cells per chunk, measured only for the log (`BiosphereSystem.SampleBodies`) |
 | `CellReseeder` | `Assets/Scripts/EntitySystem/AI/Biosphere/CellReseeder.cs` | Permanent reseeding: a founder budget per chunk, species weighted down by their world count |
 | `BiosphereTools` | `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereTools.cs` | Editor and debug-build component: inspector buttons to seed, kill and reseed (`BiosphereToolsEditor`) |
-| `CellRenderer` | `Assets/Scripts/EntitySystem/AI/Biosphere/CellRenderer.cs` | Indirect instancing (`BiosphereCell.shader`, fallback) while `biosphereViewEnabled` |
+| `CellRenderer` | `Assets/Scripts/EntitySystem/AI/Biosphere/CellRenderer.cs` | Indirect instancing (`BiosphereCell.shader`, `MyceliumWeb.shader`, fallback) while `biosphereViewEnabled` |
 | `CellInstances` | `Assets/Scripts/EntitySystem/AI/Biosphere/CellInstances.cs` | Single-pass Burst job writing compact `float4` instances grouped by species and type around the camera |
+| `MyceliumInstances` | `Assets/Scripts/EntitySystem/AI/Biosphere/MyceliumInstances.cs` | Single-pass Burst job emitting bonded ground-web `float4` instances (`xyz`, density) within view radius |
 | `CellLook` | `Assets/Scripts/EntitySystem/AI/Biosphere/CellLook.cs` | Colour, `CellShape` and scale tables from `cellSpecies` and `biosphereCellTypes` |
 | `BiosphereParams` | `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereParams.cs` | Blittable scalars of the rules, `RulesFrame.Biosphere` |
 
@@ -95,9 +96,10 @@ The view uses the local camera pivot, then the main camera or an active game cam
 
 `CellInstances.Rebuild` filters `ChunksByKey` by radius and padded frustum before Burst checks exact distances. View-only refresh reuses the buffer for an unchanged chunk sequence.
 
-Species give colour and `CellShape`, the cell type gives scale and tint, energy shrinks the cell. All of it is data in
-`SimulationRules` and only draws: no simulation code reads it. Cells farther than `biosphereViewRadius` from the view point
+Species give colour, `CellShape` and optional `myceliumWeb` ground decal; the cell type gives scale and tint, energy shrinks the cell. All of it is data in
+`SimulationRules` and only draws: no simulation code reads it. Cells and mycelium webs farther than `biosphereViewRadius` from the view point
 are not drawn; the view needs no scene object and is absent in batch mode and in tests.
+`MyceliumMenu` (`Assets/Scripts/Editor/MyceliumMenu.cs`) configures the 5 mushroom mycelium rows, `MyceliumWeb.mesh` and `MyceliumWeb.mat`.
 
 ## Invariants
 
@@ -110,6 +112,10 @@ are not drawn; the view needs no scene object and is absent in batch mode and in
 - Death and division move content and energy, never create them; `CellTests` checks the ledger identity per tick.
 - A cell stands in one chunk; only a child crosses a border, through the outbox. The cell type is recomputed every tick from the morphogens and bonds, never a label.
 - A bond never crosses a chunk border and moves energy and substances between cells without loss. No code names a body: it is what bonds hold together.
+- `CellSpeciesDef` carries per-species fruiting thresholds (`FruitPoolThreshold`, `MinMoisture`, `MinSeason`, `MinBondsForFruit`) and stress drains (`MinHumus`, `HumusStarveDrain`, `CompactionDrain`,
+  `FireDrain`). Fire, compaction and depleted humus drain into `CellTally.Basal`.
+- `PlayerForaging` carries fruit spores in `PlayerBody.Gut` via `CreatureCore.TakeSeed`, matching agents; `PlayerEntity` steps and drops them through `CreatureCore.DropSeed`.
+- `ChunkFoodIndex.TryAddFruit` accepts an optional `ObjectInfo` override so mycelium species spawn their mapped mushroom `fruitingBody`.
 - A species is data (`cellSpecies`: genome, seeding weight, founder energy) and a tag the cell inherits by division; no code reads it
   to choose behaviour. Genomes drift by mutation at division, the tag does not.
 - Per-chunk arrays have the fixed capacity `biosphereMaxCellsPerChunk`; removal is swap-back inside the job.

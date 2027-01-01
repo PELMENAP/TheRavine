@@ -42,5 +42,7 @@ namespace TheRavine.EntitySystem.Biosphere
         public bool  ReseedEmptyOnly;
         public int   FarTicks;
         public float FarDistance;
+        public float MyceliumWebAlpha;
+        public float MyceliumWebDensityRef;
     }
 }

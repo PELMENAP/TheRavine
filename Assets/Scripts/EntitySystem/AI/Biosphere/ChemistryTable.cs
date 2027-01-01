@@ -26,6 +26,19 @@ namespace TheRavine.EntitySystem.Biosphere
         public float BondPull;
     }
 
+    public struct CellSpeciesDef
+    {
+        public float FruitPoolThreshold;
+        public float MinMoisture;
+        public float MinSeason;
+        public float MinHumus;
+        public float HumusStarveDrain;
+        public float CompactionDrain;
+        public float FireDrain;
+        public byte  MinBondsForFruit;
+        public byte  WebVisual;
+    }
+
     public struct ChemistryView
     {
         [Unity.Collections.ReadOnly] public NativeArray<ReactionDef> Reactions;
@@ -38,6 +51,7 @@ namespace TheRavine.EntitySystem.Biosphere
         [Unity.Collections.ReadOnly] public NativeArray<float>       Decay;
         [Unity.Collections.ReadOnly] public NativeArray<float>       Toxicity;
         [Unity.Collections.ReadOnly] public NativeArray<CellTypeDef> Types;
+        [Unity.Collections.ReadOnly] public NativeArray<CellSpeciesDef> Species;
         public int Substances;
         public int Morphogens;
         public int Channels;
@@ -60,6 +74,7 @@ namespace TheRavine.EntitySystem.Biosphere
         private NativeArray<float>       _decay;
         private NativeArray<float>       _toxicity;
         private NativeArray<CellTypeDef> _types;
+        private NativeArray<CellSpeciesDef> _species;
         private int _substances;
         private int _morphogens;
         private int _rejected;
@@ -82,6 +97,7 @@ namespace TheRavine.EntitySystem.Biosphere
             Decay       = _decay,
             Toxicity    = _toxicity,
             Types       = _types,
+            Species     = _species,
             Substances  = _substances,
             Morphogens  = _morphogens,
             Channels    = Channels
@@ -180,6 +196,26 @@ namespace TheRavine.EntitySystem.Biosphere
                     BondPull      = d.bondPull > 0f ? d.bondPull : 1f
                 };
             }
+
+            var species = rules.BiosphereSpecies;
+            int speciesCount = math.clamp(species.Length, 1, CellProgram.MaxSpecies);
+            _species = new NativeArray<CellSpeciesDef>(speciesCount, Allocator.Persistent);
+            for (int i = 0; i < speciesCount; i++)
+            {
+                var s = species[i];
+                _species[i] = new CellSpeciesDef
+                {
+                    FruitPoolThreshold = math.max(s.fruitPoolThreshold, 0f),
+                    MinMoisture        = math.saturate(s.minMoisture),
+                    MinSeason          = math.clamp(s.minSeason, -1f, 1f),
+                    MinHumus           = math.max(s.minHumus, 0f),
+                    HumusStarveDrain   = math.max(s.humusStarveDrain, 0f),
+                    CompactionDrain    = math.max(s.compactionDrain, 0f),
+                    FireDrain          = math.max(s.fireDrain, 0f),
+                    MinBondsForFruit   = (byte)math.clamp(s.minBondsForFruit, 0, 8),
+                    WebVisual          = (byte)(s.myceliumWeb ? 1 : 0)
+                };
+            }
         }
 
         private bool TryCompile(SimulationRules.ReactionRule rule, out ReactionDef def)
@@ -235,6 +271,7 @@ namespace TheRavine.EntitySystem.Biosphere
             if (_decay.IsCreated)       _decay.Dispose();
             if (_toxicity.IsCreated)    _toxicity.Dispose();
             if (_types.IsCreated)       _types.Dispose();
+            if (_species.IsCreated)     _species.Dispose();
         }
     }
 }

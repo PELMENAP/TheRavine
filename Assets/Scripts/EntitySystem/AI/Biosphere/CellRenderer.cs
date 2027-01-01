@@ -10,10 +10,13 @@ namespace TheRavine.EntitySystem.Biosphere
     {
         private const int BatchLimit = 1023;
         private const string IndirectShaderName = "The Ravine/Biosphere/CellInstanced";
+        private const string WebShaderName = "The Ravine/Biosphere/MyceliumWeb";
         private static readonly int InstancesId = Shader.PropertyToID("_CellInstances");
+        private static readonly int WebInstancesId = Shader.PropertyToID("_MyceliumInstances");
         private static readonly int InstanceOffsetId = Shader.PropertyToID("_InstanceOffset");
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         private static readonly int ColorId = Shader.PropertyToID("_Color");
+        private static readonly int WebAlphaId = Shader.PropertyToID("_WebAlpha");
         private static readonly string[] ShaderNames =
         {
             "Universal Render Pipeline/Unlit", "Universal Render Pipeline/Lit", "Unlit/Color", "Standard"
@@ -22,7 +25,19 @@ namespace TheRavine.EntitySystem.Biosphere
         private BiosphereSystem _system;
         private CellLook _look;
         private readonly CellInstances _instances = new();
+        private readonly MyceliumInstances _mycelium = new();
         private readonly Mesh[] _meshes = new Mesh[4];
+        private Mesh _webMesh;
+        private Material _webBaseMaterial;
+        private Material[] _webMaterials;
+        private MaterialPropertyBlock[] _webProps;
+        private GraphicsBuffer _webBuffer;
+        private GraphicsBuffer _webCommandBuffer;
+        private NativeArray<GraphicsBuffer.IndirectDrawIndexedArgs> _webArgs;
+        private int _webCapacity;
+        private bool _webIndirect;
+        private bool _webModeChosen;
+        private Matrix4x4[] _webFallbackBatch;
         private Material[] _materials;
         private MaterialPropertyBlock[] _groupProps;
         private Material _baseMaterial;
@@ -51,6 +66,9 @@ namespace TheRavine.EntitySystem.Biosphere
             view._groupProps = new MaterialPropertyBlock[look.Groups];
             view._groupWasProjCulled = new bool[look.Groups];
             for (int g = 0; g < look.Groups; g++) view._groupProps[g] = new MaterialPropertyBlock();
+            view._webMaterials = new Material[look.SpeciesCount];
+            view._webProps = new MaterialPropertyBlock[look.SpeciesCount];
+            for (int s = 0; s < look.SpeciesCount; s++) view._webProps[s] = new MaterialPropertyBlock();
             return view;
         }
 
@@ -108,6 +126,12 @@ namespace TheRavine.EntitySystem.Biosphere
             {
                 EnsureMode();
                 if (_useIndirect) UploadIndirect(at);
+            }
+            if (_mycelium.Refresh(_system.ChunksByKey, _builtAt.x, _builtAt.z, _look,
+                cull ? _frustum.Frustum : null) && _mycelium.Total > 0)
+            {
+                EnsureWebMode();
+                if (_webIndirect) UploadWebIndirect();
             }
         }
 
@@ -208,6 +232,7 @@ namespace TheRavine.EntitySystem.Biosphere
             }
 
             Submitted = submitted;
+            DrawMycelium();
             if (diag)
             {
                 ref var stats = ref VisibilityDiagnostics.Current;
@@ -388,19 +413,152 @@ namespace TheRavine.EntitySystem.Biosphere
             return _meshes[index];
         }
 
+        private void EnsureWebMode()
+        {
+            if (_webModeChosen) return;
+            _webModeChosen = true;
+            if (SystemInfo.graphicsDeviceType != GraphicsDeviceType.Null && SystemInfo.supportsComputeShaders)
+            {
+                Shader shader = Shader.Find(WebShaderName);
+                if (shader != null)
+                {
+                    _webBaseMaterial = new Material(shader) { hideFlags = HideFlags.DontSave };
+                    _webIndirect = true;
+                    return;
+                }
+            }
+            _webIndirect = false;
+            _webFallbackBatch = new Matrix4x4[BatchLimit];
+        }
+
+        private Mesh EnsureWebMesh()
+        {
+            if (_webMesh != null) return _webMesh;
+            _webMesh = new Mesh { name = "MyceliumWebQuad", hideFlags = HideFlags.DontSave };
+            _webMesh.vertices = new[]
+            {
+                new Vector3(-0.5f, 0f, -0.5f),
+                new Vector3(-0.5f, 0f,  0.5f),
+                new Vector3( 0.5f, 0f,  0.5f),
+                new Vector3( 0.5f, 0f, -0.5f)
+            };
+            _webMesh.uv = new[]
+            {
+                new Vector2(0f, 0f),
+                new Vector2(0f, 1f),
+                new Vector2(1f, 1f),
+                new Vector2(1f, 0f)
+            };
+            _webMesh.triangles = new[] { 0, 1, 2, 0, 2, 3 };
+            _webMesh.RecalculateNormals();
+            _webMesh.RecalculateBounds();
+            return _webMesh;
+        }
+
+        private void UploadWebIndirect()
+        {
+            int speciesCount = _look.SpeciesCount;
+            int total = _mycelium.Total;
+            if (total > 0)
+            {
+                if (_webBuffer == null || _webCapacity < total)
+                {
+                    _webBuffer?.Release();
+                    _webCapacity = math.ceilpow2(math.max(total, 64));
+                    _webBuffer = new GraphicsBuffer(GraphicsBuffer.Target.Structured, _webCapacity, sizeof(float) * 4);
+                    for (int s = 0; s < speciesCount; s++) _webProps[s].SetBuffer(WebInstancesId, _webBuffer);
+                }
+                _webBuffer.SetData(_mycelium.Instances, 0, 0, total);
+            }
+
+            if (!_webArgs.IsCreated || _webArgs.Length != speciesCount)
+            {
+                if (_webArgs.IsCreated) _webArgs.Dispose();
+                _webCommandBuffer?.Release();
+                int cap = math.max(speciesCount, 1);
+                _webArgs = new NativeArray<GraphicsBuffer.IndirectDrawIndexedArgs>(cap, Allocator.Persistent);
+                _webCommandBuffer = new GraphicsBuffer(GraphicsBuffer.Target.IndirectArguments, cap, GraphicsBuffer.IndirectDrawIndexedArgs.size);
+            }
+
+            Mesh mesh = EnsureWebMesh();
+            for (int s = 0; s < speciesCount; s++)
+            {
+                _webArgs[s] = new GraphicsBuffer.IndirectDrawIndexedArgs
+                {
+                    indexCountPerInstance = mesh.GetIndexCount(0),
+                    instanceCount         = (uint)_mycelium.CountOf(s),
+                    startIndex            = mesh.GetIndexStart(0),
+                    baseVertexIndex       = (uint)mesh.GetBaseVertex(0),
+                    startInstance         = 0
+                };
+                _webProps[s].SetFloat(InstanceOffsetId, _mycelium.Offsets[s]);
+            }
+            _webCommandBuffer.SetData(_webArgs);
+        }
+
+        private Material WebMaterialOf(int species)
+        {
+            Material m = _webMaterials[species];
+            if (m != null) return m;
+            if (_webBaseMaterial == null) return null;
+            m = new Material(_webBaseMaterial) { enableInstancing = !_webIndirect, hideFlags = HideFlags.DontSave };
+            Color color = _look.SpeciesColor[species];
+            if (m.HasProperty(BaseColorId)) m.SetColor(BaseColorId, color);
+            if (m.HasProperty(ColorId)) m.SetColor(ColorId, color);
+            if (m.HasProperty(WebAlphaId)) m.SetFloat(WebAlphaId, _look.WebAlpha);
+            _webMaterials[species] = m;
+            return m;
+        }
+
+        private void DrawMycelium()
+        {
+            if (!_mycelium.Built || _mycelium.Total == 0 || !_webIndirect) return;
+            if (_webBuffer == null || _webCommandBuffer == null) return;
+            Mesh mesh = EnsureWebMesh();
+            for (int s = 0; s < _look.SpeciesCount; s++)
+            {
+                int count = _mycelium.CountOf(s);
+                if (count == 0) continue;
+                if (!_mycelium.TryGetSpeciesBounds(s, out float3 min, out float3 max)) continue;
+                Bounds bounds = new Bounds(0.5f * (min + max), math.max(max - min, new float3(2f)) + new float3(4f, 2f, 4f));
+                Material mat = WebMaterialOf(s);
+                if (mat == null) return;
+                var rp = new RenderParams(mat)
+                {
+                    worldBounds       = bounds,
+                    matProps          = _webProps[s],
+                    shadowCastingMode = ShadowCastingMode.Off,
+                    receiveShadows    = false,
+                    layer             = gameObject.layer
+                };
+                Graphics.RenderMeshIndirect(in rp, mesh, _webCommandBuffer, 1, s);
+            }
+        }
+
         private void OnDestroy()
         {
             _instances.Dispose();
+            _mycelium.Dispose();
             _instanceBuffer?.Release();
             _commandBuffer?.Release();
+            _webBuffer?.Release();
+            _webCommandBuffer?.Release();
             _instanceBuffer = null;
             _commandBuffer = null;
+            _webBuffer = null;
+            _webCommandBuffer = null;
             if (_args.IsCreated) _args.Dispose();
+            if (_webArgs.IsCreated) _webArgs.Dispose();
+            if (_webMesh != null) Destroy(_webMesh);
 
             if (_materials != null)
                 for (int i = 0; i < _materials.Length; i++)
                     if (_materials[i] != null) Destroy(_materials[i]);
+            if (_webMaterials != null)
+                for (int i = 0; i < _webMaterials.Length; i++)
+                    if (_webMaterials[i] != null) Destroy(_webMaterials[i]);
             if (_baseMaterial != null && _ownsBase) Destroy(_baseMaterial);
+            if (_webBaseMaterial != null) Destroy(_webBaseMaterial);
         }
     }
 }
