@@ -44,7 +44,7 @@ Root: `Assets/Scripts/SFX/`. Assembly: `Audio`; the producers of world sounds ar
 - Radio: `RadioPlayer` plays the nearest standing object with `ObjectInfo.IsRadio` in 3D (`WorldAmbienceProbe.TryFindRadio` by `StandingObjects`, twice a second); calm music is silent meanwhile.
 - `RadioProgramme` finds the song and its place by `SimulationClock`, so the station goes on unheard. `RadioLibrary.MoodOf`: rain sad, day funny, night normal; static between songs.
 - Switches and loudness: `UiElement.MusicSound`, `RadioSound`, `BraamSound` in the window View; over them the music volume of the settings.
-- `RadioMenu` (`Assets/Scripts/Editor/RadioMenu.cs`, `RadioMeshBuilder.cs`): `Tools/Ravine/World/Create Radio` writes the thing and recipe 5. Who has hands makes it and puts it down.
+- `RadioMenu` (`Assets/Scripts/Editor/RadioMenu.cs`, `RadioMeshBuilder.cs`): `Tools/TheRavine/Setup/World Objects/Create Radio` writes the thing and recipe 5. Who has hands makes it and puts it down.
 - Tests: `MusicTests`; the recipe in `CraftDataTests`.
 
 ## Who submits
@@ -61,7 +61,7 @@ Root: `Assets/Scripts/SFX/`. Assembly: `Audio`; the producers of world sounds ar
 ## Clips
 
 - `SoundBindingSetup` (`Assets/Scripts/Editor/SoundBindingSetup.cs`) binds `SFXLibrary`, `AmbientLibrary` (with `AmbientType.Cave`) and merges `UISoundLibrary`.
-  Runs on Play once per `Revision` and via `Tools/Ravine/Audio/Bind sounds`; tuned volumes stay.
+  Runs on Play once per `Revision` and via `Tools/TheRavine/Setup/Audio/Bind sounds`; tuned volumes stay.
 - `UISoundSystem`: `Open`/`Close` on `WindowPanel`/`Terminal`, `Notification` on `GuidePanel`, `AgeMilestonePresenter`, `ColonyCuePresenter`.
   `Success` on learned `GuideState` topics and slot free games; `Coin`/`Reward` on slot and market outcomes.
 - `MusicBindingSetup` (`Assets/Scripts/Editor/MusicBindingSetup.cs`) runs with it: `Music/Special` is calm, `SFX/Braaams` braams, `Music/Radio/<mood>` songs, `Music/Radio/Static` static.

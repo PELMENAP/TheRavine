@@ -7,11 +7,11 @@ using UnityEngine;
 using TheRavine.Generator;
 using TheRavine.ObjectControl;
 
-// The rocks written by Tools/Ravine/World/Create Rocks: the rock mass block and the outcrop presets.
+// The rocks written by Tools/TheRavine/Setup/World Objects/Create Rocks: the rock mass block and the outcrop presets.
 [Category("Assets")]
 public class RockAssetTests
 {
-    private const string MenuPath = "Tools/Ravine/World/Create Rocks";
+    private const string MenuPath = "Tools/TheRavine/Setup/World Objects/Create Rocks";
     private const string OutcropFolder = "Assets/Scripts/ObjectSystem/Map/WorldGeneration/StructGenerator/Rocks";
     private const string InfoFolder = "Assets/Scripts/ObjectSystem/ObjectInfo/Environment";
     private const string ProfileFolder = "Assets/Scripts/ObjectSystem/Map/WorldGeneration/ObjectGenerator/SpawnProfiles";

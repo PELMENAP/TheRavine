@@ -15,9 +15,9 @@ Assemblies: `Inventory`, `UIInventory`, `Info`. Tests: `Assets/Tests/EditMode/Pl
 | `DamageFlash` | `Assets/Scripts/UI/Inventory/DamageFlash.cs` | Short flat tint on owner damage |
 | `InventoryMirror` | `Assets/Scripts/UI/Inventory/InventoryMirror.cs` | Prefers selected food and craft cells. `SpendReservation` holds stock for requests in flight |
 | `DevBlockGrant` | `Assets/Scripts/UI/Inventory/DevBlockGrant.cs` | Editor and development builds only: pure helper to top up `SolidBlock` items (no longer granted automatically on load) |
-| `SolidBlockTool` | `Assets/Scripts/Editor/SolidBlockTool.cs` | Menu Tools/Ravine/Dev/Create Test Block: placeable `SolidBlock`, `SolidBlock2x1x1`, `SolidBlock2x2x2` |
-| `EmberTool` | `Assets/Scripts/Editor/EmberTool.cs` | Menu Tools/Ravine/Dev/Create Ember: unplaceable item `Ember` whose `ObjectInfo` has `emitsWhenHeld` (held in the active hotbar cell) |
-| `BranchMenu` | `Assets/Scripts/Editor/BranchMenu.cs` | Menu Tools/Ravine/World/Create Branches: fuel item `Branch`, spawn profiles under birch and spruce, one more object in their death patterns |
+| `SolidBlockTool` | `Assets/Scripts/Editor/SolidBlockTool.cs` | Menu Tools/TheRavine/Development/Create Test Block: placeable `SolidBlock`, `SolidBlock2x1x1`, `SolidBlock2x2x2` |
+| `EmberTool` | `Assets/Scripts/Editor/EmberTool.cs` | Menu Tools/TheRavine/Development/Create Ember: unplaceable item `Ember` whose `ObjectInfo` has `emitsWhenHeld` (held in the active hotbar cell) |
+| `BranchMenu` | `Assets/Scripts/Editor/BranchMenu.cs` | Menu Tools/TheRavine/Setup/World Objects/Create Branches: fuel item `Branch`, birch and spruce spawn profiles and death drops |
 | `WorldEditFeedback` | `Assets/Scripts/UI/Inventory/WorldEditFeedback.cs` | Local human only: refusal marker with a short reason and `UISoundSystem.PlayDeny`; pick-up icon flight to the slot |
 | `CraftService` | `Assets/Scripts/UI/CraftService.cs` | The craft cells as one attempt: mix, surroundings, progress bar, request, delivery of the product, readout |
 | `CraftPresenter` | `Assets/Scripts/UI/CraftPresenter.cs` | Button and progress bar of the craft cells; tells when they come into view |
@@ -26,7 +26,7 @@ Assemblies: `Inventory`, `UIInventory`, `Info`. Tests: `Assets/Tests/EditMode/Pl
 | `ItemDescriptionRegistry` | `Assets/Scripts/ScriptableData/Item/Description/ItemDescriptionRegistry.cs` | Per observer cache of procedural descriptions; falls back to `info.description` |
 | `ItemDescriber` | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemDescriber.cs` | Composes up to three sentences from lore phrases by observer expertise, doubt and lens |
 | `ItemLoreRepository` | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreRepository.cs` | Loads, validates, merges and caches `ItemLore` and groups (LRU) through `IItemLoreSource` |
-| `ItemLoreImporter` | `Assets/Scripts/Editor/ItemLoreImporter.cs` | Menu Tools/Ravine/Items: import lore, dry run, coverage |
+| `ItemLoreImporter` | `Assets/Scripts/Editor/ItemLoreImporter.cs` | Tools/TheRavine/Setup imports lore, Validation checks files and coverage |
 | `InfoManager` | `Assets/Scripts/ScriptableData/Item/InfoManager.cs` | Access to item data assets |
 
 ## Data flow
@@ -54,7 +54,7 @@ Assemblies: `Inventory`, `UIInventory`, `Info`. Tests: `Assets/Tests/EditMode/Pl
   `Assets/Scripts/Editor/ItemBoxPostprocessor.cs` combines compatible boxes on import. The source boxes stay editable. Tests in `ItemModelAssetTests`.
 - `InventoryTypeCache.Resolve` maps `InventoryItemInfo.id` to a class of that name, else to `DefaultItem` (`Assets/Scripts/ScriptableData/Item/DefaultItem.cs`).
 - A class of its own is needed only for behaviour (`ItemClass.TryUse`); its name must equal the item id.
-- Editor tools: `Assets/Scripts/Editor/ItemPipelineValidator.cs` (menu Tools/Ravine/Items, runs before play and build), `ItemWizardWindow.cs`.
+- Editor tools: `Assets/Scripts/Editor/ItemPipelineValidator.cs` (menu Tools/TheRavine/Validation, runs before play and build), `ItemWizardWindow.cs`.
 - Validate And Fix fills safe gaps: registry, DataItems, ids, titles, stack size; missing prefab or icon gets a placeholder from `ItemPipelineStubs`.
 - `LegacyObjectInfoMigration` restores prefab and item of ObjectInfo assets saved with the old field names (`_prefab`, `_iteminfo`).
 - A spawn profile missing from MapGenerator is only reported: removing it from the list is how a profile is switched off.

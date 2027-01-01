@@ -15,7 +15,7 @@ The wrapper exports the clean Git index into a temporary project. Unity runs
 0.2.0 settings, applies 0.2.0 through PlayerSettings, validates Menu and FirstAct,
 requires StrictMode and checks the BuildReport. Temporary settings are restored
 in finally. To persist the settings in a working project, use
-**Tools/Ravine/Release/Apply 0.2.0 settings** in the Editor and save the project.
+**Tools/TheRavine/Release/Apply 0.2.0 settings** in the Editor and save the project.
 The lighting variant menus are separate.
 
 Only use output from a successful command. The directory contains

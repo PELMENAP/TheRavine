@@ -6,12 +6,12 @@ using UnityEditor;
 using UnityEngine;
 using TheRavine.Generator;
 
-// The world presets written by Tools/Ravine/World/Create Structure Presets. The first run creates them when the folder is empty.
+// The world presets written by Tools/TheRavine/Setup/World Objects/Create Structure Presets. The first run creates them when the folder is empty.
 [Category("Assets")]
 public class StructurePresetAssetTests
 {
     private const string Folder = "Assets/Scripts/ObjectSystem/Map/WorldGeneration/StructGenerator/Presets";
-    private const string MenuPath = "Tools/Ravine/World/Create Structure Presets";
+    private const string MenuPath = "Tools/TheRavine/Setup/World Objects/Create Structure Presets";
     private const string GeneratorPath = "Assets/Prefabs/MainPrefabs/World/MapGenerator.prefab";
     private const int Seeds = 50;
 

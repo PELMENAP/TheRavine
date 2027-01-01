@@ -7,7 +7,7 @@ using TheRavine.Generator;
 // A run only sets fields of assets it finds by path, so a second run changes nothing: same assets, same GUIDs, one list entry per preset.
 public static class StructurePresetsMenu
 {
-    public const string MenuPath = "Tools/Ravine/World/Create Structure Presets";
+    public const string MenuPath = "Tools/TheRavine/Setup/World Objects/Create Structure Presets";
     public const string Root = "Assets/Scripts/ObjectSystem/Map/WorldGeneration/StructGenerator/Presets";
     public const string RocksRoot = "Assets/Scripts/ObjectSystem/Map/WorldGeneration/StructGenerator/Rocks";
     public const string HubRoot = "Assets/Scripts/ObjectSystem/Map/WorldGeneration/StructGenerator/Hub";

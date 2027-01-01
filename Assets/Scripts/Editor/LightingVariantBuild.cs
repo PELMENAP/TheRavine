@@ -43,18 +43,18 @@ public static class LightingVariantBuild
         EditorApplication.delayCall += () => Restore("start-up recovery", requireState: true);
     }
 
-    [MenuItem("Tools/Ravine/Lighting/Stage D/Build D0 (existing settings)")]
+    [MenuItem("Tools/TheRavine/Rendering/Lighting/Stage D/Build D0 (existing settings)")]
     private static void MenuD0() => BuildInteractive(Variant.D0);
-    [MenuItem("Tools/Ravine/Lighting/Stage D/Build D1 (batching off, Raw buffers)")]
+    [MenuItem("Tools/TheRavine/Rendering/Lighting/Stage D/Build D1 (batching off, Raw buffers)")]
     private static void MenuD1() => BuildInteractive(Variant.D1);
-    [MenuItem("Tools/Ravine/Lighting/Stage D/Build D2 (D1 + Surface Cache)")]
+    [MenuItem("Tools/TheRavine/Rendering/Lighting/Stage D/Build D2 (D1 + Surface Cache)")]
     private static void MenuD2() => BuildInteractive(Variant.D2);
-    [MenuItem("Tools/Ravine/Lighting/Stage E/Build E1 (opaque reflections)")]
+    [MenuItem("Tools/TheRavine/Rendering/Lighting/Stage E/Build E1 (opaque reflections)")]
     private static void MenuE1() => BuildInteractive(Variant.E1);
-    [MenuItem("Tools/Ravine/Lighting/Stage D/Restore project settings")]
+    [MenuItem("Tools/TheRavine/Rendering/Lighting/Stage D/Restore project settings")]
     private static void MenuRestore() => Restore("manual", requireState: false);
 
-    [MenuItem("Tools/Ravine/Lighting/Stage D/Check capabilities")]
+    [MenuItem("Tools/TheRavine/Rendering/Lighting/Stage D/Check capabilities")]
     public static void CheckCapabilities()
     {
         var snapshot = Capture();

@@ -1,8 +1,16 @@
 # Ecological experiments
 
-In Edit Mode, **Tools > TheRavine > Apply Recommended Settings and Enable All Systems** saves the experimental
+In Edit Mode, **Tools > TheRavine > Apply Recommended Settings** saves the experimental
 energy and selection settings to the main `SimulationRules.asset` with Undo. It enables gameplay systems,
 restores disabled founder counts and clears stress, task and speech masks. Saved world switches still apply at load.
+The preset includes health, food web and life density settings. It leaves species lists and world assets intact.
+
+Use **Tools > TheRavine > Setup > Initialize All Content** to regenerate world objects, founder buildings and biosphere content.
+The world step builds blocks and rocks before recipes, then devices before the trade hub. It retires obsolete loose rocks.
+Buildings enables buildings and shelters. Biosphere replaces cell species, appends missing critters and updates trees.
+Each step is available separately. Generators save as they go. An error stops the batch without rolling back earlier writes.
+Run **Validation > Validate All** for the item pipeline and lore coverage. **Validate And Fix** only repairs item data.
+
 For isolated comparisons, start from the original asset and use the copy generator below.
 
 Use Unity 6000.7.1f1. The generator copies the checked-in rules via AssetDatabase and refuses to replace an existing candidate.

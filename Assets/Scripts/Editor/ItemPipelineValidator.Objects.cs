@@ -240,7 +240,7 @@ public static partial class ItemPipelineValidator
             if (db.Generators.Length == 0 || InAnyGenerator(db, profile)) continue;
 
             generators ??= GeneratorPaths(db);
-            report.Warn($"{profile.name}: not in spawnProfiles of {generators}, object will not spawn. If unintended: Tools/Ravine/Items/Add Unused Spawn Profiles To MapGenerator", profile);
+            report.Warn($"{profile.name}: not in spawnProfiles of {generators}, object will not spawn. If unintended: Tools/TheRavine/Validation/Add Unused Spawn Profiles To MapGenerator", profile);
         }
     }
 }

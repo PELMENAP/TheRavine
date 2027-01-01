@@ -19,9 +19,9 @@ Player-selected appearances and near construction meshes: `docs/map/construction
 | `BuildingUpkeep` | `Assets/Scripts/EntitySystem/AI/Buildings/BuildingUpkeep.cs` | Batch sweep from `EntityManager.Update` every `buildingSweepInterval` |
 | `BuildingShield` | `Assets/Scripts/EntitySystem/AI/Buildings/BuildingShield.cs` | Warmth retained across enclosed footprints and storage protected from raids |
 | `FounderBuildingTemplate` | `Assets/Scripts/EntitySystem/AI/Buildings/FounderBuildingTemplate.cs` | Gene means and a spread for the building genes of a colony's founders |
-| `FounderBuildingTemplatesMenu` | `Assets/Scripts/Editor/FounderBuildingTemplatesMenu.cs` | `Tools/Ravine/Buildings/Create Founder Templates`: five templates, listed in `SimulationRules.asset` |
+| `FounderBuildingTemplatesMenu` | `Assets/Scripts/Editor/FounderBuildingTemplatesMenu.cs` | `Tools/TheRavine/Setup/Initialize Buildings`: five templates, listed in `SimulationRules.asset` |
 | `StoneWorks` | `Assets/Scripts/EntitySystem/AI/Buildings/StoneWorks.cs` | Sweep every `stoneSweepInterval`: `NestState.Stone` becomes `SolidBlock` beside the nest for `stoneBlockEnergy` each |
-| `RocksMenu` | `Assets/Scripts/Editor/RocksMenu.cs` | `Tools/Ravine/World/Create Rocks`: RockMass and RockChunk blocks, outcrop presets, retires the loose rocks |
+| `RocksMenu` | `Assets/Scripts/Editor/RocksMenu.cs` | `Tools/TheRavine/Setup/World Objects/Create Rocks`: RockMass and RockChunk blocks, outcrop presets, retires the loose rocks |
 | `BuildCommand` | `Assets/Scripts/EntitySystem/AI/Entity/Commands/BuildCommand.cs` | Agent verb `EntityAction.Build` |
 | `PlayerBuilding` | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerBuilding.cs` | The player's request through the same selection and work step |
 

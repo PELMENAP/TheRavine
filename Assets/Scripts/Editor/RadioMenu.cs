@@ -8,7 +8,7 @@ using TheRavine.ObjectControl;
 // A rerun rebuilds the mesh in place and leaves the recipe as it was tuned.
 public static class RadioMenu
 {
-    public const string MenuPath = "Tools/Ravine/World/Create Radio";
+    public const string MenuPath = "Tools/TheRavine/Setup/World Objects/Create Radio";
     public const string RadioId = "Radio";
     public const int Recipe = 5;
 

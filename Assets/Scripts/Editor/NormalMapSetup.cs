@@ -21,7 +21,7 @@ public static class NormalMapSetup
     private static readonly int UseNormalMapId = Shader.PropertyToID("_UseNormalMap");
     private static readonly int BumpMapId = Shader.PropertyToID("_BumpMap");
 
-    [MenuItem("Tools/Ravine/Rendering/Install normal maps")]
+    [MenuItem("Tools/TheRavine/Rendering/Install normal maps")]
     public static void Install()
     {
         if (EditorApplication.isPlaying) return;

@@ -19,7 +19,7 @@ public sealed class ItemWizardWindow : EditorWindow
     private bool createProfile = true;
     private ObjectSpawnProfileSO profileTemplate;
 
-    [MenuItem("Tools/Ravine/Items/New Item Wizard")]
+    [MenuItem("Tools/TheRavine/Development/New Item Wizard")]
     private static void Open() => GetWindow<ItemWizardWindow>("Item Wizard");
 
     private void OnGUI()

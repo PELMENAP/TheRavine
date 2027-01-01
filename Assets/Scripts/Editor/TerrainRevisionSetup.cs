@@ -20,7 +20,7 @@ public static class TerrainRevisionSetup
         if (change == PlayModeStateChange.ExitingEditMode && !Application.isBatchMode) Install();
     }
 
-    [MenuItem("Tools/Ravine/World/Update terrain settings")]
+    [MenuItem("Tools/TheRavine/Setup/Update terrain settings")]
     public static void Install()
     {
         if (EditorApplication.isPlaying) return;

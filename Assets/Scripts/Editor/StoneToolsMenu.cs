@@ -9,7 +9,7 @@ using TheRavine.ObjectControl;
 // A rerun changes nothing that is already in place; density and look can be tuned in the assets.
 public static class StoneToolsMenu
 {
-    public const string MenuPath = "Tools/Ravine/World/Create Stone Tools";
+    public const string MenuPath = "Tools/TheRavine/Setup/World Objects/Create Stone Tools";
     public const string SlabId = "RockSlab";
     public const string ThreadId = "Thread";
     public const string MaulId = "StoneMaul";

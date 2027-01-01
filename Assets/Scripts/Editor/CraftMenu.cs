@@ -8,7 +8,7 @@ using TheRavine.ObjectControl;
 // A rerun changes nothing that is already in place; vectors, recipes and densities can be tuned in the assets.
 public static class CraftMenu
 {
-    public const string MenuPath = "Tools/Ravine/World/Create Craft Things";
+    public const string MenuPath = "Tools/TheRavine/Setup/World Objects/Create Craft Things";
     public const string BarkId = "Bark";
     public const string ResinId = "Resin";
     public const string CharcoalId = "Charcoal";

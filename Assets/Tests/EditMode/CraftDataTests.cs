@@ -8,7 +8,7 @@ using UnityEditor;
 [Category("Assets")]
 public class CraftDataTests
 {
-    private const string Menu = "Tools/Ravine/World/Create Craft Things";
+    private const string Menu = "Tools/TheRavine/Setup/World Objects/Create Craft Things";
 
     private SimulationRules _rules;
     private CraftCatalog _catalog;
@@ -29,7 +29,7 @@ public class CraftDataTests
         var traits = new ObjectTraits[registry.IdCapacity];
         for (int id = 0; id < traits.Length; id++) traits[id] = ObjectTraits.Derive(registry.Get(id), in r);
         _catalog = new CraftCatalog(registry, traits, attractors);
-        Assert.AreEqual(attractors.Length, _catalog.AttractorCount, "a recipe is left out: Tools/Ravine/Items/Validate names the reason");
+        Assert.AreEqual(attractors.Length, _catalog.AttractorCount, "a recipe is left out: Tools/TheRavine/Validation/Validate All names the reason");
         for (int id = 0; id < registry.IdCapacity; id++)
             if (_catalog.IsMaterial(id)) _materials.Add(id);
     }
@@ -73,7 +73,7 @@ public class CraftDataTests
         if (maul == null)
         {
             Assert.IsFalse(mass != null && mass.NeedsTool, "the rock is closed and nothing opens it");
-            Assert.Ignore("No maul in the project: run Tools/Ravine/World/Create Stone Tools and commit its assets");
+            Assert.Ignore("No maul in the project: run Tools/TheRavine/Setup/World Objects/Create Stone Tools and commit its assets");
         }
 
         ref readonly SimulationRules.RulesFrame r = ref SimulationRules.Frame;
@@ -97,7 +97,7 @@ public class CraftDataTests
         var registry = AssetDatabase.FindAssets("t:ObjectInfoRegistry").Select(AssetDatabase.GUIDToAssetPath)
             .Select(AssetDatabase.LoadAssetAtPath<ObjectInfoRegistry>).First(r => r.objectInfos.Count > 0);
         ObjectInfo radio = Named(registry, "Radio");
-        if (radio == null) Assert.Ignore("No radio in the project: run Tools/Ravine/World/Create Radio and commit its assets");
+        if (radio == null) Assert.Ignore("No radio in the project: run Tools/TheRavine/Setup/World Objects/Create Radio and commit its assets");
 
         ref readonly SimulationRules.RulesFrame r = ref SimulationRules.Frame;
         MaterialVector shift = CraftLaw.ShiftOf(CraftAmbient.None, 1f, in r);
@@ -126,7 +126,7 @@ public class CraftDataTests
         var registry = AssetDatabase.FindAssets("t:ObjectInfoRegistry").Select(AssetDatabase.GUIDToAssetPath)
             .Select(AssetDatabase.LoadAssetAtPath<ObjectInfoRegistry>).First(r => r.objectInfos.Count > 0);
         ObjectInfo machine = Named(registry, "SlotMachine");
-        if (machine == null) Assert.Ignore("No slot machine in the project: run Tools/Ravine/World/Create Slot Machine and commit its assets");
+        if (machine == null) Assert.Ignore("No slot machine in the project: run Tools/TheRavine/Setup/World Objects/Create Slot Machine and commit its assets");
 
         ref readonly SimulationRules.RulesFrame r = ref SimulationRules.Frame;
         MaterialVector shift = CraftLaw.ShiftOf(CraftAmbient.None, 1f, in r);

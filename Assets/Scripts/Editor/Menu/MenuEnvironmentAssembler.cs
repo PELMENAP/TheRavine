@@ -17,7 +17,7 @@ namespace TheRavine.MenuEditor
         public const string MenuScenePath = "Assets/Scenes/Menu.unity";
         private const string Tag = "[MenuAssembler]";
 
-        [MenuItem("Tools/Ravine/Menu/Assemble Menu Scene")]
+        [MenuItem("Tools/TheRavine/UI/Menu/Assemble Menu Scene")]
         public static void AssembleInActiveScene()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode)
@@ -152,7 +152,7 @@ namespace TheRavine.MenuEditor
             Debug.Log($"{Tag} Assembled {EnvironmentRootName} in '{scene.name}'. Run Bake Near-Field Lighting after capturing the far plate.");
         }
 
-        [MenuItem("Tools/Ravine/Menu/Bake Near-Field Lighting")]
+        [MenuItem("Tools/TheRavine/UI/Menu/Bake Near-Field Lighting")]
         public static void BakeNearFieldLighting()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode)
@@ -164,7 +164,7 @@ namespace TheRavine.MenuEditor
             Debug.Log($"{Tag} Started async lightmap bake for near-field static geometry.");
         }
 
-        [MenuItem("Tools/Ravine/Menu/Revert Generated Content")]
+        [MenuItem("Tools/TheRavine/UI/Menu/Revert Generated Content")]
         public static void RevertGeneratedContent()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode)
@@ -244,7 +244,7 @@ namespace TheRavine.MenuEditor
                 UnityEngine.Object.DestroyImmediate(mb);
         }
 
-        [MenuItem("Tools/Ravine/Menu/Update Landscape Framing")]
+        [MenuItem("Tools/TheRavine/UI/Menu/Update Landscape Framing")]
         public static void UpdateFraming()
         {
             var scene = SceneManager.GetActiveScene();

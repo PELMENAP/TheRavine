@@ -40,7 +40,7 @@ public static class UiToolkitMigration
         yield return Gestures + "Gesture.prefab";
     }
 
-    [MenuItem("Tools/Ravine/UI/Migrate to UI Toolkit")]
+    [MenuItem("Tools/TheRavine/UI/Migrate to UI Toolkit")]
     public static void Run()
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode || PrefabStageUtility.GetCurrentPrefabStage() != null)

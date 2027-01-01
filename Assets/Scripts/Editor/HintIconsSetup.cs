@@ -11,7 +11,7 @@ using UnityEngine.U2D;
 public static class HintIconsSetup
 {
     private const string Tag = "[HintIconsSetup]";
-    private const string MenuPath = "Tools/Ravine/UI/Install hint icons";
+    private const string MenuPath = "Tools/TheRavine/UI/Install hint icons";
     private const string HintsFolder = "Assets/Sprites/UI/Hints";
     private const string HintListPath = "Assets/Scripts/Core/HintList.asset";
     private const string AtlasPath = "Assets/Sprites/UI/HintIcons.spriteatlasv2";

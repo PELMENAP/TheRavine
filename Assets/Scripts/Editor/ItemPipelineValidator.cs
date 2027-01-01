@@ -10,7 +10,7 @@ public static partial class ItemPipelineValidator
 {
     private const string Tag = "[ItemValidator]";
     private const string ValidateOnPlayKey = "TheRavine.ItemValidator.OnPlay";
-    private const string ValidateOnPlayMenu = "Tools/Ravine/Items/Validate On Play";
+    private const string ValidateOnPlayMenu = "Tools/TheRavine/Validation/Validate On Play";
     public const string DefaultInfoFolder = "Assets/Scripts/ObjectSystem/ObjectInfo";
     private const int DefaultStackSize = 99;
 
@@ -64,16 +64,20 @@ public static partial class ItemPipelineValidator
         if (change != PlayModeStateChange.ExitingEditMode || !EditorPrefs.GetBool(ValidateOnPlayKey, true)) return;
         Report report = Run(false);
         if (report.Errors > 0)
-            Debug.LogError($"{Tag} {report.Errors} errors before entering play mode. Tools/Ravine/Items/Validate And Fix may resolve some of them.");
+            Debug.LogError($"{Tag} {report.Errors} errors before entering play mode. Tools/TheRavine/Validation/Validate And Fix may resolve some of them.");
     }
 
-    [MenuItem("Tools/Ravine/Items/Validate")]
-    private static void ValidateMenu() => Run(false);
+    [MenuItem("Tools/TheRavine/Validation/Validate All")]
+    private static void ValidateMenu()
+    {
+        Run(false);
+        ItemLoreImporter.CheckCoverage();
+    }
 
-    [MenuItem("Tools/Ravine/Items/Validate And Fix")]
+    [MenuItem("Tools/TheRavine/Validation/Validate And Fix")]
     private static void FixMenu() => Run(true);
 
-    [MenuItem("Tools/Ravine/Items/Add Unused Spawn Profiles To MapGenerator")]
+    [MenuItem("Tools/TheRavine/Validation/Add Unused Spawn Profiles To MapGenerator")]
     private static void AddUnusedProfilesMenu()
     {
         Database db = Load();

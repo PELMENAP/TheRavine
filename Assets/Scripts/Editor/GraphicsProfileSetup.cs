@@ -35,7 +35,7 @@ public sealed class GraphicsProfileSetup : IPreprocessBuildWithReport
         if (!LightingVariantBuild.PreparingVariant) Install();
     }
 
-    [MenuItem("Tools/Ravine/Rendering/Install profile ambient occlusion")]
+    [MenuItem("Tools/TheRavine/Rendering/Install profile ambient occlusion")]
     public static void Install()
     {
         if (EditorApplication.isPlaying) return;

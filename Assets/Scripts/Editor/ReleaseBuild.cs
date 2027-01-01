@@ -15,7 +15,7 @@ public static class ReleaseBuild
     private static readonly string[] Scenes =
         { "Assets/Scenes/Menu.unity", "Assets/Scenes/Main_game 1/FirstAct.unity" };
 
-    [MenuItem("Tools/Ravine/Release/Apply 0.2.0 settings")]
+    [MenuItem("Tools/TheRavine/Release/Apply 0.2.0 settings")]
     public static void Configure()
     {
         PlayerSettings.bundleVersion = Version;

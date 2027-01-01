@@ -13,7 +13,7 @@ Design: `docs/design/skill_graph.md`. Rules: `SimulationRules.Skills.cs`; `Rules
 - `SkillAtlasBuilder`: Poisson points, Bowyer–Watson Delaunay, flat rim triangles dropped, so no links cross (`HasCrossing`); K5 check (`HasK5`).
   `SkillAtlas.Untangle` (from `Bind`) links a stored atlas with crossings anew; `SkillTopologyPacket.FitTo` drops links the atlas lost from a save.
   Unity upgrades the old 18-node default on editor load. Old saves retain levels and peaks for the first 16 channels and get a new forest. Brain v21 has 199 inputs.
-  The editor menu `Tools/Ravine/Skills/Build Atlas` is `Assets/Scripts/Editor/SkillAtlasMenu.cs`.
+  The editor menu `Tools/TheRavine/Setup/Skills/Build Atlas` is `Assets/Scripts/Editor/SkillAtlasMenu.cs`.
 - `SkillGraphTopology` (+ `.Tarjan`): `Active` rows, `IslandMask`, `PrunedMask`, budget;
   `Create`, `TryBuild`, `TryPrune`, `TryRestore`;
   one iterative Tarjan pass rebuilds bridges, `CliqueSize`, `CycleFactor`, `ComponentOf`.

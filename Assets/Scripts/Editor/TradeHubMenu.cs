@@ -8,7 +8,7 @@ using TheRavine.ObjectControl;
 // A rerun rebuilds the meshes in place and keeps assets and ids.
 public static class TradeHubMenu
 {
-    public const string MenuPath = "Tools/Ravine/World/Create Trade Hub";
+    public const string MenuPath = "Tools/TheRavine/Setup/World Objects/Create Trade Hub";
     public const string CrossId = "MarketCross";
     public const string TerminalId = "MarketTerminal";
 

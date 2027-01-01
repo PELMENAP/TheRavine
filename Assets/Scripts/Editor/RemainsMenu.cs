@@ -6,7 +6,7 @@ using UnityEngine;
 // Prefab ids, object infos and colliders stay as they are; a rerun rebuilds the meshes in place.
 public static class RemainsMenu
 {
-    public const string MenuPath = "Tools/Ravine/World/Build Stumps, Logs, Meat and Saplings";
+    public const string MenuPath = "Tools/TheRavine/Setup/World Objects/Build Stumps, Logs, Meat and Saplings";
     public const string MeshFolder = "Assets/Meshes/Remains";
     public const string MaterialFolder = "Assets/Material/Remains";
 

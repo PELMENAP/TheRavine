@@ -63,14 +63,14 @@ namespace TheRavine.MenuEditor
             }
         }
 
-        [MenuItem("Tools/Ravine/Menu/Validate Menu Scene")]
+        [MenuItem("Tools/TheRavine/UI/Menu/Validate Menu Scene")]
         public static void ValidateActiveScene()
         {
             var errors = new List<string>();
             var warnings = new List<string>();
 
             var controllers = Object.FindObjectsByType<MenuEnvironmentController>(FindObjectsInactive.Include);
-            if (controllers.Length == 0) errors.Add("Missing MenuEnvironmentController (run Tools/Ravine/Menu/Assemble Menu Scene).");
+            if (controllers.Length == 0) errors.Add("Missing MenuEnvironmentController (run Tools/TheRavine/UI/Menu/Assemble Menu Scene).");
             else if (controllers.Length > 1) errors.Add($"Duplicate MenuEnvironmentController count: {controllers.Length}. Expected exactly 1.");
 
             var flocks = Object.FindObjectsByType<BoidsMenuBackground>(FindObjectsInactive.Include);

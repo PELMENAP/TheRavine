@@ -19,7 +19,7 @@ public class TreeMeshBaker : EditorWindow
     private int _cellResolution = 256;
     private int _dilationPasses = 4;
 
-    [MenuItem("Tools/Tree Mesh Baker")]
+    [MenuItem("Tools/TheRavine/Rendering/Tree Mesh Baker")]
     private static void Open() => GetWindow<TreeMeshBaker>("Tree Mesh Baker");
 
     private void OnGUI()

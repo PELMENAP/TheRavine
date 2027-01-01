@@ -8,7 +8,7 @@ using TheRavine.ObjectControl;
 // A rerun rebuilds the mesh in place and leaves the recipe as it was tuned.
 public static class SlotMachineMenu
 {
-    public const string MenuPath = "Tools/Ravine/World/Create Slot Machine";
+    public const string MenuPath = "Tools/TheRavine/Setup/World Objects/Create Slot Machine";
     public const string MachineId = "SlotMachine";
     public const int Recipe = 6;
 

@@ -30,7 +30,7 @@ namespace TheRavine.MenuEditor
         private const string GroundTex = "Assets/Sprites/Textures/Ground/TempFor.jpg";
         private const string Tag = "[MenuKit]";
 
-        [MenuItem("Tools/Ravine/Menu/Generate Environment Kit")]
+        [MenuItem("Tools/TheRavine/UI/Menu/Generate Environment Kit")]
         public static void GenerateKit()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode)
@@ -186,7 +186,7 @@ namespace TheRavine.MenuEditor
             Debug.Log($"{Tag} Generated modular Menu kit ({entries.Count} tracked assets). Provenance saved to {ProvenancePath}.");
         }
 
-        [MenuItem("Tools/Ravine/Menu/Inspect Trolleybus FBX")]
+        [MenuItem("Tools/TheRavine/UI/Menu/Inspect Trolleybus FBX")]
         public static void InspectTrolleybusFbx()
         {
             var fbx = AssetDatabase.LoadAssetAtPath<GameObject>(TrolleybusFbxPath);

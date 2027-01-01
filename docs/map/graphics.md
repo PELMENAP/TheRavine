@@ -75,7 +75,7 @@ To be confirmed in the Player; none of them is verified here.
 
 ## Stage D build variants
 
-`Assets/Scripts/Editor/LightingVariantBuild.cs`, menu **Tools → Ravine → Lighting → Stage D**. Output goes to a folder with a stageD manifest (JSON).
+`Assets/Scripts/Editor/LightingVariantBuild.cs`, menu **Tools → TheRavine → Rendering → Lighting → Stage D**. Output goes to a folder with a stageD manifest (JSON).
 
 | Variant | Static batching | Default Mesh Buffer Target | Renderer |
 |---|---|---|---|
@@ -93,7 +93,7 @@ The manifest records commit, pre-build dirty state, Unity and URP versions, sett
 
 ## Opaque screen space reflections (E1)
 
-**Tools → Ravine → Lighting → Stage E → Build E1** prepares the isolated renderer with `Assets/Scripts/GameSceneManagerSystem/RavineReflections.cs`.
+**Tools → TheRavine → Rendering → Lighting → Stage E → Build E1** prepares the isolated renderer with `Assets/Scripts/GameSceneManagerSystem/RavineReflections.cs`.
 `~gfx ssr off|half|full` selects the local opaque reflection mode. `~gfx ssr` reports the selection or a missing renderer or perspective camera.
 SSR starts off. Only the main perspective camera may enqueue the pass. The local volume requests hierarchical marching and half or full resolution.
 The feature leaves transparent water and its own reflection path unchanged. The request is independent of GI and never written to GlobalSettings.

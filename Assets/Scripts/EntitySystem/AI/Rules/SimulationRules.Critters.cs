@@ -115,7 +115,7 @@ public sealed partial class SimulationRules
     [SerializeField, Range(0f, 1f)] private float critterViralLoadStart = 0.2f;
     [Tooltip("Smallest share of wood or stone in a diet that makes a critter bite it, so that a stray mutation does not wear the forest.")]
     [SerializeField, Range(0f, 1f)] private float critterGnawMinDiet = 0.15f;
-    [Tooltip("Object id of the thread a struck wood eater leaves beside its body; 0: none. Written by Tools/Ravine/World/Create Stone Tools.")]
+    [Tooltip("Object id of the thread a struck wood eater leaves beside its body; 0: none. Written by Tools/TheRavine/Setup/World Objects/Create Stone Tools.")]
     [SerializeField] private int critterThreadId;
     [Tooltip("Threads one struck wood eater leaves.")]
     [SerializeField] private int critterThreadUnits = 1;

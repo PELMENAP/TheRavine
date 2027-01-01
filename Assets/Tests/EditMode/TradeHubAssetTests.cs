@@ -5,11 +5,11 @@ using UnityEditor;
 using UnityEngine;
 using TheRavine.Generator;
 
-// The assets of Tools/Ravine/World/Create Trade Hub. Ignored until the author has run the menu.
+// The assets of Tools/TheRavine/Setup/World Objects/Create Trade Hub. Ignored until the author has run the menu.
 [Category("Assets")]
 public class TradeHubAssetTests
 {
-    private const string MenuPath = "Tools/Ravine/World/Create Trade Hub";
+    private const string MenuPath = "Tools/TheRavine/Setup/World Objects/Create Trade Hub";
     private const string Preset = "Assets/Scripts/ObjectSystem/Map/WorldGeneration/StructGenerator/Hub/TradeHub.asset";
     private const string ObjectFolder = "Assets/Scripts/ObjectSystem/ObjectInfo/Environment/";
     private const string Cross = "MarketCross";

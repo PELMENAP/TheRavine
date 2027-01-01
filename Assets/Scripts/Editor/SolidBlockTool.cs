@@ -10,7 +10,7 @@ public static class SolidBlockTool
     public const string Folder = "Assets/Prefabs/Dev";
     public const string ItemFolder = "Assets/Scripts/ScriptableData/Item/ItemInfo/Environment";
     public const string ObjectFolder = ItemPipelineValidator.DefaultInfoFolder + "/Environment";
-    public const string MenuPath = "Tools/Ravine/Dev/Create Test Block";
+    public const string MenuPath = "Tools/TheRavine/Development/Create Test Block";
 
     public static readonly BlockSize[] Blocks =
     {

@@ -5,7 +5,7 @@ public static class ColonyDebugSettingsMenu
 {
     private const string AssetPath = "Assets/Scripts/EntitySystem/AI/ColonyDebugSettings.asset";
 
-    [MenuItem("Tools/Ravine/Colony/Create Debug Settings")]
+    [MenuItem("Tools/TheRavine/Development/Colony/Create Debug Settings")]
     public static void Create()
     {
         var existing = AssetDatabase.LoadAssetAtPath<ColonyDebugSettings>(AssetPath);

@@ -14,7 +14,7 @@ Tests: `Assets/Tests/EditMode/StructureGeneratorTests.cs`.
 | `StructureCollapse` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/StructGenerator/StructureCollapse.cs` | Greedy collapse of one grid; reused scratch arrays |
 | `StructureSpawnJob` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/StructGenerator/StructureSpawnJob.cs` | Burst: sites of every preset in one chunk, collapse, `StructurePlacement` list |
 | `StructureStamp` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/StructGenerator/StructureStamp.cs` | Writes one placement into `ChunkData` |
-| `StructurePresetsMenu` | `Assets/Scripts/Editor/StructurePresetsMenu.cs` | `Tools/Ravine/World/Create Structure Presets`: writes the seven world presets, lists them in `MapGenerator.prefab` |
+| `StructurePresetsMenu` | `Assets/Scripts/Editor/StructurePresetsMenu.cs` | `Tools/TheRavine/Setup/World Objects/Create Structure Presets`: writes and lists seven presets in `MapGenerator.prefab` |
 | `StructureGenerator` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/StructGenerator/StructureGenerator.cs` | Editor gizmo preview of one preset (on `MapGenerator.prefab`) |
 
 ## Data flow
@@ -59,7 +59,7 @@ Tests: `Assets/Tests/EditMode/StructureGeneratorTests.cs`.
 - `CairnField` 24×24: `SolidBlock2x1x1` (stack 2–4, no fill) never next to another; dry mask; integrity 0.5.
 - Tests: `Assets/Tests/EditMode/StructurePresetAssetTests.cs` (bake limits, adjacency, band of object share per preset, one check per preset shape).
 
-## Rock outcrops (folder `Rocks` next to the generator, written by `Tools/Ravine/World/Create Rocks`)
+## Rock outcrops (folder `Rocks` next to the generator, written by `Tools/TheRavine/Setup/World Objects/Create Rocks`)
 
 - Five presets `Outcrop8`, `Outcrop16`, `Outcrop32`, `Outcrop64`, `Outcrop120`: name = width in world units, grids of 4 to 60 cells.
   They stack `RockMass` (a `SolidBlock2x2x2`-style box, fixed) and `RockChunk` (1x1x1, `StoneSize` 1, lifted by bodies); the first class has four sites per chunk, later ones fewer.
@@ -70,7 +70,7 @@ Tests: `Assets/Tests/EditMode/StructureGeneratorTests.cs`.
 - Outside those biomes `RockChunk` does not occur in nature, and it is what a nest turns into its building blocks.
 - Listed once in `structurePresets`. Tests: `Assets/Tests/EditMode/RockAssetTests.cs`.
 
-## Trade hub (folder `Hub` next to the generator, written by `Tools/Ravine/World/Create Trade Hub`)
+## Trade hub (folder `Hub` next to the generator, written by `Tools/TheRavine/Setup/World Objects/Create Trade Hub`)
 
 - `TradeHubMenu` (`Assets/Scripts/Editor/TradeHubMenu.cs`) writes the objects `MarketCross` and `MarketTerminal`, their meshes (`TradeHubMeshBuilder`) and the preset `TradeHub`, listed last.
 - Grid 18×18, `standsWhole`: the cross at the centre, radio, terminal and slot machine in a row on its +Z side with their fronts to +Z, low `SolidBlock` walls at the corners.

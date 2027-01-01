@@ -8,7 +8,7 @@ using TheRavine.ObjectControl;
 // A rerun changes nothing that is already in place.
 public static class BranchMenu
 {
-    public const string MenuPath = "Tools/Ravine/World/Create Branches";
+    public const string MenuPath = "Tools/TheRavine/Setup/World Objects/Create Branches";
     public const string ItemId = "Branch";
     public const string Folder = "Assets/Prefabs/Structs/Enviroment";
     public const string PrefabPath = Folder + "/" + ItemId + ".prefab";

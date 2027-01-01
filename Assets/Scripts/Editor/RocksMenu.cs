@@ -11,7 +11,7 @@ using TheRavine.ObjectControl;
 // A run also retires the loose pebbles and stones an earlier run wrote: their spawn profiles, objects, items and prefabs.
 public static class RocksMenu
 {
-    public const string MenuPath = "Tools/Ravine/World/Create Rocks";
+    public const string MenuPath = "Tools/TheRavine/Setup/World Objects/Create Rocks";
     public const float Falloff = 1.1f;
     public const float FirstPerChunk = 4f;
     public const float ChunkSize = 1f;

@@ -407,7 +407,7 @@ The ledger gains seven flows that are not written as columns: inflow `CellSoilIn
 
 ## Valley Without Food
 
-1. Open a gameplay scene and run **Tools → Ravine → Scenarios → Apply Valley Without Food to Scene**. This creates the asset only if missing and sets the scene's scenario field. Run Play in a fresh world. For CLI-only setup, use **Create Valley Without Food** instead.
+1. Open a gameplay scene and run **Tools → TheRavine → Experiments → Scenarios → Apply Valley Without Food to Scene**. This creates the asset only if missing and sets the scene's scenario field. Run Play in a fresh world. For CLI-only setup, use **Create Valley Without Food** instead.
 2. Run two independent batches with the same scene and rules. Use a fresh checkout or isolated profile without a restored population. Choose separate empty output folders.
 
 ```bash
@@ -730,7 +730,7 @@ then the means over the living members of the ten genes `build_radius`, `build_e
 `build_storage_share`, `build_symmetry`, `build_material` (the world row weights colonies by members; empty for the wild colony).
 The action `Build` adds its own action columns like every verb.
 
-Recipe: run `Tools/Ravine/Rules/Enable Buildings` in the editor (it sets `buildingsEnabled` and `sheltersEnabled` in `SimulationRules.asset` and lists the founder templates),
+Recipe: run `Tools/TheRavine/Setup/Initialize Buildings` in the editor (it sets `buildingsEnabled` and `sheltersEnabled` in `SimulationRules.asset` and lists the founder templates),
 then `bash tools/headless_run.sh --out <dir> --seconds 1800 --replicates 3`.
 Read `cells_placed`, `cells_decayed`, `sites_living`, `sheltered_night_share` and the gene means over time; `ledger_residual` must stay within its noise with `flow_build` in the outflow.
 Cells need building material: bodies lift the items of `buildingMaterialIds` from the ground (`ObjectSensor.IsMaterial`), so the world must hold some (player-placed items or dismantled cells).
@@ -984,7 +984,7 @@ Four columns after `belief_wrong_share` (before the economy, building and perf c
 | `craft_sound` | colony, world | attempts | window | Attempts that gave a sound thing |
 
 `craft_attempts` = `craft_scrap` + `craft_flawed` + `craft_sound`. The brain gets a reward only for what is new to its colony, so many `craft_sound` do not mean much reward.
-Zero attempts everywhere: no recipe assets (`Tools/Ravine/World/Create Craft Things`, `Create Stone Tools`), or `craftEnabled` or `handleEnabled` is off.
+Zero attempts everywhere: no recipe assets (`Tools/TheRavine/Setup/World Objects/Create Craft Things`, `Create Stone Tools`), or `craftEnabled` or `handleEnabled` is off.
 Rules: `craftMemorySeconds` (120), `craftSoundReward` (1), `craftGainReward` (1).
 Saves: brains before version 19 are refused, colonies learn anew. Population checkpoints from version 12 keep the best matches and the quality of held things, versions 7 to 11 load without them.
 Recipe, the same `S`, `N` and `--scenario` for both runs:

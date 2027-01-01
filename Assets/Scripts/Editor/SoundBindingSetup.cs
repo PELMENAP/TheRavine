@@ -9,7 +9,7 @@ public static class SoundBindingSetup
     // Raise when clips are added below.
     private const int Revision = 2;
     private const string Tag = "[SoundBindingSetup]";
-    private const string MenuPath = "Tools/Ravine/Audio/Bind sounds";
+    private const string MenuPath = "Tools/TheRavine/Setup/Audio/Bind sounds";
     private const string SfxPath = "Assets/Scripts/SFX/SFXSounds/SFXLibrary.asset";
     private const string AmbientPath = "Assets/Scripts/SFX/AmbientSounds/AmbientLibrary.asset";
     private const string UiPath = "Assets/Scripts/SFX/UISounds/UISoundLibrary.asset";

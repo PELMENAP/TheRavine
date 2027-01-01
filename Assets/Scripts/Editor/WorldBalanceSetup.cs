@@ -6,10 +6,10 @@ using TheRavine.Generator;
 // Applies resource balance updates without hand-editing asset YAML:
 // scatters more branches across forests and fallen trees, adds the ThreadWad fuel recipe (number 7),
 // and tunes mushroom regrowth and biosphere grazing in SimulationRules.asset.
-// Runs once on Play per Revision (skipped in batch mode); Tools/Ravine/World/Apply Resource Balance reruns it any time.
+// Runs once on Play per Revision (skipped in batch mode); Tools/TheRavine/Setup/Apply Resource Balance reruns it any time.
 public static class WorldBalanceSetup
 {
-    public const string MenuPath = "Tools/Ravine/World/Apply Resource Balance";
+    public const string MenuPath = "Tools/TheRavine/Setup/Apply Resource Balance";
     public const string ThreadWadId = "ThreadWad";
     public const string ThreadId = "Thread";
     public const int ThreadWadRecipeNumber = 7;

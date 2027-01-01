@@ -45,7 +45,6 @@ public static class HeadlessSimulation
         if (SessionState.GetBool(ActiveKey, false)) Subscribe();
     }
 
-    [MenuItem("Tools/Ecology/Create selection candidate")]
     public static void GenerateEcology()
     {
         const string control = SimulationRulesMenu.RulesPath;

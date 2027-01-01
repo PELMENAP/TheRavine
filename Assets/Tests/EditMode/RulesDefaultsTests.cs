@@ -16,6 +16,10 @@ public class RulesDefaultsTests
     public void RecommendedMenuEnablesSystemsAndPreservesCustomSettings()
     {
         using var so = new UnityEditor.SerializedObject(_rules);
+        so.FindProperty("soilReturnFraction").floatValue = 0.5f;
+        so.FindProperty("biosphereTimeScale").floatValue = 1f;
+        so.FindProperty("baseMaxHealth").floatValue = 200f;
+        so.FindProperty("cellSpecies").arraySize = 1;
         so.FindProperty("maskTaskSignal").boolValue = true;
         so.FindProperty("predatorCount").intValue = 0;
         so.FindProperty("birdFounders").intValue = 17;
@@ -33,6 +37,10 @@ public class RulesDefaultsTests
         Assert.IsFalse(so.FindProperty("maskTaskSignal").boolValue);
         Assert.Greater(_rules.PredatorCount, 0);
         Assert.AreEqual(17, so.FindProperty("birdFounders").intValue);
+        Assert.AreEqual(300f, so.FindProperty("baseMaxHealth").floatValue);
+        Assert.AreEqual(3f, so.FindProperty("starvationDamage").floatValue);
+        Assert.AreEqual(4f, so.FindProperty("biosphereTimeScale").floatValue);
+        Assert.AreEqual(1, so.FindProperty("cellSpecies").arraySize);
         Assert.AreEqual(1.8f, so.FindProperty("digestRateActive").floatValue);
         Assert.AreEqual(0.0231f, so.FindProperty("warmthDecayPerSecond").floatValue);
         Assert.AreEqual(0f, so.FindProperty("biosphereReseedRate").floatValue);

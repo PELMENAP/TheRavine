@@ -51,7 +51,7 @@ namespace TheRavine.MenuEditor
         private string lastReport = "Ready. Open a disposable world session in Play Mode, frame the lakeshore/ridge, then capture.";
         private MessageType lastReportType = MessageType.Info;
 
-        [MenuItem("Tools/Ravine/Menu/Landscape Capture")]
+        [MenuItem("Tools/TheRavine/UI/Menu/Landscape Capture")]
         public static void Open() => GetWindow<MenuLandscapeCaptureWindow>("Menu Landscape Capture");
 
         private Camera source;

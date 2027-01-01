@@ -4,7 +4,7 @@ using UnityEngine;
 // Writes the founder building templates and lists them, weight 1, in the rules asset. A second run changes nothing.
 public static class FounderBuildingTemplatesMenu
 {
-    public const string MenuPath = "Tools/Ravine/Buildings/Create Founder Templates";
+    public const string MenuPath = "Tools/TheRavine/Setup/Initialize Buildings";
     public const string Folder = "Assets/Scripts/EntitySystem/AI/Buildings/Founders";
     private const string ListField = "founderBuildingTemplates";
     private const string Tag = "[FounderTemplates]";
@@ -42,7 +42,7 @@ public static class FounderBuildingTemplatesMenu
         new("Corral", 6f, 0f, 0.7f, 0f, 1f, 4f, 0.25f, 0f, 0.5f)
     };
 
-    [MenuItem(MenuPath)]
+    [MenuItem(MenuPath, priority = 11)]
     public static void CreateOrUpdate()
     {
         if (!EnsureFolder(Folder))
@@ -87,7 +87,9 @@ public static class FounderBuildingTemplatesMenu
 
         var rulesObject = new SerializedObject(rules);
         int added = ListIn(rulesObject);
-        rulesObject.ApplyModifiedPropertiesWithoutUndo();
+        rulesObject.FindProperty("buildingsEnabled").boolValue = true;
+        rulesObject.FindProperty("sheltersEnabled").boolValue = true;
+        rulesObject.ApplyModifiedProperties();
         EditorUtility.SetDirty(rules);
         AssetDatabase.SaveAssets();
         Debug.Log($"{Tag} {Defs.Length} templates written under {Folder}, {added} listed in {SimulationRulesMenu.RulesPath}");

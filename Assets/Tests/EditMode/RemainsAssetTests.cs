@@ -5,7 +5,7 @@ using UnityEngine;
 [Category("Assets")]
 public class RemainsAssetTests
 {
-    private const string MenuPath = "Tools/Ravine/World/Build Stumps, Logs, Meat and Saplings";
+    private const string MenuPath = "Tools/TheRavine/Setup/World Objects/Build Stumps, Logs, Meat and Saplings";
     private const string Structs = "Assets/Prefabs/Structs/";
 
     [OneTimeSetUp]

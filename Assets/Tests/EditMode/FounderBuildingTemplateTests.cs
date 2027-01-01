@@ -4,12 +4,12 @@ using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
 
-// The founder templates written by Tools/Ravine/Buildings/Create Founder Templates. The first run creates them when the folder is empty.
+// The founder templates written by Tools/TheRavine/Setup/Initialize Buildings. The first run creates them when the folder is empty.
 [Category("Assets")]
 public class FounderBuildingTemplateTests
 {
     private const string Folder = "Assets/Scripts/EntitySystem/AI/Buildings/Founders";
-    private const string MenuPath = "Tools/Ravine/Buildings/Create Founder Templates";
+    private const string MenuPath = "Tools/TheRavine/Setup/Initialize Buildings";
     private const int Seeds = 40;
     private const int First = GeneticParameters.IdxBuildRadius;
     private const int Last = GeneticParameters.IdxBuildMaterial;

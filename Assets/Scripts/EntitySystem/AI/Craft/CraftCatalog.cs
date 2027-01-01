@@ -64,7 +64,7 @@ public sealed class CraftCatalog
             CraftAttractor a = attractors[i];
             if (a == null || !IsUsable(a, registry) || byNumber[a.Number] != null)
             {
-                if (a != null) Debug.LogWarning($"[CraftCatalog] {a.name} is left out: Tools/Ravine/Items/Validate names the reason", a);
+                if (a != null) Debug.LogWarning($"[CraftCatalog] {a.name} is left out: Tools/TheRavine/Validation/Validate All names the reason", a);
                 continue;
             }
             byNumber[a.Number] = a;
@@ -174,7 +174,7 @@ public sealed class CraftCatalog
         if (listed.TryNormalise(1, byte.MaxValue, out CraftMix salvage) &&
             CraftLaw.SalvageFits(weight, a.UnitWeight, SimulationRules.Frame.CraftSalvageShare)) return salvage;
 
-        Debug.LogWarning($"[CraftCatalog] {a.name} gives nothing back: Tools/Ravine/Items/Validate names the reason", a);
+        Debug.LogWarning($"[CraftCatalog] {a.name} gives nothing back: Tools/TheRavine/Validation/Validate All names the reason", a);
         heat = 0f;
         nutrition = 0f;
         return default;

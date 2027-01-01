@@ -10,7 +10,7 @@ Tests: `Assets/Tests/EditMode/MiningTests.cs`, `Assets/Tests/EditMode/CritterInt
 | `WorldEdits` | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | `TryPickUp` refuses with `NeedsTool`; `TryMine` is the end of the work |
 | `PlayerController` | `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.Mining.cs` | The look that starts the work, the server's `TickMining` |
 | `MineBar` | `Assets/Scripts/UI/Inventory/MineBar.cs` | The time left over the block; `UiElement.MiningBar`, look in `MineBarStyle` of `UIInventory` |
-| `StoneToolsMenu` | `Assets/Scripts/Editor/StoneToolsMenu.cs` | `Tools/Ravine/World/Create Stone Tools`: writes the three things, the maul recipe, the slab profile, `needsTool` of `RockMass` |
+| `StoneToolsMenu` | `Assets/Scripts/Editor/StoneToolsMenu.cs` | `Tools/TheRavine/Setup/World Objects/Create Stone Tools`: three items, maul recipe, slab profile, `needsTool` of `RockMass` |
 
 ## Data flow
 1. A raised aim with a tool in the active cell looks for a block with `needsTool` first, then for a place to put the tool down.

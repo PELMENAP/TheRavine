@@ -10,7 +10,7 @@ using UnityEngine;
 /// </summary>
 public static class TransitAssetsMenu
 {
-    public const string MenuPath = "Tools/Ravine/Transit/Create Transit Assets";
+    public const string MenuPath = "Tools/TheRavine/Setup/World Objects/Create Transit Assets";
     public const string TrolleybusFbxPath = "Assets/Meshes/Trolleybus.fbx";
     public const string PrefabFolder = "Assets/Prefabs/Transit";
     public const string MeshFolder = "Assets/Meshes/Transit";
@@ -38,16 +38,12 @@ public static class TransitAssetsMenu
         float wireSeparation = DefaultWireSeparation;
         float hangOffset = DefaultHangerHeight;
 
-        var rulesGuids = AssetDatabase.FindAssets("t:SimulationRules");
-        if (rulesGuids.Length > 0)
+        var rules = AssetDatabase.LoadAssetAtPath<SimulationRules>(SimulationRulesMenu.RulesPath);
+        if (rules != null)
         {
-            var rules = AssetDatabase.LoadAssetAtPath<SimulationRules>(AssetDatabase.GUIDToAssetPath(rulesGuids[0]));
-            if (rules != null)
-            {
-                poleHeight = rules.TransitPoleHeight;
-                wireSeparation = rules.TransitWireSeparation;
-                hangOffset = rules.TransitCarriageHangOffset;
-            }
+            poleHeight = rules.TransitPoleHeight;
+            wireSeparation = rules.TransitWireSeparation;
+            hangOffset = rules.TransitCarriageHangOffset;
         }
 
         Material poleMat = LoadOrCreateMetalMaterial(PoleMaterialPath, new Color(0.24f, 0.25f, 0.27f, 1f), 0.35f, 0.35f);

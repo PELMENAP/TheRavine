@@ -7,7 +7,11 @@ using UnityEngine;
 public static class SimulationRulesMenu
 {
     public const string RulesPath = "Assets/Scripts/EntitySystem/AI/SimulationRules.asset";
-    private const string Root = "Tools/Ravine/Rules/";
+    private const string Root = "Tools/TheRavine/";
+    private const string RecommendedMenu = Root + "Apply Recommended Settings";
+    private const string AllMenu = Root + "Setup/Initialize All Content";
+    private const string WorldMenu = Root + "Setup/Initialize World Objects";
+    private const string BiosphereMenu = Root + "Setup/Initialize Biosphere";
     private const string Tag = "[SimulationRules]";
     private const string TreeFolder = "Assets/Scripts/ObjectSystem/ObjectInfo/Tree";
     private static readonly string[] FoodWebFields =
@@ -15,14 +19,9 @@ public static class SimulationRulesMenu
         "plantImmigrationWeight", "foodGrowthWinter", "foodGrowthSummer", "critterGnawMinDiet", "critterWoodBiteEnergy",
         "critterWoodBitePortion", "critterDeadWoodWearMul", "critterStoneBitePortion", "critterStoneBiteCost", "critterStoneFertility",
         "critterStoneFertilityCeiling",
-    };
-    private static readonly string[] BalanceFields =
-    {
-        "critterWoodBiteEnergy", "critterWoodBitePortion", "critterReseedRate", "critterViralDrainMul", "caravanFoodKeep",
-        "treeGermination",
+        "critterReseedRate", "critterViralDrainMul", "caravanFoodKeep", "treeGermination",
     };
 
-    private const string RecommendedMenu = "Tools/TheRavine/Apply Recommended Settings and Enable All Systems";
     private static readonly string[] Systems =
     {
         "biosphereViewEnabled", "crittersEnabled", "critterViewEnabled", "treeSeedsEnabled", "lifeLeversEnabled",
@@ -38,9 +37,13 @@ public static class SimulationRulesMenu
     };
 
     [MenuItem(RecommendedMenu, true)]
-    private static bool CanApplyRecommended() => !EditorApplication.isPlayingOrWillChangePlaymode;
+    [MenuItem(AllMenu, true)]
+    [MenuItem(WorldMenu, true)]
+    [MenuItem(BiosphereMenu, true)]
+    [MenuItem(FounderBuildingTemplatesMenu.MenuPath, true)]
+    private static bool CanConfigure() => !EditorApplication.isPlayingOrWillChangePlaymode;
 
-    [MenuItem(RecommendedMenu)]
+    [MenuItem(RecommendedMenu, priority = 0)]
     public static void ApplyRecommended() => Write("recommended settings and all systems", Recommended);
 
     internal static bool SelectionCandidate(SerializedObject so)
@@ -51,7 +54,8 @@ public static class SimulationRulesMenu
 
     public static bool Recommended(SerializedObject so)
     {
-        bool ok = SelectionCandidate(so) & Stress(so)
+        bool ok = SelectionCandidate(so) & Stress(so) & Food(so) & Life(so)
+                & Set(so, "critterEnergyPerSize", 80f)
                 & Set(so, "biosphereFoundersPerChunk", 16) & Set(so, "soilPerDepletion", 200f)
                 & Set(so, "basalEnergyDrain", 0.5f) & Set(so, "digestRateRest", 4f) & Set(so, "digestEffActive", 0.9f)
                 & Set(so, "objectFuelHeatPerUnit", 8f) & Set(so, "fuelDeliverySeconds", 30f)
@@ -62,6 +66,7 @@ public static class SimulationRulesMenu
         try
         {
             using var from = new SerializedObject(defaults);
+            ok &= CopyDefaults(so, from, FoodWebFields);
             foreach (string field in new[] { "predatorCount", "birdFounders", "critterFoundersPerChunk" })
             {
                 var count = Find(so, field);
@@ -73,62 +78,79 @@ public static class SimulationRulesMenu
         finally { UnityEngine.Object.DestroyImmediate(defaults); }
     }
 
-    [MenuItem(Root + "Apply All Features", priority = 0)]
-    public static void ApplyAll() => Write("all features", so => Food(so) & Life(so) & Biosphere(so) & Buildings(so) & Budding(so) & Balance(so));
+    [MenuItem(AllMenu, priority = 0)]
+    public static void InitializeAllContent() => InitializeContent(true);
 
-    [MenuItem(Root + "Apply Food And Healing", priority = 20)]
-    public static void ApplyFood() => Write("food and healing", Food);
+    [MenuItem(WorldMenu, priority = 12)]
+    public static void InitializeWorldObjects() => InitializeContent(false);
 
-    [MenuItem(Root + "Apply Life Density And Speed", priority = 21)]
-    public static void ApplyLife() => Write("life density and speed", Life);
+    [MenuItem(BiosphereMenu, priority = 10)]
+    public static void InitializeBiosphere() => Write("biosphere species and trees", Biosphere);
 
-    [MenuItem(Root + "Apply Closed Biosphere", priority = 24)]
-    public static void ApplyBiosphere() => Write("closed biosphere", Biosphere);
+    private static void InitializeContent(bool all)
+    {
+        if (AssetDatabase.LoadAssetAtPath<SimulationRules>(RulesPath) == null)
+        {
+            Debug.LogError($"{Tag} the asset is missing at {RulesPath}");
+            return;
+        }
+        string scope = all ? "world objects, founder buildings and biosphere species" : "world objects";
+        if (!Application.isBatchMode && !EditorUtility.DisplayDialog("Initialize " + scope,
+            "This regenerates assets, removes obsolete loose rocks and saves project changes. There is no batch Undo.",
+            "Initialize", "Cancel")) return;
 
-    [MenuItem(Root + "Enable Buildings", priority = 22)]
-    public static void ApplyBuildings() => Write("buildings", Buildings);
+        // Existing generators report failures via Debug.LogError and return void.
+        bool failed = false;
+        void Observe(string message, string stack, LogType type)
+        {
+            if (type == LogType.Error || type == LogType.Exception || type == LogType.Assert) failed = true;
+        }
 
-    [MenuItem(Root + "Enable Budding", priority = 23)]
-    public static void ApplyBudding() => Write("budding", Budding);
-
-    // Forests that outlive the beetles: slow gnawing, rare founders, a lethal strain, and grown trees that seed saplings.
-    [MenuItem(Root + "Apply Living Forest", priority = 26)]
-    public static void ApplyBalance() => Write("living forest", Balance);
-
-    [MenuItem(Root + "Enable Stress And Social Relief", priority = 40)]
-    public static void ApplyStress() => Write("stress and social relief", Stress);
+        Application.logMessageReceived += Observe;
+        try
+        {
+            Action[] steps =
+            {
+                RemainsMenu.Build, SolidBlockTool.Create, RocksMenu.Create, BranchMenu.Create,
+                CraftMenu.Create, StoneToolsMenu.Create, RadioMenu.Create, SlotMachineMenu.Create,
+                TradeHubMenu.Create, StructurePresetsMenu.CreateOrUpdate, TransitAssetsMenu.Create,
+            };
+            foreach (Action step in steps)
+            {
+                step();
+                if (failed) return;
+            }
+            if (!all) return;
+            FounderBuildingTemplatesMenu.CreateOrUpdate();
+            if (!failed) InitializeBiosphere();
+        }
+        finally { Application.logMessageReceived -= Observe; }
+    }
 
     private static bool Food(SerializedObject so)
         => Set(so, "baseMaxHealth", 300f) & Set(so, "starvationDamage", 3f);
 
     private static bool Life(SerializedObject so)
-        => Set(so, "biosphereEnabled", true) & Set(so, "biosphereViewEnabled", true)
-         & Set(so, "crittersEnabled", true) & Set(so, "critterViewEnabled", true)
-         & Set(so, "biosphereMaxCellsPerChunk", 1024) & Set(so, "biosphereViewMaxInstances", 60000)
+        => Set(so, "biosphereMaxCellsPerChunk", 1024) & Set(so, "biosphereViewMaxInstances", 60000)
          & Set(so, "biosphereReseedRareBias", 0f) & Set(so, "biosphereTimeScale", 4f)
          & Set(so, "critterLegMaxCells", 8);
 
-    // Soil returns, critters that can breed, cell genomes with spores and the food web. The cell species list is replaced by the code defaults;
-    // missing critter species are appended. Trees are marked as wood on their ObjectInfo.
+    // Replace cell species, append missing critter species and preserve tuned cell type values except bond pull.
     private static bool Biosphere(SerializedObject so)
     {
         var rules = (SimulationRules)so.targetObject;
         var defaults = ScriptableObject.CreateInstance<SimulationRules>();
         try
         {
-            var from = new SerializedObject(defaults);
+            using var from = new SerializedObject(defaults);
             if (!SimulationRules.TryAppendSpecies(rules.CritterSpecies, defaults.CritterSpecies, out var species, out string error))
             {
                 Debug.LogError($"{Tag} critterSpecies: {error}; nothing is written");
                 return false;
             }
 
-            so.CopyFromSerializedProperty(from.FindProperty("cellSpecies"));
-            bool set = Set(so, "soilReturnFraction", 0.5f) & Set(so, "soilPerDepletion", 200f)
-                     & Set(so, "critterEnergyPerSize", 80f);
-            set &= CopyDefaults(so, from, FoodWebFields);
             SerializedProperty list = Find(so, "critterSpecies");
-            if (!set || list == null || !MarkWood()) return false;
+            if (list == null || !CellBodies(so, from, defaults) || !MarkWood() || !SeedTrees()) return false;
 
             for (int i = list.arraySize; i < species.Length; i++)
             {
@@ -141,9 +163,6 @@ public static class SimulationRulesMenu
     }
 
     // The trees of the project are wood; the folder Dead holds dead trees and stumps. At runtime only ObjectInfo.WoodKind is read.
-    [MenuItem(Root + "Mark Wood Objects", priority = 25)]
-    private static void MarkWoodMenu() => MarkWood();
-
     private static bool MarkWood()
     {
         string[] guids = AssetDatabase.FindAssets("t:ObjectInfo", new[] { TreeFolder });
@@ -166,25 +185,10 @@ public static class SimulationRulesMenu
         return true;
     }
 
-    private static bool Buildings(SerializedObject so)
-    {
-        FounderBuildingTemplatesMenu.ListIn(so);
-        return Set(so, "buildingsEnabled", true) & Set(so, "sheltersEnabled", true);
-    }
-
-    private static bool Budding(SerializedObject so) => Set(so, "buddingEnabled", true);
-
-    private static bool Balance(SerializedObject so)
-    {
-        var defaults = ScriptableObject.CreateInstance<SimulationRules>();
-        try { return CopyDefaults(so, new SerializedObject(defaults), BalanceFields) && CellBodies(so, defaults) && SeedTrees(); }
-        finally { UnityEngine.Object.DestroyImmediate(defaults); }
-    }
-
     // The cell species of the code hold the Adhere genes; of the cell types only the pull of a bond is written, the tuned rest stays.
-    private static bool CellBodies(SerializedObject so, SimulationRules defaults)
+    private static bool CellBodies(SerializedObject so, SerializedObject from, SimulationRules defaults)
     {
-        so.CopyFromSerializedProperty(new SerializedObject(defaults).FindProperty("cellSpecies"));
+        so.CopyFromSerializedProperty(from.FindProperty("cellSpecies"));
         SerializedProperty types = Find(so, "biosphereCellTypes");
         if (types == null) return false;
         for (int i = 0; i < math.min(types.arraySize, defaults.BiosphereCellTypes.Length); i++)
@@ -249,7 +253,7 @@ public static class SimulationRulesMenu
             return;
         }
 
-        var so = new SerializedObject(rules);
+        using var so = new SerializedObject(rules);
         if (!apply(so)) return;
         so.ApplyModifiedProperties();
         EditorUtility.SetDirty(rules);

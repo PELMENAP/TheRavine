@@ -7,7 +7,7 @@ using TheRavine.ObjectControl;
 [Category("Assets")]
 public class BranchAssetTests
 {
-    private const string MenuPath = "Tools/Ravine/World/Create Branches";
+    private const string MenuPath = "Tools/TheRavine/Setup/World Objects/Create Branches";
     private const string ObjectPath = "Assets/Scripts/ObjectSystem/ObjectInfo/Environment/Branch.asset";
     private const string TreeFolder = "Assets/Scripts/ObjectSystem/ObjectInfo/Tree";
     private const string ProfileFolder = "Assets/Scripts/ObjectSystem/Map/WorldGeneration/ObjectGenerator/SpawnProfiles";

@@ -76,7 +76,7 @@ Tests: `Assets/Tests/EditMode/` — `GrassLodBandsTests`.
 
 ## Stumps, fallen trunks, meat and saplings
 
-- `Assets/Scripts/Editor/RemainsMenu.cs`, menu Tools/Ravine/World/Build Stumps, Logs, Meat and Saplings:
+- `Assets/Scripts/Editor/RemainsMenu.cs`, menu Tools/TheRavine/Setup/World Objects/Build Stumps, Logs, Meat and Saplings:
   bakes meshes and materials and puts them on the stump, dead tree, sapling and corpse prefabs.
 - Shapes come from `Assets/Scripts/Editor/RemainsMeshBuilder.cs`: four variants per trunk, stump and sapling, three cuts of meat, three Mesh LOD levels in one mesh, one submesh and one material each.
 - Vertex colour is the tint, its alpha the weight of the bark texture; shader `Assets/Shaders/Objects/Remains.shader`.

@@ -5,7 +5,7 @@ public static class SkillAtlasMenu
 {
     private const string AssetPath = "Assets/Scripts/EntitySystem/AI/SkillAtlas.asset";
 
-    [MenuItem("Tools/Ravine/Skills/Build Atlas")]
+    [MenuItem("Tools/TheRavine/Setup/Skills/Build Atlas")]
     public static void Build() => Rebuild(true);
 
     [InitializeOnLoadMethod]

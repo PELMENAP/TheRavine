@@ -11,7 +11,7 @@ public static class EmberTool
     public const string MaterialPath = ThingTool.MaterialFolder + "/" + ItemId + ".mat";
     public const string ItemPath = "Assets/Scripts/ScriptableData/Item/ItemInfo/Environment/" + ItemId + ".asset";
     public const string ObjectPath = ItemPipelineValidator.DefaultInfoFolder + "/Environment/" + ItemId + ".asset";
-    public const string MenuPath = "Tools/Ravine/Dev/Create Ember";
+    public const string MenuPath = "Tools/TheRavine/Development/Create Ember";
 
     private const string Tag = "[Ember]";
     private const float ViewSize = 0.3f;

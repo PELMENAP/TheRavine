@@ -13,7 +13,7 @@ public class SolidBlockAssetTests
     private const string RegistryPath = "Assets/Scripts/ObjectSystem/ObjectInfoRegistry.asset";
     private const string ItemDatabasePath = "Assets/Scripts/ScriptableData/Item/BaseData.asset";
     private const string GeneratorPath = "Assets/Prefabs/MainPrefabs/World/MapGenerator.prefab";
-    private const string MenuPath = "Tools/Ravine/Dev/Create Test Block";
+    private const string MenuPath = "Tools/TheRavine/Development/Create Test Block";
     private const string ItemId = "SolidBlock";
     private const string ObjectFolder = "Assets/Scripts/ObjectSystem/ObjectInfo/Environment";
     private static readonly string[] BlockSizes = { "SolidBlock", "SolidBlock2x1x1", "SolidBlock2x2x2" };

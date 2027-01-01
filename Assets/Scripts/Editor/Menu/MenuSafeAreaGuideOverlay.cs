@@ -26,7 +26,7 @@ namespace TheRavine.MenuEditor
             SceneView.duringSceneGui += OnSceneGui;
         }
 
-        [MenuItem("Tools/Ravine/Menu/Toggle Safe Area Guide")]
+        [MenuItem("Tools/TheRavine/UI/Menu/Toggle Safe Area Guide")]
         public static void ToggleGuide()
         {
             enabled = !enabled;
@@ -35,7 +35,7 @@ namespace TheRavine.MenuEditor
             Debug.Log($"[MenuSafeAreaGuide] Overlay {(enabled ? "enabled" : "disabled")}.");
         }
 
-        [MenuItem("Tools/Ravine/Menu/Toggle World Panel Safe Area")]
+        [MenuItem("Tools/TheRavine/UI/Menu/Toggle World Panel Safe Area")]
         public static void ToggleWorldPanel()
         {
             showWorldPanel = !showWorldPanel;
