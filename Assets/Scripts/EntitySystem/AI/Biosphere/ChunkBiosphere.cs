@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using Unity.Collections;
 using Unity.Collections.LowLevel.Unsafe;
 using Unity.Jobs;
@@ -21,6 +22,10 @@ namespace TheRavine.EntitySystem.Biosphere
         public readonly int Capacity;
         public readonly int FieldShift;
         public NativeArray<int>   Pos;
+        public NativeArray<float> Structure;
+        public NativeArray<float> Detritus;
+        public NativeArray<uint> Lineage;
+        public NativeArray<int> Generation;
         public NativeArray<float> Energy;
         public NativeArray<float> Timer;
         public NativeArray<float> FruitTimer;
@@ -88,6 +93,10 @@ namespace TheRavine.EntitySystem.Biosphere
             int reach = math.max(p.FarTicks, 1);
             int substances = view.Substances;
             Pos        = new NativeArray<int>(Capacity, Allocator.Persistent);
+            Structure = new NativeArray<float>(Capacity, Allocator.Persistent);
+            Detritus = new NativeArray<float>(p.FieldSide * p.FieldSide, Allocator.Persistent);
+            Lineage = new NativeArray<uint>(Capacity, Allocator.Persistent);
+            Generation = new NativeArray<int>(Capacity, Allocator.Persistent);
             Energy     = new NativeArray<float>(Capacity, Allocator.Persistent);
             Timer      = new NativeArray<float>(Capacity, Allocator.Persistent);
             FruitTimer = new NativeArray<float>(Capacity, Allocator.Persistent);
@@ -121,6 +130,96 @@ namespace TheRavine.EntitySystem.Biosphere
             return _programs.Code[ProgramOffsets[cell] + slot].With(Parameters[cell * CellProgram.GenomeSize + slot]);
         }
 
+        // Cold path. Program offsets belong to a session, so store the expressed genome.
+        internal byte[] CaptureCells()
+        {
+            CompletePending();
+            using var stream = new MemoryStream();
+            using var w = new BinaryWriter(stream);
+            w.Write(Field.Side);
+            w.Write(Field.Channels);
+            w.Write(Field.Substances);
+            w.Write(ReseedBudget);
+            w.Write(CellCount);
+            var field = Field.Current;
+            for (int j = 0; j < field.Length; j++) w.Write(field[j]);
+            for (int j = 0; j < Detritus.Length; j++) w.Write(Detritus[j]);
+            for (int i = 0; i < CellCount; i++)
+            {
+                w.Write(Pos[i]); w.Write(Species[i]); w.Write(Type[i]); w.Write(Bond[i]);
+                w.Write(Lineage[i]); w.Write(Generation[i]);
+                w.Write(Energy[i]); w.Write(Structure[i]); w.Write(Timer[i]); w.Write(FruitTimer[i]);
+                for (int j = 0; j < Field.Substances; j++) w.Write(Content[i * Field.Substances + j]);
+                for (int g = 0; g < CellProgram.GenomeSize; g++)
+                {
+                    var gene = GeneAt(i, g);
+                    w.Write((byte)gene.sensor); w.Write((byte)gene.compare); w.Write((byte)gene.action);
+                    w.Write(gene.arg); w.Write(gene.threshold); w.Write(gene.rate);
+                }
+            }
+            return stream.ToArray();
+        }
+
+        private static float ReadAmount(BinaryReader reader, bool signed = false)
+        {
+            float value = reader.ReadSingle();
+            if (!math.isfinite(value) || (!signed && value < 0f)) throw new InvalidDataException("Invalid cell value");
+            return value;
+        }
+
+        internal void RestoreCells(byte[] data, int species, int types)
+        {
+            using var stream = new MemoryStream(data, false);
+            using var r = new BinaryReader(stream);
+            if (r.ReadInt32() != Field.Side || r.ReadInt32() != Field.Channels || r.ReadInt32() != Field.Substances)
+                throw new InvalidDataException("Incompatible cell field");
+            ReseedBudget = ReadAmount(r);
+            int n = r.ReadInt32();
+            if ((uint)n > (uint)Capacity) throw new InvalidDataException("Invalid cell count");
+            var field = Field.Current;
+            for (int j = 0; j < field.Length; j++) field[j] = ReadAmount(r);
+            float stock = 0f;
+            for (int j = 0; j < Detritus.Length; j++)
+            {
+                Detritus[j] = ReadAmount(r);
+                stock += Detritus[j];
+            }
+            Sums[CellTally.Detritus] = stock;
+            for (int i = 0; i < n; i++)
+            {
+                int pos = r.ReadInt32(), kind = r.ReadInt32(), type = r.ReadInt32();
+                if ((uint)pos >= CellTickJob.ChunkCells || Occupancy[pos] != 0 ||
+                    (uint)kind >= (uint)species || (uint)type >= (uint)types)
+                    throw new InvalidDataException("Invalid cell");
+                Pos[i] = pos; Species[i] = kind; Type[i] = type; Bond[i] = r.ReadInt32();
+                Occupancy[pos] = (short)(i + 1);
+                Lineage[i] = r.ReadUInt32(); Generation[i] = r.ReadInt32();
+                if (Generation[i] < 0) throw new InvalidDataException("Invalid cell generation");
+                Energy[i] = ReadAmount(r); Structure[i] = ReadAmount(r);
+                Timer[i] = ReadAmount(r); FruitTimer[i] = ReadAmount(r);
+                stock += Energy[i] + Structure[i];
+                Counters[CellTally.SpeciesBase + kind]++;
+                for (int j = 0; j < Field.Substances; j++) Content[i * Field.Substances + j] = ReadAmount(r);
+                for (int g = 0; g < CellProgram.GenomeSize; g++)
+                {
+                    var gene = new CellGene
+                    {
+                        sensor = (GeneSensor)r.ReadByte(), compare = (GeneCompare)r.ReadByte(), action = (GeneAction)r.ReadByte(),
+                        arg = r.ReadInt32(), threshold = ReadAmount(r, true), rate = ReadAmount(r, true)
+                    };
+                    if ((uint)gene.sensor > (uint)GeneSensor.Detritus || (uint)gene.compare > (uint)GeneCompare.Below ||
+                        (uint)gene.action > (uint)GeneAction.Orient) throw new InvalidDataException("Invalid cell instruction");
+                    SeedGenes[g] = gene;
+                    Parameters[i * CellProgram.GenomeSize + g] = new GeneParameters(gene);
+                }
+                ProgramOffsets[i] = _programs.Intern(SeedGenes, 0);
+            }
+            if (!math.isfinite(stock) || stream.Position != stream.Length) throw new InvalidDataException("Invalid cell stock");
+            Counters[CellTally.Count] = n;
+            Sums[CellTally.Energy] = stock;
+            RebuildCellRows();
+        }
+
         public void RebuildCellRows()
         {
             if (CellCount <= 0)
@@ -141,14 +240,14 @@ namespace TheRavine.EntitySystem.Biosphere
             HasCellRows = true;
         }
 
-        public bool QueueSeed(int pos, float energy, int species = 0)
+        public bool QueueSeed(int pos, float energy, int species = 0, bool reseed = false)
         {
             if (SeedCount >= Seeds.Length) return false;
-            Seeds[SeedCount++] = new SeedRequest { Pos = pos, Species = species, Energy = energy };
+            Seeds[SeedCount++] = new SeedRequest { Pos = pos, Species = species, Energy = energy, Reseed = reseed ? (byte)1 : (byte)0 };
             return true;
         }
 
-        public bool QueueCarriedSeed(int pos, float energy, int species, CellGene[] genes, int offset, bool emigrant = false)
+        public bool QueueCarriedSeed(int pos, float energy, int species, CellGene[] genes, int offset, bool emigrant = false, uint lineage = 0, int generation = 0)
         {
             if (SeedCount >= Seeds.Length) return false;
             CompletePending();
@@ -156,7 +255,7 @@ namespace TheRavine.EntitySystem.Biosphere
             int start = k * CellProgram.GenomeSize;
             for (int g = 0; g < CellProgram.GenomeSize; g++) SeedGenes[start + g] = genes[offset + g];
             int program = _programs.Intern(SeedGenes, start);
-            Seeds[k] = new SeedRequest { Pos = pos, Species = species, Energy = energy, Custom = program + 1, Emigrant = emigrant ? 1 : 0 };
+            Seeds[k] = new SeedRequest { Pos = pos, Species = species, Energy = energy, Lineage = lineage, Generation = generation, Custom = program + 1, Emigrant = emigrant ? 1 : 0 };
             return true;
         }
 
@@ -192,6 +291,10 @@ namespace TheRavine.EntitySystem.Biosphere
 
         public unsafe void Bind(ref ChunkSlot slot)
         {
+            slot.Structure = (float*)Structure.GetUnsafePtr();
+            slot.Detritus = (float*)Detritus.GetUnsafePtr();
+            slot.Lineage = (uint*)Lineage.GetUnsafePtr();
+            slot.Generation = (int*)Generation.GetUnsafePtr();
             slot.Pos        = (int*)Pos.GetUnsafePtr();
             slot.Energy     = (float*)Energy.GetUnsafePtr();
             slot.Timer      = (float*)Timer.GetUnsafePtr();
@@ -289,6 +392,10 @@ namespace TheRavine.EntitySystem.Biosphere
             CompletePending();
             if (_single.IsCreated) _single.Dispose();
             Field.Dispose();
+            if (Structure.IsCreated) Structure.Dispose();
+            if (Detritus.IsCreated) Detritus.Dispose();
+            if (Lineage.IsCreated) Lineage.Dispose();
+            if (Generation.IsCreated) Generation.Dispose();
             if (Pos.IsCreated)        Pos.Dispose();
             if (Energy.IsCreated)     Energy.Dispose();
             if (Timer.IsCreated)      Timer.Dispose();

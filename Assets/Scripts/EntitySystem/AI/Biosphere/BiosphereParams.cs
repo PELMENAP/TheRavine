@@ -2,6 +2,9 @@ namespace TheRavine.EntitySystem.Biosphere
 {
     public struct BiosphereParams
     {
+        public bool Selection;
+        public int StreamCache;
+        public float StructureShare;
         public bool  Enabled;
         public int   FieldSide;
         public int   MaxCellsPerChunk;

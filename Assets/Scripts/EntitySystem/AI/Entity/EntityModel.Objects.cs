@@ -154,6 +154,8 @@ public partial class EntityModel
             Train(SkillEvent.Gather);
         }
         Memory?.Collected(at, amount);
+        _pickup = SimulationClock.TimeD;
+        _carryCost = 0f;
         HeldObject = prefab;
         HeldAmount = amount;
         _heldOrigin = cell;
@@ -196,6 +198,9 @@ public partial class EntityModel
         return blocks;
     }
 
+    private double _pickup = double.NaN;
+    private float _carryCost;
+
     public float DepositObject()
     {
         if (!WorldAuthority.IsAuthority || !HasHeldObject || !IsAtNest || _warmth == null || !HeldIsFuel) return 0f;
@@ -203,6 +208,15 @@ public partial class EntityModel
             _objectRegistry.Get(HeldObject).YieldMul * CraftLaw.YieldOf(HeldQuality, CraftChannel.Yield) * Practice.FlameEfficiency);
         if (heat > 0f)
         {
+            if (Ledger.Trips != null && !double.IsNaN(_pickup))
+            {
+                if (Ledger.TripCount == Ledger.Trips.Length) Ledger.TripOverflow++;
+                else Ledger.Trips[Ledger.TripCount++] = new EnergyLedger.Trip
+                {
+                    seconds = (float)(SimulationClock.TimeD - _pickup), x = Position2D.x, z = Position2D.y,
+                    units = HeldAmount, energy = heat, cost = _carryCost
+                };
+            }
             NoteMoved(HeldFrom, Position2D);
             ClearHeldObject();
         }
@@ -494,6 +508,8 @@ public partial class EntityModel
         if (_objectRegistry == null || !(ObjectSensor.IsPortable(_objectRegistry.Get(saved.HeldPrefabId), in item) || ObjectTraits.CanLift(_objectRegistry.Get(saved.HeldPrefabId))
             || _objectRegistry.Get(saved.HeldPrefabId) is { NeedsTool: true } || CraftCatalog.For(_objectRegistry).TryByResult(saved.HeldPrefabId, out _)))
             throw new System.IO.InvalidDataException("Invalid held object in population checkpoint");
+        _pickup = double.NaN;
+        _carryCost = 0f;
         HeldObject = saved.HeldPrefabId;
         HeldAmount = saved.HeldAmount;
         _heldOrigin = saved.HeldOrigin;

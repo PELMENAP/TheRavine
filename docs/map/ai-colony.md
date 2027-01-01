@@ -6,6 +6,7 @@ Tests: `Assets/Tests/EditMode/` — `ColonyRegistryTests`, `AgentSnapshotCodecTe
 ## Population checkpoints
 
 - World authority captures live agents from motion slots and skips pending deaths. Colony IDs identify codex authors and optional brain files.
+- Version 18 adds fuel reserves, wild founding and bounded cell records to version 17 settlements. See [biosphere](biosphere.md).
 - Version 16 adds directed experience to version 15 regions, landmarks and failures (`docs/map/spatial.md`). Without spatial records the writer keeps version 14.
 - Population version 14 stores `BrainSlot` (`short`, `-1` for v7–v13) and `Stage` (`byte`, `0` for v7–v13) per colony so each colony keeps its assigned `SharedBrainPool` slot and development stage.
 - Population version 13 stores colony and agent ID high-water marks, experiment arm, learning genome, nest location, food, hunger and leader.

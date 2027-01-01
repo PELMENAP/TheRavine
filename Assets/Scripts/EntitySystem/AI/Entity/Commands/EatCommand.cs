@@ -15,6 +15,8 @@ public class EatCommand : EntityCommand
     private double _end;
     private float  _toxicity;
     private float  _dose;
+    private bool _credited;
+    private long _waitingCell;
     private float  _yield;
 
     public EatCommand(EntityModel model) : base(model) { }
@@ -24,7 +26,11 @@ public class EatCommand : EntityCommand
     protected override EntityCommandStatus OnBegin()
     {
         var r = SimulationRules.Active;
+        model.Ledger.Flows.Attempts++;
         model.Motor.Stop();
+        _credited = false;
+        _portion = _eaten = 0f;
+        _phase = Phase.Eating;
         _dose = 0f;
 
         if (model.Carrying > 0f)
@@ -75,8 +81,6 @@ public class EatCommand : EntityCommand
             _start    = SimulationClock.TimeD;
             _end      = _start + math.max(r.EatSecondsPerEnergy * 4f / math.max(model.CasteMods.EatSpeed, 1e-3f), 0.2f);
             WorldContactAudio.SubmitAct(SoundCue.Eat, model.Motor.Position());
-            model.RegisterFitnessEvent(EntityModel.FitnessEvent.FoodEaten);
-            model.Brain.Context.GoalFoodEaten++;
             return EntityCommandStatus.Running;
         }
         double now = SimulationClock.TimeD;
@@ -106,6 +110,7 @@ public class EatCommand : EntityCommand
 
         if (claim.Pending)
         {
+            _waitingCell = cell;
             _phase = Phase.Waiting;
             _end   = HoldUntil(r.LargeFoodWindow);
             model.ConsumeReceivedFood();
@@ -146,12 +151,10 @@ public class EatCommand : EntityCommand
         _end      = _start + math.max(r.EatSecondsPerEnergy * portion / math.max(model.CasteMods.EatSpeed, 1e-3f), 1e-3f);
         WorldContactAudio.SubmitAct(SoundCue.Eat, model.Motor.Position());
 
-        model.RegisterFitnessEvent(EntityModel.FitnessEvent.FoodEaten);
-        model.Brain.Context.GoalFoodEaten++;
         float2 here = model.Position2D;
         if (kind == FoodKind.Meat && !model.Points.HasPointNear(in here, SimulationRules.Frame.PoiVisitRadius))
             model.Points.TryRemember(in here, r.RememberPointMinSpacing);
-        model.Points.CreditEnergy(in here, portion);
+        model.MealPending = portion;
         return EntityCommandStatus.Running;
     }
 
@@ -161,11 +164,11 @@ public class EatCommand : EntityCommand
         {
             if (model.ConsumeReceivedFood())
             {
-                model.RegisterFitnessEvent(EntityModel.FitnessEvent.FoodEaten);
-                model.Brain.Context.GoalFoodEaten++;
                 return Complete();
             }
-            return Elapsed(_end) ? Fail(ColonyStats.EatFail.LargeNoPartner) : EntityCommandStatus.Running;
+            if (!Elapsed(_end)) return EntityCommandStatus.Running;
+            model.FoodIndex?.CancelMeal(_waitingCell, model);
+            return Fail(ColonyStats.EatFail.LargeNoPartner);
         }
 
         Deliver();
@@ -178,7 +181,7 @@ public class EatCommand : EntityCommand
     private void Poison()
     {
         float harm = (_toxicity > 0f ? SimulationRules.Active.ToxicDamage : 0f) + CreatureCore.ToxinCost(_dose, in SimulationRules.Frame);
-        _dose = 0f;
+        _dose = _toxicity = 0f;
         if (harm > 0f) model.TakeDamage(harm, null, DeathCause.Toxic);
     }
 
@@ -188,19 +191,14 @@ public class EatCommand : EntityCommand
         float frac  = span > 0d ? (float)math.saturate((SimulationClock.TimeD - _start) / span) : 1f;
         float due   = _portion * frac - _eaten;
         if (due <= 0f) return;
-        model.IngestFood(due, _yield);
-        model.Colony?.Stats.RecordFoodEaten(due);
-        _eaten += due;
-    }
-
-    private bool Finish()
-    {
-        float due = _portion - _eaten;
-        if (due <= 0f) return false;
-        model.IngestFood(due, _yield);
-        model.Colony?.Stats.RecordFoodEaten(due);
-        _eaten = _portion;
-        return true;
+        float taken = model.IngestFood(due, _yield);
+        _eaten = frac >= 1f ? _portion : _eaten + due;
+        model.MealPending = math.max(0f, _portion - _eaten);
+        if (taken > 0f)
+        {
+            model.CreditMeal(taken, !_credited);
+            _credited = true;
+        }
     }
 
     private EntityCommandStatus Fail(ColonyStats.EatFail reason)
@@ -217,7 +215,15 @@ public class EatCommand : EntityCommand
 
     protected override void OnCancel()
     {
-        if (_phase == Phase.Eating && Finish() && !model.IsDisposed && !model.IsDeathPending) Poison();
+        if (_phase == Phase.Waiting) model.FoodIndex?.CancelMeal(_waitingCell, model);
+        float remainder = model.MealPending;
+        model.MealPending = 0f;
+        if (remainder > 0f)
+        {
+            model.Ledger.Flows.CancelledFood += remainder;
+            model.ReturnFood(model.Position2D, remainder);
+        }
+        if (_eaten > 0f && !model.IsDisposed && !model.IsDeathPending) Poison();
         _portion = 0f;
         _eaten   = 0f;
     }

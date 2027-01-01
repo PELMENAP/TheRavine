@@ -42,6 +42,13 @@ The flocking of agents (not birds) is `BoidSystem` in `Assets/Scripts/EntitySyst
 
 ## Birds
 
+`BoidsBehaviour` plays launch audio for all takeoffs and sends danger reports for panic launches.
+When `birdEcology` is enabled, `ColonyFood.TickBirds` updates a separate bounded population in simulation time.
+It uses the food index, critter strikes and carried seed path independently of the observer.
+`birdDispersal` enables germination. The comparison arm returns carried seed energy to soil.
+`wildBirths` enables the shared birth rule and parental transfer after one external introduction.
+
+
 - State is SoA `NativeArray` indexed by bird; birds of a flock occupy a contiguous range. The population is fixed: no removal.
 - Per frame, completed in `LateUpdate`: `BirdSlotJob` → `BirdGridJob` → `AccelerationJob` → `MoveJob`.
 - `BirdSlotJob`: frees perch slots and plans a flock's landing. `BirdGridJob`: counting-sort hash grid.

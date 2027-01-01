@@ -52,7 +52,7 @@ public static class CreatureCore
 
     public static float ReadWarmth(WarmthField warmth, MapGenerator map, ChunkFoodIndex foodIndex, float2 position, in SimulationRules.RulesFrame r)
     {
-        float stored = warmth != null ? warmth.Read(warmth.Index(position)) : 0f;
+        float stored = warmth != null ? warmth.Read(warmth.Find(position)) : 0f;
         return math.max(0f, stored + AmbientWarmth(map, foodIndex, position, in r));
     }
 
@@ -385,11 +385,15 @@ public static class CreatureCore
     {
         float heat = amount * r.ObjectFuelHeatPerUnit * yieldMul;
         if (warmth == null || !(heat > 0f) || !math.isfinite(heat)) return 0f;
-        warmth.Add(warmth.Index(position), heat);
+        int cell = warmth.Index(position);
+        if (cell < 0) return 0f;
+        if (r.FuelBurnPerSecond > 0f) warmth.Store(cell, heat);
+        else warmth.AddFuel(cell, heat);
         if (ledger != null)
         {
+            ledger.Flows.FuelUnits += amount;
             ledger.Flows.FuelHeat += heat;
-            ledger.Flows.WarmthEmit += heat;
+            if (r.FuelBurnPerSecond <= 0f) ledger.Flows.WarmthEmit += heat;
         }
         return heat;
     }
@@ -441,7 +445,7 @@ public static class CreatureCore
         float here = warm ? warmth.Read(cell) : 0f;
         Metabolize(stats, mortality, dt, movementEnergy, metabolismMultiplier, basalMul, in r, here,
             out metabolismCredit, out basalSpent, out moveSpent, out starvationReturned, out clampGain, out warmthDrawn, out warmthEmitted);
-        if (warm) warmth.Add(cell, warmthEmitted - warmthDrawn);
+        if (warm) warmth.Exchange(cell, warmthDrawn, warmthEmitted, metabolismMultiplier);
     }
 
     public static void Metabolize(StatsComponent stats, MortalityComponent mortality, float dt, float movementEnergy,

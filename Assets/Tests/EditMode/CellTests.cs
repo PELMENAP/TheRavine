@@ -128,6 +128,81 @@ public class CellTests
         => new CellGene { sensor = sensor, compare = compare, threshold = threshold, action = action, arg = arg, rate = rate };
 
     [Test]
+    public void SelectionIgnoresStorageOrderAndRestoresResources()
+    {
+        BuildSingle(new CellGene[CellProgram.GenomeSize]);
+        _p.Selection = true;
+        _p.SoilUptake = 10f;
+        _p.UptakeRate = 1f;
+        _p.BasalDrain = 0f;
+        _p.EnergyMax = 50f;
+        using var reverse = new ChunkBiosphere(0, in _p, in _view);
+        reverse.FillLand(1);
+        _chunk.QueueSeed(1, 4f);
+        _chunk.QueueSeed(2, 8f);
+        reverse.QueueSeed(2, 8f);
+        reverse.QueueSeed(1, 4f);
+        _chunk.Detritus[0] = reverse.Detritus[0] = 4f;
+        reverse.Schedule(in _view, in _p, _founder, 1f, 1f, _seed, default).Complete();
+        Run(1f, 1f);
+        for (int i = 1; i <= 2; i++)
+            Assert.AreEqual(reverse.Energy[reverse.Occupancy[i] - 1], _chunk.Energy[_chunk.Occupancy[i] - 1], 1e-5f);
+        _chunk.Detritus[0] += 3f;
+        Run(0.01f);
+        byte[] record = _chunk.CaptureCells();
+        using var restored = new ChunkBiosphere(0, in _p, in _view);
+        restored.RestoreCells(record, 1, _view.Types.Length);
+        Assert.AreEqual(_chunk.EnergyStock, restored.EnergyStock, 1e-4f);
+        Assert.AreEqual(_chunk.Lineage[0], restored.Lineage[0]);
+        Assert.AreEqual(_chunk.Detritus[0], restored.Detritus[0]);
+        Assert.AreEqual(_chunk.GeneAt(0, 0).rate, restored.GeneAt(0, 0).rate);
+    }
+
+    [Test]
+    public void StarvedStructureBecomesLocalDetritusOnce()
+    {
+        BuildSingle(new CellGene[CellProgram.GenomeSize]);
+        _p.Selection = true;
+        _p.StructureShare = 0.25f;
+        _p.BasalDrain = 100f;
+        _p.SoilUptake = 0f;
+        _chunk.QueueSeed(0, 4f);
+        Run(1f);
+        Assert.AreEqual(0, _chunk.CellCount);
+        Assert.AreEqual(0, _chunk.Occupancy[0]);
+        Assert.AreEqual(1f, _chunk.Detritus[0], 1e-5f);
+        Run(1f);
+        Assert.AreEqual(1f, _chunk.EnergyStock, 1e-5f);
+        Assert.AreEqual(0, _chunk.CellCount);
+    }
+
+    [Test]
+    public void PolarBondedDetritivoreGrowsAlongOneAxis()
+    {
+        Build(new CellGene { sensor = GeneSensor.Always, action = GeneAction.Adhere, rate = 1f },
+              new CellGene { sensor = GeneSensor.Always, action = GeneAction.Orient, rate = 1f, arg = 4 },
+              new CellGene { sensor = GeneSensor.Detritus, action = GeneAction.Divide });
+        _p.Selection = true;
+        _p.MutationChance = 0f;
+        _p.DivideEnergy = 4f;
+        _p.DivideCost = 1f;
+        _p.DivideChildShare = 0.5f;
+        _p.UptakeRate = 1f;
+        _p.EnergyMax = 30f;
+        _chunk.Detritus[0] = 200f;
+        _chunk.QueueSeed(0, 10f);
+        Run(1f);
+        Assert.AreEqual(2, _chunk.CellCount);
+        Run(1f);
+        Assert.AreEqual(3, _chunk.CellCount);
+        Assert.AreEqual(2, _chunk.Pos[2]);
+        Assert.AreEqual(2, _chunk.Generation[2]);
+        Assert.AreEqual(_chunk.Lineage[0], _chunk.Lineage[2]);
+        Assert.Greater(CellBond.Between(_chunk.Bond[0], _chunk.Bond[1]), 0f);
+        Assert.Less(_chunk.Detritus[0], 200f);
+    }
+
+    [Test]
     public void GenomeStepIsDeterministicForTheSameInputState()
     {
         var genes = Genes(

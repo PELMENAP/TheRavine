@@ -18,37 +18,37 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Core/ServiceLocator` | 3 | 400 |
 | `Assets/Scripts/Core/Settings` | 10 | 1748 |
 | `Assets/Scripts/Core/Settings/GameSettings` | 2 | 142 |
-| `Assets/Scripts/Core/Settings/WorldData` | 18 | 2431 |
+| `Assets/Scripts/Core/Settings/WorldData` | 18 | 2488 |
 | `Assets/Scripts/Core/Settings/WorldSettings` | 2 | 180 |
 | `Assets/Scripts/Core/Storage` | 7 | 1058 |
 | `Assets/Scripts/Core/Utilities` | 10 | 973 |
 | `Assets/Scripts/DialogueSystem` | 2 | 38 |
-| `Assets/Scripts/Editor` | 51 | 9870 |
+| `Assets/Scripts/Editor` | 51 | 9969 |
 | `Assets/Scripts/Editor/Menu` | 7 | 2762 |
 | `Assets/Scripts/EntitySystem` | 10 | 1449 |
-| `Assets/Scripts/EntitySystem/AI` | 19 | 4608 |
-| `Assets/Scripts/EntitySystem/AI/Biosphere` | 19 | 3826 |
+| `Assets/Scripts/EntitySystem/AI` | 19 | 4625 |
+| `Assets/Scripts/EntitySystem/AI/Biosphere` | 19 | 4153 |
 | `Assets/Scripts/EntitySystem/AI/Buildings` | 9 | 899 |
 | `Assets/Scripts/EntitySystem/AI/Caste` | 1 | 39 |
 | `Assets/Scripts/EntitySystem/AI/Codex` | 12 | 1281 |
-| `Assets/Scripts/EntitySystem/AI/Colony` | 18 | 2552 |
+| `Assets/Scripts/EntitySystem/AI/Colony` | 18 | 2659 |
 | `Assets/Scripts/EntitySystem/AI/Craft` | 9 | 814 |
 | `Assets/Scripts/EntitySystem/AI/Critters` | 16 | 3899 |
-| `Assets/Scripts/EntitySystem/AI/Debug` | 26 | 6051 |
+| `Assets/Scripts/EntitySystem/AI/Debug` | 26 | 6101 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron` | 5 | 1180 |
-| `Assets/Scripts/EntitySystem/AI/Entity` | 38 | 5725 |
-| `Assets/Scripts/EntitySystem/AI/Entity/Commands` | 16 | 2252 |
-| `Assets/Scripts/EntitySystem/AI/Entity/Components` | 9 | 796 |
+| `Assets/Scripts/EntitySystem/AI/Entity` | 38 | 5794 |
+| `Assets/Scripts/EntitySystem/AI/Entity/Commands` | 16 | 2258 |
+| `Assets/Scripts/EntitySystem/AI/Entity/Components` | 9 | 803 |
 | `Assets/Scripts/EntitySystem/AI/Flock` | 2 | 258 |
-| `Assets/Scripts/EntitySystem/AI/Instinct` | 1 | 632 |
+| `Assets/Scripts/EntitySystem/AI/Instinct` | 1 | 637 |
 | `Assets/Scripts/EntitySystem/AI/Knowledge` | 3 | 629 |
 | `Assets/Scripts/EntitySystem/AI/LSTM` | 2 | 257 |
 | `Assets/Scripts/EntitySystem/AI/Lineage` | 3 | 239 |
 | `Assets/Scripts/EntitySystem/AI/Nest` | 4 | 542 |
-| `Assets/Scripts/EntitySystem/AI/Perception` | 26 | 5837 |
+| `Assets/Scripts/EntitySystem/AI/Perception` | 26 | 5975 |
 | `Assets/Scripts/EntitySystem/AI/Plans` | 3 | 814 |
-| `Assets/Scripts/EntitySystem/AI/Population` | 23 | 3975 |
-| `Assets/Scripts/EntitySystem/AI/Rules` | 31 | 6923 |
+| `Assets/Scripts/EntitySystem/AI/Population` | 23 | 4105 |
+| `Assets/Scripts/EntitySystem/AI/Rules` | 31 | 6986 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI` | 27 | 4126 |
 | `Assets/Scripts/EntitySystem/AI/Skills` | 24 | 2824 |
 | `Assets/Scripts/EntitySystem/AI/Social` | 2 | 302 |
@@ -61,12 +61,12 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/Entities/Mimic/Scripts` | 10 | 1027 |
 | `Assets/Scripts/EntitySystem/Entities/Mob` | 4 | 394 |
 | `Assets/Scripts/EntitySystem/Entities/Player` | 38 | 7117 |
-| `Assets/Scripts/EntitySystem/Entities/Player/Components` | 32 | 3244 |
+| `Assets/Scripts/EntitySystem/Entities/Player/Components` | 32 | 3260 |
 | `Assets/Scripts/EntitySystem/Entities/Player/JoystickPack` | 2 | 144 |
 | `Assets/Scripts/EntitySystem/Entities/Player/Mind` | 6 | 198 |
 | `Assets/Scripts/EntitySystem/Info` | 1 | 24 |
 | `Assets/Scripts/EntitySystem/Info/InteractionComponent` | 1 | 8 |
-| `Assets/Scripts/EntitySystem/Job` | 9 | 3425 |
+| `Assets/Scripts/EntitySystem/Job` | 9 | 3426 |
 | `Assets/Scripts/EntitySystem/Virology` | 17 | 2572 |
 | `Assets/Scripts/GameSceneManagerSystem` | 10 | 1855 |
 | `Assets/Scripts/GameSceneManagerSystem/MainSceneManagerSystem` | 2 | 435 |
@@ -137,7 +137,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Slot` | 5 | 857 |
 | `Assets/Scripts/UI/View` | 5 | 425 |
 | `Assets/Scripts/UI/Windows` | 2 | 375 |
-| `Assets/Tests/EditMode` | 284 | 64371 |
+| `Assets/Tests/EditMode` | 284 | 64616 |
 | `Assets/Tests/EditMode/Menu` | 1 | 207 |
 | `Assets/Tests/Performance` | 1 | 56 |
 
@@ -203,7 +203,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | BinaryOpNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 27 |
 | BiomeRelief | struct | `Assets/Scripts/ObjectSystem/Map/Tools/NoiseLayerSettings.cs` | 148 |
 | BiomeSettings | struct | `Assets/Scripts/ObjectSystem/Map/Tools/NoiseLayerSettings.cs` | 222 |
-| BiosphereStepJob | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/ChunkSlot.cs` | 59 |
+| BiosphereStepJob | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/ChunkSlot.cs` | 63 |
 | BirdCanopyStampJob | struct | `Assets/Scripts/EntitySystem/Job/BirdHeightField.cs` | 105 |
 | BirdGrid | struct | `Assets/Scripts/EntitySystem/Job/AccelerationJob.cs` | 10 |
 | BirdGridJob | struct | `Assets/Scripts/EntitySystem/Job/AccelerationJob.cs` | 18 |
@@ -266,11 +266,11 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | CasinoVerb | enum | `Assets/Scripts/EntitySystem/Economy/SlotMachine.cs` | 4 |
 | Caste | enum | `Assets/Scripts/EntitySystem/AI/Entity/EntityTuning.cs` | 4 |
 | CasteModifiers | struct | `Assets/Scripts/EntitySystem/AI/Entity/EntityTuning.cs` | 13 |
-| CellBond | class | `Assets/Scripts/EntitySystem/AI/Biosphere/CellTickJob.cs` | 36 |
-| CellDecision | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/CellGene.cs` | 70 |
-| CellProgram | class | `Assets/Scripts/EntitySystem/AI/Biosphere/CellGene.cs` | 83 |
+| CellBond | class | `Assets/Scripts/EntitySystem/AI/Biosphere/CellTickJob.cs` | 41 |
+| CellDecision | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/CellGene.cs` | 71 |
+| CellProgram | class | `Assets/Scripts/EntitySystem/AI/Biosphere/CellGene.cs` | 86 |
 | CellSense | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/CellGene.cs` | 61 |
-| CellTally | class | `Assets/Scripts/EntitySystem/AI/Biosphere/CellTickJob.cs` | 51 |
+| CellTally | class | `Assets/Scripts/EntitySystem/AI/Biosphere/CellTickJob.cs` | 56 |
 | CellTypeDef | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/ChemistryTable.cs` | 20 |
 | ChargeShape | enum | `Assets/Scripts/EntitySystem/AI/Entity/ChargeCurve.cs` | 6 |
 | ChecksumInteractor | class | `Assets/Scripts/Terminal/Rive/Core/RiveInteractors.cs` | 102 |
@@ -392,7 +392,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | EditFileCommand | class | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 175 |
 | EditorCommand | class | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 140 |
 | EffectModifiers | struct | `Assets/Scripts/EntitySystem/Virology/Ribosome.cs` | 6 |
-| EmigrantRequest | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/CellTickJob.cs` | 17 |
+| EmigrantRequest | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/CellTickJob.cs` | 20 |
 | EmitterOverrides | struct | `Assets/Scripts/ObjectSystem/Particles/ParticlePool.cs` | 10 |
 | EnergyFlows | struct | `Assets/Scripts/EntitySystem/AI/Colony/EnergyLedger.cs` | 1 |
 | EntityCommandStatus | enum | `Assets/Scripts/EntitySystem/AI/SharedAI/BrainDecision.cs` | 4 |
@@ -435,7 +435,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | FrameBottleneck | enum | `Assets/Scripts/EntitySystem/AI/Debug/FrameBottleneckAnalyzer.cs` | 5 |
 | FrameSample | struct | `Assets/Scripts/EntitySystem/AI/Debug/FrameBottleneckAnalyzer.cs` | 10 |
 | FrameWindowStats | struct | `Assets/Scripts/EntitySystem/AI/Debug/FrameBottleneckAnalyzer.cs` | 54 |
-| FruitRequest | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/CellTickJob.cs` | 27 |
+| FruitRequest | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/CellTickJob.cs` | 32 |
 | Frustum6 | struct | `Assets/Scripts/Core/Rendering/FrustumVisibility.cs` | 16 |
 | FrustumTestResult | enum | `Assets/Scripts/Core/Rendering/FrustumVisibility.cs` | 7 |
 | FuelDepositResult | enum | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerFuelDeposit.cs` | 5 |
@@ -506,14 +506,14 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | InfectCommand | class | `Assets/Scripts/Terminal/DebugLifeCommands.cs` | 15 |
 | InputCommand | class | `Assets/Scripts/Terminal/Rive/InteractorCommands.cs` | 66 |
 | InstanceType | enum | `Assets/Scripts/ObjectSystem/ObjectInfo/ObjectInfo.cs` | 273 |
-| InstinctAnswer | struct | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 150 |
+| InstinctAnswer | struct | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 153 |
 | InstinctBits | class | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 7 |
-| InstinctGenes | struct | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 106 |
+| InstinctGenes | struct | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 109 |
 | InstinctInput | struct | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 62 |
-| InstinctJob | struct | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 234 |
-| InstinctOutput | struct | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 159 |
-| InstinctRules | struct | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 178 |
-| InstinctState | struct | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 136 |
+| InstinctJob | struct | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 237 |
+| InstinctOutput | struct | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 162 |
+| InstinctRules | struct | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 181 |
+| InstinctState | struct | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 139 |
 | InteractorListCommand | class | `Assets/Scripts/Terminal/Rive/InteractorCommands.cs` | 6 |
 | InteractorRegistry | class | `Assets/Scripts/Terminal/Rive/Core/RiveInteractors.cs` | 156 |
 | InteractorResetCommand | class | `Assets/Scripts/Terminal/Rive/InteractorCommands.cs` | 36 |

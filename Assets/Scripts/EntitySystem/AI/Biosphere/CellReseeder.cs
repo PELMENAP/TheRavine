@@ -50,7 +50,7 @@ namespace TheRavine.EntitySystem.Biosphere
                 if (!force && !SoilFeeds(chunk, pos)) return true;
 
                 int species = BiosphereSystem.PickSpecies(weights, count, RavineRandom.RangeFloat());
-                if (!chunk.QueueSeed(pos, energies[species], species)) return false;
+                if (!chunk.QueueSeed(pos, energies[species], species, true)) return false;
                 queued = 1;
                 return true;
             }

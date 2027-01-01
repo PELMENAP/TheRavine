@@ -147,3 +147,4 @@ Log columns: `docs/simulation_log.md`. Analysis: `tools/simlog_analyze.py`. Pair
 - Comparison runs take the rules asset with `--set "rules.<field>=<value>"` (`tools/headless_run.sh`, `HeadlessSimulation.ApplyOverrides`); no rules variants are kept. Recipes per topic
   (consent, stress habit, life load, budding, food, pursuit): `docs/simulation_log.md`. Tests: `StressHabitTests`.
 - Log columns: `docs/simulation_log.md`.
+- Ecology matrix, logs and selection: [ecology experiments](../ECOLOGY_EXPERIMENTS.md).

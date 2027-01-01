@@ -23,6 +23,7 @@ Options:
   --wall S            fail a replicate after S wall-clock seconds (default: no limit)
   --set LIST          benchmark overrides "scope.property=value;..." (scope: manager, rules, scenario), applied to
                       the EntityManager, a temporary rules copy and a temporary scenario; never to committed assets
+  --ecology           record metadata and life events with life levers on (explicit --set wins)
   --meta              also write r<replicate>_bench_meta.json: editor, hardware and memory facts of the run
   --rendered FILE     keep the graphics device (no -batchmode / -nographics) and let the dashboard write the render
                       scale 1.0 / 0.5 comparison to FILE (suffix r<replicate>_ added); needs a display and a GPU
@@ -56,6 +57,7 @@ wall=""
 analyze=1
 set=""
 meta=0
+ecology=0
 rendered=""
 render_warmup=""
 
@@ -73,6 +75,7 @@ while [ $# -gt 0 ]; do
     --fps) [ $# -ge 2 ] || fail "--fps needs a value"; fps="$2"; shift 2 ;;
     --wall) [ $# -ge 2 ] || fail "--wall needs a value"; wall="$2"; shift 2 ;;
     --set) [ $# -ge 2 ] || fail "--set needs a value"; set="$2"; shift 2 ;;
+    --ecology) ecology=1; meta=1; shift ;;
     --meta) meta=1; shift ;;
     --rendered) [ $# -ge 2 ] || fail "--rendered needs a value"; rendered="$2"; shift 2 ;;
     --render-warmup) [ $# -ge 2 ] || fail "--render-warmup needs a value"; render_warmup="$2"; shift 2 ;;
@@ -92,6 +95,10 @@ case "$arm" in ''|control|null_policy) ;; *) fail "--arm must be control or null
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 mkdir -p "$out"
 out="$(cd "$out" && pwd)"
+
+if [ "$ecology" -eq 1 ]; then
+  set="debug.lifeLogEnabled=true;rules.lifeLeversEnabled=true${set:+;$set}"
+fi
 
 status=0
 for ((i = 0; i < replicates; i++)); do

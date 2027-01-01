@@ -14,6 +14,114 @@ public sealed class ColonyFood
     private float _lastEcologyTime;
     private float _lastFrameTime;
     private BiosphereSystem _biosphere;
+    private struct Bird
+    {
+        public float2 Position, Nest;
+        public float Energy, Age, Speed;
+        public SeedGut Gut;
+    }
+
+    private Bird[] _birds;
+    private long[] _habitats = System.Array.Empty<long>();
+    private int _count;
+
+    private void ClearBirds()
+    {
+        for (int i = 0; i < _count; i++)
+            CreatureCore.DropSeed(ref _birds[i].Gut, _birds[i].Position, _index, false, ref _ledger.Flows);
+        _ledger.Flows.BirdDrain += _ledger.StockBirds;
+        _ledger.StockBirds = 0f;
+        _ledger.Birds = _count = 0;
+        _birds = null;
+    }
+
+    internal void TickBirds(float dt, in SimulationRules.RulesFrame r)
+    {
+        if (!r.BirdEcology)
+        {
+            if (_birds != null) ClearBirds();
+            return;
+        }
+        ref var flows = ref _ledger.Flows;
+        if (_birds == null)
+        {
+            int n = _index.CopyChunkKeys(ref _habitats);
+            if (n == 0) return;
+            _birds = new Bird[math.max(1, r.BirdCapacity)];
+            _count = math.min(_birds.Length, r.BirdFounders);
+            for (int i = 0; i < _count; i++)
+            {
+                float2 at = ChunkFoodIndex.ChunkCenter(_habitats[RavineRandom.RangeInt(0, n)]);
+                _birds[i] = new Bird { Nest = at, Position = at, Speed = r.BirdFlightSpeed, Energy = r.BirdStart, Gut = SeedGut.Empty };
+                flows.BirdSeed += r.BirdStart;
+            }
+        }
+
+        // Descending order keeps newborns and swap-back survivors out of the remaining steps.
+        for (int i = _count - 1; i >= 0; i--)
+        {
+            ref Bird bird = ref _birds[i];
+            bird.Age += dt;
+            bool nesting = bird.Age >= r.BirdMaturity && bird.Energy >= r.BirdStart + r.BirdStart + r.BirdNestCost;
+            float2 target = bird.Nest;
+            if (!nesting && _index.TryFindNearestFood(bird.Position.x, bird.Position.y, r.BirdForageRadius, out long cell, out _))
+                target = ChunkFoodIndex.CellCenter(cell);
+            float2 delta = target - bird.Position;
+            float distance = math.min(math.length(delta), bird.Speed * dt);
+            float cost = r.BirdBasal * dt + distance * r.BirdFlightCost;
+            float paid = math.min(cost, bird.Energy);
+            flows.BirdDrain += paid;
+            bird.Energy -= paid;
+            if (bird.Energy <= 0f || bird.Age >= r.BirdLifespan)
+            {
+                CreatureCore.DropSeed(ref bird.Gut, bird.Position, _index, false, ref flows);
+                float stored = _index.ReturnToSoil(bird.Position.x, bird.Position.y, bird.Energy);
+                flows.SoilReturn += stored;
+                flows.BirdDrain += bird.Energy - stored;
+                flows.BirdDied++;
+                _birds[i] = _birds[--_count];
+                continue;
+            }
+
+            bird.Position += math.normalizesafe(delta) * distance;
+            if (CreatureCore.SeedDue(ref bird.Gut, dt))
+                CreatureCore.DropSeed(ref bird.Gut, bird.Position, _index, r.BirdDispersal, ref flows);
+            if (nesting)
+            {
+                if (distance < math.length(delta) || bird.Energy <= r.BirdStart + r.BirdNestCost) continue;
+                if (_count == _birds.Length) { flows.BirdFull++; continue; }
+                bird.Energy -= r.BirdStart + r.BirdNestCost;
+                flows.BirdDrain += r.BirdNestCost;
+                flows.BirdBorn++;
+                float speed = bird.Speed * (1f + RavineRandom.RangeFloat(-r.BirdMutation, r.BirdMutation));
+                _birds[_count++] = new Bird { Nest = bird.Nest, Position = bird.Position, Energy = r.BirdStart, Speed = speed, Gut = SeedGut.Empty };
+            }
+            else if (_index.TryEatNear(bird.Position, true, true, out float food, out _, out int origin))
+            {
+                if (_index.TryTakeEatenPayload(out var payload)) ViralPayloadPool.Release(ref payload);
+                float seed = CreatureCore.TakeSeed(ref bird.Gut, _index, origin, food, in r, ref flows);
+                flows.BirdFood += food;
+                bird.Energy += food - seed;
+            }
+            else
+            {
+                // A strike creates carrion or a soil return. Only a successful bite feeds the bird.
+                if (_critters != null && bird.Energy < r.BirdStart && r.BirdStrikePower > 0f
+                    && _critters.TryStrike(bird.Position, r.BirdStrikeReach, r.BirdStrikePower, out _))
+                    flows.BirdHunts++;
+                if (_index.TryEatCarrion(bird.Position, out float meat))
+                {
+                    if (_index.TryTakeEatenPayload(out var carrier)) ViralPayloadPool.Release(ref carrier);
+                    bird.Energy += meat;
+                    flows.BirdCarrion += meat;
+                }
+            }
+        }
+        _ledger.Birds = _count;
+        _ledger.StockBirds = 0f;
+        for (int i = 0; i < _count; i++) _ledger.StockBirds += _birds[i].Energy;
+    }
+
     private CritterSystem _critters;
 
     public ChunkFoodIndex Index => _index;
@@ -26,13 +134,17 @@ public sealed class ColonyFood
 
     public void Bind(ChunkFoodIndex index, float now)
     {
-        if (!ReferenceEquals(_index, index)) DisposeCritters();
+        if (!ReferenceEquals(_index, index)) { ClearBirds(); DisposeCritters(); }
         _index           = index;
         _lastEcologyTime = now;
         _lastFrameTime   = now;
     }
 
     public void PruneUnloaded() => _index?.PruneUnloaded();
+
+    internal System.Collections.Generic.Dictionary<long, byte[]> SavedCells;
+    internal System.Collections.Generic.Dictionary<long, byte[]> CaptureCells()
+        => SimulationRules.Frame.Biosphere.Selection && _biosphere != null ? _biosphere.CaptureChunks() : SavedCells;
 
     public BiosphereSystem Biosphere => _biosphere;
     public CritterSystem Critters => _critters;
@@ -50,6 +162,7 @@ public sealed class ColonyFood
 
     public void Dispose()
     {
+        ClearBirds();
         DisposeBiosphere();
         DisposeCritters();
     }
@@ -126,6 +239,7 @@ public sealed class ColonyFood
         _index.GrowTrees(dt, SeasonClock.Value(now));
 
         _critters?.NoteEcologyTick();
+        TickBirds(dt, in rules);
         TickBiosphere(dt);
     }
 
@@ -138,6 +252,11 @@ public sealed class ColonyFood
         }
         _biosphere ??= new BiosphereSystem(SimulationRules.Active);
         _biosphere.Deferred = SimulationRules.Frame.LifeJobsDeferred;
+        if (SavedCells != null && SimulationRules.Frame.Biosphere.Selection)
+        {
+            _biosphere.RestoreChunks(SavedCells);
+            SavedCells = null;
+        }
         _biosphere.Observers = CritterObservers;
         _biosphere.Tick(dt, _index, _ledger, int.MaxValue);
     }

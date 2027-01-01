@@ -48,8 +48,7 @@ public partial class EntityModel
     public float Drive()
     {
         ref readonly var r = ref SimulationRules.Frame;
-        float stored = Digestion != null ? Digestion.Stomach : 0f;
-        float en = math.saturate((Stats.En + stored * r.DigestEffActive) / Stats.MaxEnergy);
+        float en = math.saturate(EffectiveEnergyNorm);
         float hp = math.saturate(Stats.Hp / Stats.MaxHealth);
         float de = 1f - en, dh = 1f - hp;
         return math.sqrt(r.DriveEnergyWeight * de * de + r.DriveHealthWeight * dh * dh);

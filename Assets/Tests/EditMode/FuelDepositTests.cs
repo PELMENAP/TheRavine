@@ -73,6 +73,59 @@ public class FuelDepositTests
     }
 
     [Test]
+    public void DepositAndBurnAreOneExternalTransfer()
+    {
+        typeof(SimulationRules).GetField("fuelBurnPerSecond", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(_rules, 1f);
+        SimulationRules.Bind(_rules);
+        var field = new WarmthField(1f, 64);
+        var ledger = new EnergyLedger();
+        ledger.Sample(0, 0, 0, 0, 0, 0);
+        float input = CreatureCore.DepositFuel(field, ledger, null, float2.zero, 1, in SimulationRules.Frame);
+        Assert.Greater(input, 0f);
+        Assert.AreEqual(0f, field.Total);
+        ledger.StockFuel = field.Reserve;
+        ledger.Sample(0, 0, 0, 0, 0, field.Total);
+        Assert.AreEqual(0f, ledger.Residual, 1e-5f);
+        ledger.Flows.WarmthEmit = field.Burn(1f);
+        ledger.StockFuel = field.Reserve;
+        ledger.Sample(0, 0, 0, 0, 0, field.Total);
+        Assert.AreEqual(0f, ledger.Last.Inflow);
+        Assert.AreEqual(0f, ledger.Residual, 1e-5f);
+        Assert.AreEqual(0f, ledger.WarmthResidual, 1e-5f);
+        var fed = new StatsComponent();
+        var cold = new StatsComponent();
+        fed.FillComponent(100f, 100f);
+        cold.FillComponent(100f, 100f);
+        float Spend(StatsComponent stats, WarmthField shelter)
+        {
+            CreatureCore.StepWarmth(shelter, float2.zero, stats, new MortalityComponent(stats), 1f, 0f, 1f, 1f,
+                in SimulationRules.Frame, out _, out float spent, out _, out _, out _, out _, out _);
+            return spent;
+        }
+        Assert.Less(Spend(fed, field), Spend(cold, new WarmthField(1f, 64)));
+        Assert.Greater(field.UsefulFuel, 0f);
+        Assert.LessOrEqual(field.UsefulFuel, input);
+    }
+
+    [Test]
+    public void FuelIsLocalFiniteAndSurvivesRestore()
+    {
+        var field = new WarmthField(1f, 1);
+        int a = field.Index(float2.zero);
+        field.Store(a, 8f);
+        Assert.AreEqual(0f, field.Total);
+        Assert.AreEqual(3f, field.Burn(3f));
+        Assert.AreEqual(0f, field.Read(field.Index(new float2(100, 100))));
+        field.Decay(math.exp(-math.log(2f)));
+        Assert.AreEqual(1.5f, field.Read(a), 1e-5f);
+        var copy = new WarmthField(1f, 1);
+        copy.RestoreFuel(field.CaptureFuel());
+        Assert.AreEqual(5f, copy.Burn(10f));
+        Assert.AreEqual(0f, copy.Burn(10f));
+        Assert.AreEqual(0f, copy.Reserve);
+    }
+
+    [Test]
     public void FuelPredicateOfAnInfoAloneIsTheOneTheInstanceCheckBuildsOn()
     {
         var inst = new ObjectInstInfo(default, 1, 3);

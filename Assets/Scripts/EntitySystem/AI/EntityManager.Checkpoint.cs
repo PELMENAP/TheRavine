@@ -25,6 +25,9 @@ public partial class EntityManager
         double now = SimulationClock.TimeD;
         var snapshot = new PopulationSnapshot
         {
+            CellChunks = _food?.CaptureCells(),
+            WildFounded = SimulationRules.Frame.WildBirths && _population.WildFounded,
+            FuelSites = _warmth?.CaptureFuel(),
             Explore = _regionsEnabled, Settlements = new Dictionary<long, int>(_regions),
             Captured = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
             LastEntityId = _population.LastId, LastColonyId = _colonies.LastId,
@@ -172,6 +175,9 @@ public partial class EntityManager
 
     private void RestoreAgents(PopulationSnapshot snapshot)
     {
+        _food.SavedCells = snapshot.CellChunks;
+        _population.WildFounded = snapshot.WildFounded;
+        _warmth.RestoreFuel(snapshot.FuelSites);
         _population.RestoreLastId(snapshot.LastEntityId);
         var live = new Dictionary<int, EntityModel>(snapshot.Agents.Length);
         bool forceChunks = !SimulationRules.Active.FarColonySimEnabled;

@@ -4,7 +4,16 @@ Root: `Assets/Scripts/EntitySystem/AI/Biosphere/`. Assembly: `EntitySystem`. Nam
 Rules: `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Biosphere.cs`. Tests: `Assets/Tests/EditMode/` — `ChemistryTests`, `CellTests`.
 
 Behind `SimulationRules.biosphereEnabled` (default on). With the flag off no `BiosphereSystem` exists, no native memory is
-allocated and no job is scheduled. Nothing here is saved.
+allocated and no job is scheduled. The control discards cells on unload.
+
+With `cellSelection`, existing positions are visited once from a rotating start and share the beginning-of-step field.
+The spare chemistry buffer supplies the snapshot. `Structure` comes out of seed and daughter energy.
+Death transfers that stock and remaining energy to patch detritus. Failed fruit placement returns energy to the parent or patch.
+The excess of initial plant energy over the cell payment is logged as `fruit_external`, part of `flow_food_spawn`.
+`GeneSensor.Detritus` reads this local stock and `GeneAction.Orient` biases division by a heritable polarity with maintenance cost.
+`Lineage` and `Generation` follow local daughters and emigrants. The test in `CellTests` supplies the oriented genome.
+`BiosphereSystem` caches unloaded chunks and serializes overflow. The population checkpoint stores cell records, including empty chunks.
+`ChunkBiosphere.CaptureCells` saves expressed genes, field, contents, timers, energy, structure and detritus.
 
 Each loaded terrain chunk enters the simulation independently of food searches.
 By default, placement tries 16 founders on dry land per chunk. Reseeding accrues 0.2 founders per simulation second per chunk below the population threshold.

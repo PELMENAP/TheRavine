@@ -4,11 +4,11 @@ using Unity.Mathematics;
 
 namespace TheRavine.EntitySystem.Biosphere
 {
-    public enum GeneSensor { Morphogen0 = 0, Morphogen1 = 1, Morphogen2 = 2, Morphogen3 = 3, Energy = 4, Timer = 5, Always = 6, Bonds = 7 }
+    public enum GeneSensor { Morphogen0 = 0, Morphogen1 = 1, Morphogen2 = 2, Morphogen3 = 3, Energy = 4, Timer = 5, Always = 6, Bonds = 7, Detritus = 8 }
 
     public enum GeneCompare { Above = 0, Below = 1 }
 
-    public enum GeneAction { None = 0, Produce = 1, Divide = 2, Apoptosis = 3, SetType = 4, Spore = 5, Adhere = 6 }
+    public enum GeneAction { None = 0, Produce = 1, Divide = 2, Apoptosis = 3, SetType = 4, Spore = 5, Adhere = 6, Orient = 7 }
 
     [Serializable]
     public struct CellGene
@@ -64,6 +64,7 @@ namespace TheRavine.EntitySystem.Biosphere
         public float  Energy;
         public float  Timer;
         // Share of the eight neighbour cells this one is bonded to.
+        public float  Detritus;
         public float  Bonds;
     }
 
@@ -77,6 +78,8 @@ namespace TheRavine.EntitySystem.Biosphere
         public float  Spore;
         // Strength of the strongest firing Adhere gene, 0..1, and its adhesin: cells bond only when both hold the same one.
         public float  Adhesion;
+        public float Polarity;
+        public int Direction;
         public int    Adhesin;
     }
 
@@ -97,6 +100,7 @@ namespace TheRavine.EntitySystem.Biosphere
                 case GeneSensor.Morphogen3: return sense.Morphogen.w;
                 case GeneSensor.Energy:     return sense.Energy;
                 case GeneSensor.Timer:      return sense.Timer;
+                case GeneSensor.Detritus: return sense.Detritus;
                 case GeneSensor.Bonds:      return sense.Bonds;
                 case GeneSensor.Always:     return 1f;
                 default:                    return 0f;
@@ -143,6 +147,10 @@ namespace TheRavine.EntitySystem.Biosphere
                         break;
                     case GeneAction.Spore:
                         d.Spore = math.max(d.Spore, math.saturate(values[g].rate));
+                        break;
+                    case GeneAction.Orient:
+                        d.Polarity = math.saturate(values[g].rate);
+                        d.Direction = gene.arg & 7;
                         break;
                     case GeneAction.Adhere:
                         if (!(values[g].rate > d.Adhesion)) break;

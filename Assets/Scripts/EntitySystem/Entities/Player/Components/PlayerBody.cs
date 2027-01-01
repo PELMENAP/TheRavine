@@ -114,10 +114,25 @@ namespace TheRavine.EntityControl
         public bool IsHungry { get; private set; }
 
         // Once per body tick, by the agents' latch: the threshold alone would start and end a rest on every crossing.
-        public void StepHunger()
+        private bool canDigestAtRest;
+
+        public void StepHunger(DigestionComponent digestion = null)
         {
             if (stats == null || stats.IsDisposed || !(stats.MaxEnergy > 0f)) return;
-            IsHungry = InstinctBits.HungerLatch(IsHungry, stats.En / stats.MaxEnergy, genes.HungerOn, genes.HungerOff);
+            float energy = stats.En;
+            canDigestAtRest = false;
+            if (digestion != null)
+            {
+                ref readonly var r = ref SimulationRules.Frame;
+                if (r.MealForecastSeconds > 0f)
+                {
+                    var tuning = Tuning;
+                    float cost = r.BasalEnergyDrain * tuning.BasalDrainMul;
+                    energy += digestion.Forecast(r.MealForecastSeconds, false, tuning.DigestionMul, cost, in r);
+                    canDigestAtRest = digestion.Forecast(r.MealForecastSeconds, true, tuning.DigestionMul, cost, in r) > 0f;
+                }
+            }
+            IsHungry = InstinctBits.HungerLatch(IsHungry, energy / stats.MaxEnergy, genes.HungerOn, genes.HungerOff);
         }
 
         public bool InPanic => panic;
@@ -177,6 +192,7 @@ namespace TheRavine.EntityControl
         public bool RestBlockedByHunger()
         {
             if (stats == null || stats.IsDisposed) return true;
+            if (canDigestAtRest) return false;
             return CreatureCore.RestBlockedByHunger(stats.En, stats.MaxEnergy, IsHungry, genes.HungerOn, genes.HungryRest);
         }
 

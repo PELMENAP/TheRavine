@@ -336,6 +336,49 @@ public class HandleThingsTests : BuildingWorldFixture
     }
 
     [Test]
+    public void InterruptedReservationDecaysOnceWithoutFitnessOrInstantIntake()
+    {
+        var agent = Body(Here);
+        var ledger = new EnergyLedger();
+        Set(agent, "_ledger", ledger);
+        var gut = new DigestionComponent();
+        gut.Configure(10f);
+        SetProperty(agent, "Digestion", gut);
+        var command = new EatCommand(agent);
+        agent.MealPending = 8f;
+        command.Cancel();
+        command.Cancel();
+        Assert.AreEqual(0f, gut.Stomach);
+        Assert.AreEqual(0f, agent.MealPending);
+        Assert.AreEqual(8f, ledger.Flows.CancelledFood);
+        Assert.AreEqual(8f, ledger.Flows.SoilReturn + ledger.Flows.DeathLoss, 1e-5f);
+        Assert.AreEqual(0, agent.FoodEaten);
+    }
+
+    [Test]
+    public void FailedMealsNeverEarnFoodCredit()
+    {
+        var agent = Body(Here);
+        Set(agent, "_ledger", new EnergyLedger());
+        var command = new EatCommand(agent);
+        for (int i = 0; i < 3; i++)
+            Assert.AreEqual(EntityCommandStatus.Failed, command.Begin(Handle(EntityAction.Eat, DirectionKind.Food), CommandSource.Brain));
+        Assert.AreEqual(3f, agent.Ledger.Flows.Attempts);
+        Assert.AreEqual(0, agent.FoodEaten);
+        Assert.AreEqual(0f, agent.Ledger.Flows.Accepted);
+    }
+
+    [Test]
+    public void TwoClaimsForOnePlantYieldOneMeal()
+    {
+        Lay(Berry, 22, 20);
+        long cell = ChunkFoodIndex.CellOf(22f, 20f);
+        Assert.IsTrue(_food.TryClaim(cell, Body(Here), 0d, out var first));
+        Assert.Greater(first.Energy, 0f);
+        Assert.IsFalse(_food.TryClaim(cell, Body(Here), 0d, out _));
+    }
+
+    [Test]
     public void ARipeItemKeepsItsNutritionAndTheEnergyOfTheWorldThroughTakePutAndEat()
     {
         Lay(Berry, 22, 20);

@@ -189,8 +189,11 @@ namespace TheRavine.EntitySystem.Biosphere
             _worldBounds = new Bounds(at, new Vector3(extent, 10000f, extent));
         }
 
+        public int Submitted { get; private set; }
+
         private void Draw()
         {
+            Submitted = 0;
             if (!_instances.Built || _instances.Total == 0) return;
 
             bool diag = VisibilityDiagnostics.Enabled;
@@ -204,6 +207,7 @@ namespace TheRavine.EntitySystem.Biosphere
                 else drawCalls = DrawFallback(out submitted);
             }
 
+            Submitted = submitted;
             if (diag)
             {
                 ref var stats = ref VisibilityDiagnostics.Current;

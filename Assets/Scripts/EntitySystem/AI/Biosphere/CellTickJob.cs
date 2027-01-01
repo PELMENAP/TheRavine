@@ -4,10 +4,13 @@ namespace TheRavine.EntitySystem.Biosphere
 {
     public struct SeedRequest
     {
+        public uint Lineage;
+        public int Generation;
         public int   Pos;
         public int   Species;
         public float Energy;
         public int   Custom;
+        public byte Reseed;
         // 1: a cell that crossed a chunk border or a spore; a refusal is booked as an emigrant return.
         public int   Emigrant;
     }
@@ -16,6 +19,8 @@ namespace TheRavine.EntitySystem.Biosphere
     // whose direction BiosphereSystem draws when it hands the child on.
     public struct EmigrantRequest
     {
+        public uint Lineage;
+        public int Generation;
         public int   Pos;
         public int   Dx;
         public int   Dz;
@@ -58,7 +63,11 @@ namespace TheRavine.EntitySystem.Biosphere
         public const int Emigrants = 5;
         public const int Spores = 6;
         public const int EmigrantRefused = 7;
-        public const int SpeciesBase = 8;
+        public const int Starved = 8;
+        public const int Failed = 9;
+        public const int Founded = 10;
+        public const int Apoptosis = 11;
+        public const int SpeciesBase = 12;
         public const int CounterLength = SpeciesBase + CellProgram.MaxSpecies;
 
         public const int Soil = 0;
@@ -74,7 +83,9 @@ namespace TheRavine.EntitySystem.Biosphere
         public const int Grazed = 13;
         public const int Emigrated = 14;
         public const int EmigrantReturn = 15;
-        public const int SumLength = 16;
+        public const int Reseed = 16;
+        public const int Detritus = 17;
+        public const int SumLength = 18;
     }
 
     public unsafe struct CellTickJob
@@ -148,7 +159,12 @@ namespace TheRavine.EntitySystem.Biosphere
                 SporeCapacity = math.min(p.SporesPerChunkTick * slot.Ticks, slot.EmigrantCapacity),
                 OutboxCapacity = slot.EmigrantCapacity,
                 ComputeMass = slot.ComputeMass != 0, Uniform = slot.Uniform != 0,
+                _snapshot = flip ? slot.FieldA : slot.FieldB,
                 Field = flip ? slot.FieldB : slot.FieldA,
+                Structure = slot.Structure,
+                Detritus = slot.Detritus,
+                Lineage = slot.Lineage,
+                Generation = slot.Generation,
                 Pos = slot.Pos, Energy = slot.Energy, Timer = slot.Timer, FruitTimer = slot.FruitTimer,
                 Type = slot.Type, Species = slot.Species, Bond = slot.Bond, Content = slot.Content,
                 ProgramOffsets = slot.ProgramOffsets, Parameters = slot.Parameters, Programs = programs, FounderPrograms = founderPrograms,
@@ -164,6 +180,10 @@ namespace TheRavine.EntitySystem.Biosphere
                 for (int i = 0; i < TheRavine.Generator.SoilGrid.Cells; i++) DeathSoil[i] = 0f;
 
             Counters[CellTally.Births] = 0;
+            Counters[CellTally.Apoptosis] = 0;
+            Counters[CellTally.Founded] = 0;
+            Counters[CellTally.Starved] = 0;
+            Counters[CellTally.Failed] = 0;
             Counters[CellTally.Deaths] = 0;
             Counters[CellTally.Fruits] = 0;
             Counters[CellTally.Seeded] = 0;
@@ -171,12 +191,20 @@ namespace TheRavine.EntitySystem.Biosphere
             Counters[CellTally.Spores] = 0;
             Counters[CellTally.EmigrantRefused] = 0;
             for (int i = 0; i < CellTally.Energy; i++) Sums[i] = 0f;
+            Sums[CellTally.Reseed] = 0f;
             Sums[CellTally.Rejected] = 0f;
             Sums[CellTally.Grazed] = 0f;
             Sums[CellTally.Emigrated] = 0f;
             Sums[CellTally.EmigrantReturn] = 0f;
         }
 
+        public float* Structure;
+        public float* Detritus;
+        public uint* Lineage;
+        public int* Generation;
+        private float* _snapshot;
+        private float* _detritusBefore;
+        private int* _occupants;
         private int _existing;
 
         public void Execute()
@@ -189,6 +217,37 @@ namespace TheRavine.EntitySystem.Biosphere
 
             float soil = SoilBudget;
             _existing = Counters[CellTally.Count];
+            if (P.Selection && _existing > 0)
+            {
+                // Capture occupied positions before swap-back removals and divisions. Rotate the first
+                // position every tick. Array order cannot affect either traversal or the random stream.
+                ulong* rows = stackalloc ulong[ChunkSide];
+                for (int z = 0; z < ChunkSide; z++) rows[z] = 0;
+                int patches = FieldSide * FieldSide;
+                int* counts = stackalloc int[patches];
+                float* detritus = stackalloc float[patches];
+                _detritusBefore = detritus;
+                for (int j = 0; j < patches; j++) detritus[j] = Detritus[j];
+                _occupants = counts;
+                for (int j = 0; j < patches; j++) counts[j] = 0;
+                for (int j = 0; j < patches * Chem.Channels; j++) _snapshot[j] = Field[j];
+                for (int j = 0; j < _existing; j++)
+                {
+                    int pos = Pos[j];
+                    rows[pos >> ChunkShift] |= 1UL << (pos & (ChunkSide - 1));
+                    counts[Patch(pos)]++;
+                }
+                int* positions = stackalloc int[_existing];
+                int n = 0;
+                for (int z = 0; z < ChunkSide; z++)
+                    for (ulong bits = rows[z]; bits != 0; bits &= bits - 1)
+                        positions[n++] = (z << ChunkShift) + math.tzcnt(bits);
+                int start = rng.NextInt(n);
+                for (int j = 0; j < n; j++)
+                    Step(Occupancy[positions[(start + j) % n]] - 1, ref soil, ref rng);
+                Finish();
+                return;
+            }
             int i = 0;
             while (i < _existing)
             {
@@ -214,6 +273,9 @@ namespace TheRavine.EntitySystem.Biosphere
             }
         }
 
+        private int Patch(int pos)
+            => ((pos >> ChunkShift) >> FieldShift) * FieldSide + ((pos & (ChunkSide - 1)) >> FieldShift);
+
         private int FieldOffsetOf(int p)
             => (((p >> ChunkShift) >> FieldShift) * FieldSide + ((p & (ChunkSide - 1)) >> FieldShift)) * Chem.Channels;
 
@@ -237,7 +299,10 @@ namespace TheRavine.EntitySystem.Biosphere
                 }
 
                 Pos[c] = req.Pos;
-                Energy[c] = req.Energy;
+                Lineage[c] = req.Lineage != 0 ? req.Lineage : math.hash(new uint2(Seed, (uint)req.Pos)) | 1u;
+                Generation[c] = req.Generation;
+                Structure[c] = P.Selection ? req.Energy * P.StructureShare : 0f;
+                Energy[c] = req.Energy - Structure[c];
                 Timer[c] = 0f;
                 FruitTimer[c] = 0f;
                 int species = (uint)req.Species < (uint)SpeciesCount ? req.Species : 0;
@@ -250,6 +315,8 @@ namespace TheRavine.EntitySystem.Biosphere
                 for (int s = 0; s < Chem.Substances; s++) Content[c * Chem.Substances + s] = 0f;
                 Occupancy[req.Pos] = (short)(c + 1);
                 Counters[CellTally.Count] = c + 1;
+                if (req.Reseed != 0) Sums[CellTally.Reseed] += req.Energy;
+                else if (req.Custom == 0) Counters[CellTally.Founded]++;
                 Counters[CellTally.Seeded]++;
                 Sums[CellTally.Seed] += req.Energy;
             }
@@ -302,9 +369,10 @@ namespace TheRavine.EntitySystem.Biosphere
             float bonded = ShareWithBonded(i);
 
             var sense = default(CellSense);
-            for (int m = 0; m < Chem.Morphogens; m++) sense.Morphogen[m] = Field[fo + S + m];
+            for (int m = 0; m < Chem.Morphogens; m++) sense.Morphogen[m] = (P.Selection ? _snapshot : Field)[fo + S + m];
             sense.Energy = Energy[i] / P.EnergyMax;
             sense.Timer = Timer[i];
+            if (P.Selection) sense.Detritus = _detritusBefore[fieldCell];
             sense.Bonds = bonded;
 
             GeneInstruction* program = Programs + ProgramOffsets[i];
@@ -319,7 +387,9 @@ namespace TheRavine.EntitySystem.Biosphere
             {
                 float avail = Field[fo + s];
                 float room = math.max(P.ContentCapacity - Content[co + s], 0f);
-                float take = math.min(avail * uptake, room);
+                float take = P.Selection
+                    ? math.min(avail, math.min(room, _snapshot[fo + s] * math.min(uptake, 1f / _occupants[fieldCell])))
+                    : math.min(avail * uptake, room);
                 Field[fo + s] = avail - take;
                 Content[co + s] += take;
             }
@@ -327,6 +397,13 @@ namespace TheRavine.EntitySystem.Biosphere
             float gain = ChemistryMath.React(Chem.Intracellular, Content, co, Dt, P.ReactionMinExtent);
             Sums[CellTally.Yield] += Credit(i, gain);
 
+            if (P.Selection)
+            {
+                float quota = _detritusBefore[fieldCell] * math.min(uptake, 1f / _occupants[fieldCell]);
+                float eaten = math.min(Detritus[fieldCell], math.min(quota, math.max(P.EnergyMax - Energy[i], 0f)));
+                Detritus[fieldCell] -= eaten;
+                Energy[i] += eaten;
+            }
             float intake = math.min(math.min(P.SoilUptake * td.UptakeMul * Dt, soil), math.max(P.EnergyMax - Energy[i], 0f));
             if (intake > 0f)
             {
@@ -335,11 +412,12 @@ namespace TheRavine.EntitySystem.Biosphere
                 Sums[CellTally.Soil] += intake;
             }
 
-            float paid = math.min(Energy[i], (P.BasalDrain * td.DrainMul * (1f - P.BondDrainSave * bonded) + P.AdhesionCost * d.Adhesion) * Dt);
+            float paid = math.min(Energy[i], (P.BasalDrain * td.DrainMul * (1f - P.BondDrainSave * bonded) + P.AdhesionCost * (d.Adhesion + d.Polarity)) * Dt);
             Energy[i] -= paid;
             Sums[CellTally.Basal] += paid;
             if (!(Energy[i] > 0f))
             {
+                Counters[CellTally.Starved]++;
                 return Remove(i, fo);
             }
 
@@ -379,13 +457,15 @@ namespace TheRavine.EntitySystem.Biosphere
 
             if (d.Apoptosis)
             {
+                Counters[CellTally.Apoptosis]++;
                 return Remove(i, fo);
             }
 
             if (d.Spore > 0f && Energy[i] >= P.SporeEnergy && Counters[CellTally.Spores] < SporeCapacity && Counters[CellTally.Emigrants] < OutboxCapacity)
                 Emigrate(i, fo, p, 0, 0, math.max(d.Spore * P.SporeMaxCells, 1f), ref rng);
 
-            if (d.Divide && Energy[i] >= P.DivideEnergy && TryFindFree(p, ref rng, out int free, out int dx, out int dz))
+            int beforeDivision = Counters[CellTally.Count] + Counters[CellTally.Emigrants];
+            if (d.Divide && Energy[i] >= P.DivideEnergy && TryFindFree(p, in d, ref rng, out int free, out int dx, out int dz))
             {
                 if (free >= 0)
                 {
@@ -395,6 +475,8 @@ namespace TheRavine.EntitySystem.Biosphere
                     Emigrate(i, fo, p, dx, dz, 0f, ref rng);
             }
 
+            if (d.Divide && beforeDivision == Counters[CellTally.Count] + Counters[CellTally.Emigrants])
+                Counters[CellTally.Failed]++;
             return true;
         }
 
@@ -468,12 +550,13 @@ namespace TheRavine.EntitySystem.Biosphere
 
         // A free land cell of the chunk: free >= 0. A neighbour across the border returns free = -1 and its offset: the land
         // and the occupancy there belong to another chunk, so the child leaves through the outbox and the target decides.
-        private bool TryFindFree(int p, ref Random rng, out int free, out int dx, out int dz)
+        private bool TryFindFree(int p, in CellDecision decision, ref Random rng, out int free, out int dx, out int dz)
         {
             int lz = p >> ChunkShift;
             int lx = p & (ChunkSide - 1);
-            int start = rng.NextInt(8);
-            for (int k = 0; k < 8; k++)
+            bool oriented = decision.Polarity > 0f && rng.NextFloat() < decision.Polarity;
+            int start = oriented ? decision.Direction : rng.NextInt(8);
+            for (int k = 0; k < (oriented ? 1 : 8); k++)
             {
                 int dir = (start + k) & 7;
                 int idx = dir < 4 ? dir : dir + 1;
@@ -538,7 +621,7 @@ namespace TheRavine.EntitySystem.Biosphere
             for (int g = 0; g < genome; g++)
                 EmigrantGenes[n * genome + g] = program[g].With(Mutate(Parameters[i * genome + g], ref rng));
 
-            Emigrants[n] = new EmigrantRequest { Pos = p, Dx = dx, Dz = dz, Species = Species[i], Energy = share, Dist = dist };
+            Emigrants[n] = new EmigrantRequest { Lineage = Lineage[i], Generation = Generation[i] + 1, Pos = p, Dx = dx, Dz = dz, Species = Species[i], Energy = share, Dist = dist };
             Counters[CellTally.Emigrants] = n + 1;
             if (dist > 0f) Counters[CellTally.Spores]++;
         }
@@ -553,7 +636,10 @@ namespace TheRavine.EntitySystem.Biosphere
             Sums[CellTally.Division] += P.DivideCost;
             float share = Energy[i] * P.DivideChildShare;
             Energy[i] -= share;
-            Energy[c] = share;
+            Lineage[c] = Lineage[i];
+            Generation[c] = Generation[i] + 1;
+            Structure[c] = P.Selection ? share * P.StructureShare : 0f;
+            Energy[c] = share - Structure[c];
 
             Pos[c] = free;
             Occupancy[free] = (short)(c + 1);
@@ -586,6 +672,11 @@ namespace TheRavine.EntitySystem.Biosphere
 
             for (int s = 0; s < S; s++) Field[fo + s] += Content[i * S + s];
             float died = math.max(Energy[i], 0f);
+            if (P.Selection)
+            {
+                Detritus[Patch(Pos[i])] += Structure[i] + died;
+                died = 0f;
+            }
             Sums[CellTally.Death] += died;
             if (died > 0f && DeathSoil != null) DeathSoil[TheRavine.Generator.SoilGrid.OfCellIndex(Pos[i])] += died;
             Occupancy[Pos[i]] = 0;
@@ -593,6 +684,9 @@ namespace TheRavine.EntitySystem.Biosphere
             int last = Counters[CellTally.Count] - 1;
             if (i != last)
             {
+                Lineage[i] = Lineage[last];
+                Generation[i] = Generation[last];
+                Structure[i] = Structure[last];
                 Pos[i] = Pos[last];
                 Energy[i] = Energy[last];
                 Timer[i] = Timer[last];
@@ -629,7 +723,7 @@ namespace TheRavine.EntitySystem.Biosphere
                 for (int i = 0; i < count; i++)
                 {
                     Counters[CellTally.SpeciesBase + Species[i]]++;
-                    energy += Energy[i];
+                    energy += Energy[i] + Structure[i];
                     mass += ChemistryMath.ElementMass(in Chem, Content, i * S);
                 }
 
@@ -645,13 +739,17 @@ namespace TheRavine.EntitySystem.Biosphere
                 for (int i = 0; i < count; i++)
                 {
                     Counters[CellTally.SpeciesBase + Species[i]]++;
-                    energy += Energy[i];
+                    energy += Energy[i] + Structure[i];
                 }
 
                 for (int e = 0; e < 4; e++) Sums[CellTally.Mass + e] = 0f;
             }
 
-            Sums[CellTally.Energy] = energy;
+            float litter = 0f;
+            if (P.Selection)
+                for (int j = 0; j < FieldSide * FieldSide; j++) litter += Detritus[j];
+            Sums[CellTally.Detritus] = litter;
+            Sums[CellTally.Energy] = energy + litter;
         }
     }
 }

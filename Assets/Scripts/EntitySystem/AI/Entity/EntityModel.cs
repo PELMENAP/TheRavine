@@ -77,6 +77,9 @@ public partial class EntityModel : IEntity, IFoodReceiver, TheRavine.EntitySyste
         get
         {
             ref readonly var g = ref Brain.Context.CoordMLP.Params;
+            ref readonly var r = ref SimulationRules.Frame;
+            if (r.MealForecastSeconds > 0f && Digestion != null && Digestion.Forecast(r.MealForecastSeconds,
+                    true, Tuning.DigestionMul, r.BasalEnergyDrain * Tuning.BasalDrainMul, in r) > 0f) return false;
             return CreatureCore.RestBlockedByHunger(Stats.En, Stats.MaxEnergy, IsHungry, g.HungerOn, g.HungryRest);
         }
     }
@@ -388,7 +391,9 @@ public partial class EntityModel : IEntity, IFoodReceiver, TheRavine.EntitySyste
 
     private int ActionMask(Caste caste)
         => ActionCatalog.CasteActionMask(caste)
-         & (IsWild ? ActionCatalog.SolitaryActionMask | (SimulationRules.Frame.HandleEnabled ? HandMask : 0) : -1);
+         & (IsWild ? ActionCatalog.SolitaryActionMask
+             | (SimulationRules.Frame.WildBirths ? 1 << (int)EntityAction.Reproduce : 0)
+             | (SimulationRules.Frame.HandleEnabled ? HandMask : 0) : -1);
     public InfectionService Infection { get; private set; }
 
     public InputVectorizer Vectorizer;
@@ -482,13 +487,27 @@ public partial class EntityModel : IEntity, IFoodReceiver, TheRavine.EntitySyste
     private bool _receivedFood;
     public void ReceiveFood(float energy)
     {
-        IngestFood(energy, EatYield(FoodKind.Large));
-        _receivedFood = true;
+        float taken = IngestFood(energy, EatYield(FoodKind.Large));
+        _receivedFood = taken > 0f;
+        if (_receivedFood) CreditMeal(taken, true);
+    }
+
+    internal float MealPending;
+    internal void CreditMeal(float taken, bool first)
+    {
+        Colony?.Stats.RecordFoodEaten(taken);
+        float2 here = Position2D;
+        Points?.CreditEnergy(in here, taken);
+        if (!first) return;
+        RegisterFitnessEvent(FitnessEvent.FoodEaten);
+        Brain.Context.GoalFoodEaten++;
     }
 
     public float IngestFood(float raw, float yield)
     {
         float taken = CreatureCore.Ingest(Digestion, raw, yield, out float yieldLoss, out float overflow);
+        _ledger.Flows.RawIntake += raw;
+        _ledger.Flows.Accepted += taken;
         _ledger.Flows.YieldLoss    += yieldLoss;
         _ledger.Flows.OverflowLoss += overflow;
         return taken;
@@ -499,8 +518,8 @@ public partial class EntityModel : IEntity, IFoodReceiver, TheRavine.EntitySyste
         if (IsDisposed || IsDeathPending) return false;
         if (energy > 0f)
         {
-            IngestFood(energy, EatYield(FoodKind.Plant));
-            Colony?.Stats.RecordFoodEaten(energy);
+            float taken = IngestFood(energy, EatYield(FoodKind.Plant));
+            if (taken > 0f) CreditMeal(taken, true);
         }
         float harm = CreatureCore.ToxinCost(dose, in SimulationRules.Frame);
         if (harm > 0f) TakeDamage(harm, null, DeathCause.Toxic);
@@ -603,7 +622,16 @@ public partial class EntityModel : IEntity, IFoodReceiver, TheRavine.EntitySyste
     public float BodyEnergy => Stats.En + (Digestion != null ? Digestion.Stomach : 0f) + Carrying;
 
     public float EffectiveEnergyNorm
-        => (Stats.En + (Digestion != null ? Digestion.Stomach : 0f) * SimulationRules.Frame.DigestEffActive) / Stats.MaxEnergy;
+    {
+        get
+        {
+            ref readonly var r = ref SimulationRules.Frame;
+            if (Digestion == null) return Stats.En / Stats.MaxEnergy;
+            if (r.MealForecastSeconds <= 0f) return (Stats.En + Digestion.Stomach * r.DigestEffActive) / Stats.MaxEnergy;
+            return (Stats.En + Digestion.Forecast(r.MealForecastSeconds, false, Tuning.DigestionMul,
+                r.BasalEnergyDrain * Tuning.BasalDrainMul, in r)) / Stats.MaxEnergy;
+        }
+    }
 
     private TerrainSensor _terrain;
     private ChunkFoodIndex _foodIndex;

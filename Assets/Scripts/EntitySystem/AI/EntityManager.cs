@@ -117,6 +117,9 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
     private double _nextSimulationLogTime;
     private double _lastWarmthDecayTime;
     private int _energyConsumers;
+    public float[] WorldVariance { get; private set; }
+    public WarmthField HeatField => _warmth;
+    public bool CrittersRunning => _food?.Critters != null;
     public EnergyLedger Energy => _ledger;
     public bool EnergySamplingRequired => _energyConsumers > 0 || ColonyDebugSettings.Active.SimulationLogEnabled
         || (_codex != null && _codex.NeedsEnergySamples);
@@ -678,6 +681,10 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         _lastWarmthDecayTime = now;
         float keep = dt > 0f ? math.exp(-SimulationRules.Frame.WarmthDecayPerSecond * dt) : 1f;
         _ledger.Flows.WarmthDecay += BuildingShield.Decay(_warmth, _colonies, keep, in SimulationRules.Frame);
+        float rate = SimulationRules.Frame.FuelBurnPerSecond;
+        float burned = _warmth.Burn(rate > 0f ? rate * dt : _warmth.Reserve);
+        _ledger.Flows.FuelBurn += burned;
+        _ledger.Flows.WarmthEmit += burned;
     }
 
     private void SampleEnergy()
@@ -686,7 +693,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         for (int i = 0; i < _entities.Count; i++)
         {
             var e = _entities[i];
-            if (!e.IsDisposed) body += e.BodyEnergy + e.HeldEnergy;
+            if (!e.IsDisposed) body += e.BodyEnergy + e.HeldEnergy + e.MealPending;
         }
 
         float nest = 0f;
@@ -697,6 +704,9 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         var index = FoodIndex;
         if (index != null) index.SumEnergy(out food, out corpses, out soil);
 
+        index?.TakeStreamFlows(ref _ledger.Flows);
+        _ledger.StockDetritus = _food?.Biosphere?.DetritusStock ?? 0f;
+        _ledger.StockFuel = _warmth.Reserve;
         _ledger.Sample(body, nest, food, corpses, soil, _warmth.Total, _food?.Biosphere?.EnergyStock ?? 0f,
             _food?.Critters?.EnergyStock ?? 0f, _economy?.Caravans.FoodInTransit ?? 0f);
         _codex?.NoteEnergy(in _ledger.Last);
@@ -2238,6 +2248,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
             registry.UpdateState(s => s.rulesMultipliers = multipliers);
         }
 
+        WorldVariance = multipliers;
         return rules.CreateVariant(multipliers);
     }
 

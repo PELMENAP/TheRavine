@@ -8,7 +8,12 @@ namespace TheRavine.Base
 {
     public sealed class PopulationSnapshot
     {
-        public const int Version = 17;
+        public const int Version = 18;
+        public Dictionary<long, float> FuelSites;
+        public bool WildFounded;
+        public Dictionary<long, byte[]> CellChunks;
+        public const int CellBytesMax = 64 * 1024 * 1024;
+        public const int FuelBytesMax = sizeof(int) + MaxAgents * (sizeof(long) + sizeof(float));
         public const int MaxRegions = 1024;
         public const int MaxLandmarks = 128;
 
@@ -177,6 +182,23 @@ namespace TheRavine.Base
 
         public void Validate(int seed, long created)
         {
+            if (CellChunks != null)
+            {
+                Require(CellChunks.Count <= MaxAgents && Settlements != null, "invalid biosphere count");
+                long bytes = 0;
+                foreach (var record in CellChunks.Values)
+                {
+                    Require(record != null, "missing biosphere chunk");
+                    bytes += record.Length + sizeof(long) + sizeof(int);
+                }
+                Require(bytes <= CellBytesMax, "biosphere size");
+            }
+            if (FuelSites != null)
+            {
+                Require(FuelSites.Count <= MaxAgents && Settlements != null, "invalid fuel count");
+                foreach (float amount in FuelSites.Values)
+                    Require(amount > 0f && !float.IsInfinity(amount), "invalid fuel");
+            }
             Require(Seed == seed && WorldCreated == created, "world binding mismatch");
             Require(Captured >= 0 && LastEntityId >= 0 && LastEntityId < 0x3fffffff &&
                 LastColonyId >= 0 && LastColonyId < 0x3fffffff, "invalid header");

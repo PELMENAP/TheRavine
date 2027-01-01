@@ -134,6 +134,28 @@ public class CritterSeedTests
     }
 
     [Test]
+    public void BiologicalBirdsPayForFlightAndDoNotRespawn()
+    {
+        const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+        typeof(SimulationRules).GetField("birdEcology", flags).SetValue(_rules, true);
+        typeof(SimulationRules).GetField("birdFounders", flags).SetValue(_rules, 1);
+        typeof(SimulationRules).GetField("birdLifespan", flags).SetValue(_rules, 2f);
+        SimulationRules.Bind(_rules);
+        var ledger = new EnergyLedger();
+        var food = new ColonyFood(ledger);
+        food.Bind(_index, 0f);
+        food.TickBirds(1f, in SimulationRules.Frame);
+        Assert.AreEqual(1, ledger.Birds);
+        Assert.Greater(ledger.Flows.BirdDrain, 0f);
+        Assert.AreEqual(ledger.Flows.BirdSeed - ledger.Flows.BirdDrain, ledger.StockBirds, 1e-5f);
+        food.TickBirds(1f, in SimulationRules.Frame);
+        food.TickBirds(1f, in SimulationRules.Frame);
+        Assert.AreEqual(0, ledger.Birds);
+        Assert.AreEqual(1f, ledger.Flows.BirdDied);
+        food.Dispose();
+    }
+
+    [Test]
     public void DroppedSeedKeepsTheGenomeOfTheProducingCell()
     {
         var sink = new RecordingSink();

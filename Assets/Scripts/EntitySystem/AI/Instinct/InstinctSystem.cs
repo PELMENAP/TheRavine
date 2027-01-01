@@ -62,6 +62,9 @@ public static class InstinctBits
 public struct InstinctInput
 {
     public float HpFraction;
+    public byte Forecast;
+    public float RestFraction;
+    public float MoveFraction;
     public float EnergyFraction;
     public float Stomach;
     public float Carrying;
@@ -264,7 +267,9 @@ public struct InstinctJob : IJobFor
 
         latches = (hungry ? InstinctBits.Hungry : 0u) | (panic ? InstinctBits.Panic : 0u);
 
-        bool sated      = x.Stomach >= g.SatedFill;
+        bool canRecover = x.Forecast != 0 && x.Stomach > 0f && x.RestFraction > math.max(x.EnergyFraction, x.MoveFraction)
+                       && x.RestFraction > g.HungerOff + x.HungerBias;
+        bool sated      = x.Stomach >= g.SatedFill || canRecover;
         bool edible     = x.FoodDistance >= 0f && x.FoodToxicity <= 0f;
         bool foodNear   = edible && x.FoodDistance <= R.EatRange;
         bool foodFar    = edible && x.FoodDistance > R.EatRange;
@@ -342,7 +347,7 @@ public struct InstinctJob : IJobFor
                 Pick(ref reflex, ref prio, ref mask, ref dir, Move, OwnPoi, 3, InstinctBits.Recruit);
             else if (hungry && !sated && foodFar && !nestFood && !hasThreat && !grazing && !attacking && Free(skip, InstinctBits.Seek))
                 Pick(ref reflex, ref prio, ref mask, ref dir, Move, Food, 2, InstinctBits.Seek);
-            else if ((hungry || (wasFeeding && x.EatFailed == 0)) && !sated && (foodNear || nestFood) && !attacking && Free(skip, InstinctBits.Eat))
+            else if ((hungry || (x.Forecast == 0 && wasFeeding && x.EatFailed == 0)) && !sated && (foodNear || nestFood) && !attacking && Free(skip, InstinctBits.Eat))
                 Pick(ref reflex, ref prio, ref mask, ref dir, Eat, NoDirection, 1, InstinctBits.Eat);
 
             if (reflex == InstinctBits.NoReflex) break;
@@ -377,7 +382,7 @@ public struct InstinctJob : IJobFor
             break;
         }
 
-        bool feeding = x.EatFailed == 0 && !sated && (foodNear || nestFood) && ((reflex == Eat && contest == 0) || wasFeeding);
+        bool feeding = (x.Forecast == 0 || hungry) && x.EatFailed == 0 && !sated && (foodNear || nestFood) && ((reflex == Eat && contest == 0) || wasFeeding);
         if (feeding) latches |= InstinctBits.Feeding;
 
         bool heldFood  = Presses(held, InstinctBits.Seek | InstinctBits.Eat);

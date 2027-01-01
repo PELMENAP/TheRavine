@@ -39,6 +39,43 @@ public class FoodAndHealingTests
     }
 
     [Test]
+    public void StarvingBodyCanRecoverOnlyWithDigestibleFood()
+    {
+        var stats = Stats(100f, 100f, 100f, 0f);
+        var gut = new DigestionComponent();
+        gut.Configure(20f);
+        ref readonly var r = ref SimulationRules.Frame;
+        Assert.IsTrue(InstinctBits.HungerLatch(false, 0f, 0.3f, 0.6f));
+        Assert.Less(gut.Forecast(1f, true, 1f, r.BasalEnergyDrain, in r), 0f);
+        var genes = GeneticParameters.Neutral;
+        foreach (var kind in new[] { FoodKind.Plant, FoodKind.Meat })
+        {
+            float young = CreatureCore.EatYield(in genes, kind, 0f, in r);
+            float old = CreatureCore.EatYield(in genes, kind, 1f, in r);
+            Assert.LessOrEqual(old, young);
+            float taken = CreatureCore.Ingest(gut, 10f, old, out float loss, out float overflow);
+            Assert.AreEqual(10f, taken + loss + overflow, 1e-5f);
+        }
+        float before = gut.Stomach;
+        gut.Tick(stats, 1f, true, 1f, 1f, in r, out _, out float heat);
+        Assert.Greater(stats.En, r.BasalEnergyDrain);
+        Assert.AreEqual(before, gut.Stomach + stats.En + heat, 1e-5f);
+    }
+
+    [Test]
+    public void ForecastCannotConsumeBeyondStomachOrRate()
+    {
+        ref readonly var r = ref SimulationRules.Frame;
+        var gut = new DigestionComponent();
+        gut.Configure(50f);
+        Assert.Less(gut.Forecast(2f, true, 1f, 0.5f, in r), 0f);
+        gut.Ingest(50f);
+        Assert.AreEqual(0f, gut.Ingest(1f));
+        Assert.Greater(gut.Forecast(2f, true, 1f, 0.5f, in r), gut.Forecast(2f, false, 1f, 0.5f, in r));
+        Assert.AreEqual(50f, gut.Stomach);
+    }
+
+    [Test]
     public void AnAgentAndAPlayerBodyExpressTheSameBudget()
     {
         var genes = GeneticParameters.Neutral;

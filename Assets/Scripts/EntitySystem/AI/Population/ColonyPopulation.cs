@@ -52,6 +52,7 @@ public sealed partial class ColonyPopulation
     private EntityModel[] _deferredDispose = Array.Empty<EntityModel>();
     private int _deferredCount;
     private int _nextEntityId;
+    internal bool WildFounded;
     private double _nextPredatorTime;
 
     private readonly EntityModel[] _witnesses = new EntityModel[InfectionService.MaxNeighbors];
@@ -177,7 +178,12 @@ public sealed partial class ColonyPopulation
             parent.Stats.Hp -= healthCost;
             BookBirth(parent, energyCost, startEnergy, birthVitals.HasValue);
         }
-        else _ledger.Flows.SpawnStart += startEnergy;
+        else
+        {
+            _ledger.Flows.SpawnStart += startEnergy;
+            if (colony.IsWild) _ledger.Flows.WildMigration++;
+            else _ledger.Flows.FreeSpawns++;
+        }
 
         model.Mortality.Died += () => HandleEntityDied(model);
         model.OnReproduceRequest += SpawnChild;
@@ -222,7 +228,9 @@ public sealed partial class ColonyPopulation
     {
         outcome = BirthOutcome.NotAttempted;
         var colony = parent.Colony;
-        if (parent.IsWild || colony == null) return false;
+        if (colony == null) return false;
+        if (parent.IsWild && (!SimulationRules.Frame.WildBirths || !SimulationRules.Active.ReproductionTransferEnabled
+            || parent is EntityModel { IsJuvenile: true })) return false;
         var rules = SimulationRules.Active;
         if (!BirthRule.CheckParent(parent, HasFreeSlot(colony), rules, out var failure)) return RejectBirth(colony, failure, out outcome);
 
@@ -243,6 +251,7 @@ public sealed partial class ColonyPopulation
 
         if (SpawnEntity(pos, colony, childCtx, parent, mate, birthVitals, null, plan.ChildLoci) != null)
         {
+            if (parent.IsWild) _ledger.Flows.WildBorn++;
             colony.Stats.RecordBirthKind(mate != null);
             outcome = BirthOutcome.Born;
             return true;
@@ -859,6 +868,8 @@ public sealed partial class ColonyPopulation
         if (wild == null) return;
         var r = SimulationRules.Active;
         double now = SimulationClock.TimeD;
+        if (wild.MemberCount != 0) WildFounded = true;
+        if (SimulationRules.Frame.WildBirths && WildFounded) return;
         if (now < _nextPredatorTime || wild.MemberCount >= r.PredatorCount || CivilCount == 0) return;
         _nextPredatorTime = now + r.PredatorRespawnInterval;
 
@@ -882,6 +893,6 @@ public sealed partial class ColonyPopulation
         var ctx = members.Length > 0
             ? wild.Brain.CreateContext(_entities[members[RavineRandom.RangeInt(0, members.Length)]].Brain.Context.CoordMLP.Params.GetMutatedGeneticParameters())
             : null;
-        SpawnEntity(new Vector3(p.x, _parent.position.y, p.y), wild, ctx);
+        if (SpawnEntity(new Vector3(p.x, _parent.position.y, p.y), wild, ctx) != null) WildFounded = true;
     }
 }

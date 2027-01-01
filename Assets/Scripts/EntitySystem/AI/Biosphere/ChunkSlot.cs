@@ -8,6 +8,10 @@ namespace TheRavine.EntitySystem.Biosphere
     // Raw pointers into one chunk's memory: BiosphereStepJob reads and writes only its own slot.
     public unsafe struct ChunkSlot
     {
+        [NativeDisableUnsafePtrRestriction] public float* Structure;
+        [NativeDisableUnsafePtrRestriction] public float* Detritus;
+        [NativeDisableUnsafePtrRestriction] public uint* Lineage;
+        [NativeDisableUnsafePtrRestriction] public int* Generation;
         [NativeDisableUnsafePtrRestriction] public int*   Pos;
         [NativeDisableUnsafePtrRestriction] public float* Energy;
         [NativeDisableUnsafePtrRestriction] public float* Timer;

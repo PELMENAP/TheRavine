@@ -45,6 +45,25 @@ public static class HeadlessSimulation
         if (SessionState.GetBool(ActiveKey, false)) Subscribe();
     }
 
+    [MenuItem("Tools/Ecology/Create selection candidate")]
+    public static void GenerateEcology()
+    {
+        const string control = "Assets/Scripts/EntitySystem/AI/SimulationRules.asset";
+        const string candidate = "Assets/Scripts/EntitySystem/AI/SelectionCandidate.asset";
+        if (File.Exists(candidate) || !AssetDatabase.CopyAsset(control, candidate))
+            throw new InvalidOperationException("Cannot create new candidate at " + candidate);
+        AssetDatabase.ImportAsset(candidate);
+        var copy = AssetDatabase.LoadAssetAtPath<SimulationRules>(candidate);
+        ApplyOverrides(new SerializedObject(copy), ParseOverrides(
+            "rules.digestRateActive=1.8;rules.warmthDecayPerSecond=0.0231;rules.heldObjectSpeedMul=0.75;" +
+            "rules.biosphereEnabled=true;rules.biosphereReseedRate=0;rules.soilReturnFraction=0;" +
+            "rules.mealForecastSeconds=10;rules.fuelBurnPerSecond=0.8;rules.cellSelection=true;" +
+            "rules.wildBirths=true;rules.birdEcology=true;rules.birdDispersal=true"), "rules");
+        EditorUtility.SetDirty(copy);
+        AssetDatabase.SaveAssetIfDirty(copy);
+        Debug.Log(LogPrefix + "candidate " + JsonUtility.ToJson(copy));
+    }
+
     public static void Run()
     {
         try
@@ -152,6 +171,7 @@ public static class HeadlessSimulation
         if (arm.Length > 0) managerObject.FindProperty("useSavedBrain").boolValue = false;
         ApplyOverrides(managerObject, overrides, "manager");
 
+        SessionState.SetString(RulesKey, AssetDatabase.GetAssetPath(rules));
         rules = PrepareRules(rules, arm, overrides);
         rulesProperty.objectReferenceValue = rules;
         var debugProperty = managerObject.FindProperty("debugSettings");
@@ -165,6 +185,7 @@ public static class HeadlessSimulation
 
         SessionState.SetString(StartUtcKey, DateTime.UtcNow.Ticks.ToString(CultureInfo.InvariantCulture));
         Debug.Log($"{LogPrefix}replicate {SessionState.GetInt(IndexKey, 0)}: scene {SessionState.GetString(SceneKey, ScenePath)}, rules {AssetDatabase.GetAssetPath(rules)}");
+        _tripBufferReady = false;
         EditorApplication.EnterPlaymode();
     }
 
@@ -333,6 +354,19 @@ public static class HeadlessSimulation
     [Serializable]
     private sealed class RuntimeStats
     {
+        public bool bound, biosphere, critters;
+        public float clockStep;
+        public int saveVersion;
+        public float[] worldVariance, codex;
+        public float usefulFuel, insulated;
+        public int renderedCells = -1;
+        public float detritus;
+        public int heatSaturation, streamOverflows, tripOverflow, cellLineages, maxGeneration;
+        public EnergyLedger.Trip[] trips;
+        public string systems;
+        public string actualScenario;
+        public string effectiveRules;
+        public EnergyLedger.Cohort[] cohorts;
         public int frames;
         public double sim_seconds;
         public double wall_seconds;
@@ -357,7 +391,60 @@ public static class HeadlessSimulation
         if (double.TryParse(SessionState.GetString(StartWallKey, "0"), NumberStyles.Float, CultureInfo.InvariantCulture, out double started))
             stats.wall_seconds = EditorApplication.timeSinceStartup - started;
         var manager = UnityEngine.Object.FindAnyObjectByType<EntityManager>();
-        if (manager != null) stats.population = manager.AgentCount;
+        stats.clockStep = SimulationClock.DeltaTime;
+        stats.saveVersion = TheRavine.Base.PopulationSnapshot.Version;
+        stats.bound = SimulationRules.IsBound;
+        if (stats.bound)
+        {
+            stats.effectiveRules = JsonUtility.ToJson(SimulationRules.Active);
+            stats.systems = SimulationRules.Active.SystemFlagsLabel();
+        }
+        if (manager != null)
+        {
+            var scenario = new SerializedObject(manager).FindProperty("scenario").objectReferenceValue;
+            if (scenario != null) stats.actualScenario = JsonUtility.ToJson(scenario);
+            stats.population = manager.AgentCount;
+            stats.biosphere = manager.Biosphere != null;
+            stats.critters = manager.CrittersRunning;
+            stats.worldVariance = manager.WorldVariance;
+            if (manager.Codex != null)
+            {
+                stats.codex = new float[manager.Codex.Axes];
+                for (int i = 0; i < stats.codex.Length; i++) stats.codex[i] = manager.Codex.EffectiveMultiplier(i);
+            }
+            if (manager.HeatField != null)
+            {
+                stats.usefulFuel = manager.HeatField.UsefulFuel;
+                stats.insulated = manager.HeatField.Insulated;
+                stats.heatSaturation = manager.HeatField.Saturations;
+            }
+            stats.tripOverflow = manager.Energy.TripOverflow;
+            if (manager.Energy.Trips != null)
+            {
+                stats.trips = new EnergyLedger.Trip[manager.Energy.TripCount];
+                Array.Copy(manager.Energy.Trips, stats.trips, stats.trips.Length);
+            }
+            if (manager.Biosphere != null)
+            {
+                var bio = manager.Biosphere;
+                bio.CompletePending();
+                stats.renderedCells = bio.Submitted;
+                stats.detritus = bio.DetritusStock;
+                stats.streamOverflows = bio.StreamOverflows;
+                var roots = new HashSet<uint>();
+                for (int i = 0; i < bio.ChunkCount; i++)
+                {
+                    var chunk = bio.Chunks[i];
+                    for (int j = 0; j < chunk.CellCount; j++)
+                    {
+                        roots.Add(chunk.Lineage[j]);
+                        stats.maxGeneration = Math.Max(stats.maxGeneration, chunk.Generation[j]);
+                    }
+                }
+                stats.cellLineages = roots.Count;
+            }
+            stats.cohorts = manager.Energy.Cohorts;
+        }
         SessionState.SetString(RuntimeKey, JsonUtility.ToJson(stats));
     }
 
@@ -458,11 +545,23 @@ public static class HeadlessSimulation
         }
     }
 
+    private static bool _tripBufferReady;
+
     private static void Poll()
     {
         if (!SessionState.GetBool(ActiveKey, false)) return;
         if (!EditorApplication.isPlaying || EditorApplication.isPaused) return;
         if (SessionState.GetBool(StoppingKey, false)) return;
+
+        if (SessionState.GetBool(MetaKey, false) && !_tripBufferReady)
+        {
+            var manager = UnityEngine.Object.FindAnyObjectByType<EntityManager>();
+            if (manager != null)
+            {
+                manager.Energy.Trips = new EnergyLedger.Trip[16384];
+                _tripBufferReady = true;
+            }
+        }
 
         string failure = SessionState.GetString(FailureKey, string.Empty);
         bool stop = failure.Length > 0;

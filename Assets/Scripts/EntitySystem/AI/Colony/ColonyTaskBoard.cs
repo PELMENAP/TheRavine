@@ -54,7 +54,16 @@ public sealed class ColonyTaskBoard
     public static void ReadNeed(ColonyState colony, WarmthField field, float2 position, in SimulationRules.RulesFrame r,
         out float warmthHere, out float storageFraction)
     {
-        warmthHere = field != null ? field.Read(field.Index(position)) : 0f;
+        int cell = field != null ? field.Find(position) : -1;
+        warmthHere = cell >= 0 ? field.Read(cell) : 0f;
+        if (cell >= 0 && r.FuelBurnPerSecond > 0f)
+        {
+            float horizon = r.FuelDeliverySeconds;
+            float duration = math.min(horizon, field.Fuel(cell) / r.FuelBurnPerSecond);
+            float k = r.WarmthDecayPerSecond;
+            float heat = k > 0f ? r.FuelBurnPerSecond * (1f - math.exp(-k * duration)) / k : duration * r.FuelBurnPerSecond;
+            warmthHere = warmthHere * math.exp(-k * horizon) + heat * math.exp(-k * (horizon - duration));
+        }
         storageFraction = colony.Nest.Storage / math.max(r.NestStorageNorm, 1e-3f);
     }
 

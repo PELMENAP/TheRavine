@@ -27,11 +27,11 @@ public partial class EntityModel
     {
         if (Memory == null) return;
         Memory.RetentionBonus = Practice.SpatialMemory;
-        float heat = _warmth == null ? 0f : math.saturate(_warmth.Read(_warmth.Index(self)) * r.SpatialHeatScale);
+        float heat = _warmth == null ? 0f : math.saturate(_warmth.Read(_warmth.Find(self)) * r.SpatialHeatScale);
         float fuel = _winterApproach;
         if (!r.MaskTaskSignal && _taskKind == TaskKind.BringFuel) fuel = 1f;
         else if (IsAtNest && _warmth != null)
-            fuel = math.max(fuel, ColonyTaskBoard.Need(TaskKind.BringFuel, _warmth.Read(_warmth.Index(self)), 0f, in r));
+            fuel = math.max(fuel, ColonyTaskBoard.Need(TaskKind.BringFuel, _warmth.Read(_warmth.Find(self)), 0f, in r));
         var needs = new SpatialMemory.Needs
         {
             Hunger = IsHungry ? 1f : 1f - math.saturate(Digestion.Fill),

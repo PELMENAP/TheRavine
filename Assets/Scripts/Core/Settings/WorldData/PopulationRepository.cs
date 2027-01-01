@@ -97,7 +97,7 @@ namespace TheRavine.Base
 
         private static PopulationSnapshot ReadRecords(Stream stream, int seed, long created)
         {
-            Require(stream.Length >= HeaderBytes && stream.Length <= HeaderBytes + RegionBytesMax + (long)(ColonyBytesMax + SettlementBytes) * MaxColonies + (long)AgentBytes * MaxAgents, "invalid file size");
+            Require(stream.Length >= HeaderBytes && stream.Length <= HeaderBytes + FuelBytesMax + CellBytesMax + 5 + RegionBytesMax + (long)(ColonyBytesMax + SettlementBytes) * MaxColonies + (long)AgentBytes * MaxAgents, "invalid file size");
             using var r = new BinaryReader(stream, System.Text.Encoding.UTF8, true);
             Require(r.ReadUInt32() == Magic, "unknown format or version");
             int version = r.ReadInt32();
@@ -118,7 +118,7 @@ namespace TheRavine.Base
             if (version >= 17) colonyBytes += SettlementBytes;
             long fixedLength = HeaderBytes + (long)nc * colonyBytes + (long)na * agentBytes;
             Require(version >= 3
-                ? stream.Length >= fixedLength && stream.Length <= fixedLength + (version >= 17 ? RegionBytesMax : 0) + (long)na * (AgentExtraBytes + (version >= 16 ? EdgeBytes : 0) + (version >= 15 ? SpatialBytes : 0)) + (long)nc * MaxSitesPerColony * SiteBytesMax
+                ? stream.Length >= fixedLength && stream.Length <= fixedLength + (version >= 18 ? FuelBytesMax + CellBytesMax + 5 : 0) + (version >= 17 ? RegionBytesMax : 0) + (long)na * (AgentExtraBytes + (version >= 16 ? EdgeBytes : 0) + (version >= 15 ? SpatialBytes : 0)) + (long)nc * MaxSitesPerColony * SiteBytesMax
                 : stream.Length == fixedLength, "invalid record counts or length");
             Require(s.Seed == seed && s.WorldCreated == created, "world binding mismatch");
             s.Colonies = new Colony[nc];
@@ -247,6 +247,26 @@ namespace TheRavine.Base
                     c.Fuel = r.ReadSingle(); c.Harvest = r.ReadSingle(); c.Cold = r.ReadSingle();
                     c.BuildCredit = r.ReadSingle(); c.PendingSeconds = r.ReadSingle();
                     c.PressureAge = r.ReadSingle(); c.BudAge = r.ReadSingle();
+                }
+            }
+            if (version >= 18)
+            {
+                int sites = r.ReadInt32();
+                Require((uint)sites <= MaxAgents && stream.Length - stream.Position >= sites * 12L + 5, "invalid fuel sites");
+                s.FuelSites = new System.Collections.Generic.Dictionary<long, float>(sites);
+                for (int i = 0; i < sites; i++)
+                    Require(s.FuelSites.TryAdd(r.ReadInt64(), r.ReadSingle()), "duplicate fuel site");
+                s.WildFounded = ReadFlag(r);
+                int chunks = r.ReadInt32();
+                Require((uint)chunks <= MaxAgents && stream.Length - stream.Position >= chunks * 12L
+                    && stream.Length - stream.Position <= CellBytesMax, "invalid biosphere length");
+                s.CellChunks = new System.Collections.Generic.Dictionary<long, byte[]>(chunks);
+                for (int i = 0; i < chunks; i++)
+                {
+                    long key = r.ReadInt64();
+                    int bytes = r.ReadInt32();
+                    Require(bytes >= 0 && bytes <= stream.Length - stream.Position, "invalid biosphere record");
+                    Require(s.CellChunks.TryAdd(key, r.ReadBytes(bytes)), "duplicate biosphere chunk");
                 }
             }
             Require(stream.Position == stream.Length, "trailing data");
@@ -412,7 +432,7 @@ namespace TheRavine.Base
                 if (agent.Connections != null) { version = 16; break; }
                 if (agent.Regions != null || agent.Landmarks != null || agent.Blockages != null) version = 15;
             }
-            if (s.Settlements != null) version = Version;
+            if (s.Settlements != null) version = s.FuelSites?.Count > 0 || s.CellChunks?.Count > 0 || s.WildFounded ? Version : 17;
             w.Write(version);
             w.Write(s.Seed);
             w.Write(s.WorldCreated);
@@ -520,6 +540,21 @@ namespace TheRavine.Base
                     w.Write(c.BuildCredit); w.Write(c.PendingSeconds);
                     w.Write(c.PressureAge); w.Write(c.BudAge);
                 }
+            }
+            if (version >= 18)
+            {
+                w.Write(s.FuelSites?.Count ?? 0);
+                if (s.FuelSites != null)
+                    foreach (var site in s.FuelSites) { w.Write(site.Key); w.Write(site.Value); }
+                w.Write(s.WildFounded);
+                w.Write(s.CellChunks?.Count ?? 0);
+                if (s.CellChunks != null)
+                    foreach (var chunk in s.CellChunks)
+                    {
+                        w.Write(chunk.Key);
+                        w.Write(chunk.Value.Length);
+                        w.Write(chunk.Value);
+                    }
             }
         }
     }

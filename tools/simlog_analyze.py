@@ -1544,6 +1544,25 @@ def print_motif_activity(motif_path, life_path, steps, threshold, seed, top_k):
     print_curves(real, shadow, "An agent's motif set is its most frequent motifs over its lifetime; the shadow copies the set of a random living agent of the colony at each birth with a known parent and re-draws each motif at the observed rate from the motifs seen in the run; founders keep their real sets.")
 
 
+def energy_audit(rows):
+    world = [r for r in rows if r.get("scope") == "world"]
+
+    def total(key):
+        values = [num(r.get(key)) for r in world]
+        return math.fsum(values) if values and all(map(math.isfinite, values)) else None
+
+    result = {k: total(k) for k in ("meal_attempts", "meal_raw", "meal_accepted", "meal_absorbed",
+                                    "meal_cancelled", "fuel_units", "fuel_burn", "fruit_placed",
+                                    "fruit_external", "cell_import", "cell_export")}
+    errors = []
+    for prev, cur in zip(world, world[1:]):
+        error = (num(cur.get("stock_total")) - num(prev.get("stock_total"))
+                 - num(cur.get("flow_inflow")) + num(cur.get("flow_outflow")))
+        errors.append(abs(error))
+    result["absolute_stock_error"] = math.fsum(errors) if errors and all(map(math.isfinite, errors)) else None
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser(description="Compare experiment arms in a TheRavine simulation log and its behavioural descriptor file")
     parser.add_argument("simlog", nargs="?", help="simulation_log_<stamp>.csv")
@@ -1580,6 +1599,8 @@ def main():
         parser.error("simlog is required")
 
     columns, rows = read_rows(args.simlog)
+    for key, value in energy_audit(rows).items():
+        print(key, "missing" if value is None else value)
     arm_rows, started = colony_tables(columns, rows)
     if not arm_rows:
         raise SystemExit("no colony rows in the simulation log")

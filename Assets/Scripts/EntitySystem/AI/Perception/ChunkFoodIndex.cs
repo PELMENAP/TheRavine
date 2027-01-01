@@ -84,6 +84,19 @@ public sealed partial class ChunkFoodIndex : ISeedSite
     private int _plantCount;
     private readonly LongDictionary<FoodChunk> _chunks = new(64);
     private readonly LongDictionary<float> _meat = new(32);
+    private double _foodIn, _foodOut, _soilIn, _soilOut, _meatIn, _meatOut;
+
+    public void TakeStreamFlows(ref EnergyFlows flows)
+    {
+        flows.FoodImport += (float)_foodIn;
+        flows.FoodExport += (float)_foodOut;
+        flows.SoilImport += (float)_soilIn;
+        flows.SoilExport += (float)_soilOut;
+        flows.MeatImport += (float)_meatIn;
+        flows.MeatExport += (float)_meatOut;
+        _foodIn = _foodOut = _soilIn = _soilOut = _meatIn = _meatOut = 0d;
+    }
+
     private double _foodTotal;
     private double _meatTotal;
     private double _soilTotal;
@@ -447,7 +460,8 @@ public sealed partial class ChunkFoodIndex : ISeedSite
             using var rebuild = RebuildMarker.Auto();
             int oldCount = fc.Count;
 
-            if (fc.BuiltEpoch != cd.Epoch || !ReferenceEquals(fc.Source, cd))
+            bool entering = fc.BuiltEpoch != cd.Epoch || !ReferenceEquals(fc.Source, cd);
+            if (entering)
             {
                 ReleaseChunkState(chunkKey, fc);
                 fc.Fertility = -1f;
@@ -512,6 +526,7 @@ public sealed partial class ChunkFoodIndex : ISeedSite
             fc.Source            = cd;
 
             AddFood(fc, ScanFood(fc, cd) - fc.FoodEnergy);
+            if (entering) _foodIn += fc.FoodEnergy;
             FoodCount += fc.Count - oldCount;
         }
 
@@ -566,6 +581,8 @@ public sealed partial class ChunkFoodIndex : ISeedSite
         float restored = 0f;
         if (ecology.Humus != null)
             for (int i = 0; i < SoilGrid.Cells; i++) { fc.Humus[i] = ecology.Humus[i]; restored += fc.Humus[i]; }
+        _soilIn += restored - fc.SoilEnergy;
+        double beforeMeat = _meatTotal;
         Commit(fc, restored - fc.SoilEnergy);
         RestoreSeeds(fc, ecology);
         int baseX = Position2Int.GetX(chunkKey) << ChunkShift;
@@ -587,6 +604,7 @@ public sealed partial class ChunkFoodIndex : ISeedSite
                 fc.Infected[z] |= 1UL << x;
             }
         }
+        _meatIn += _meatTotal - beforeMeat;
         cd.EcologyDirty = false;
     }
 
@@ -615,6 +633,9 @@ public sealed partial class ChunkFoodIndex : ISeedSite
 
     private void ReleaseChunkState(long chunkKey, FoodChunk fc)
     {
+        _foodOut += fc.FoodEnergy;
+        _soilOut += fc.SoilEnergy;
+        double beforeMeat = _meatTotal;
         _keysDirty = true;
         int baseX = Position2Int.GetX(chunkKey) << ChunkShift;
         int baseZ = Position2Int.GetY(chunkKey) << ChunkShift;
@@ -631,6 +652,7 @@ public sealed partial class ChunkFoodIndex : ISeedSite
             fc.Rows[z] = 0UL;
             fc.Infected[z] = 0UL;
         }
+        _meatOut += beforeMeat - _meatTotal;
         System.Array.Clear(fc.Plants, 0, MaxPlantSpecies);
     }
 
@@ -801,6 +823,12 @@ public sealed partial class ChunkFoodIndex : ISeedSite
         return kind == FoodKind.Toxic ? energy * r.ToxicNutritionMul : energy;
     }
 
+    public void CancelMeal(long cell, IFoodReceiver eater)
+    {
+        int slot = FindClaim(cell);
+        if (slot >= 0 && ReferenceEquals(_claims[slot].Eater, eater)) RemoveClaimAt(slot);
+    }
+
     public bool TryClaim(long cell, IFoodReceiver eater, double now, out FoodClaim claim, bool takeOrigin = false)
     {
         claim = default;
@@ -825,13 +853,14 @@ public sealed partial class ChunkFoodIndex : ISeedSite
                 return true;
             }
 
-            float share = NutritionOf(fc, idx, food) * SimulationRules.Frame.LargeFoodShare;
+            float available = NutritionOf(fc, idx, food);
+            float share = available * math.saturate(SimulationRules.Frame.LargeFoodShare);
             if (!RemoveAt(fc, cd, idx, cell, out claim.Infected)) return false;
 
             var partner = _claims[slot].Eater;
             RemoveClaimAt(slot);
             partner?.ReceiveFood(share);
-            claim.Energy = share;
+            claim.Energy = partner == null ? available : available - share;
             return true;
         }
 

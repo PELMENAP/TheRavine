@@ -400,6 +400,25 @@ public partial class EntityModel
             in rules, out float metabolismCredit, out float basalSpent, out float moveSpent,
             out float starvationReturned, out float clampGain, out float warmthDrawn, out float warmthEmitted);
 
+        ref var flows = ref _ledger.Flows;
+        if (CreatureCore.ExposedAtNight(night, IsAtNest, sheltered)) flows.Exposure += dt;
+        flows.Absorbed += digested - digestLoss;
+        if (LastAction == EntityAction.Eat) flows.Eating += dt;
+        else if (resting) flows.Resting += dt;
+        else if (LastAction == EntityAction.MoveTo) flows.Moving += dt;
+        else flows.Working += dt;
+        if (HasHeldObject)
+        {
+            flows.LoadMovement += moveSpent;
+            _carryCost += moveSpent + basalSpent;
+        }
+        int ageBand = IsJuvenile ? 0 : _senescence > 0f ? 2 : 1;
+        ref var cohort = ref _ledger.Cohorts[ageBand * (int)global::Caste.Count + (int)Caste];
+        cohort.seconds += dt;
+        cohort.fillSeconds += Digestion.Fill * dt;
+        cohort.absorbed += digested - digestLoss;
+        cohort.metabolicNet += digested - digestLoss - basalSpent - moveSpent;
+
         if (warmthDrawn > 0f) Colony?.Stats.RecordWarmthDraw();
         if (HasHeldObject)
         {
@@ -411,7 +430,6 @@ public partial class EntityModel
         if (_gut.Held && CreatureCore.SeedDue(ref _gut, dt))
             CreatureCore.DropSeed(ref _gut, new float2(pos.x, pos.z), _foodIndex, true, ref _ledger.Flows);
 
-        ref var flows = ref _ledger.Flows;
         flows.DigestionLoss    += digestLoss - soilStored;
         flows.SoilReturn       += soilStored;
         flows.Basal            += basalSpent - warmthEmitted;
@@ -511,8 +529,12 @@ public partial class EntityModel
         _instinctInput = new InstinctInput
         {
             HpFraction      = Stats.Hp / Stats.MaxHealth,
-            EnergyFraction  = Stats.En / Stats.MaxEnergy,
-            Stomach         = frame.Stomach,
+            EnergyFraction  = rules.MealForecastSeconds > 0f ? brainCtx.EnergyNorm : Stats.En / Stats.MaxEnergy,
+            Stomach         = Digestion.Fill,
+            Forecast        = rules.MealForecastSeconds > 0f ? (byte)1 : (byte)0,
+            RestFraction    = rules.MealForecastSeconds > 0f ? (Stats.En + Digestion.Forecast(rules.MealForecastSeconds, true,
+                Tuning.DigestionMul, rules.BasalEnergyDrain * basalMul, in rules)) / Stats.MaxEnergy : 0f,
+            MoveFraction    = brainCtx.EnergyNorm - moveSpent * rules.MealForecastSeconds / math.max(dt * Stats.MaxEnergy, math.EPSILON),
             Carrying        = Carrying / math.max(CarryCapacity, 1e-3f),
             LocalDanger     = frame.LocalDanger * (1f - mods.FearInvert),
             Stress          = Stress * (1f - mods.FearInvert),

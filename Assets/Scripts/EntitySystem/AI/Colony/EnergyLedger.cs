@@ -1,5 +1,45 @@
 public struct EnergyFlows
 {
+    public float RawIntake;
+    public float Accepted;
+    public float Absorbed;
+    public float Eating;
+    public float Resting;
+    public float Moving;
+    public float Working;
+    public float Attempts;
+    public float FruitsPlaced;
+    public float FuelUnits;
+    public float LoadMovement;
+    public float CancelledFood;
+    public float FuelBurn;
+    public float CellImport;
+    public float CellExport;
+    public float FruitSource;
+    public float FailedDivisions;
+    public float CellStarved;
+    public float CellFounded;
+    public float BirdSeed;
+    public float BirdDrain;
+    public float BirdBorn;
+    public float BirdDied;
+    public float BirdFull;
+    public float BirdFood;
+    public float WildMigration;
+    public float WildBorn;
+    public float FreeSpawns;
+    public float BirdHunts;
+    public float BirdCarrion;
+    public float Exposure;
+    public float CellApoptosis;
+    public float CellCull;
+    public float CellReseed;
+    public float FoodImport;
+    public float FoodExport;
+    public float SoilImport;
+    public float SoilExport;
+    public float MeatImport;
+    public float MeatExport;
     public float FoodSpawn;
     public float FoodMaturation;
     public float ChildStart;
@@ -71,17 +111,57 @@ public struct EnergyFlows
     public float CraftReturn;
 
     public readonly float Inflow
-        => FoodSpawn + FoodMaturation + ChildStart + FuelHeat + SpawnStart + StarvationReturn + ClampGain + ViralNet + RescaleNet
+        => FoodImport + MeatImport + SoilImport + BirdSeed + CellImport + FoodSpawn + FoodMaturation + ChildStart + FuelHeat + SpawnStart + StarvationReturn + ClampGain + ViralNet + RescaleNet
          + CellSoilIntake + CellYield + CellSeed + CellEmigrantReturn + CritterSeed + GutRelease + WoodIntake + TradeIntake + CraftReturn;
 
     public readonly float Outflow
-        => Basal + Movement + DigestionLoss + Speech + Threaten + Dash + Strike + Reproduce + RestHeal + HealPassive
+        => FoodExport + MeatExport + SoilExport + BirdDrain + CellExport + Basal + Movement + DigestionLoss + Speech + Threaten + Dash + Strike + Reproduce + RestHeal + HealPassive
          + CorpseSpoil + DeathLoss + YieldLoss + OverflowLoss + StoreLoss + Wilt + SoilRelease + WarmthDraw + WarmthDecay + Codex + Social + Build + Will + Craft
          + CellBasal + CellDivision + CellFruitCost + CellDeath + CellEmigrate
          + CritterEat + CritterDrain + CritterBirth + CritterDeath + GutHold + CaravanOut;
 
     public void Add(in EnergyFlows o)
     {
+        RawIntake += o.RawIntake;
+        Accepted += o.Accepted;
+        Absorbed += o.Absorbed;
+        Eating += o.Eating;
+        Resting += o.Resting;
+        Moving += o.Moving;
+        Working += o.Working;
+        Attempts += o.Attempts;
+        FruitsPlaced += o.FruitsPlaced;
+        FuelUnits += o.FuelUnits;
+        LoadMovement += o.LoadMovement;
+        CancelledFood += o.CancelledFood;
+        FuelBurn += o.FuelBurn;
+        CellImport += o.CellImport;
+        CellExport += o.CellExport;
+        FruitSource += o.FruitSource;
+        FailedDivisions += o.FailedDivisions;
+        CellStarved += o.CellStarved;
+        CellFounded += o.CellFounded;
+        BirdSeed += o.BirdSeed;
+        BirdDrain += o.BirdDrain;
+        BirdBorn += o.BirdBorn;
+        BirdDied += o.BirdDied;
+        BirdFull += o.BirdFull;
+        BirdFood += o.BirdFood;
+        WildMigration += o.WildMigration;
+        WildBorn += o.WildBorn;
+        FreeSpawns += o.FreeSpawns;
+        BirdHunts += o.BirdHunts;
+        BirdCarrion += o.BirdCarrion;
+        Exposure += o.Exposure;
+        CellApoptosis += o.CellApoptosis;
+        CellCull += o.CellCull;
+        CellReseed += o.CellReseed;
+        FoodImport += o.FoodImport;
+        FoodExport += o.FoodExport;
+        SoilImport += o.SoilImport;
+        SoilExport += o.SoilExport;
+        MeatImport += o.MeatImport;
+        MeatExport += o.MeatExport;
         FoodSpawn        += o.FoodSpawn;
         FoodMaturation   += o.FoodMaturation;
         ChildStart       += o.ChildStart;
@@ -159,6 +239,24 @@ public sealed class EnergyLedger
     public float StockCorpses;
     public float StockSoil;
     public float StockWarmth;
+    [System.Serializable]
+    public struct Trip
+    {
+        public float seconds, x, z, energy, cost;
+        public int units;
+    }
+    public Trip[] Trips;
+    public int TripCount, TripOverflow;
+    public float StockBirds;
+    public int Birds;
+    public float StockFuel;
+    [System.Serializable]
+    public struct Cohort
+    {
+        public float seconds, fillSeconds, absorbed, metabolicNet;
+    }
+    public readonly Cohort[] Cohorts = new Cohort[3 * (int)Caste.Count];
+    public float StockDetritus;
     public float StockCells;
     public float StockCritters;
     public float StockCaravans;
@@ -192,7 +290,7 @@ public sealed class EnergyLedger
         StockCaravans = caravans;
 
         StockPrev = Stock;
-        Stock     = entities + nest + food + corpses + soil + warmth + cells + critters + caravans;
+        Stock     = entities + nest + food + corpses + soil + warmth + cells + critters + caravans + StockFuel + StockBirds;
         Last      = Flows;
         Window.Add(in Last);
         Flows     = default;
@@ -208,7 +306,7 @@ public sealed class EnergyLedger
 
         Residual     = Stock - StockPrev - (Last.Inflow - Last.Outflow);
         ResidualSum += Residual;
-        SoilResidual     = soil - soilPrev - (Last.SoilReturn - Last.SoilRelease);
+        SoilResidual     = soil - soilPrev - (Last.SoilReturn - Last.SoilRelease + Last.SoilImport - Last.SoilExport);
         SoilResidualSum += SoilResidual;
         WarmthResidual     = warmth - warmthPrev - (Last.WarmthEmit - Last.WarmthDraw - Last.WarmthDecay);
         WarmthResidualSum += WarmthResidual;

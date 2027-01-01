@@ -70,6 +70,9 @@ public sealed partial class SimulationRules
     [SerializeField] private int   biosphereFieldSide = 8;
     [SerializeField] private int   biosphereMaxCellsPerChunk = 1024;
     [SerializeField] private int   biosphereFoundersPerChunk = 16;
+    [SerializeField] private bool cellSelection;
+    [SerializeField, Min(0)] private int cellStreamCache = 32;
+    [SerializeField, Range(0f, 1f)] private float cellStructureShare = 0.25f;
     [SerializeField] private float biosphereReseedRate = 0.2f;
     [SerializeField] private float biosphereReseedRareBias = 0f;
     [Tooltip("A chunk gets reseed founders only while it has no cells, so a species that lost a chunk is not revived next to the winner. Off: any chunk below biosphereReseedMaxCells.")]
@@ -320,6 +323,9 @@ public sealed partial class SimulationRules
             FieldSide         = side,
             MaxCellsPerChunk  = math.clamp(biosphereMaxCellsPerChunk, 1, 4095),
             FoundersPerChunk  = math.max(biosphereFoundersPerChunk, 0),
+            Selection = cellSelection,
+            StreamCache = math.max(0, cellStreamCache),
+            StructureShare = math.saturate(cellStructureShare),
             ReseedRate        = math.max(biosphereReseedRate, 0f),
             ReseedRareBias    = math.max(biosphereReseedRareBias, 0f),
             ReseedMaxCells    = math.clamp(biosphereReseedMaxCells, 0, 4095),

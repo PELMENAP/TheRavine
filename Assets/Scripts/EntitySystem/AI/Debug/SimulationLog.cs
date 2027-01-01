@@ -118,6 +118,46 @@ public sealed partial class SimulationLog : IDisposable
         ("flow_trade_intake",      f => f.TradeIntake),
         ("flow_craft_return",      f => f.CraftReturn),
         ("flow_craft",             f => f.Craft),
+        ("meal_raw", f => f.RawIntake),
+        ("meal_accepted", f => f.Accepted),
+        ("meal_absorbed", f => f.Absorbed),
+        ("eat_s", f => f.Eating),
+        ("rest_s", f => f.Resting),
+        ("move_s", f => f.Moving),
+        ("other_s", f => f.Working),
+        ("meal_attempts", f => f.Attempts),
+        ("fruit_placed", f => f.FruitsPlaced),
+        ("fuel_units", f => f.FuelUnits),
+        ("loaded_movement", f => f.LoadMovement),
+        ("meal_cancelled", f => f.CancelledFood),
+        ("fuel_burn", f => f.FuelBurn),
+        ("cell_import", f => f.CellImport),
+        ("cell_export", f => f.CellExport),
+        ("fruit_external", f => f.FruitSource),
+        ("cell_failed", f => f.FailedDivisions),
+        ("cell_starved", f => f.CellStarved),
+        ("cell_founded", f => f.CellFounded),
+        ("bird_founder_energy", f => f.BirdSeed),
+        ("bird_drain", f => f.BirdDrain),
+        ("bird_born", f => f.BirdBorn),
+        ("bird_died", f => f.BirdDied),
+        ("bird_saturation", f => f.BirdFull),
+        ("bird_food", f => f.BirdFood),
+        ("wild_immigration", f => f.WildMigration),
+        ("wild_born", f => f.WildBorn),
+        ("free_spawns", f => f.FreeSpawns),
+        ("bird_critter_kills", f => f.BirdHunts),
+        ("bird_carrion", f => f.BirdCarrion),
+        ("exposed_s", f => f.Exposure),
+        ("cell_apoptosis", f => f.CellApoptosis),
+        ("cell_debug_kill", f => f.CellCull),
+        ("cell_reseed_energy", f => f.CellReseed),
+        ("food_import", f => f.FoodImport),
+        ("food_export", f => f.FoodExport),
+        ("soil_import", f => f.SoilImport),
+        ("soil_export", f => f.SoilExport),
+        ("corpse_import", f => f.MeatImport),
+        ("corpse_export", f => f.MeatExport),
         ("flow_inflow",            f => f.Inflow),
         ("flow_codex",             f => f.Codex),
         ("flow_outflow",           f => f.Outflow),
@@ -125,7 +165,7 @@ public sealed partial class SimulationLog : IDisposable
 
     private static readonly string[] StockColumns =
     {
-        "stock_entities", "stock_nest", "stock_food", "stock_corpses", "stock_soil", "stock_warmth", "stock_critters", "stock_total",
+        "stock_entities", "stock_nest", "stock_food", "stock_corpses", "stock_soil", "stock_warmth", "stock_critters", "stock_cells", "stock_detritus", "birds", "stock_birds", "stock_fuel", "stock_total",
     };
 
     private static readonly int WorldOnlyColumns = ResidualColumns + FlowColumns.Length + StockColumns.Length;
@@ -741,6 +781,16 @@ public sealed partial class SimulationLog : IDisposable
         WriteFloat(ledger != null ? ledger.StockWarmth : 0f);
         WriteComma();
         WriteFloat(ledger != null ? ledger.StockCritters : 0f);
+        WriteComma();
+        WriteFloat(ledger != null ? ledger.StockCells : 0f);
+        WriteComma();
+        WriteFloat(ledger != null ? ledger.StockDetritus : 0f);
+        WriteComma();
+        WriteFloat(ledger != null ? ledger.Birds : 0);
+        WriteComma();
+        WriteFloat(ledger != null ? ledger.StockBirds : 0f);
+        WriteComma();
+        WriteFloat(ledger != null ? ledger.StockFuel : 0f);
         WriteComma();
         WriteFloat(ledger != null ? ledger.Stock : 0f);
     }
@@ -1678,7 +1728,7 @@ public sealed partial class SimulationLog : IDisposable
         WriteNext(biosphere.Divisions);
         WriteNext(biosphere.Deaths);
         WriteComma();
-        if (cells > 0) WriteFloat(biosphere.EnergyStock / cells);
+        if (cells > 0) WriteFloat((biosphere.EnergyStock - biosphere.DetritusStock) / cells);
         WriteNext(fruitEaten - _prevFruitEaten);
         float4 mass = biosphere.SampleElementMass();
         for (int e = 0; e < ChemistryTable.MaxElements; e++)

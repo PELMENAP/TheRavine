@@ -40,6 +40,21 @@ public class PopulationCheckpointTests
     }
 
     [Test]
+    public void FuelSitesRoundTripAndRejectInvalidAmounts()
+    {
+        var s = Example();
+        s.Settlements = new Dictionary<long, int>();
+        s.FuelSites = new Dictionary<long, float> { [-1L] = 4f, [1L << 32] = 8f };
+        using var stream = new MemoryStream();
+        PopulationRepository.Write(stream, s);
+        stream.Position = 0;
+        var copy = PopulationRepository.Read(stream, s.Seed, s.WorldCreated);
+        CollectionAssert.AreEquivalent(s.FuelSites, copy.FuelSites);
+        copy.FuelSites[-1L] = float.NaN;
+        Assert.Throws<InvalidDataException>(() => copy.Validate(s.Seed, s.WorldCreated));
+    }
+
+    [Test]
     public void PersonalGeographyRoundTripsAndRejectsTruncation()
     {
         var s = Example();

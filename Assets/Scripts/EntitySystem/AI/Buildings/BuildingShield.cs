@@ -42,7 +42,7 @@ public static class BuildingShield
                 for (int gz = z0; gz <= z1; gz++)
                 for (int gx = x0; gx <= x1; gx++)
                 {
-                    int idx = field.Index(new float2((gx + 0.5f) * step, (gz + 0.5f) * step));
+                    int idx = field.Find(new float2((gx + 0.5f) * step, (gz + 0.5f) * step));
                     field.Protect(idx, siteKept);
                 }
             }
