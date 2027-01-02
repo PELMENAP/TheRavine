@@ -1,4 +1,5 @@
 using NUnit.Framework;
+using TheRavine.Base;
 using Unity.Mathematics;
 using UnityEngine;
 using TheRavine.EntitySystem.Critters;
@@ -110,5 +111,65 @@ public class CritterInstancesTests
         AssertDrawn(_system, instances, new float2(160f, 128f), look, 0.5f);
 
         AllocationAssert.Zero(() => instances.Rebuild(_system, 160f, 128f, look, 0.5f), 100, "CritterInstances.Rebuild");
+    }
+
+    [Test]
+    public void FrustumExcludesCrittersBehindCameraWithoutRerunningGather()
+    {
+        var look = CritterLook.Build(_rules);
+        look.Radius = 60f;
+        CritterLifecycleTests.AddCritter(_system, 0, new float2(100f, 100f), 10f);
+        CritterLifecycleTests.AddCritter(_system, 0, new float2(100f, 140f), 10f);
+
+        float3 eye = new(100f, 2f, 120f);
+        var north = InstanceCullParams.FromFrustum(
+            Frustum6.FromPerspective(eye, new float3(0, 0, 1), new float3(1, 0, 0), new float3(0, 1, 0), 70f, 1.5f, 1f, 100f));
+        var south = InstanceCullParams.FromFrustum(
+            Frustum6.FromPerspective(eye, new float3(0, 0, -1), new float3(-1, 0, 0), new float3(0, 1, 0), 70f, 1.5f, 1f, 100f));
+
+        using var instances = new CritterInstances();
+        instances.Rebuild(_system, 100f, 120f, look, 1f, in north);
+        Assert.AreEqual(1, instances.Total);
+        Assert.AreEqual(1, instances.CountOf(0));
+        Assert.Greater(instances.Matrices[instances.OffsetOf(0)].GetColumn(3).z, 120f);
+        int gathersAfterFirst = instances.GatherRuns;
+
+        instances.Rebuild(_system, 100f, 120f, look, 1f, in south);
+        Assert.AreEqual(1, instances.Total);
+        Assert.AreEqual(1, instances.CountOf(0));
+        Assert.Less(instances.Matrices[instances.OffsetOf(0)].GetColumn(3).z, 120f);
+        Assert.AreEqual(gathersAfterFirst, instances.GatherRuns);
+    }
+
+    [Test]
+    public void ProjectedSizeCullsDistantCritterDespiteNearbyCritterInSameSpecies()
+    {
+        var look = CritterLook.Build(_rules);
+        look.Radius = 100f;
+        look.BaseSize = 0.2f;
+        look.SpeciesScale[0] = 1f;
+        CritterLifecycleTests.AddCritter(_system, 0, new float2(100f, 106f), 10f);
+        CritterLifecycleTests.AddCritter(_system, 0, new float2(100f, 180f), 10f);
+
+        float3 eye = new(100f, 1f, 100f);
+        var cam = new CameraFrustumState
+        {
+            Frustum = Frustum6.FromPerspective(eye, new float3(0, 0, 1), new float3(1, 0, 0), new float3(0, 1, 0), 60f, 1.5f, 0.5f, 200f),
+            Position = eye,
+            Forward = new float3(0, 0, 1),
+            IsOrthographic = false,
+            FovDegrees = 60f,
+            PixelHeight = 600,
+            RenderScale = 1f,
+            NearClip = 0.5f,
+            Valid = true
+        };
+        var cull = InstanceCullParams.FromState(in cam, true, true, 0f, 3f, 0.15f);
+
+        using var instances = new CritterInstances();
+        instances.Rebuild(_system, 100f, 120f, look, 1f, in cull);
+        Assert.AreEqual(1, instances.Total);
+        Assert.AreEqual(1, instances.CountOf(0));
+        Assert.Less(instances.Matrices[instances.OffsetOf(0)].GetColumn(3).z, 120f);
     }
 }

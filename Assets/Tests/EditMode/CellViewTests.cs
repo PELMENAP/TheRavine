@@ -36,19 +36,89 @@ public class CellViewTests
     public void RotationRebuildsOnlyWhenTheSelectedChunksChange()
     {
         Place(0, Cell(10, 5), 0, 0, _look.EnergyMax, 7f);
+        Place(1, Cell(55, 55), 0, 0, _look.EnergyMax, 7f);
         _chunk.HeightRange = new float2(7f);
-        float3 eye = new(149f, 7f, 200f);
+        float3 eye = new(192f, 7f, 320f);
         float3 up = new(0, 1, 0), right = new(1, 0, 0), forward = new(0, 0, 1);
-        var front = TheRavine.Base.Frustum6.FromPerspective(eye, forward, right, up, 70, 1, 1, 500);
-        var back = TheRavine.Base.Frustum6.FromPerspective(eye, -forward, -right, up, 70, 1, 1, 500);
-        Assert.IsTrue(_instances.Refresh(_chunks, 149f, 267f, _look, front, false));
+        var north = TheRavine.Base.Frustum6.FromPerspective(eye, forward, right, up, 70, 1, 1, 500);
+        var south = TheRavine.Base.Frustum6.FromPerspective(eye, -forward, -right, up, 70, 1, 1, 500);
+        Assert.IsTrue(_instances.Refresh(_chunks, 192f, 320f, _look, north, false));
         Assert.AreEqual(1, _instances.Total);
-        Assert.IsFalse(_instances.Refresh(_chunks, 149f, 267f, _look, front, true));
-        Assert.IsTrue(_instances.Refresh(_chunks, 149f, 267f, _look, back, true));
-        Assert.AreEqual(0, _instances.Total);
-        Assert.IsTrue(_instances.Refresh(_chunks, 149f, 267f, _look, front, true));
+        Assert.Greater(_instances.GetInstance(0, 0).z, 320f);
+        Assert.IsFalse(_instances.Refresh(_chunks, 192f, 320f, _look, north, true));
+        Assert.IsTrue(_instances.Refresh(_chunks, 192f, 320f, _look, south, true));
         Assert.AreEqual(1, _instances.Total);
-        AllocationAssert.Zero(() => _instances.Refresh(_chunks, 149f, 267f, _look, front, true), 32, "cell view");
+        Assert.Less(_instances.GetInstance(0, 0).z, 320f);
+        Assert.IsTrue(_instances.TryGetGroupBounds(0, out float3 min, out float3 max));
+        Assert.Less(max.z, 320f);
+        Assert.Less(min.z, max.z);
+        AllocationAssert.Zero(() => _instances.Refresh(_chunks, 192f, 320f, _look, south, true), 32, "cell view");
+    }
+
+    [Test]
+    public void ProjectedSizeCullsDistantTinyCellDespiteNearbyCellInSameGroup()
+    {
+        _look.CellSize = 0.2f;
+        _look.TypeScale[0] = 1f;
+        Place(0, Cell(10, 5), 0, 0, _look.EnergyMax, 0f);   // (149, y, 267)
+        Place(1, Cell(10, 60), 0, 0, _look.EnergyMax, 0f);  // (149, y, 377)
+        _chunk.HeightRange = new float2(0f);
+
+        float3 eye = new(149f, 0f, 260f);
+        var cam = new TheRavine.Base.CameraFrustumState
+        {
+            Frustum = TheRavine.Base.Frustum6.FromPerspective(eye, new float3(0, 0, 1), new float3(1, 0, 0), new float3(0, 1, 0), 60f, 1.5f, 0.5f, 500f),
+            Position = eye,
+            Forward = new float3(0, 0, 1),
+            IsOrthographic = false,
+            FovDegrees = 60f,
+            PixelHeight = 600,
+            RenderScale = 1f,
+            NearClip = 0.5f,
+            Valid = true
+        };
+        var cull = TheRavine.Base.InstanceCullParams.FromState(in cam, true, true, 0f, 3f, 0.15f);
+        Assert.IsTrue(_instances.Refresh(_chunks, 149f, 320f, _look, null, false, in cull, null));
+        Assert.AreEqual(1, _instances.Total);
+        Assert.Less(_instances.GetInstance(0, 0).z, 280f);
+    }
+
+    [Test]
+    public void MyceliumQuadsOutsideFrustumAreExcluded()
+    {
+        _look.SpeciesWeb[0] = true;
+        for (int i = 0; i < 2; i++)
+        {
+            int p = Cell(10 + i, 5);
+            Place(i, p, 0, 0, 1f, 7f);
+            _chunk.Bond[i] = CellBond.Pack(1, 1);
+            _chunk.Occupancy[p] = (short)(i + 1);
+        }
+        for (int i = 0; i < 2; i++)
+        {
+            int idx = 2 + i;
+            int p = Cell(10 + i, 55);
+            Place(idx, p, 0, 0, 1f, 7f);
+            _chunk.Bond[idx] = CellBond.Pack(1, 1);
+            _chunk.Occupancy[p] = (short)(idx + 1);
+        }
+        _chunk.HeightRange = new float2(7f);
+
+        float3 eye = new(150f, 7f, 320f);
+        float3 up = new(0, 1, 0), x = new(1, 0, 0), z = new(0, 0, 1);
+        var north = TheRavine.Base.Frustum6.FromPerspective(eye, z, x, up, 70f, 1.5f, 1f, 500f);
+        var south = TheRavine.Base.Frustum6.FromPerspective(eye, -z, -x, up, 70f, 1.5f, 1f, 500f);
+
+        using var web = new MyceliumInstances();
+        Assert.IsTrue(web.Refresh(_chunks, 150f, 320f, _look, north, false));
+        Assert.AreEqual(2, web.Total);
+        Assert.IsTrue(web.TryGetSpeciesBounds(0, out float3 nMin, out _));
+        Assert.Greater(nMin.z, 320f);
+
+        Assert.IsTrue(web.Refresh(_chunks, 150f, 320f, _look, south, true));
+        Assert.AreEqual(2, web.Total);
+        Assert.IsTrue(web.TryGetSpeciesBounds(0, out _, out float3 sMax));
+        Assert.Less(sMax.z, 320f);
     }
 
     [Test]
@@ -141,13 +211,13 @@ public class CellViewTests
         for (int t = 0; t < _look.TypeCount; t++) _look.TypeScale[t] = 1f;
         for (int i = 0; i < 2; i++)
         {
-            int p = Cell(10 + i, 5);
+            int p = Cell(0, 5 + i);
             Place(i, p, 0, 0, 1f, 7f);
             _chunk.Bond[i] = CellBond.Pack(1, 1);
             _chunk.Occupancy[p] = (short)(i + 1);
         }
         _chunk.HeightRange = new float2(7f);
-        float3 eye = new(126, 7, 240);
+        float3 eye = new(129.5f, 7, 240);
         float3 up = new(0, 1, 0), x = new(1, 0, 0), z = new(0, 0, 1);
         var away = TheRavine.Base.Frustum6.FromOrthographic(eye, -z, -x, up, 50, 1, 1, 500);
         var edge = TheRavine.Base.Frustum6.FromOrthographic(eye, -x, z, up, 50, 1, 1, 500);
@@ -155,7 +225,7 @@ public class CellViewTests
         _instances.Refresh(_chunks, 149, 267, _look, away, false);
         web.Refresh(_chunks, 149, 267, _look, away, false);
         Assert.IsFalse(web.HasInstances);
-        Assert.IsFalse(_instances.Refresh(_chunks, 149, 267, _look, edge, true));
+        _instances.Refresh(_chunks, 149, 267, _look, edge, true);
         Assert.AreEqual(0, _instances.Total);
         Assert.IsTrue(web.Refresh(_chunks, 149, 267, _look, edge, true));
         Assert.IsTrue(web.HasInstances);

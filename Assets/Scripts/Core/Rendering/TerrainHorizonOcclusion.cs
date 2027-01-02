@@ -11,6 +11,12 @@ namespace TheRavine.Base
         bool TrySampleOpaqueHeight(float worldX, float worldZ, out float minConservativeHeight);
     }
 
+    // Optional extension that returns a conservative minimum height over an entire world-space segment.
+    public interface IConservativeArcSampler : ITerrainHeightSampler
+    {
+        bool TrySampleOpaqueSpan(float x0, float z0, float x1, float z1, out float minConservativeHeight);
+    }
+
     // Conservative radial-shell angular horizon occlusion buffer.
     // A bin slope is raised ONLY when a continuous opaque terrain segment covers the entire angular
     // interval of that bin (evaluated as the minimum height over endpoints and arc subsamples,
@@ -148,14 +154,16 @@ namespace TheRavine.Base
             {
                 float radius = _ringRadii[r];
                 float arc = radius * invBins;
-                int innerSteps = math.clamp((int)math.ceil(arc / cellStep) - 1, 0, 3);
-                // If one angular bin spans wider than our bounded inner sampling can guarantee against a narrow gap,
-                // mark that ring conservative-open (copy previous ring slopes without raising them).
-                bool spanTooWide = arc > cellStep * (innerSteps + 1);
+                // Scale the effective sampling step conservatively with ring radius so outer rings
+                // are sampled rather than discarded when a fine near-field cellStep is passed.
+                float effectiveStep = math.max(cellStep, arc * 0.25f);
+                int innerSteps = math.clamp((int)math.ceil(arc / effectiveStep) - 1, 0, 3);
+                int ringCost = binCount * (1 + innerSteps);
                 int rowOffset = r * binCount;
                 int prevRowOffset = (r - 1) * binCount;
 
-                if (spanTooWide || samplesUsed + binCount > maxSamples)
+                // Reserve the entire ring including inner arc subsamples atomically so a ring is never partially sampled.
+                if (samplesUsed + ringCost > maxSamples)
                 {
                     if (r > 0) Array.Copy(_slopes, prevRowOffset, _slopes, rowOffset, binCount);
                     continue;
@@ -187,7 +195,7 @@ namespace TheRavine.Base
 
                     float minY = math.min(_ringVertexHeights[b], _ringVertexHeights[nextB]);
                     bool segOk = true;
-                    if (innerSteps > 0 && samplesUsed + innerSteps <= maxSamples)
+                    if (innerSteps > 0)
                     {
                         float a0 = b * invBins;
                         for (int sIdx = 1; sIdx <= innerSteps; sIdx++)
@@ -204,10 +212,6 @@ namespace TheRavine.Base
                             if (sh < minY) minY = sh;
                         }
                     }
-                    else if (innerSteps > 0)
-                    {
-                        segOk = false;
-                    }
 
                     if (!segOk)
                     {
@@ -221,6 +225,89 @@ namespace TheRavine.Base
                     float refDist = dy >= 0f ? radius : math.max(chordMin, 1e-3f);
                     float segSlope = dy / math.max(refDist, 1e-3f);
 
+                    float merged = math.max(inherited, segSlope);
+                    _slopes[rowOffset + b] = merged;
+                    if (merged > float.NegativeInfinity) anyValid = true;
+                }
+            }
+
+            _lastSamplesUsed = samplesUsed;
+            _valid = anyValid;
+            Revision++;
+            return _valid;
+        }
+
+        // Rebuilds using one conservative segment query per angular bin so outer LOD rings never drop
+        // due to fixed cellStep and narrow gaps inside an arc are never skipped.
+        public bool RebuildSpan<TSampler>(ref TSampler sampler, float3 camPos, int binCount, int ringCount,
+            float minDistance, float maxDistance, float cellStep, float heightMargin, int maxSamples)
+            where TSampler : struct, IConservativeArcSampler
+        {
+            binCount = math.clamp(binCount, 36, 720);
+            ringCount = math.clamp(ringCount, 2, 16);
+            minDistance = math.max(8f, minDistance);
+            maxDistance = math.max(minDistance * 2f, maxDistance);
+            cellStep = math.max(2f, cellStep);
+            heightMargin = math.max(0f, heightMargin);
+            maxSamples = math.max(64, maxSamples);
+
+            EnsureStorage(binCount, ringCount);
+
+            SampleBudget = maxSamples;
+            SampledRings = 0;
+            _builtCamPos = camPos;
+            _horizontalShift = _verticalShift = _anglePadding = 0f;
+            _builtHeightMargin = heightMargin;
+            _minDistance = minDistance;
+            _maxDistance = maxDistance;
+            _cellStep = cellStep;
+            _builtTerrainVersion = _terrainVersion;
+
+            float invBins = TwoPi / binCount;
+            float ratio = math.pow(maxDistance / minDistance, 1f / math.max(ringCount - 1, 1));
+            for (int r = 0; r < ringCount; r++)
+                _ringRadii[r] = r == ringCount - 1 ? maxDistance : minDistance * math.pow(ratio, r);
+
+            for (int i = 0; i < ringCount * binCount; i++)
+                _slopes[i] = float.NegativeInfinity;
+
+            int samplesUsed = 0;
+            bool anyValid = false;
+
+            for (int r = 0; r < ringCount; r++)
+            {
+                int rowOffset = r * binCount;
+                int prevRowOffset = (r - 1) * binCount;
+                if (samplesUsed + binCount > maxSamples)
+                {
+                    if (r > 0) Array.Copy(_slopes, prevRowOffset, _slopes, rowOffset, binCount);
+                    continue;
+                }
+
+                float radius = _ringRadii[r];
+                float chordMin = radius * math.cos(invBins * 0.5f);
+                SampledRings++;
+
+                for (int b = 0; b < binCount; b++)
+                {
+                    float inherited = r > 0 ? _slopes[prevRowOffset + b] : float.NegativeInfinity;
+                    float a0 = b * invBins;
+                    float a1 = (b + 1 == binCount ? 0 : b + 1) * invBins;
+                    math.sincos(a0, out float s0, out float c0);
+                    math.sincos(a1, out float s1, out float c1);
+                    samplesUsed++;
+
+                    if (!sampler.TrySampleOpaqueSpan(
+                        camPos.x + s0 * radius, camPos.z + c0 * radius,
+                        camPos.x + s1 * radius, camPos.z + c1 * radius, out float minY))
+                    {
+                        _slopes[rowOffset + b] = inherited;
+                        continue;
+                    }
+
+                    float dy = (minY - heightMargin) - camPos.y;
+                    float refDist = dy >= 0f ? radius : math.max(chordMin, 1e-3f);
+                    float segSlope = dy / math.max(refDist, 1e-3f);
                     float merged = math.max(inherited, segSlope);
                     _slopes[rowOffset + b] = merged;
                     if (merged > float.NegativeInfinity) anyValid = true;

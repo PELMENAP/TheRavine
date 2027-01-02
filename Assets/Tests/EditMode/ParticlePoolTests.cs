@@ -1,5 +1,6 @@
 using System.Reflection;
 using NUnit.Framework;
+using TheRavine.Base;
 using TheRavine.Generator;
 using Unity.Collections;
 using Unity.Mathematics;
@@ -209,12 +210,84 @@ public class ParticlePoolTests
         }
 
         Assert.AreEqual(naive.AliveCount, fast.AliveCount);
+        Assert.AreEqual(naive.VisibleCount, fast.VisibleCount);
         for (int i = 0; i < fast.AliveCount; i++)
         {
             Assert.Less(math.distance(naive.GetPosition(i), fast.GetPosition(i)), 0.01f);
             Assert.Less(math.distance(naive.GetVelocity(i), fast.GetVelocity(i)), 0.01f);
             Assert.AreEqual(naive.GetAge(i), fast.GetAge(i), 1e-4f);
         }
+
+        var view = Frustum6.FromPerspective(float3.zero, new float3(0f, 0f, 1f), new float3(1f, 0f, 0f), new float3(0f, 1f, 0f), 70f, 1.5f, 1f, 200f);
+        fast.Step(0.05f, 2.05f, float3.zero, new float2(0.5f, 0.2f), in wind, in view, 1.5f);
+        naive.StepNaiveReference(0.05f, 2.05f, float3.zero, new float2(0.5f, 0.2f), in wind, in view, 1.5f);
+        Assert.AreEqual(naive.VisibleCount, fast.VisibleCount);
+    }
+
+    [Test]
+    public void VisibleAndBehindCameraEmittersSimulateWhileOnlyVisibleGoToGpu()
+    {
+        var p = BaseLeaves(flutterStrength: 0f, viewDistance: 200f);
+        p.LifetimeRange = new float2(5f, 5f);
+
+        using var pool = new ParticlePool(64, in p, 4);
+        using var windMap = new NativeArray<float2>(1, Allocator.Persistent);
+        WindSampler calm = WindField.Constant(float2.zero, 0f, 0f, windMap);
+        Frustum6 frustum = Frustum6.FromPerspective(float3.zero, new float3(0f, 0f, 1f),
+            new float3(1f, 0f, 0f), new float3(0f, 1f, 0f), 70f, 1.5f, 1f, 300f);
+
+        int front = pool.RegisterEmitter(new float3(0f, 10f, 30f), float3.zero, 20f, 5, seed: 11u);
+        int back = pool.RegisterEmitter(new float3(0f, 10f, -30f), float3.zero, 20f, 5, seed: 22u);
+
+        pool.Step(0.5f, 0.5f, float3.zero, float2.zero, in calm, in frustum, 1.5f);
+        Assert.AreEqual(10, pool.AliveCount);
+        Assert.AreEqual(5f, pool.GetEmitterAlive(front));
+        Assert.AreEqual(5f, pool.GetEmitterAlive(back));
+        Assert.AreEqual(5, pool.VisibleCount);
+        Assert.Greater(pool.BoundsMin.z, 0f);
+        for (int i = 0; i < pool.VisibleCount; i++)
+            Assert.Greater(pool.GpuData[i].PosSize.z, 0f);
+
+        pool.SetEmitterEmission(front, 0f, 5);
+        pool.SetEmitterEmission(back, 0f, 5);
+        pool.Step(0.5f, 1.0f, float3.zero, float2.zero, in calm, in frustum, 1.5f);
+        Assert.AreEqual(10, pool.AliveCount);
+        Assert.AreEqual(5, pool.VisibleCount);
+        for (int i = 0; i < pool.AliveCount; i++)
+        {
+            Assert.Greater(pool.GetAge(i), 0.4f);
+            Assert.Less(pool.GetPosition(i).y, 10f);
+        }
+    }
+
+    [Test]
+    public void AliveParticlesBeyondViewDistanceAreExcludedWithoutDespawning()
+    {
+        var p = BaseLeaves(flutterStrength: 0f, viewDistance: 40f);
+        p.LifetimeRange = new float2(5f, 5f);
+
+        using var pool = new ParticlePool(32, in p, 4);
+        using var windMap = new NativeArray<float2>(1, Allocator.Persistent);
+        WindSampler calm = WindField.Constant(float2.zero, 0f, 0f, windMap);
+        Frustum6 nearView = Frustum6.FromPerspective(float3.zero, new float3(0f, 0f, 1f),
+            new float3(1f, 0f, 0f), new float3(0f, 1f, 0f), 70f, 1.5f, 1f, 500f);
+
+        int h = pool.RegisterEmitter(new float3(0f, 0f, 20f), float3.zero, 20f, 5, seed: 33u);
+        pool.Step(0.5f, 0.5f, float3.zero, float2.zero, in calm, in nearView, 1.5f);
+        Assert.AreEqual(5, pool.AliveCount);
+        Assert.AreEqual(5, pool.VisibleCount);
+
+        pool.SetEmitterEmission(h, 0f, 5);
+        float3 farEye = new(0f, 0f, -50f);
+        Frustum6 farView = Frustum6.FromPerspective(farEye, new float3(0f, 0f, 1f),
+            new float3(1f, 0f, 0f), new float3(0f, 1f, 0f), 70f, 1.5f, 1f, 500f);
+        pool.Step(0.1f, 0.6f, farEye, float2.zero, in calm, in farView, 1.5f);
+        Assert.AreEqual(5, pool.AliveCount);
+        Assert.AreEqual(0, pool.VisibleCount);
+
+        pool.Step(0.1f, 0.7f, float3.zero, float2.zero, in calm, in nearView, 1.5f);
+        Assert.AreEqual(5, pool.AliveCount);
+        Assert.AreEqual(5, pool.VisibleCount);
     }
 
     [Test]

@@ -1,4 +1,5 @@
 using System;
+using TheRavine.Base;
 using Unity.Burst;
 using Unity.Collections;
 using Unity.Jobs;
@@ -77,6 +78,7 @@ namespace TheRavine.EntitySystem.Critters
             [ReadOnly] public NativeArray<float>     Heights;
             [ReadOnly] public NativeArray<Candidate> Candidates;
             public NativeArray<int>       Shown;
+            public NativeArray<float3>    ShownPos;
             public NativeArray<int>       Counts;
             public NativeArray<int>       Offsets;
             public NativeArray<int>       Cursors;
@@ -90,6 +92,7 @@ namespace TheRavine.EntitySystem.Critters
             public int    Groups;
             public int    CandidateCount;
             public int    MaxInstances;
+            public InstanceCullParams Cull;
 
             public void Execute()
             {
@@ -104,9 +107,33 @@ namespace TheRavine.EntitySystem.Critters
                 for (int k = 0; k < CandidateCount && total < MaxInstances; k++)
                 {
                     Candidate c = Candidates[k];
-                    if (math.distancesq(math.lerp(c.From, c.To, Factor), Center) > RadiusSq) continue;
+                    float2 p = math.lerp(c.From, c.To, Factor);
+                    if (math.distancesq(p, Center) > RadiusSq) continue;
+
+                    float y = HeightAt(p, in c) + c.Size * 0.5f;
+                    float3 pos = new(p.x, y, p.y);
+                    float pad = c.Size * 1.5f;
+                    float3 min = pos - pad;
+                    float3 max = pos + pad;
+
+                    if (Cull.UseFrustum != 0 &&
+                        Cull.Frustum.TestAabb(min, max, Cull.FrustumMargin) == FrustumTestResult.Outside)
+                        continue;
+
+                    if (Cull.UseProjectedSize != 0)
+                    {
+                        float3 nearest = math.select(max, min, Cull.CameraForward >= 0f);
+                        float depth = math.max(0f, math.dot(nearest - Cull.CameraPosition, Cull.CameraForward));
+                        float pixels = ProjectedSizeMath.ProjectedPixels(c.Size, depth,
+                            Cull.PixelsPerMeterAtUnit, Cull.IsOrthographic != 0, Cull.NearClip);
+                        if (ProjectedSizeMath.ShouldCull(pixels, Cull.MinPixels, Cull.Hysteresis, false))
+                            continue;
+                    }
+
                     Counts[c.Group]++;
-                    Shown[total++] = k;
+                    Shown[total] = k;
+                    ShownPos[total] = pos;
+                    total++;
                 }
 
                 int offset = 0;
@@ -120,9 +147,7 @@ namespace TheRavine.EntitySystem.Critters
                 for (int n = 0; n < total; n++)
                 {
                     Candidate c = Candidates[Shown[n]];
-                    float2 p = math.lerp(c.From, c.To, Factor);
-                    float y = HeightAt(p, in c) + c.Size * 0.5f;
-                    float3 pos = new(p.x, y, p.y);
+                    float3 pos = ShownPos[n];
                     float pad = c.Size * 1.5f;
                     GroupMin[c.Group] = math.min(GroupMin[c.Group], pos - pad);
                     GroupMax[c.Group] = math.max(GroupMax[c.Group], pos + pad);
@@ -145,6 +170,7 @@ namespace TheRavine.EntitySystem.Critters
 
         private NativeArray<Candidate> _candidates;
         private NativeArray<int>       _shown;
+        private NativeArray<float3>    _shownPos;
         private NativeArray<int>       _counts;
         private NativeArray<int>       _offsets;
         private NativeArray<int>       _cursors;
@@ -170,6 +196,7 @@ namespace TheRavine.EntitySystem.Critters
 
         public int OffsetOf(int group) => _offsets[group];
         public int CandidateCount => _candidateCount;
+        public int GatherRuns { get; private set; }
 
         public bool TryGetGroupBounds(int group, out float3 min, out float3 max)
         {
@@ -194,6 +221,9 @@ namespace TheRavine.EntitySystem.Critters
             => math.lerp(CritterStore.CenterOf(prev), CritterStore.CenterOf(cell), f);
 
         public void Rebuild(CritterSystem system, float cx, float cz, CritterLook look, float f = 1f)
+            => Rebuild(system, cx, cz, look, f, default);
+
+        public void Rebuild(CritterSystem system, float cx, float cz, CritterLook look, float f, in InstanceCullParams cull)
         {
             if (_disposed) return;
             var center = new float2(cx, cz);
@@ -202,13 +232,14 @@ namespace TheRavine.EntitySystem.Critters
 
             int most = math.min(_candidateCount, look.MaxInstances);
             Ensure(ref _shown, most);
+            Ensure(ref _shownPos, most);
             Ensure(ref _matrices, most);
             new PlaceJob
             {
-                World = system.World.View, Heights = system.World.Heights, Candidates = _candidates, Shown = _shown,
+                World = system.World.View, Heights = system.World.Heights, Candidates = _candidates, Shown = _shown, ShownPos = _shownPos,
                 Counts = _counts, Offsets = _offsets, Cursors = _cursors, GroupMin = _groupMin, GroupMax = _groupMax, Matrices = _matrices, Total = _result,
                 Center = center, RadiusSq = look.Radius * look.Radius, Factor = f, Groups = look.SpeciesCount,
-                CandidateCount = _candidateCount, MaxInstances = look.MaxInstances,
+                CandidateCount = _candidateCount, MaxInstances = look.MaxInstances, Cull = cull,
             }.Run();
             Total = _result.Value;
             Built = true;
@@ -237,6 +268,7 @@ namespace TheRavine.EntitySystem.Critters
             _gatheredTick = system.TickCount;
             _gatheredCount = n;
             _gatheredAt = center;
+            GatherRuns++;
         }
 
         private void EnsureGroups(CritterLook look)
@@ -281,6 +313,7 @@ namespace TheRavine.EntitySystem.Critters
             _gatheredLook = null;
             Release(ref _candidates);
             Release(ref _shown);
+            Release(ref _shownPos);
             Release(ref _counts);
             Release(ref _offsets);
             Release(ref _cursors);

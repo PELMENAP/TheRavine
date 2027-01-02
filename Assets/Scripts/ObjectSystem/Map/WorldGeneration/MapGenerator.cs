@@ -260,10 +260,9 @@ namespace TheRavine.Generator
                 using (VisibilityDiagnostics.HorizonBuildMarker.Auto())
                 {
                     var sampler = new ConservativeTerrainSampler(this);
-                    // Opaque terrain ridges sampled at a conservative cell stride matching LOD steps.
-                    float cellStep = TerrainScale;
-                    terrainHorizon.Rebuild(ref sampler, camPos, cfg.HorizonAzimuthBins, cfg.HorizonRings,
-                        minDist, maxDist, cellStep, cfg.HorizonHeightMargin, cfg.HorizonMaxSamplesPerRebuild);
+                    // Sample full arc spans using each chunk's actual LOD vertex stride.
+                    terrainHorizon.RebuildSpan(ref sampler, camPos, cfg.HorizonAzimuthBins, cfg.HorizonRings,
+                        minDist, maxDist, TerrainScale, cfg.HorizonHeightMargin, cfg.HorizonMaxSamplesPerRebuild);
                 }
                 if (VisibilityDiagnostics.Enabled)
                 {

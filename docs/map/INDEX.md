@@ -14,7 +14,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Core/Lighting` | 4 | 447 |
 | `Assets/Scripts/Core/Menu` | 8 | 1162 |
 | `Assets/Scripts/Core/NewInputSystem` | 2 | 2128 |
-| `Assets/Scripts/Core/Rendering` | 6 | 1878 |
+| `Assets/Scripts/Core/Rendering` | 6 | 2036 |
 | `Assets/Scripts/Core/ServiceLocator` | 3 | 400 |
 | `Assets/Scripts/Core/Settings` | 10 | 1748 |
 | `Assets/Scripts/Core/Settings/GameSettings` | 2 | 142 |
@@ -23,17 +23,17 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Core/Storage` | 7 | 1058 |
 | `Assets/Scripts/Core/Utilities` | 10 | 1033 |
 | `Assets/Scripts/DialogueSystem` | 2 | 38 |
-| `Assets/Scripts/Editor` | 55 | 11794 |
+| `Assets/Scripts/Editor` | 55 | 11808 |
 | `Assets/Scripts/Editor/Menu` | 7 | 2762 |
 | `Assets/Scripts/EntitySystem` | 11 | 1531 |
 | `Assets/Scripts/EntitySystem/AI` | 20 | 4690 |
-| `Assets/Scripts/EntitySystem/AI/Biosphere` | 20 | 4873 |
+| `Assets/Scripts/EntitySystem/AI/Biosphere` | 20 | 5066 |
 | `Assets/Scripts/EntitySystem/AI/Buildings` | 9 | 899 |
 | `Assets/Scripts/EntitySystem/AI/Caste` | 1 | 39 |
 | `Assets/Scripts/EntitySystem/AI/Codex` | 12 | 1281 |
 | `Assets/Scripts/EntitySystem/AI/Colony` | 19 | 2754 |
 | `Assets/Scripts/EntitySystem/AI/Craft` | 10 | 882 |
-| `Assets/Scripts/EntitySystem/AI/Critters` | 16 | 3886 |
+| `Assets/Scripts/EntitySystem/AI/Critters` | 16 | 3946 |
 | `Assets/Scripts/EntitySystem/AI/Debug` | 26 | 6125 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron` | 5 | 1180 |
 | `Assets/Scripts/EntitySystem/AI/Entity` | 38 | 5802 |
@@ -90,7 +90,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather` | 16 | 4119 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Wind` | 5 | 859 |
 | `Assets/Scripts/ObjectSystem/Map/Tools` | 3 | 3139 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration` | 35 | 7880 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration` | 35 | 7974 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkJobs` | 10 | 1286 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Collision` | 7 | 397 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator` | 7 | 1339 |
@@ -102,7 +102,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Ticks` | 5 | 513 |
 | `Assets/Scripts/ObjectSystem/ObjectInfo` | 8 | 980 |
 | `Assets/Scripts/ObjectSystem/ObjectInfo/NAL` | 2 | 20 |
-| `Assets/Scripts/ObjectSystem/Particles` | 4 | 1405 |
+| `Assets/Scripts/ObjectSystem/Particles` | 4 | 1482 |
 | `Assets/Scripts/ObjectSystem/TreeGenerator` | 3 | 210 |
 | `Assets/Scripts/ObjectSystem/Wind` | 1 | 239 |
 | `Assets/Scripts/SFX/AmbientSounds` | 12 | 1338 |
@@ -137,7 +137,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Slot` | 5 | 857 |
 | `Assets/Scripts/UI/View` | 6 | 471 |
 | `Assets/Scripts/UI/Windows` | 2 | 375 |
-| `Assets/Tests/EditMode` | 288 | 66850 |
+| `Assets/Tests/EditMode` | 288 | 67125 |
 | `Assets/Tests/EditMode/Menu` | 1 | 208 |
 | `Assets/Tests/Performance` | 1 | 56 |
 
@@ -396,7 +396,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | EditorCommand | class | `Assets/Scripts/Terminal/Rive/RiveRedactorCommands.cs` | 140 |
 | EffectModifiers | struct | `Assets/Scripts/EntitySystem/Virology/Ribosome.cs` | 6 |
 | EmigrantRequest | struct | `Assets/Scripts/EntitySystem/AI/Biosphere/CellTickJob.cs` | 20 |
-| EmitterOverrides | struct | `Assets/Scripts/ObjectSystem/Particles/ParticlePool.cs` | 10 |
+| EmitterOverrides | struct | `Assets/Scripts/ObjectSystem/Particles/ParticlePool.cs` | 11 |
 | EnergyFlows | struct | `Assets/Scripts/EntitySystem/AI/Colony/EnergyLedger.cs` | 1 |
 | EntityCommandStatus | enum | `Assets/Scripts/EntitySystem/AI/SharedAI/BrainDecision.cs` | 4 |
 | EquipmentLoadout | struct | `Assets/Scripts/EntitySystem/AI/Craft/EquipmentTraits.cs` | 5 |
@@ -482,6 +482,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | ICaravanWorld | interface | `Assets/Scripts/EntitySystem/Economy/CaravanTrade.cs` | 14 |
 | ICellGrazeReceiver | interface | `Assets/Scripts/EntitySystem/AI/Biosphere/Graze.cs` | 21 |
 | IClientGraphics | interface | `Assets/Scripts/Core/Settings/GraphicsOptions.cs` | 16 |
+| IConservativeArcSampler | interface | `Assets/Scripts/Core/Rendering/TerrainHorizonOcclusion.cs` | 15 |
 | IDealBook | interface | `Assets/Scripts/EntitySystem/Economy/Deals.cs` | 65 |
 | IEnergyComponent | interface | `Assets/Scripts/Model/BehavioursMap/Energy/EnergyComponent.cs` | 3 |
 | IEnergyStore | interface | `Assets/Scripts/Model/BehavioursMap/Energy/EnergyComponent.cs` | 12 |
@@ -509,6 +510,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | INewsWorld | interface | `Assets/Scripts/EntitySystem/Economy/NewsMarket.cs` | 7 |
 | InfectCommand | class | `Assets/Scripts/Terminal/DebugLifeCommands.cs` | 15 |
 | InputCommand | class | `Assets/Scripts/Terminal/Rive/InteractorCommands.cs` | 66 |
+| InstanceCullParams | struct | `Assets/Scripts/Core/Rendering/ProjectedSizeMath.cs` | 88 |
 | InstanceType | enum | `Assets/Scripts/ObjectSystem/ObjectInfo/ObjectInfo.cs` | 331 |
 | InstinctAnswer | struct | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 153 |
 | InstinctBits | class | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 7 |
@@ -649,8 +651,8 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | ParticleBillboardMode | enum | `Assets/Scripts/ObjectSystem/Particles/ParticlePreset.cs` | 8 |
 | ParticleGpuData | struct | `Assets/Scripts/ObjectSystem/Particles/ParticlePreset.cs` | 14 |
 | ParticleSimParams | struct | `Assets/Scripts/ObjectSystem/Particles/ParticlePreset.cs` | 79 |
-| ParticleStepJob | struct | `Assets/Scripts/ObjectSystem/Particles/ParticlePool.cs` | 593 |
-| ParticleStepMath | class | `Assets/Scripts/ObjectSystem/Particles/ParticlePool.cs` | 348 |
+| ParticleStepJob | struct | `Assets/Scripts/ObjectSystem/Particles/ParticlePool.cs` | 663 |
+| ParticleStepMath | class | `Assets/Scripts/ObjectSystem/Particles/ParticlePool.cs` | 380 |
 | Peddler | class | `Assets/Scripts/EntitySystem/Economy/PeddlerTrade.cs` | 14 |
 | PendingTeaching | struct | `Assets/Scripts/EntitySystem/Economy/NewsMarket.cs` | 38 |
 | PerceptronApplyJob | struct | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralJobs.cs` | 195 |

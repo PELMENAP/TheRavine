@@ -1,6 +1,8 @@
 using System;
 using NUnit.Framework;
 using TheRavine.Base;
+using TheRavine.Extensions;
+using TheRavine.Generator;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -92,8 +94,77 @@ public class VisibilityCullingTests
 
         Assert.IsFalse(horizon.Rebuild(ref sampler, float3.zero, 180, 4, 8, 64, 16, 0, 64));
         Assert.AreEqual(0, horizon.SampledRings);
-        Assert.IsFalse(horizon.NeedsRebuild(float3.zero, 180, 4, 8, 64, 4, 0, 64));
-        Assert.IsTrue(horizon.NeedsRebuild(float3.zero, 180, 4, 8, 64, 4, 0, 256));
+        Assert.IsFalse(horizon.NeedsRebuild(new float3(0f, 0f, 0f), 180, 4, 8, 64, 4, 0, 64));
+        Assert.IsTrue(horizon.NeedsRebuild(new float3(0f, 0f, 0f), 180, 4, 8, 64, 4, 0, 256));
+    }
+
+    [Test]
+    public void RingBudgetSkipsPartialRingAtomically()
+    {
+        var sampler = new SyntheticSampler { Fn = (x, z) => (true, 20f) };
+        var horizon = new TerrainHorizonOcclusion();
+        // Ultra-like budget: rings 0..2 cost 360 each (1080 total); ring 3 requires innerSteps=1 (720 total -> 1800 > 1536).
+        Assert.IsTrue(horizon.Rebuild(ref sampler, float3.zero, 360, 10, 32f, 1600f, 2f, 0f, 1536));
+        Assert.AreEqual(3, horizon.SampledRings);
+        Assert.AreEqual(1080, horizon.LastSamplesUsed);
+
+        Assert.IsTrue(horizon.Rebuild(ref sampler, float3.zero, 360, 10, 32f, 1600f, 2f, 0f, 1800));
+        Assert.AreEqual(4, horizon.SampledRings);
+        Assert.AreEqual(1800, horizon.LastSamplesUsed);
+    }
+
+    [Test]
+    public void OuterRingsBeyond150MetersOccludeWithLodGreaterThanZeroTerrain()
+    {
+        var horizon = new TerrainHorizonOcclusion();
+        var ridge = new SyntheticSampler { Fn = (x, z) => (true, z >= 300f && z <= 500f ? 120f : 0f) };
+        Assert.IsTrue(horizon.Rebuild(ref ridge, new float3(0f, 10f, 0f), 180, 8, 20f, 1600f, 2f, 2f, 8192));
+        Assert.GreaterOrEqual(horizon.SampledRings, 6);
+        Assert.IsTrue(horizon.IsOccluded(new float3(-10f, 0f, 700f), new float3(10f, 40f, 720f)));
+        Assert.IsFalse(horizon.IsOccluded(new float3(-10f, 0f, 700f), new float3(10f, 400f, 720f)));
+
+        var go = new GameObject("horizon_lod_test");
+        var map = go.AddComponent<MapGenerator>();
+        try
+        {
+            map.SetTestSettings(new ChunkGenerationSettings { lodSteps = new[] { 4, 8, 16, 32 } });
+            var chunks = map.TestChunks;
+            for (int cz = -4; cz <= 5; cz++)
+            for (int cx = -4; cx <= 4; cx++)
+            {
+                var cd = new ChunkData();
+                cd.DetailLevel = (byte)(cz >= 2 && cz <= 3 ? 1 : 0);
+                float h = cz >= 2 && cz <= 3 ? 120f : 0f;
+                for (int i = 0; i < cd.HeightRaw.Length; i++) cd.HeightRaw[i] = h;
+                chunks[Position2Int.Pack(cx, cz)] = cd;
+            }
+            // Leave one chunk explicitly NotGenerated to ensure missing terrain stays unoccluded.
+            var missing = chunks[Position2Int.Pack(3, 2)];
+            missing.DetailLevel = ChunkData.NotGenerated;
+
+            var sampler = new MapGenerator.ConservativeTerrainSampler(map);
+            Assert.IsTrue(sampler.TrySampleOpaqueHeight(0f, 300f, out float ridgeH));
+            Assert.AreEqual(120f, ridgeH, 1e-3f);
+            Assert.IsFalse(sampler.TrySampleOpaqueHeight(3 * MapGenerator.chunkSize + 16f, 2 * MapGenerator.chunkSize + 16f, out _));
+            Assert.IsFalse(sampler.TrySampleOpaqueSpan(3 * MapGenerator.chunkSize + 8f, 2 * MapGenerator.chunkSize + 16f,
+                3 * MapGenerator.chunkSize + 40f, 2 * MapGenerator.chunkSize + 16f, out _));
+
+            // Lower one corner of the LOD 1 (stride 4) quad at cell (0, 150) and ensure min height drops to match it.
+            var ridgeChunk = chunks[Position2Int.Pack(0, 2)];
+            ridgeChunk.HeightRaw[MapGenerator.CellToLocalIdxTerrain(4, 148)] = 25f;
+            Assert.IsTrue(sampler.TrySampleOpaqueHeight(2f, 300f, out float loweredH));
+            Assert.AreEqual(25f, loweredH, 1e-3f);
+            ridgeChunk.HeightRaw[MapGenerator.CellToLocalIdxTerrain(4, 148)] = 120f;
+
+            Assert.IsTrue(horizon.RebuildSpan(ref sampler, new float3(0f, 10f, 0f), 120, 6, 32f, 600f, MapGenerator.TerrainScale, 2f, 2048));
+            Assert.IsTrue(horizon.IsOccluded(new float3(-10f, 0f, 520f), new float3(10f, 40f, 540f)));
+        }
+        finally
+        {
+            foreach (var cd in map.TestChunks.Values) cd?.Dispose();
+            map.TestChunks.Clear();
+            UnityEngine.Object.DestroyImmediate(go);
+        }
     }
 
     private struct SyntheticSampler : ITerrainHeightSampler

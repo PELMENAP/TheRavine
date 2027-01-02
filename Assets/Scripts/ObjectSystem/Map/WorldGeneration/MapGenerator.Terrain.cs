@@ -225,7 +225,7 @@ namespace TheRavine.Generator
 
         // Conservative opaque-terrain sampler for horizon occlusion.
         // Uses minimum height across the rendered LOD cell footprint so coarse terrain never over-occludes.
-        public struct ConservativeTerrainSampler : TheRavine.Base.ITerrainHeightSampler
+        public struct ConservativeTerrainSampler : TheRavine.Base.IConservativeArcSampler
         {
             private readonly MapGenerator map;
             private long cachedKey;
@@ -243,20 +243,114 @@ namespace TheRavine.Generator
                 minConservativeHeight = 0f;
                 if (map == null) return false;
 
-                // Adjacent arc samples are at most one terrain cell apart. Cover half
-                // a cell on each side so every point between them has a lower bound.
                 int cx = (int)math.round(worldX * InvTerrainScale);
                 int cz = (int)math.round(worldZ * InvTerrainScale);
-                float minH = float.PositiveInfinity;
-                for (int z = cz - 1; z <= cz + 1; z++)
-                for (int x = cx - 1; x <= cx + 1; x++)
+                if (!TryReadCell(cx, cz, out _, out int lod)) return false;
+
+                if (lod == 0)
                 {
-                    // A coarse mesh can interpolate from vertices beyond this footprint.
-                    if (!TryReadCell(x, z, out float height, out int lod) || lod != 0) return false;
-                    minH = math.min(minH, height);
+                    float minH = float.PositiveInfinity;
+                    for (int z = cz - 1; z <= cz + 1; z++)
+                    for (int x = cx - 1; x <= cx + 1; x++)
+                    {
+                        if (!TryReadCell(x, z, out float h, out int nLod)) return false;
+                        if (nLod == 0)
+                        {
+                            minH = math.min(minH, h);
+                        }
+                        else
+                        {
+                            if (!TryReadCoarseCellMin(x, z, nLod, out float coarseMin)) return false;
+                            minH = math.min(minH, coarseMin);
+                        }
+                    }
+
+                    minConservativeHeight = minH;
+                    return math.isfinite(minH);
                 }
 
-                minConservativeHeight = minH;
+                return TryReadCoarseCellMin(cx, cz, lod, out minConservativeHeight);
+            }
+
+            public bool TrySampleOpaqueSpan(float x0, float z0, float x1, float z1, out float minConservativeHeight)
+            {
+                minConservativeHeight = 0f;
+                if (map == null) return false;
+
+                float dx = x1 - x0;
+                float dz = z1 - z0;
+                float len = math.sqrt(dx * dx + dz * dz);
+                if (len <= 1e-4f) return TrySampleOpaqueHeight(x0, z0, out minConservativeHeight);
+
+                float invLen = 1f / len;
+                float ux = dx * invLen;
+                float uz = dz * invLen;
+                float t = 0f;
+                float minH = float.PositiveInfinity;
+                int maxIter = 128;
+
+                while (maxIter-- > 0)
+                {
+                    float wx = x0 + ux * t;
+                    float wz = z0 + uz * t;
+                    int cx = (int)math.round(wx * InvTerrainScale);
+                    int cz = (int)math.round(wz * InvTerrainScale);
+                    if (!TryReadCell(cx, cz, out _, out int lod)) return false;
+
+                    float h;
+                    float stepWorld;
+                    if (lod == 0)
+                    {
+                        if (!TrySampleOpaqueHeight(wx, wz, out h)) return false;
+                        stepWorld = TerrainScale;
+                    }
+                    else
+                    {
+                        int stride = StrideForLod(lod);
+                        if (stride <= 0 || !TryReadCoarseCellMin(cx, cz, lod, out h)) return false;
+                        stepWorld = stride * TerrainScale;
+                    }
+
+                    minH = math.min(minH, h);
+                    if (t >= len)
+                    {
+                        minConservativeHeight = minH;
+                        return math.isfinite(minH);
+                    }
+                    t = math.min(len, t + stepWorld);
+                }
+
+                return false;
+            }
+
+            private int StrideForLod(int lod)
+            {
+                if (lod <= 0) return 1;
+                int[] steps = map.Settings != null ? map.Settings.lodSteps : null;
+                if (steps == null || lod - 1 >= steps.Length) return 0;
+                int step = math.clamp(steps[lod - 1], 1, TerrainSide);
+                return math.min(math.ceilpow2(step), TerrainSide);
+            }
+
+            private bool TryReadCoarseCellMin(int cellX, int cellZ, int lod, out float minH)
+            {
+                minH = float.PositiveInfinity;
+                int stride = StrideForLod(lod);
+                if (stride <= 0) return false;
+
+                int mask = stride - 1;
+                int x0 = cellX & ~mask;
+                int z0 = cellZ & ~mask;
+                int x1 = x0 + stride;
+                int z1 = z0 + stride;
+
+                if (!TryReadCell(x0, z0, out float h00, out _)) return false;
+                if (!TryReadCell(x1, z0, out float h10, out _)) return false;
+                if (!TryReadCell(x0, z1, out float h01, out _)) return false;
+                if (!TryReadCell(x1, z1, out float h11, out _)) return false;
+                if (!TryReadCell(cellX, cellZ, out float hc, out _)) return false;
+
+                minH = math.min(math.min(math.min(h00, h10), math.min(h01, h11)), hc);
                 return math.isfinite(minH);
             }
 
@@ -265,7 +359,8 @@ namespace TheRavine.Generator
                 long key = CellToChunkTerrain(cellX, cellZ);
                 if (key != cachedKey)
                 {
-                    if (!map.mapData.TryGetValue(key, out ChunkData cd) || cd.DetailLevel == ChunkData.NotGenerated)
+                    if (!map.mapData.TryGetValue(key, out ChunkData cd) || cd.DetailLevel == ChunkData.NotGenerated ||
+                        !cd.HeightRaw.IsCreated)
                     {
                         height = 0f;
                         detailLevel = ChunkData.NotGenerated;

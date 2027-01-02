@@ -1,4 +1,5 @@
 using TheRavine.Base;
+using TheRavine.Generator;
 using Unity.Mathematics;
 using Unity.Profiling;
 using UnityEngine;
@@ -23,6 +24,7 @@ namespace TheRavine.EntitySystem.Critters
         private bool _ownsBase;
         private bool[] _groupWasProjCulled;
         private CameraFrustumState _frustum;
+        private MapGenerator _map;
 
         public static CritterView Create(CritterSystem system, CritterLook look)
         {
@@ -44,9 +46,27 @@ namespace TheRavine.EntitySystem.Critters
             if (!_system.IsPending)
             {
                 float f = CritterInstances.Factor(SimulationClock.Time, _system.LastTickTime, SimulationRules.Frame.Critters.TickInterval);
-                using (RebuildMarker.Auto()) _instances.Rebuild(_system, at.x, at.z, _look, f);
+                ref readonly var eff = ref VisibilityRuntime.Effective;
+                ref readonly var cfg = ref VisibilityRuntime.Config;
+                InstanceCullParams cull = InstanceCullParams.FromState(
+                    in _frustum,
+                    eff.HierarchicalFrustum && _frustum.Valid,
+                    eff.ProjectedSizeCulling && _frustum.Valid,
+                    cfg.BoundsMargin + cfg.AnimationMargin,
+                    cfg.MinPixelsCritter,
+                    cfg.Hysteresis);
+                using (RebuildMarker.Auto()) _instances.Rebuild(_system, at.x, at.z, _look, f, in cull);
             }
             Draw();
+        }
+
+        private TerrainHorizonOcclusion GetHorizon()
+        {
+            if (!VisibilityRuntime.Effective.TerrainHorizonOcclusion || !_frustum.Valid || _frustum.SourceCamera == null)
+                return null;
+            if (_map == null) ServiceLocator.Services.TryGet(out _map);
+            if (_map == null) return null;
+            return _map.TryGetTerrainHorizon(_frustum.SourceCamera, out TerrainHorizonOcclusion horizon) ? horizon : null;
         }
 
         private void Draw()
@@ -57,6 +77,7 @@ namespace TheRavine.EntitySystem.Critters
 
             ref readonly var eff = ref VisibilityRuntime.Effective;
             ref readonly var cfg = ref VisibilityRuntime.Config;
+            TerrainHorizonOcclusion horizon = GetHorizon();
             float ppm = _frustum.Valid
                 ? ProjectedSizeMath.PixelsPerMeterAtUnitDepth(_frustum.IsOrthographic, _frustum.FovDegrees, _frustum.OrthoSize, _frustum.EffectivePixelHeight)
                 : 0f;
@@ -83,6 +104,12 @@ namespace TheRavine.EntitySystem.Critters
                             _frustum.Frustum.TestAabb(min, max) == FrustumTestResult.Outside)
                         {
                             VisibilityDebugOverlay.Record(min, max, VisibilityCullReason.FrustumCulled, VisibilityCategory.Critter, count);
+                            continue;
+                        }
+
+                        if (horizon != null && horizon.IsOccluded(min, max))
+                        {
+                            VisibilityDebugOverlay.Record(min, max, VisibilityCullReason.TerrainOccluded, VisibilityCategory.Critter, count);
                             continue;
                         }
 

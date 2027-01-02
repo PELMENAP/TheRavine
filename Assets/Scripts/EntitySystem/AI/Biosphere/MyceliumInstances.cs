@@ -14,6 +14,8 @@ namespace TheRavine.EntitySystem.Biosphere
     {
         private const float ChunkWorld = CellTickJob.ChunkSide * MapGenerator.TerrainScale;
         private const float GroundLift = 0.04f;
+        // MyceliumWeb.shader defaults _WebSize to 3.2 (half-extent 1.6); 2.0 covers the patch conservatively.
+        internal const float QuadHalfExtent = 2f;
 
         private unsafe struct ChunkView
         {
@@ -39,6 +41,7 @@ namespace TheRavine.EntitySystem.Biosphere
             public float RadiusSq;
             public float DensityRef;
             public int MaxInstances;
+            public InstanceCullParams Cull;
 
             public NativeArray<int> Counts;
             public NativeArray<int> Offsets;
@@ -109,6 +112,12 @@ namespace TheRavine.EntitySystem.Biosphere
 
                         float density = math.saturate((bonds * 0.125f) * invRef);
                         float3 pos = new(x, chunk.Height[p] + GroundLift, z);
+                        if (Cull.UseFrustum != 0)
+                        {
+                            float3 qExt = new(QuadHalfExtent, 0.25f, QuadHalfExtent);
+                            if (Cull.Frustum.TestAabb(pos - qExt, pos + qExt, Cull.FrustumMargin) == FrustumTestResult.Outside)
+                                continue;
+                        }
                         Temp[total] = new float4(pos.x, pos.y, pos.z, density);
                         TempSpecies[total] = s;
                         BoundsMin[s] = math.min(BoundsMin[s], pos);
@@ -147,6 +156,9 @@ namespace TheRavine.EntitySystem.Biosphere
         private NativeArray<float3> _boundsMax;
         private NativeArray<float4> _instances;
         private NativeReference<int> _total;
+        private bool _hasBuiltCull;
+        private InstanceCullParams _builtCull;
+        private int _builtHorizonRev = -1;
         private bool _disposed;
 
         // Compact float4 instances: xyz = world ground position, w = normalized bonded density [0..1].
@@ -174,11 +186,23 @@ namespace TheRavine.EntitySystem.Biosphere
         }
 
         public void Rebuild(LongDictionary<ChunkBiosphere> chunks, float cx, float cz, CellLook look)
-            => Refresh(chunks, cx, cz, look, null);
+            => Refresh(chunks, cx, cz, look, null, false, default, null);
 
-        internal unsafe bool Refresh(LongDictionary<ChunkBiosphere> chunks, float cx, float cz, CellLook look, Frustum6? view, bool viewOnly = false)
+        internal bool Refresh(LongDictionary<ChunkBiosphere> chunks, float cx, float cz, CellLook look,
+            Frustum6? view, bool viewOnly = false)
+            => Refresh(chunks, cx, cz, look, view, viewOnly, default, null);
+
+        internal unsafe bool Refresh(LongDictionary<ChunkBiosphere> chunks, float cx, float cz, CellLook look,
+            Frustum6? view, bool viewOnly, in InstanceCullParams cull, TerrainHorizonOcclusion horizon)
         {
             if (_disposed) return false;
+
+            InstanceCullParams effCull = cull;
+            if (effCull.UseFrustum == 0 && view.HasValue)
+                effCull = InstanceCullParams.FromFrustum(view.Value, cull.FrustumMargin);
+            bool hasCull = effCull.UseFrustum != 0 || effCull.UseProjectedSize != 0;
+            bool hasHorizon = horizon != null && horizon.IsValid;
+            int horizonRev = hasHorizon ? horizon.Revision : -1;
 
             int speciesCount = look.SpeciesCount;
             bool anyWeb = false;
@@ -197,6 +221,9 @@ namespace TheRavine.EntitySystem.Biosphere
                 Array.Clear(Offsets, 0, Offsets.Length);
                 Total = 0;
                 VisibleChunks = 0;
+                _hasBuiltCull = hasCull;
+                _builtCull = effCull;
+                _builtHorizonRev = horizonRev;
                 Built = true;
                 return false;
             }
@@ -211,6 +238,7 @@ namespace TheRavine.EntitySystem.Biosphere
 
             for (int s = 0; s < speciesCount; s++) _speciesWeb[s] = (byte)(look.SpeciesWeb[s] ? 1 : 0);
 
+            float padding = QuadHalfExtent + effCull.FrustumMargin;
             int visible = 0;
             for (int z = minZ; z <= maxZ; z++)
             for (int x = minX; x <= maxX; x++)
@@ -219,7 +247,13 @@ namespace TheRavine.EntitySystem.Biosphere
                 float2 corner = new float2(x, z) * ChunkWorld;
                 float2 delta = math.max(math.abs(new float2(cx, cz) - (corner + ChunkWorld * 0.5f)) - ChunkWorld * 0.5f, 0f);
                 if (math.lengthsq(delta) > radius * radius) continue;
-                if (view.HasValue && !CellInstances.Intersects(view.Value, corner, chunk.HeightRange, 4f)) continue;
+                if (effCull.UseFrustum != 0 && !CellInstances.Intersects(effCull.Frustum, corner, chunk.HeightRange, padding)) continue;
+                if (hasHorizon && math.all(math.isfinite(chunk.HeightRange)))
+                {
+                    float3 chMin = new(corner.x - padding, chunk.HeightRange.x - padding, corner.y - padding);
+                    float3 chMax = new(corner.x + ChunkWorld + padding, chunk.HeightRange.y + padding, corner.y + ChunkWorld + padding);
+                    if (horizon.IsOccluded(chMin, chMax)) continue;
+                }
 
                 if (viewOnly && (visible >= VisibleChunks || _chunks[visible].BaseX != corner.x ||
                     _chunks[visible].BaseZ != corner.y)) viewOnly = false;
@@ -236,8 +270,14 @@ namespace TheRavine.EntitySystem.Biosphere
                 };
             }
 
-            if (viewOnly && Built && VisibleChunks == visible) return false;
+            bool cullUnchanged = _hasBuiltCull == hasCull && (!hasCull || effCull.SameAs(in _builtCull));
+            bool horizonUnchanged = _builtHorizonRev == horizonRev;
+            if (viewOnly && Built && VisibleChunks == visible && (visible == 0 || (cullUnchanged && horizonUnchanged)))
+                return false;
             VisibleChunks = visible;
+            _hasBuiltCull = hasCull;
+            _builtCull = effCull;
+            _builtHorizonRev = horizonRev;
             if (visible == 0)
             {
                 Array.Clear(Counts, 0, Counts.Length);
@@ -258,6 +298,7 @@ namespace TheRavine.EntitySystem.Biosphere
                 RadiusSq     = radius * radius,
                 DensityRef   = look.WebDensityRef,
                 MaxInstances = maxInstances,
+                Cull         = effCull,
                 Counts       = _counts,
                 Offsets      = _offsets,
                 Cursors      = _cursors,

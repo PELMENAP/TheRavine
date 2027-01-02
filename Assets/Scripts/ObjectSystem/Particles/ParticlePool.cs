@@ -1,4 +1,5 @@
 using System;
+using TheRavine.Base;
 using Unity.Burst;
 using Unity.Collections;
 using Unity.Jobs;
@@ -78,6 +79,7 @@ namespace TheRavine.Generator
         public ParticleSimParams Params;
         public int Capacity => _capacity;
         public int AliveCount => _counters.IsCreated ? _counters[0] : 0;
+        public int VisibleCount => _counters.IsCreated ? _counters[1] : 0;
         public int EmitterCount => _activeEmitterCount;
         public NativeArray<ParticleGpuData> GpuData => _gpu;
 
@@ -235,9 +237,21 @@ namespace TheRavine.Generator
         }
 
         public void Step(float dt, float time, float3 cameraPos, float2 extraWind, in WindSampler wind)
+            => StepInternal(dt, time, cameraPos, extraWind, in wind, false, default, 0f);
+
+        public void Step(float dt, float time, float3 cameraPos, float2 extraWind, in WindSampler wind,
+            in Frustum6 frustum, float frustumMargin)
+            => StepInternal(dt, time, cameraPos, extraWind, in wind, true, in frustum, math.max(frustumMargin, 0f));
+
+        private void StepInternal(float dt, float time, float3 cameraPos, float2 extraWind, in WindSampler wind,
+            bool useCulling, in Frustum6 frustum, float frustumMargin)
         {
             if (_disposed || dt < 0f) return;
-            if (_activeEmitterCount == 0 && _counters[0] == 0) return;
+            if (_activeEmitterCount == 0 && _counters[0] == 0)
+            {
+                _counters[1] = 0;
+                return;
+            }
 
             using (StepMarker.Auto())
             {
@@ -251,6 +265,9 @@ namespace TheRavine.Generator
                     Params = Params,
                     Capacity = _capacity,
                     ActiveEmitterCount = _activeEmitterCount,
+                    UseCulling = (byte)(useCulling ? 1 : 0),
+                    Frustum = frustum,
+                    FrustumMargin = frustumMargin,
                     Pos = _pos,
                     Vel = _vel,
                     Age = _age,
@@ -283,8 +300,23 @@ namespace TheRavine.Generator
         public void StepNaiveReference(float dt, float time, float3 cameraPos, float2 extraWind, in WindSampler wind)
         {
             if (_disposed || dt < 0f) return;
+            Frustum6 empty = default;
             ParticleStepMath.Execute(
                 dt, time, cameraPos, extraWind, in wind, in Params, _capacity, _activeEmitterCount,
+                false, in empty, 0f,
+                _pos, _vel, _age, _life, _size0, _rot, _rotSpeed, _seed, _color,
+                _particleEmitter, _particleEmitterGen, _gpu, _counters, _bounds,
+                _emitterPos, _emitterHalfExtents, _emitterRate, _emitterMaxAlive, _emitterAlive,
+                _emitterAccum, _emitterRng, _emitterGen, _emitterOverrides, _activeHandles);
+        }
+
+        public void StepNaiveReference(float dt, float time, float3 cameraPos, float2 extraWind, in WindSampler wind,
+            in Frustum6 frustum, float frustumMargin)
+        {
+            if (_disposed || dt < 0f) return;
+            ParticleStepMath.Execute(
+                dt, time, cameraPos, extraWind, in wind, in Params, _capacity, _activeEmitterCount,
+                true, in frustum, math.max(frustumMargin, 0f),
                 _pos, _vel, _age, _life, _size0, _rot, _rotSpeed, _seed, _color,
                 _particleEmitter, _particleEmitterGen, _gpu, _counters, _bounds,
                 _emitterPos, _emitterHalfExtents, _emitterRate, _emitterMaxAlive, _emitterAlive,
@@ -369,6 +401,9 @@ namespace TheRavine.Generator
             in ParticleSimParams p,
             int capacity,
             int activeEmitterCount,
+            bool useCulling,
+            in Frustum6 frustum,
+            float frustumMargin,
             NativeArray<float3> pos,
             NativeArray<float3> vel,
             NativeArray<float> age,
@@ -394,10 +429,11 @@ namespace TheRavine.Generator
             NativeArray<int> activeHandles)
         {
             int count = counters[0];
+            int visCount = 0;
             float3 low = new(float.PositiveInfinity);
             float3 high = new(float.NegativeInfinity);
             float viewDistSq = p.ViewDistanceSq;
-            bool cullByDistance = viewDistSq > 0f;
+            bool cullByDistance = useCulling && viewDistSq > 0f;
 
             int i = 0;
             while (i < count)
@@ -438,6 +474,8 @@ namespace TheRavine.Generator
                 float windInf = p.WindInfluence;
                 float flutterStr = p.FlutterStrength;
                 float flutterFreq = p.FlutterFrequency;
+                float pViewDistSq = viewDistSq;
+                bool pCullDist = cullByDistance;
                 if (validEmitter)
                 {
                     EmitterOverrides ov = emitterOverrides[h];
@@ -448,6 +486,11 @@ namespace TheRavine.Generator
                         windInf = ov.WindInfluence;
                         flutterStr = ov.FlutterStrength;
                         flutterFreq = ov.FlutterFrequency;
+                    }
+                    if (ov.OverrideViewDistance != 0)
+                    {
+                        pViewDistSq = ov.ViewDistanceSq;
+                        pCullDist = useCulling && pViewDistSq > 0f;
                     }
                 }
 
@@ -484,14 +527,27 @@ namespace TheRavine.Generator
                 age[i] = a;
                 rot[i] = r;
 
-                low = math.min(low, cp - math.abs(sz));
-                high = math.max(high, cp + math.abs(sz));
-                gpu[i] = new ParticleGpuData
+                float absSz = math.abs(sz);
+                bool visible = true;
+                if (useCulling)
                 {
-                    PosSize = new float4(cp, sz),
-                    Color = color[i],
-                    RotAgeSeed = new float4(r, normAge, s, cv.x * cv.x + cv.z * cv.z)
-                };
+                    if (pCullDist && math.distancesq(cp, cameraPos) > pViewDistSq)
+                        visible = false;
+                    else if (frustum.TestSphere(cp, absSz + frustumMargin) == FrustumTestResult.Outside)
+                        visible = false;
+                }
+
+                if (visible)
+                {
+                    low = math.min(low, cp - absSz);
+                    high = math.max(high, cp + absSz);
+                    gpu[visCount++] = new ParticleGpuData
+                    {
+                        PosSize = new float4(cp, sz),
+                        Color = color[i],
+                        RotAgeSeed = new float4(r, normAge, s, cv.x * cv.x + cv.z * cv.z)
+                    };
+                }
                 i++;
             }
 
@@ -569,14 +625,27 @@ namespace TheRavine.Generator
                         particleEmitter[idx] = h;
                         particleEmitterGen[idx] = gen;
 
-                        low = math.min(low, pPos - math.abs(sz));
-                        high = math.max(high, pPos + math.abs(sz));
-                        gpu[idx] = new ParticleGpuData
+                        float absSz = math.abs(sz);
+                        bool visible = true;
+                        if (useCulling)
                         {
-                            PosSize = new float4(pPos, sz),
-                            Color = pCol,
-                            RotAgeSeed = new float4(pRot, 0f, pSeed, pVel.x * pVel.x + pVel.z * pVel.z)
-                        };
+                            if (eViewDistSq > 0f && math.distancesq(pPos, cameraPos) > eViewDistSq)
+                                visible = false;
+                            else if (frustum.TestSphere(pPos, absSz + frustumMargin) == FrustumTestResult.Outside)
+                                visible = false;
+                        }
+
+                        if (visible)
+                        {
+                            low = math.min(low, pPos - absSz);
+                            high = math.max(high, pPos + absSz);
+                            gpu[visCount++] = new ParticleGpuData
+                            {
+                                PosSize = new float4(pPos, sz),
+                                Color = pCol,
+                                RotAgeSeed = new float4(pRot, 0f, pSeed, pVel.x * pVel.x + pVel.z * pVel.z)
+                            };
+                        }
                     }
 
                     emitterAlive[h] = alive + spawnCount;
@@ -587,6 +656,7 @@ namespace TheRavine.Generator
             bounds[0] = low;
             bounds[1] = high;
             counters[0] = count;
+            counters[1] = visCount;
         }
     }
 
@@ -601,6 +671,9 @@ namespace TheRavine.Generator
         public ParticleSimParams Params;
         public int Capacity;
         public int ActiveEmitterCount;
+        public byte UseCulling;
+        public Frustum6 Frustum;
+        public float FrustumMargin;
 
         public NativeArray<float3> Pos;
         public NativeArray<float3> Vel;
@@ -632,6 +705,7 @@ namespace TheRavine.Generator
         {
             ParticleStepMath.Execute(
                 Dt, Time, CameraPos, ExtraWind, in Wind, in Params, Capacity, ActiveEmitterCount,
+                UseCulling != 0, in Frustum, FrustumMargin,
                 Pos, Vel, Age, Life, Size0, Rot, RotSpeed, Seed, Color,
                 ParticleEmitter, ParticleEmitterGen, Gpu, Counters, Bounds,
                 EmitterPos, EmitterHalfExtents, EmitterRate, EmitterMaxAlive, EmitterAlive,

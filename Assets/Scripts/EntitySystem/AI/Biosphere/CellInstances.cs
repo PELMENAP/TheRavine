@@ -43,6 +43,7 @@ namespace TheRavine.EntitySystem.Biosphere
             public float CellSize;
             public float EnergyScaleMin;
             public float EnergyMax;
+            public InstanceCullParams Cull;
 
             public NativeArray<int> Counts;
             public NativeArray<int> Offsets;
@@ -87,18 +88,35 @@ namespace TheRavine.EntitySystem.Biosphere
 
                         int s = math.clamp(chunk.Species[i], 0, SpeciesCount - 1);
                         int t = math.clamp(chunk.Type[i], 0, TypeCount - 1);
-                        int g = s * TypeCount + t;
                         float size = CellSize * TypeScale[t]
                             * math.lerp(EnergyScaleMin, 1f, math.saturate(chunk.Energy[i] / EnergyMax));
 
                         float3 pos = new(x, chunk.Height[p] + size * 0.5f, z);
-                        Temp[total] = new float4(pos.x, pos.y, pos.z, size);
-                        TempGroup[total] = g;
                         HierarchicalBounds local = SpeciesBounds[s];
                         float3 center = pos + local.Center * size;
                         float3 extents = local.Extents * math.abs(size);
-                        GroupMin[g] = math.min(GroupMin[g], center - extents);
-                        GroupMax[g] = math.max(GroupMax[g], center + extents);
+                        float3 cMin = center - extents;
+                        float3 cMax = center + extents;
+
+                        if (Cull.UseFrustum != 0 &&
+                            Cull.Frustum.TestAabb(cMin, cMax, Cull.FrustumMargin) == FrustumTestResult.Outside)
+                            continue;
+
+                        if (Cull.UseProjectedSize != 0)
+                        {
+                            float3 nearest = math.select(cMax, cMin, Cull.CameraForward >= 0f);
+                            float depth = math.max(0f, math.dot(nearest - Cull.CameraPosition, Cull.CameraForward));
+                            float pixels = ProjectedSizeMath.ProjectedPixels(math.abs(size), depth,
+                                Cull.PixelsPerMeterAtUnit, Cull.IsOrthographic != 0, Cull.NearClip);
+                            if (ProjectedSizeMath.ShouldCull(pixels, Cull.MinPixels, Cull.Hysteresis, false))
+                                continue;
+                        }
+
+                        int g = s * TypeCount + t;
+                        Temp[total] = new float4(pos.x, pos.y, pos.z, size);
+                        TempGroup[total] = g;
+                        GroupMin[g] = math.min(GroupMin[g], cMin);
+                        GroupMax[g] = math.max(GroupMax[g], cMax);
                         Counts[g]++;
                         total++;
                     }
@@ -135,6 +153,9 @@ namespace TheRavine.EntitySystem.Biosphere
         private NativeArray<float3> _groupMax;
         private NativeArray<float4> _instances;
         private NativeReference<int> _total;
+        private bool _hasBuiltCull;
+        private InstanceCullParams _builtCull;
+        private int _builtHorizonRev = -1;
         private static readonly Unity.Profiling.ProfilerMarker CellBuildMarker = new("Spatial.CellBuild");
         private bool _disposed;
 
@@ -177,12 +198,36 @@ namespace TheRavine.EntitySystem.Biosphere
         }
 
         public void Rebuild(LongDictionary<ChunkBiosphere> chunks, float cx, float cz, CellLook look)
-            => Refresh(chunks, cx, cz, look, null, false);
+            => Refresh(chunks, cx, cz, look, null, false, default, null);
+
+        internal bool Refresh(LongDictionary<ChunkBiosphere> chunks, float cx, float cz, CellLook look,
+            Frustum6? view, bool viewOnly)
+            => Refresh(chunks, cx, cz, look, view, viewOnly, default, null);
 
         internal unsafe bool Refresh(LongDictionary<ChunkBiosphere> chunks, float cx, float cz, CellLook look,
-            Frustum6? view, bool viewOnly)
+            Frustum6? view, bool viewOnly, in InstanceCullParams cull, TerrainHorizonOcclusion horizon)
         {
             if (_disposed) return false;
+
+            InstanceCullParams effCull = cull;
+            if (effCull.UseFrustum == 0 && view.HasValue)
+                effCull = new InstanceCullParams
+                {
+                    UseFrustum = 1,
+                    UseProjectedSize = cull.UseProjectedSize,
+                    IsOrthographic = cull.IsOrthographic,
+                    Frustum = view.Value,
+                    FrustumMargin = cull.FrustumMargin,
+                    CameraPosition = cull.CameraPosition,
+                    CameraForward = cull.CameraForward,
+                    PixelsPerMeterAtUnit = cull.PixelsPerMeterAtUnit,
+                    NearClip = cull.NearClip,
+                    MinPixels = cull.MinPixels,
+                    Hysteresis = cull.Hysteresis
+                };
+            bool hasCull = effCull.UseFrustum != 0 || effCull.UseProjectedSize != 0;
+            bool hasHorizon = horizon != null && horizon.IsValid;
+            int horizonRev = hasHorizon ? horizon.Revision : -1;
 
             int groups = look.Groups;
             int maxInstances = math.max(look.MaxInstances, 0);
@@ -194,10 +239,12 @@ namespace TheRavine.EntitySystem.Biosphere
             EnsureBuffers(groups, look.TypeCount, maxInstances, (maxX - minX + 1) * (maxZ - minZ + 1));
 
             float padding = 0f;
-            if (view.HasValue)
+            if (effCull.UseFrustum != 0)
+            {
                 for (int t = 0; t < look.TypeCount; t++)
                     padding = math.max(padding, math.abs(look.TypeScale[t] * look.CellSize));
-            padding *= 2f * math.max(1f, math.abs(look.EnergyScaleMin));
+                padding = padding * 2f * math.max(1f, math.abs(look.EnergyScaleMin)) + effCull.FrustumMargin;
+            }
 
             int candidateChunks = 0;
             int visible = 0;
@@ -211,7 +258,13 @@ namespace TheRavine.EntitySystem.Biosphere
                     float2 corner = new float2(x, z) * ChunkWorld;
                     float2 delta = math.max(math.abs(new float2(cx, cz) - (corner + ChunkWorld * 0.5f)) - ChunkWorld * 0.5f, 0f);
                     if (math.lengthsq(delta) > radius * radius) continue;
-                    if (view.HasValue && !Intersects(view.Value, corner, chunk.HeightRange, padding)) continue;
+                    if (effCull.UseFrustum != 0 && !Intersects(effCull.Frustum, corner, chunk.HeightRange, padding)) continue;
+                    if (hasHorizon && math.all(math.isfinite(chunk.HeightRange)))
+                    {
+                        float3 chMin = new(corner.x - padding, chunk.HeightRange.x - padding, corner.y - padding);
+                        float3 chMax = new(corner.x + ChunkWorld + padding, chunk.HeightRange.y + padding, corner.y + ChunkWorld + padding);
+                        if (horizon.IsOccluded(chMin, chMax)) continue;
+                    }
 
                     if (viewOnly && (visible >= VisibleChunks || _chunks[visible].BaseX != corner.x ||
                         _chunks[visible].BaseZ != corner.y)) viewOnly = false;
@@ -230,9 +283,15 @@ namespace TheRavine.EntitySystem.Biosphere
             }
 
             CandidateChunks = candidateChunks;
-            if (viewOnly && VisibleChunks == visible) return false;
+            bool cullUnchanged = _hasBuiltCull == hasCull && (!hasCull || effCull.SameAs(in _builtCull));
+            bool horizonUnchanged = _builtHorizonRev == horizonRev;
+            if (viewOnly && Built && VisibleChunks == visible && (visible == 0 || (cullUnchanged && horizonUnchanged)))
+                return false;
             using var profileCellBuild = CellBuildMarker.Auto();
             VisibleChunks = visible;
+            _hasBuiltCull = hasCull;
+            _builtCull = effCull;
+            _builtHorizonRev = horizonRev;
 
             if (visible == 0)
             {
@@ -267,6 +326,7 @@ namespace TheRavine.EntitySystem.Biosphere
                 CellSize       = look.CellSize,
                 EnergyScaleMin = look.EnergyScaleMin,
                 EnergyMax      = look.EnergyMax,
+                Cull           = effCull,
                 Counts         = _counts,
                 Offsets        = _offsets,
                 Cursors        = _cursors,

@@ -249,6 +249,8 @@ namespace TheRavine.Generator
                 if (camera == null) camera = FindFallbackCamera();
                 bool cull = camera != null && VisibilityRuntime.Effective.HierarchicalFrustum;
                 if (cull) _view.Update(camera);
+                bool useFrustum = cull && _view.Valid;
+                float frustumMargin = VisibilityRuntime.Config.AnimationMargin;
                 float3 eye = camera != null ? (float3)camera.transform.position : float3.zero;
 
                 // Menu and standalone scenes may not run EntityManager, the only caller of SimulationClock.Advance.
@@ -294,7 +296,10 @@ namespace TheRavine.Generator
                     }
 #endif
 
-                    ch.Pool.Step(dt, now, eye, float2.zero, in wind);
+                    if (useFrustum)
+                        ch.Pool.Step(dt, now, eye, float2.zero, in wind, in _view.Frustum, frustumMargin);
+                    else
+                        ch.Pool.Step(dt, now, eye, float2.zero, in wind);
 
                     if (!ch.HasWind)
                     {
@@ -308,30 +313,28 @@ namespace TheRavine.Generator
 
                     if (diag) VisibilityDiagnostics.Current.LiveLeaves += ch.Pool.AliveCount;
                     if (!_canRender || ch.Material == null || ch.Buffer == null) continue;
-                    int alive = ch.Pool.AliveCount;
-                    if (alive == 0) continue;
+                    int visible = ch.Pool.VisibleCount;
+                    if (visible == 0) continue;
                     float3 low = ch.Pool.BoundsMin, high = ch.Pool.BoundsMax;
-                    if (cull && _view.Valid && _view.Frustum.TestAabb(low, high,
-                        VisibilityRuntime.Config.AnimationMargin) == FrustumTestResult.Outside) continue;
 
                     using (UploadMarker.Auto())
                     {
-                        if (alive > ch.BufferCapacity)
+                        if (visible > ch.BufferCapacity)
                         {
                             ch.Buffer.Release();
-                            ch.BufferCapacity = math.ceilpow2(alive);
+                            ch.BufferCapacity = math.ceilpow2(visible);
                             ch.Buffer = new GraphicsBuffer(GraphicsBuffer.Target.Structured, ch.BufferCapacity, Marshal.SizeOf<ParticleGpuData>());
                             ch.Props.SetBuffer(ParticlesId, ch.Buffer);
                         }
-                        ch.Buffer.SetData(ch.Pool.GpuData, 0, 0, alive);
+                        ch.Buffer.SetData(ch.Pool.GpuData, 0, 0, visible);
                         ch.Props.SetVector(WindId, new Vector4(ch.SmoothedWind.x, ch.SmoothedWind.y, 0f, 0f));
                     }
 
                     using (DrawMarker.Auto())
                     {
                         ch.RenderParams.worldBounds = new Bounds((low + high) * 0.5f, math.max(high - low, 0.01f));
-                        Graphics.RenderPrimitives(in ch.RenderParams, MeshTopology.Triangles, 6, alive);
-                        if (diag) VisibilityDiagnostics.Current.SubmittedLeaves += alive;
+                        Graphics.RenderPrimitives(in ch.RenderParams, MeshTopology.Triangles, 6, visible);
+                        if (diag) VisibilityDiagnostics.Current.SubmittedLeaves += visible;
                     }
                 }
             }

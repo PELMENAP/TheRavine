@@ -1,4 +1,5 @@
 using TheRavine.Base;
+using TheRavine.Generator;
 using Unity.Collections;
 using Unity.Mathematics;
 using UnityEngine;
@@ -53,8 +54,11 @@ namespace TheRavine.EntitySystem.Biosphere
         private Matrix4x4[] _fallbackBatch;
         private bool[] _groupWasProjCulled;
         private CameraFrustumState _frustum;
+        private MapGenerator _map;
         private int _seen = -1;
         private int _builtView = -1;
+        private int _builtVisRev = -1;
+        private int _builtHorizonRev = -1;
         private Vector3 _builtAt;
         public static CellRenderer Create(BiosphereSystem system, CellLook look)
         {
@@ -90,25 +94,48 @@ namespace TheRavine.EntitySystem.Biosphere
             if (CameraComponent.UpdateLifeView(ref _frustum, _groupWasProjCulled, out Vector3 at)) Refresh(at);
         }
 
+        private TerrainHorizonOcclusion GetHorizon()
+        {
+            if (!VisibilityRuntime.Effective.TerrainHorizonOcclusion || !_frustum.Valid || _frustum.SourceCamera == null)
+                return null;
+            if (_map == null) ServiceLocator.Services.TryGet(out _map);
+            if (_map == null) return null;
+            return _map.TryGetTerrainHorizon(_frustum.SourceCamera, out TerrainHorizonOcclusion horizon) ? horizon : null;
+        }
+
         private void Refresh(Vector3 at)
         {
-            bool cull = VisibilityRuntime.Effective.HierarchicalFrustum && _frustum.Valid;
-            int revision = cull ? _frustum.Revision : -1;
+            ref readonly var eff = ref VisibilityRuntime.Effective;
+            ref readonly var cfg = ref VisibilityRuntime.Config;
+            bool useFrustum = eff.HierarchicalFrustum && _frustum.Valid;
+            bool useProj = eff.ProjectedSizeCulling && _frustum.Valid;
+            int revision = useFrustum || useProj ? _frustum.Revision : -1;
+            int visRev = VisibilityRuntime.Revision;
+            TerrainHorizonOcclusion horizon = useFrustum ? GetHorizon() : null;
+            int horizonRev = horizon != null ? horizon.Revision : -1;
             float moved = (at - _builtAt).sqrMagnitude;
-            bool viewOnly = _seen == _system.Revision && moved <= _look.RefreshDistance * _look.RefreshDistance;
-            if (viewOnly && _builtView == revision) return;
+            bool viewOnly = _seen == _system.Revision && _builtVisRev == visRev &&
+                moved <= _look.RefreshDistance * _look.RefreshDistance;
+            if (viewOnly && _builtView == revision && _builtHorizonRev == horizonRev) return;
 
             _builtView = revision;
+            _builtVisRev = visRev;
+            _builtHorizonRev = horizonRev;
             _seen = _system.Revision;
             if (!viewOnly) _builtAt = at;
-            Frustum6? view = cull ? _frustum.Frustum : null;
-            if (_instances.Refresh(_system.ChunksByKey, _builtAt.x, _builtAt.z, _look, view, viewOnly) &&
+            Frustum6? view = useFrustum ? _frustum.Frustum : null;
+            InstanceCullParams cellCull = InstanceCullParams.FromState(
+                in _frustum, useFrustum, useProj, cfg.BoundsMargin + cfg.AnimationMargin,
+                cfg.MinPixelsBiosphere, cfg.Hysteresis);
+            InstanceCullParams webCull = InstanceCullParams.FromState(
+                in _frustum, useFrustum, false, cfg.BoundsMargin + cfg.AnimationMargin, 0f, 0f);
+            if (_instances.Refresh(_system.ChunksByKey, _builtAt.x, _builtAt.z, _look, view, viewOnly, in cellCull, horizon) &&
                 _instances.Total > 0)
             {
                 EnsureMode();
                 if (_useIndirect) UploadIndirect(at);
             }
-            if (_mycelium.Refresh(_system.ChunksByKey, _builtAt.x, _builtAt.z, _look, view, viewOnly) &&
+            if (_mycelium.Refresh(_system.ChunksByKey, _builtAt.x, _builtAt.z, _look, view, viewOnly, in webCull, horizon) &&
                 _mycelium.HasInstances)
             {
                 EnsureWebMode();
@@ -251,6 +278,13 @@ namespace TheRavine.EntitySystem.Biosphere
                 return false;
             }
 
+            TerrainHorizonOcclusion horizon = GetHorizon();
+            if (horizon != null && horizon.IsOccluded(min, max))
+            {
+                VisibilityDebugOverlay.Record(min, max, VisibilityCullReason.TerrainOccluded, VisibilityCategory.Biosphere, _instances.CountOf(g));
+                return false;
+            }
+
             if (eff.ProjectedSizeCulling && _frustum.Valid)
             {
                 float ppm = ProjectedSizeMath.PixelsPerMeterAtUnitDepth(_frustum.IsOrthographic, _frustum.FovDegrees, _frustum.OrthoSize, _frustum.EffectivePixelHeight);
@@ -388,7 +422,7 @@ namespace TheRavine.EntitySystem.Biosphere
         internal static Mesh MeshOf(CellShape shape)
         {
             int index = (int)shape;
-            if ((uint)index >= (uint)_meshes.Length) index = 0;
+            if ((uint)index >= (uint)Meshes.Length) index = 0;
             if (Meshes[index] != null) return Meshes[index];
 
             PrimitiveType primitive = shape switch
@@ -508,12 +542,29 @@ namespace TheRavine.EntitySystem.Biosphere
         {
             if (!_webIndirect) return;
             if (_webBuffer == null || _webCommandBuffer == null) return;
+            ref readonly var eff = ref VisibilityRuntime.Effective;
+            ref readonly var cfg = ref VisibilityRuntime.Config;
+            TerrainHorizonOcclusion horizon = GetHorizon();
+            float pad = MyceliumInstances.QuadHalfExtent + cfg.BoundsMargin + cfg.AnimationMargin;
             Mesh mesh = EnsureWebMesh();
             for (int s = 0; s < _look.SpeciesCount; s++)
             {
                 int count = _mycelium.CountOf(s);
                 if (count == 0) continue;
                 if (!_mycelium.TryGetSpeciesBounds(s, out float3 min, out float3 max)) continue;
+                float3 cullMin = min - new float3(pad, 0.5f, pad);
+                float3 cullMax = max + new float3(pad, 0.5f, pad);
+                if (eff.HierarchicalFrustum && _frustum.Valid &&
+                    _frustum.Frustum.TestAabb(cullMin, cullMax) == FrustumTestResult.Outside)
+                {
+                    VisibilityDebugOverlay.Record(cullMin, cullMax, VisibilityCullReason.FrustumCulled, VisibilityCategory.Biosphere, count);
+                    continue;
+                }
+                if (horizon != null && horizon.IsOccluded(cullMin, cullMax))
+                {
+                    VisibilityDebugOverlay.Record(cullMin, cullMax, VisibilityCullReason.TerrainOccluded, VisibilityCategory.Biosphere, count);
+                    continue;
+                }
                 Bounds bounds = new Bounds(0.5f * (min + max), math.max(max - min, new float3(2f)) + new float3(4f, 2f, 4f));
                 Material mat = WebMaterialOf(s);
                 if (mat == null) return;

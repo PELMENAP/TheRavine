@@ -13,8 +13,8 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Tests/EditMode/ItemDescriberTests.cs` | 1556 |
 | `Assets/Tests/EditMode/PopulationCheckpointTests.cs` | 1208 |
 | `Assets/Tests/EditMode/CellTests.cs` | 1169 |
+| `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereSystem.cs` | 1051 |
 | `Assets/Scripts/EntitySystem/AI/Critters/CritterSystem.cs` | 1026 |
-| `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereSystem.cs` | 1010 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 963 |
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs` | 931 |
 | `Assets/Tests/EditMode/PlayerLineageTests.cs` | 931 |
@@ -37,7 +37,8 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 720 |
 | `Assets/Scripts/EntitySystem/Economy/TransitNetwork.cs` | 718 |
 | `Assets/Scripts/Core/Rendering/VisibilityConfig.cs` | 716 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs` | 716 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs` | 715 |
+| `Assets/Scripts/ObjectSystem/Particles/ParticlePool.cs` | 715 |
 | `Assets/Tests/EditMode/PlayerSkillGraphTests.cs` | 715 |
 | `Assets/Scripts/EntitySystem/AI/Population/TransitViews.cs` | 703 |
 | `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs` | 695 |
@@ -49,11 +50,11 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Tests/EditMode/SkillGraphTests.cs` | 652 |
 | `Assets/Scripts/Editor/Menu/MenuEnvironmentMeshBuilder.cs` | 651 |
 | `Assets/Scripts/Editor/Menu/MenuLandscapeCaptureWindow.cs` | 642 |
-| `Assets/Scripts/ObjectSystem/Particles/ParticlePool.cs` | 641 |
 | `Assets/Tests/EditMode/WillTests.cs` | 641 |
 | `Assets/Scripts/EntitySystem/AI/Instinct/InstinctSystem.cs` | 637 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkStore.cs` | 625 |
 | `Assets/Tests/EditMode/AgentRowsLifecycleTests.cs` | 617 |
+| `Assets/Scripts/EntitySystem/AI/Biosphere/CellRenderer.cs` | 609 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/EndlessObjects.cs` | 607 |
 | `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Biosphere.cs` | 601 |
 | `Assets/Tests/EditMode/ChunkStoreTests.cs` | 595 |
@@ -67,7 +68,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/SFX/Audio/AudioService.cs` | 565 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 564 |
 | `Assets/Scripts/Terminal/Rive/Core/RiveExecutor.cs` | 561 |
-| `Assets/Scripts/EntitySystem/AI/Biosphere/CellRenderer.cs` | 558 |
+| `Assets/Tests/EditMode/VisibilityCullingTests.cs` | 560 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/EndlessTerrain.cs` | 556 |
 | `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Economy.cs` | 549 |
 | `Assets/Scripts/EntitySystem/Economy/TransitService.cs` | 544 |
@@ -84,6 +85,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Tests/EditMode/SkillGraphAgentTests.cs` | 512 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI/NeuralKernels.cs` | 510 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI/SharedHierarchicalBrain.Decide.cs` | 509 |
+| `Assets/Tests/EditMode/CellViewTests.cs` | 509 |
 | `Assets/Tests/EditMode/CritterInteractionTests.cs` | 506 |
 | `Assets/Tests/EditMode/WorldCommandBufferTests.cs` | 506 |
 | `Assets/Tests/EditMode/SpatialMemoryTests.cs` | 502 |
@@ -681,6 +683,55 @@ Line numbers are those of the last generation; after local edits treat them as a
     - 960 FreeOrigin
     - 962 ToxinOf
 
+## `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereSystem.cs`
+
+- 11–1050 class BiosphereSystem
+  - 38 RestoreChunks
+  - 49 CaptureChunks
+  - 86 HasCheckpointRoom
+  - 89 TryStageChunk
+  - 144 RequestElementMass
+  - 169 SpeciesCells
+  - 171 BiosphereSystem
+  - 195 ResetCounters
+  - 204 Tick
+  - 274 SyncEnvironment
+  - 315 ApplySporeRift
+  - 332 RefreshNear
+  - 340 CompletePending
+  - 358 ApplyFlips
+  - 365 RebuildSlots
+  - 382 Collect
+  - 527 SampleBodies
+  - 539 SampleElementMass
+  - 562 SyncChunks
+  - 651 PickSpecies
+  - 667 SeedFounders
+  - 683 Reseed
+  - 701 SeedAround
+  - 722 TryPlantSeed
+  - 732 TryQueueDrop
+  - 757 CollectEmigrants
+  - 799 TryQueueEmigrant
+  - 805 FlushDrops
+  - 828 TryQueueGraze
+  - 842 TryQueueAgentGraze
+  - 861 TryFindNearestCell
+  - 930 TakeGrazeResults
+  - 941 FlushGrazes
+  - 961 CollectGrazes
+  - 984 AddGrazeResult
+  - 991 CellCenter
+  - 999 RequestKill
+  - 1001 RequestReseedNow
+  - 1003 SpeciesName
+  - 1005 UpdateView
+  - 1018 DestroyTools
+  - 1024 DestroyView
+  - 1030 Dispose
+  - 120–120 struct Drop
+  - 126–126 struct GrazeAsk
+
 ## `Assets/Scripts/EntitySystem/AI/Critters/CritterSystem.cs`
 
 - 12–1025 class CritterSystem
@@ -729,53 +780,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 967 TryStrike
   - 996 LeaveThread
   - 1003 Dispose
-
-## `Assets/Scripts/EntitySystem/AI/Biosphere/BiosphereSystem.cs`
-
-- 11–1009 class BiosphereSystem
-  - 38 RestoreChunks
-  - 49 CaptureChunks
-  - 103 RequestElementMass
-  - 128 SpeciesCells
-  - 130 BiosphereSystem
-  - 154 ResetCounters
-  - 163 Tick
-  - 233 SyncEnvironment
-  - 274 ApplySporeRift
-  - 291 RefreshNear
-  - 299 CompletePending
-  - 317 ApplyFlips
-  - 324 RebuildSlots
-  - 341 Collect
-  - 486 SampleBodies
-  - 498 SampleElementMass
-  - 521 SyncChunks
-  - 610 PickSpecies
-  - 626 SeedFounders
-  - 642 Reseed
-  - 660 SeedAround
-  - 681 TryPlantSeed
-  - 691 TryQueueDrop
-  - 716 CollectEmigrants
-  - 758 TryQueueEmigrant
-  - 764 FlushDrops
-  - 787 TryQueueGraze
-  - 801 TryQueueAgentGraze
-  - 820 TryFindNearestCell
-  - 889 TakeGrazeResults
-  - 900 FlushGrazes
-  - 920 CollectGrazes
-  - 943 AddGrazeResult
-  - 950 CellCenter
-  - 958 RequestKill
-  - 960 RequestReseedNow
-  - 962 SpeciesName
-  - 964 UpdateView
-  - 977 DestroyTools
-  - 983 DestroyView
-  - 989 Dispose
-  - 79–79 struct Drop
-  - 85–85 struct GrazeAsk
 
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs`
 
@@ -1803,7 +1807,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs`
 
 - 23–23 enum WeatherKind
-- 25–715 class MapGenerator
+- 25–714 class MapGenerator
   - 67 BeginOriginalCapture
   - 73 ValidateOriginalFrame
   - 75 AcceptOriginalReference
@@ -1814,34 +1818,66 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 96 SetTestObservers
   - 97 NotifyTestChunksChanged
   - 231 TryGetTerrainHorizon
-  - 290 InvalidateTerrainHorizon
-  - 296 SetUpAsync
-  - 377 SetupEndless
-  - 401 CreateBackdrop
-  - 421 CreateExplored
-  - 428 BindFirstPlayer
-  - 438 BindPlayer
-  - 453 UnbindPlayer
-  - 462 OnSectorChanged
-  - 477 UpdateSunReach
-  - 496 TryGetViewerPosition
-  - 507 TryGetViewerChunk
-  - 514 ApplyImmediate
-  - 517 ApplyWorldCommands
-  - 533 Update
-  - 565 ExtraUpdate
-  - 567 PlateauSettings
-  - 584 EditorUpgradeTerrain
-  - 593 BreakUp
-  - 598 OnDisable
-  - 623 IgniteNearViewer
-  - 630 IgniteAround
-  - 645 SpawnRainNearViewer
-  - 648 SpawnThunderstormNearViewer
-  - 651 SpawnDryThunderstormNearViewer
-  - 654 SpawnWeatherNearViewer
-  - 660 SpawnWeather
-  - 674 OnDestroy
+  - 289 InvalidateTerrainHorizon
+  - 295 SetUpAsync
+  - 376 SetupEndless
+  - 400 CreateBackdrop
+  - 420 CreateExplored
+  - 427 BindFirstPlayer
+  - 437 BindPlayer
+  - 452 UnbindPlayer
+  - 461 OnSectorChanged
+  - 476 UpdateSunReach
+  - 495 TryGetViewerPosition
+  - 506 TryGetViewerChunk
+  - 513 ApplyImmediate
+  - 516 ApplyWorldCommands
+  - 532 Update
+  - 564 ExtraUpdate
+  - 566 PlateauSettings
+  - 583 EditorUpgradeTerrain
+  - 592 BreakUp
+  - 597 OnDisable
+  - 622 IgniteNearViewer
+  - 629 IgniteAround
+  - 644 SpawnRainNearViewer
+  - 647 SpawnThunderstormNearViewer
+  - 650 SpawnDryThunderstormNearViewer
+  - 653 SpawnWeatherNearViewer
+  - 659 SpawnWeather
+  - 673 OnDestroy
+
+## `Assets/Scripts/ObjectSystem/Particles/ParticlePool.cs`
+
+- 11–31 struct EmitterOverrides
+- 33–378 class ParticlePool
+  - 86 ParticlePool
+  - 110 AllocateEmitters
+  - 128 GrowEmitters
+  - 147 ResizeCopy
+  - 155 ResizeCopyFill
+  - 164 RegisterEmitter
+  - 198 UnregisterEmitter
+  - 219 SetEmitterTransform
+  - 226 SetEmitterEmission
+  - 233 SetEmitterOverrides
+  - 239 Step
+  - 242 Step
+  - 246 StepInternal
+  - 300 StepNaiveReference
+  - 313 StepNaiveReference
+  - 326 Clear
+  - 339 GetPosition
+  - 340 GetVelocity
+  - 341 GetAge
+  - 342 GetEmitterAlive
+  - 344 Dispose
+- 380–661 class ParticleStepMath
+  - 384 NextHash
+  - 392 Next01
+  - 395 Execute
+- 663–714 struct ParticleStepJob
+  - 704 Execute
 
 ## `Assets/Tests/EditMode/PlayerSkillGraphTests.cs`
 
@@ -2297,35 +2333,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 532 CommitPreview
   - 38–38 enum Detail
 
-## `Assets/Scripts/ObjectSystem/Particles/ParticlePool.cs`
-
-- 10–30 struct EmitterOverrides
-- 32–346 class ParticlePool
-  - 84 ParticlePool
-  - 108 AllocateEmitters
-  - 126 GrowEmitters
-  - 145 ResizeCopy
-  - 153 ResizeCopyFill
-  - 162 RegisterEmitter
-  - 196 UnregisterEmitter
-  - 217 SetEmitterTransform
-  - 224 SetEmitterEmission
-  - 231 SetEmitterOverrides
-  - 237 Step
-  - 283 StepNaiveReference
-  - 294 Clear
-  - 307 GetPosition
-  - 308 GetVelocity
-  - 309 GetAge
-  - 310 GetEmitterAlive
-  - 312 Dispose
-- 348–591 class ParticleStepMath
-  - 352 NextHash
-  - 360 Next01
-  - 363 Execute
-- 593–640 struct ParticleStepJob
-  - 631 Execute
-
 ## `Assets/Tests/EditMode/WillTests.cs`
 
 - 10–199 class WillPriceTests
@@ -2482,6 +2489,31 @@ Line numbers are those of the last generation; after local edits treat them as a
     - 148 RunJobs
     - 155 Pick
     - 157 Dispose
+
+## `Assets/Scripts/EntitySystem/AI/Biosphere/CellRenderer.cs`
+
+- 10–608 class CellRenderer
+  - 63 Create
+  - 79 LateUpdate
+  - 91 Collected
+  - 97 GetHorizon
+  - 106 Refresh
+  - 146 EnsureMode
+  - 178 UploadIndirect
+  - 226 Draw
+  - 258 ShouldDrawGroup
+  - 308 DrawIndirect
+  - 340 DrawFallback
+  - 381 MaterialOf
+  - 398 CreateBase
+  - 414 BoundsOf
+  - 422 MeshOf
+  - 444 EnsureWebMode
+  - 462 EnsureWebMesh
+  - 486 UploadWebIndirect
+  - 527 WebMaterialOf
+  - 541 DrawMycelium
+  - 583 OnDestroy
 
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/EndlessObjects.cs`
 
@@ -2904,29 +2936,34 @@ Line numbers are those of the last generation; after local edits treat them as a
 - 536–551 struct ExecutionResult
 - 553–560 enum ExecutionAction
 
-## `Assets/Scripts/EntitySystem/AI/Biosphere/CellRenderer.cs`
+## `Assets/Tests/EditMode/VisibilityCullingTests.cs`
 
-- 9–557 class CellRenderer
-  - 59 Create
-  - 75 LateUpdate
-  - 87 Collected
-  - 93 Refresh
-  - 119 EnsureMode
-  - 151 UploadIndirect
-  - 199 Draw
-  - 231 ShouldDrawGroup
-  - 274 DrawIndirect
-  - 306 DrawFallback
-  - 347 MaterialOf
-  - 364 CreateBase
-  - 380 BoundsOf
-  - 388 MeshOf
-  - 410 EnsureWebMode
-  - 428 EnsureWebMesh
-  - 452 UploadWebIndirect
-  - 493 WebMaterialOf
-  - 507 DrawMycelium
-  - 532 OnDestroy
+- 10–560 class VisibilityCullingTests
+  - 13 FirstApplicationResolvesEvenWhenInitialConfigMatches
+  - 45 DiagnosticsExcludeStaleAndMixedFramesAndMarkGpuOutputUnknown
+  - 80 HorizonBudgetInvalidatesStationaryPartialBuild
+  - 101 RingBudgetSkipsPartialRingAtomically
+  - 116 OuterRingsBeyond150MetersOccludeWithLodGreaterThanZeroTerrain
+  - 182 ForwardPerspective
+  - 185 OffAxisProjectionInvalidatesStationaryCamera
+  - 204 CellGroupsKeepUnknownHeightsAndIntersectingCorners
+  - 214 MainCameraHandoffInvalidatesFrustumEvenWhenThePoseMatches
+  - 263 PerspectiveRejectsOutsideEveryIndividualPlaneAndKeepsInside
+  - 277 IntersectingBoundsRemainEligibleAndInsideParentBypassesChildTest
+  - 292 OrthographicExtremePitchNegativeCoordsAndWideAspectWork
+  - 308 ProjectedSizeHandlesPerspectiveOrthoResolutionAndHysteresis
+  - 329 DepthDoesNotShrinkObjectsAtTheEdgeOfTheFrame
+  - 342 CachedHorizonOpensWhenCameraMovesTowardsAGap
+  - 357 FarCullUpdatesOnlyInstanceCountsAcrossSubmeshes
+  - 400 HorizonOccludesBehindContinuousRidgeKeepsTallTreeAndHandlesGapsSpikesAndMissing
+  - 441 HorizonHandlesNegativeSlopeConservatively
+  - 453 Agent3DCullingRejectsBelowAndBehindAndKeepsElevated
+  - 469 ResolverHandlesPresetsFallbacksOverridesAndHeadless
+  - 501 VisualCullingShadowOnlyPreservesOriginalShadowMode
+  - 534 HiZHeuristicRequiresMeasuredGpuBottleneck
+  - 547 SteadyStateFrustumTestDoesNotAllocate
+  - 170–180 struct SyntheticSampler
+    - 174 TrySampleOpaqueHeight
 
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/EndlessTerrain.cs`
 
@@ -3421,6 +3458,34 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 467 EnsureNativeTables
   - 489 EnsureRndCapacity
   - 497 EnsureDeciderCapacity
+
+## `Assets/Tests/EditMode/CellViewTests.cs`
+
+- 9–509 class CellViewTests
+  - 21 SetUp
+  - 34 RotationRebuildsOnlyWhenTheSelectedChunksChange
+  - 58 ProjectedSizeCullsDistantTinyCellDespiteNearbyCellInSameGroup
+  - 86 MyceliumQuadsOutsideFrustumAreExcluded
+  - 124 LifeViewsAndSeedingUseTheLocalPivotWithoutACameraTag
+  - 145 LifeViewTracksUntaggedCameraHandoffAndLoss
+  - 182 CellBoundsIncludeMeshTopAtZeroMargin
+  - 206 RotationCanSelectOnlyTheWebWhileCellsReuseAnEmptyBuffer
+  - 238 TearDown
+  - 247 Place
+  - 263 Cell
+  - 265 FreshInstancesAreNotBuiltAndEveryCountIsZero
+  - 273 RebuildMarksTheInstancesBuiltAndCountsTheChunk
+  - 285 InstanceSitsOnTheCellCentreAtTheTerrainHeight
+  - 300 SpeciesAndTypeSelectTheGroup
+  - 320 CellsBeyondTheRadiusAreNotDrawn
+  - 334 NegativeBoundaryIncludesBothSidesAndUnloadingClearsTheCache
+  - 360 DistantPopulationsDoNotGrowTheDefaultCandidateRange
+  - 377 VisibleCellsMatchBruteForceAsTheCameraMoves
+  - 406 TheInstanceCapStopsTheBuildConsistently
+  - 420 LowEnergyMakesTheCellSmallerAndTheTypeScalesIt
+  - 438 DefaultLooksAreDiverseInColourShapeAndType
+  - 458 RebuildAllocatesNothingAfterWarmUp
+  - 467 CellRendererRespectsBuiltAndPendingGuardsInHeadlessMode
 
 ## `Assets/Tests/EditMode/CritterInteractionTests.cs`
 

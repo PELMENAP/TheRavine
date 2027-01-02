@@ -83,4 +83,75 @@ namespace TheRavine.Base
             return projectedPixels < threshold ? math.min(baseRing + 1, maxRing) : baseRing;
         }
     }
+
+    // Shared Burst-compatible per-instance frustum and projected-size culling parameters.
+    public struct InstanceCullParams
+    {
+        public byte UseFrustum;
+        public byte UseProjectedSize;
+        public byte IsOrthographic;
+        public Frustum6 Frustum;
+        public float FrustumMargin;
+        public float3 CameraPosition;
+        public float3 CameraForward;
+        public float PixelsPerMeterAtUnit;
+        public float NearClip;
+        public float MinPixels;
+        public float Hysteresis;
+
+        public static InstanceCullParams FromFrustum(in Frustum6 frustum, float margin = 0f) => new()
+        {
+            UseFrustum = 1,
+            Frustum = frustum,
+            FrustumMargin = math.max(margin, 0f)
+        };
+
+        public static InstanceCullParams FromState(in CameraFrustumState state, bool useFrustum,
+            bool useProjectedSize, float frustumMargin, float minPixels, float hysteresis)
+        {
+            InstanceCullParams c = default;
+            if (!state.Valid) return c;
+            if (useFrustum)
+            {
+                c.UseFrustum = 1;
+                c.Frustum = state.Frustum;
+                c.FrustumMargin = math.max(frustumMargin, 0f);
+            }
+            if (useProjectedSize && minPixels > 0f)
+            {
+                c.UseProjectedSize = 1;
+                c.IsOrthographic = (byte)(state.IsOrthographic ? 1 : 0);
+                c.CameraPosition = state.Position;
+                c.CameraForward = state.Forward;
+                c.PixelsPerMeterAtUnit = ProjectedSizeMath.PixelsPerMeterAtUnitDepth(
+                    state.IsOrthographic, state.FovDegrees, state.OrthoSize, state.EffectivePixelHeight);
+                c.NearClip = state.NearClip;
+                c.MinPixels = minPixels;
+                c.Hysteresis = hysteresis;
+            }
+            return c;
+        }
+
+        public readonly bool SameAs(in InstanceCullParams other)
+        {
+            if (UseFrustum != other.UseFrustum || UseProjectedSize != other.UseProjectedSize)
+                return false;
+            if (UseFrustum != 0)
+            {
+                if (math.abs(FrustumMargin - other.FrustumMargin) > 1e-4f) return false;
+                if (!Frustum.SameAs(in other.Frustum)) return false;
+            }
+            if (UseProjectedSize != 0)
+            {
+                if (IsOrthographic != other.IsOrthographic) return false;
+                if (math.lengthsq(CameraPosition - other.CameraPosition) > 1e-4f) return false;
+                if (math.dot(CameraForward, other.CameraForward) < 0.999999f) return false;
+                if (math.abs(PixelsPerMeterAtUnit - other.PixelsPerMeterAtUnit) > 1e-2f) return false;
+                if (math.abs(NearClip - other.NearClip) > 1e-4f) return false;
+                if (math.abs(MinPixels - other.MinPixels) > 1e-4f) return false;
+                if (math.abs(Hysteresis - other.Hysteresis) > 1e-4f) return false;
+            }
+            return true;
+        }
+    }
 }
