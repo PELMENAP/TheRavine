@@ -190,6 +190,7 @@ gestures.added	手势“{0}” · 样本 {1}/{2}
 gestures.another	绘制并添加另一个样本
 gestures.choose	选择一个手势并输入未使用的名称
 gestures.command	命令 {0}（{1:F2}）
+gestures.defaults	添加缺失的默认手势
 gestures.draw	绘制手势
 gestures.draw_first	请先绘制手势
 gestures.empty	手势库为空
@@ -342,6 +343,7 @@ inventory.cannot_court	无法求偶——
 inventory.cannot_craft_yet	暂时无法制作
 inventory.cannot_eat_now	现在不能进食
 inventory.cannot_give_an_item_yet	暂时无法交出物品
+inventory.cannot_mark_danger_here	无法在此处标记危险
 inventory.cannot_mark_food_here	无法在此标记食物
 inventory.cannot_mark_fuel_here	无法在此标记燃料
 inventory.cannot_pick_up	无法拾取
@@ -363,6 +365,7 @@ inventory.flawed_parts_fell_apart	有瑕疵的部件散架了
 inventory.food_from_another_nest	别的巢穴的食物
 inventory.food_from_your_nest	自己巢穴的食物
 inventory.food_reserved_for_young	食物留给幼崽
+inventory.danger_marked	已标记危险
 inventory.food_task_marked	食物任务已标记
 inventory.free_a_slot	请腾出一个格子
 inventory.fuel_task_marked	燃料任务已标记

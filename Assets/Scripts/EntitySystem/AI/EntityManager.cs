@@ -377,7 +377,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         {
             if (_economy != null)
                 (_caravanStream ??= new CaravanSnapshotStream()).Tick(SimulationClock.TimeD, _economy.Caravans, _economy.Peddlers, _caravanViews,
-                    snapshotInterval, snapshotRadius);
+                    snapshotInterval, snapshotRadius, _colonies);
         }
         else _caravanViews?.Listen();
         _caravanViews?.Tick(SimulationClock.TimeD, SimulationClock.DeltaTime, puppetSmoothing);
@@ -2271,6 +2271,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         _simulationLog?.Dispose();
         _anomalies?.Unbind();
         _puppets?.Dispose();
+        _patterns = null;
         _caravanViews?.Dispose();
         _transitViews?.Dispose();
 #if UNITY_EDITOR

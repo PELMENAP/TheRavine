@@ -40,6 +40,7 @@ public partial class EntityManager
             {
                 Id = c.ColonyId, Wild = c.IsWild, Arm = (byte)c.Arm, Crossover = (byte)c.Crossover,
                 Persistent = c.PersistentSite, Far = c.IsFar, ParentColony = c.ParentColony,
+                PatternCode = c.ParentColony > 0 ? c.PatternCode : (byte)0,
                 Fuel = c.Fuel, Harvest = c.Harvest, Cold = c.Cold, BuildCredit = c.FarBuildCredit,
                 PendingSeconds = double.IsNaN(c.LastFarStep) ? 0 : (float)Math.Max(0, now - c.LastFarStep),
                 PressureAge = double.IsNaN(c.PressureSince) ? -1 : (float)Math.Max(0, now - c.PressureSince),

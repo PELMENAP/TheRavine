@@ -190,6 +190,7 @@ gestures.added	Gesture “{0}” · sample {1} of {2}
 gestures.another	Draw and add another sample
 gestures.choose	Select a gesture and enter an unused name
 gestures.command	Command {0} ({1:F2})
+gestures.defaults	Add missing defaults
 gestures.draw	Draw a gesture
 gestures.draw_first	Draw a gesture first
 gestures.empty	Gesture library empty
@@ -342,6 +343,7 @@ inventory.cannot_court	Cannot court —
 inventory.cannot_craft_yet	Cannot craft yet
 inventory.cannot_eat_now	Cannot eat now
 inventory.cannot_give_an_item_yet	Cannot give an item yet
+inventory.cannot_mark_danger_here	Cannot mark danger here
 inventory.cannot_mark_food_here	Cannot mark food here
 inventory.cannot_mark_fuel_here	Cannot mark fuel here
 inventory.cannot_pick_up	Cannot pick up
@@ -363,6 +365,7 @@ inventory.flawed_parts_fell_apart	Flawed parts fell apart
 inventory.food_from_another_nest	Food from another nest
 inventory.food_from_your_nest	Food from your nest
 inventory.food_reserved_for_young	Food reserved for young
+inventory.danger_marked	Danger marked
 inventory.food_task_marked	Food task marked
 inventory.free_a_slot	Free a slot
 inventory.fuel_task_marked	Fuel task marked

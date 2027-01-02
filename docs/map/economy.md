@@ -42,7 +42,7 @@ Tests: `MoneyAccountsTests`, `WorldEconomyTests`, `ExchangeTests`, `GoodsCensusT
 | `Traveller`, `Wayfinder` | `Assets/Scripts/EntitySystem/Economy/Traveller.cs` | Way of a caravan or peddler: A* on a coarse grid, walking, `CanReach` |
 | `PeddlerTrade`, `IPeddlerWorld` | `Assets/Scripts/EntitySystem/Economy/PeddlerTrade.cs` | Peddlers bring goods from far places to the maker's stock |
 | `CaravanSnapshotCodec`, `CaravanSnapshotStream` | `Assets/Scripts/EntitySystem/AI/Population/CaravanSnapshotCodec.cs`, `CaravanSnapshotStream.cs` | `ravine.caravans` named message |
-| `CaravanViews` | `Assets/Scripts/EntitySystem/AI/Population/CaravanViews.cs` | Pooled pictures with cargo and guard count; art: `EntityManager.caravanPrefab` |
+| `CaravanViews` | `Assets/Scripts/EntitySystem/AI/Population/CaravanViews.cs` | Seller emblem, cargo and guard count; art: `EntityManager.caravanPrefab` |
 | `TransitNetwork`, `TransitService` | `Assets/Scripts/EntitySystem/Economy/TransitNetwork.cs`, `TransitService.cs` | 2-opt catenary loop, equal `TryBoard`/`TryAlight`, Vault fares |
 | `TransitSnapshotCodec/Stream`, `TransitViews` | `Assets/Scripts/EntitySystem/AI/Population/TransitSnapshotCodec.cs` (+Stream, Views) | `ravine.transit.net`, paged `ravine.transit` |
 | `LoanBook` | `Assets/Scripts/EntitySystem/Economy/LoanBook.cs` | Loans to young colonies, repayment, credit history |

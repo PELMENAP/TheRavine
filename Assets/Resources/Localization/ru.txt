@@ -190,6 +190,7 @@ gestures.added	Жест '{0}': образец {1} из {2}
 gestures.another	Нарисуйте ещё один образец и добавьте его
 gestures.choose	Выберите жест и введите свободное имя
 gestures.command	Команда: {0} ({1:F2})
+gestures.defaults	Добавить недостающие жесты
 gestures.draw	Нарисуйте жест
 gestures.draw_first	Нарисуйте жест перед распознаванием
 gestures.empty	Библиотека жестов пуста
@@ -342,6 +343,7 @@ inventory.cannot_court	Ухаживание невозможно —
 inventory.cannot_craft_yet	Тело пока не может мастерить
 inventory.cannot_eat_now	Сейчас нельзя есть
 inventory.cannot_give_an_item_yet	Тело пока не может передать предмет
+inventory.cannot_mark_danger_here	Здесь нельзя отметить опасность
 inventory.cannot_mark_food_here	Здесь нельзя отметить еду
 inventory.cannot_mark_fuel_here	Здесь нельзя отметить топливо
 inventory.cannot_pick_up	Не удаётся подобрать
@@ -363,6 +365,7 @@ inventory.flawed_parts_fell_apart	Детали с изъяном рассыпа�
 inventory.food_from_another_nest	Еда из чужого гнезда
 inventory.food_from_your_nest	Еда из своего гнезда
 inventory.food_reserved_for_young	Эта еда оставлена детёнышам
+inventory.danger_marked	Опасность отмечена
 inventory.food_task_marked	Задача на еду отмечена
 inventory.free_a_slot	Освободите ячейку
 inventory.fuel_task_marked	Задача на топливо отмечена

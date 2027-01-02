@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using TMPro;
+using Unity.Netcode;
 using UnityEngine;
 
 namespace TheRavine.EntityControl
@@ -22,18 +23,24 @@ namespace TheRavine.EntityControl
             roots.Add(placementOutline?.VisualRoot);
         }
 #endif
+        private readonly NetworkVariable<byte> netPattern = new(0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        internal byte PatternCode => netPattern.Value;
         private readonly CreatureTint bodyTint = new();
         private bool bodyTintBound;
 
         private void UpdateBodyTint()
         {
-            if (!IsServer || !IsSpawned || playerEntity is not PlayerEntity player || player.Body == null) return;
+            if (!IsServer || !IsSpawned) return;
+            var body = (playerEntity as PlayerEntity)?.Body;
+            byte code = body != null && body.IsAvailable ? body.Colony?.PatternCode ?? 0 : (byte)0;
+            if (netPattern.Value != code) netPattern.Value = code;
+            if (body == null) return;
             if (!bodyTintBound)
             {
                 bodyTintBound = true;
                 bodyTint.Bind(CollectBodyRenderers());
             }
-            bodyTint.Apply(ColonyState.PhenotypeId(player.Body.Colony), player.Body.AgeFraction);
+            bodyTint.Apply(ColonyState.PhenotypeId(body.Colony), body.AgeFraction);
         }
 
         private Renderer[] CollectBodyRenderers()

@@ -412,12 +412,9 @@ namespace TheRavine.Base
             ProcessInput(input, true);
         }
 
-        // A gesture named by a number answers a script that waits in "get".
-        private void ProcessGesture(string gesture)
-        {
-            if (int.TryParse(gesture, out int value)) interpreter?.PushInput(value);
-            else ProcessInput(gesture, false);
-        }
+        private void ProcessGesture(string gesture) =>
+            GestureCommandBus.Route(gesture, interpreter, static binding => PlayerUiInput.Local()?.QueueGesture(binding),
+                ProcessInput, message => _context?.DisplayPlain(message)).Forget();
 
         public async void ProcessInput(string input) => await RunInputAsync(input, false);
 

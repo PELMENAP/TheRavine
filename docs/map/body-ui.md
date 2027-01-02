@@ -77,8 +77,11 @@ Colony tests: `ColonyPhenotypeTests`, `KinObserverTests`, `NestZoneCueRuleTests`
 - `EntityView.Render` calls `CreatureTint.Apply`; the packed key (colony, one of `AgeSteps` age buckets) gates the `SetPropertyBlock` calls on `_Color` and `_BaseColor`.
 - `CreatureTint.Bind` creates the shared material block on the first nonempty renderer binding.
 - The player body is tinted the same way by `PlayerController.UpdateBodyTint` (`PlayerController.Tint.cs`), on the server only, since colony and age are not replicated.
-- A creature label (`LabelView`) is empty at rest: within `nameRadius` of the player it names caste and colony, anywhere the one most pressing state.
-- `F3` brings the full telemetry (`LabelView.Full`), and members of the local player's own colony (`KinObserver.IsKin`) show it automatically once the player joins a colony.
+- Creature labels show caste up close and the most pressing state at range. F3 or kinship enables telemetry. Colony identity stays visible with labels hidden.
+- `ColonyPattern` in `Assets/Scripts/EntitySystem/AI/Colony/ColonyPattern.cs` maps the visual byte to two pigments and one of six masks. Zero means no emblem.
+- A bud or fission inherits the current palette with one or two hue steps of drift and at most one motif step. A plain reseed uses the founder code again.
+- `Assets/Scripts/EntitySystem/AI/EntityManager.Patterns.cs` feeds visible bodies, nests, buildings and caravans to `ColonyPatternRenderer` in `Assets/Scripts/EntitySystem/Entities/`.
+- `Assets/Material/Resources/ColonyPattern.mat` keeps `Assets/Shaders/ColonyPattern.shader` in the build. Tests in `Assets/Tests/EditMode/ColonyPatternTests.cs`.
 - `ColonyCuePresenter` publishes `KinObserver.ColonyId` and the player position (`LabelView.SetObserver`) every 0.25 s; `KinObserver.Clear` drops both.
 - `NestZoneCueRule.Evaluate` fires once on entering above `EnterThreshold`; leaving below `ExitThreshold` starts `ReenterCooldownSeconds`.
 - The first reading, a colony change and `Reset` (new body) never fire; an entry met while the display is busy is consumed.

@@ -112,7 +112,9 @@ Read `docs/SECURITY.md` section 8 before changing the interpreter.
 - Entries of one name are samples of one gesture (`MaxSamples`); the closest sample decides.
 - `GestureLibraryView` keeps one `GestureEntryItem` row per name; `GesturePreview` draws the sample on show, with Painter2D in a pooled row.
 - `GestureRecognizer` uses left Alt. Tap to open or close the library. Hold to toggle the drawing pad, then tap to recognise strokes. Sheet `Assets/Resources/UI/GestureEditor.uss`.
-- `GestureCommandBus` dispatches a recognised gesture; `Terminal` sends a name that is a number to `get`, any other to `ProcessInput`.
+- `GestureDefaults.cs` seeds a missing library. Restore adds only missing names. Renames and deletions persist, including an empty library.
+- `GestureCommandBus` dispatches to `Terminal.ProcessGesture`. Numbers answer `get`, `rive:` runs a loaded script and terminal lines keep their command validation.
+- `GestureBinding` in `Assets/Scripts/EntitySystem/Entities/Player/Mind/GestureBinding.cs` goes through `HumanMind.QueueGesture` and `DecisionExecutor`. Tests in `PlayerLineageTests`.
 
 ## Invariants
 

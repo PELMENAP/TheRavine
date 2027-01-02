@@ -8,7 +8,7 @@ namespace TheRavine.Base
 {
     public sealed class PopulationSnapshot
     {
-        public const int Version = 18;
+        public const int Version = 19;
         public Dictionary<long, float> FuelSites;
         public bool WildFounded;
         public Dictionary<long, byte[]> CellChunks;
@@ -65,6 +65,7 @@ namespace TheRavine.Base
         {
             public bool Persistent, Far;
             public int ParentColony;
+            public byte PatternCode;
             public float Fuel, Harvest, Cold, BuildCredit, PendingSeconds, PressureAge, BudAge;
             public int Id, Leader;
             public bool Wild;

@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Reflection;
+using Cysharp.Threading.Tasks;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
@@ -752,6 +753,80 @@ public class PlayerLineageTests
         public void MeetEnds() { }
         public void EnableView() { }
         public void DisableView() { }
+    }
+
+    [Test]
+    public void RecognizedGlyphsUseTheSameOneShotRequestsAsTheKeyboard()
+    {
+        var mind = new HumanMind(null, v => new float2(v.y, v.x));
+        var receiver = new Recorder();
+        var executor = new DecisionExecutor();
+        void Queue(GestureBinding binding)
+        {
+            mind.QueueGesture(binding);
+            var decision = mind.Decide(default);
+            executor.Execute(in decision, 0f, 1f, 0.1f, receiver);
+            Assert.AreEqual(CreatureAct.None, mind.Decide(default).Act);
+        }
+
+        var bus = Type.GetType("TheRavine.Extensions.GestureCommandBus, Assembly-CSharp", true);
+        var command = bus.GetEvent("OnGestureCommand");
+        var send = bus.GetMethod("Dispatch");
+        var route = bus.GetMethod("Route", BindingFlags.Static | BindingFlags.NonPublic);
+        Action<string> handler = name =>
+        {
+            Action<string> unexpected = value => Assert.Fail(value);
+            var task = (UniTask)route.Invoke(null, new object[] { name, null, (Action<GestureBinding>)Queue, unexpected, unexpected });
+            task.GetAwaiter().GetResult();
+        };
+        command.AddEventHandler(null, handler);
+        try
+        {
+            send.Invoke(null, new object[] { "circle" });
+            Assert.AreEqual((byte)TaskKind.BringFuel, receiver.MarkedKind);
+            send.Invoke(null, new object[] { "cross" });
+            Assert.AreEqual(ColonyMarks.Danger, receiver.MarkedKind);
+            send.Invoke(null, new object[] { "arrow" });
+            send.Invoke(null, new object[] { "wave" });
+            Assert.AreEqual(2, receiver.Marks);
+            Assert.AreEqual(1, receiver.Builds);
+            Assert.AreEqual(FightAct.Guard, receiver.FightAct);
+            Assert.AreEqual(new float2(1f, 0f), receiver.FightAim);
+            foreach (string name in new[] { null, "17", "circle ~give", "rive:circle", "wave ", "~execute wave" })
+                Assert.AreEqual(GestureBinding.None, HumanMind.Binding(name));
+        }
+        finally { command.RemoveEventHandler(null, handler); }
+    }
+
+    [Test]
+    public void AllGestureActionEndpointsRequireTheNetworkOwner()
+    {
+        foreach (string method in new[] { "MarkRequestServerRpc", "BuildRequestServerRpc", "FightRequestServerRpc" })
+        {
+            var rpc = typeof(PlayerController).GetMethod(method, BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.NotNull(rpc, method);
+            var attribute = rpc.GetCustomAttribute<Unity.Netcode.ServerRpcAttribute>();
+            Assert.NotNull(attribute, method);
+            Assert.IsTrue(attribute.RequireOwnership, method);
+        }
+    }
+
+    [Test]
+    public void DefaultGlyphsClassifyAsTheirOwnBindings()
+    {
+        var defaults = Type.GetType("TheRavine.Extensions.GestureDefaults, Assembly-CSharp", true);
+        var classify = Type.GetType("TheRavine.Extensions.PointCloudRecognizerPlus, Assembly-CSharp", true).GetMethod("Classify");
+        var library = (Array)defaults.GetMethod("Create", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, null);
+        var names = new System.Collections.Generic.HashSet<string>();
+        foreach (object gesture in library)
+        {
+            object result = classify.Invoke(null, new object[] { gesture, library });
+            string name = (string)result.GetType().GetField("GestureClass").GetValue(result);
+            Assert.AreEqual(gesture.GetType().GetField("Name").GetValue(gesture), name);
+            Assert.GreaterOrEqual((float)result.GetType().GetField("Score").GetValue(result), 0.75f);
+            Assert.IsTrue(names.Add(name));
+        }
+        CollectionAssert.AreEquivalent(new[] { "circle", "cross", "arrow", "wave" }, names);
     }
 
     [Test]

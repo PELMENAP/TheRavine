@@ -292,6 +292,11 @@ namespace TheRavine.EntityControl
         public float EatYield(FoodKind kind, in SimulationRules.RulesFrame r)
             => CreatureCore.EatYield(in genes, kind, Senescence, in r);
 
+        public bool TryMark(byte kind, float2 position, WarmthField field, double now, in SimulationRules.RulesFrame r)
+            => kind == ColonyMarks.Danger
+                ? IsAvailable && ColonyMarks.TryWarn(Colony, position, ref nextTaskPost, now, in r)
+                : TryPostTask((TaskKind)kind, position, field, now, in r);
+
         public bool TryPostTask(TaskKind kind, float2 position, WarmthField field, double now, in SimulationRules.RulesFrame r)
             => IsAvailable && ColonyTaskBoard.TryPost(Colony, kind, position, field, ref nextTaskPost, now, in r);
 

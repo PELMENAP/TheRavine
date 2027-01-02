@@ -97,7 +97,7 @@ namespace TheRavine.Base
 
         private static PopulationSnapshot ReadRecords(Stream stream, int seed, long created)
         {
-            Require(stream.Length >= HeaderBytes && stream.Length <= HeaderBytes + FuelBytesMax + CellBytesMax + 5 + RegionBytesMax + (long)(ColonyBytesMax + SettlementBytes) * MaxColonies + (long)AgentBytes * MaxAgents, "invalid file size");
+            Require(stream.Length >= HeaderBytes && stream.Length <= HeaderBytes + FuelBytesMax + CellBytesMax + 5 + RegionBytesMax + (long)(ColonyBytesMax + SettlementBytes + 1) * MaxColonies + (long)AgentBytes * MaxAgents, "invalid file size");
             using var r = new BinaryReader(stream, System.Text.Encoding.UTF8, true);
             Require(r.ReadUInt32() == Magic, "unknown format or version");
             int version = r.ReadInt32();
@@ -116,6 +116,7 @@ namespace TheRavine.Base
             if (version >= 15) agentBytes += SpatialHeader;
             if (version >= 16) agentBytes += sizeof(ushort);
             if (version >= 17) colonyBytes += SettlementBytes;
+            if (version >= 19) colonyBytes++;
             long fixedLength = HeaderBytes + (long)nc * colonyBytes + (long)na * agentBytes;
             Require(version >= 3
                 ? stream.Length >= fixedLength && stream.Length <= fixedLength + (version >= 18 ? FuelBytesMax + CellBytesMax + 5 : 0) + (version >= 17 ? RegionBytesMax : 0) + (long)na * (AgentExtraBytes + (version >= 16 ? EdgeBytes : 0) + (version >= 15 ? SpatialBytes : 0)) + (long)nc * MaxSitesPerColony * SiteBytesMax
@@ -247,6 +248,7 @@ namespace TheRavine.Base
                     c.Fuel = r.ReadSingle(); c.Harvest = r.ReadSingle(); c.Cold = r.ReadSingle();
                     c.BuildCredit = r.ReadSingle(); c.PendingSeconds = r.ReadSingle();
                     c.PressureAge = r.ReadSingle(); c.BudAge = r.ReadSingle();
+                    if (version >= 19) c.PatternCode = r.ReadByte();
                 }
             }
             if (version >= 18)
@@ -432,7 +434,12 @@ namespace TheRavine.Base
                 if (agent.Connections != null) { version = 16; break; }
                 if (agent.Regions != null || agent.Landmarks != null || agent.Blockages != null) version = 15;
             }
-            if (s.Settlements != null) version = s.FuelSites?.Count > 0 || s.CellChunks?.Count > 0 || s.WildFounded ? Version : 17;
+            if (s.Settlements != null)
+            {
+                version = s.FuelSites?.Count > 0 || s.CellChunks?.Count > 0 || s.WildFounded ? 18 : 17;
+                foreach (var colony in s.Colonies)
+                    if (colony.PatternCode != 0) { version = Version; break; }
+            }
             w.Write(version);
             w.Write(s.Seed);
             w.Write(s.WorldCreated);
@@ -539,6 +546,7 @@ namespace TheRavine.Base
                     w.Write(c.Fuel); w.Write(c.Harvest); w.Write(c.Cold);
                     w.Write(c.BuildCredit); w.Write(c.PendingSeconds);
                     w.Write(c.PressureAge); w.Write(c.BudAge);
+                    if (version >= 19) w.Write(c.PatternCode);
                 }
             }
             if (version >= 18)

@@ -1,3 +1,4 @@
+using TheRavine.EntitySystem.AI.Colony;
 using System;
 using System.Collections.Generic;
 using Unity.Mathematics;
@@ -17,6 +18,13 @@ public sealed class ColonyState : IDisposable
     internal float ProducedFood, ProducedStone, ConsumedFood, ConsumedFuel;
     public bool PersistentSite;
     public int ParentColony;
+    public byte PatternCode { get; private set; }
+
+    internal void FoundPattern(ColonyState parent)
+    {
+        PatternCode = IsWild ? (byte)0 : parent == null ? ColonyPattern.Founder(ColonyId)
+            : ColonyPattern.Daughter(parent.PatternCode, ColonyId);
+    }
     public float Fuel, Harvest, Cold, UnmetFood, UnmetFuel;
     internal double PressureSince = double.NaN;
     internal double LastCoarseUpdate = double.NaN;
@@ -385,6 +393,7 @@ public sealed class ColonyState : IDisposable
         _registry = registry;
         Index    = index;
         ColonyId = colonyId;
+        FoundPattern(null);
         Nest     = new NestState(position);
         Pois     = new ColonyPoiBoard(SimulationRules.Active.ColonyPoiCount);
         Tasks    = new ColonyTaskBoard(SimulationRules.Active.TaskCapacity);
@@ -395,6 +404,8 @@ public sealed class ColonyState : IDisposable
         Stage = saved.HasValue ? saved.Value.Stage : 0;
         if (saved is { } c)
         {
+            if (!wild && c.PatternCode is > 0 and <= ColonyPattern.MaxCode) PatternCode = c.PatternCode;
+            else if (!wild && c.ParentColony > 0) PatternCode = ColonyPattern.Daughter(ColonyPattern.Founder(c.ParentColony), colonyId);
             Genome = new ColonyGenome { BaseLearningRate = c.LearningRate, MaxGradientNorm = c.GradientNorm, EntropyRegularization = c.Entropy };
             Nest.Storage = c.Storage;
             Recipes = new RecipeMemory(c.Recipes);

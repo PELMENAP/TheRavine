@@ -229,7 +229,18 @@ A script for the autostart is among the ready-made ones: put into `boot` what ev
 
 ## Gestures
 
-A drawn gesture runs the terminal line it is named after, for example `~execute hello 3`. A gesture named by a number answers `get`.
+Tap left Alt to edit the library. Hold left Alt to open the pad, draw, then tap to recognize. Use **Add missing defaults** to add the starter drawings to an existing library.
+
+| Name | Drawing | Request |
+|---|---|---|
+| `circle` | Closed circle | Ask for fuel at your feet when the hearth needs it |
+| `cross` | Two diagonal strokes forming an X | Warn the colony of danger at your feet |
+| `arrow` | Rightward shaft and an angled head | Work on the nearest eligible site of your colony, as with N |
+| `wave` | One crest then one trough | Guard once |
+
+Both marks require a living member inside its civil nest and share the same cooldown. Drawing a gesture uses the same server checks as other inputs.
+
+Rename a drawing to `rive:hello` to run the loaded player script `hello`. For arguments, use the terminal line `~execute hello 3`. A gesture named by a number answers `get`.
 
 - Draw, type the name, add. The name stays in the field, so the next drawing becomes the next sample of the same gesture. A gesture holds up to 5 samples.
 - The library shows a drawing of a sample and its number. A click on the row shows the next sample and puts the name into the field; the cross deletes the sample on show.

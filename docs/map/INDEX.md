@@ -18,25 +18,25 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Core/ServiceLocator` | 3 | 400 |
 | `Assets/Scripts/Core/Settings` | 10 | 1748 |
 | `Assets/Scripts/Core/Settings/GameSettings` | 2 | 142 |
-| `Assets/Scripts/Core/Settings/WorldData` | 18 | 2488 |
+| `Assets/Scripts/Core/Settings/WorldData` | 18 | 2497 |
 | `Assets/Scripts/Core/Settings/WorldSettings` | 2 | 180 |
 | `Assets/Scripts/Core/Storage` | 7 | 1058 |
-| `Assets/Scripts/Core/Utilities` | 10 | 1033 |
+| `Assets/Scripts/Core/Utilities` | 10 | 973 |
 | `Assets/Scripts/DialogueSystem` | 2 | 38 |
-| `Assets/Scripts/Editor` | 55 | 11645 |
+| `Assets/Scripts/Editor` | 55 | 11642 |
 | `Assets/Scripts/Editor/Menu` | 7 | 2762 |
 | `Assets/Scripts/EntitySystem` | 10 | 1449 |
-| `Assets/Scripts/EntitySystem/AI` | 19 | 4626 |
-| `Assets/Scripts/EntitySystem/AI/Biosphere` | 20 | 4862 |
+| `Assets/Scripts/EntitySystem/AI` | 20 | 4675 |
+| `Assets/Scripts/EntitySystem/AI/Biosphere` | 20 | 4861 |
 | `Assets/Scripts/EntitySystem/AI/Buildings` | 9 | 899 |
 | `Assets/Scripts/EntitySystem/AI/Caste` | 1 | 39 |
 | `Assets/Scripts/EntitySystem/AI/Codex` | 12 | 1281 |
-| `Assets/Scripts/EntitySystem/AI/Colony` | 18 | 2659 |
+| `Assets/Scripts/EntitySystem/AI/Colony` | 19 | 2754 |
 | `Assets/Scripts/EntitySystem/AI/Craft` | 10 | 882 |
 | `Assets/Scripts/EntitySystem/AI/Critters` | 16 | 3899 |
 | `Assets/Scripts/EntitySystem/AI/Debug` | 26 | 6101 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron` | 5 | 1180 |
-| `Assets/Scripts/EntitySystem/AI/Entity` | 38 | 5806 |
+| `Assets/Scripts/EntitySystem/AI/Entity` | 38 | 5802 |
 | `Assets/Scripts/EntitySystem/AI/Entity/Commands` | 16 | 2258 |
 | `Assets/Scripts/EntitySystem/AI/Entity/Components` | 9 | 803 |
 | `Assets/Scripts/EntitySystem/AI/Flock` | 2 | 258 |
@@ -44,10 +44,10 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/Knowledge` | 3 | 629 |
 | `Assets/Scripts/EntitySystem/AI/LSTM` | 2 | 257 |
 | `Assets/Scripts/EntitySystem/AI/Lineage` | 3 | 239 |
-| `Assets/Scripts/EntitySystem/AI/Nest` | 4 | 542 |
-| `Assets/Scripts/EntitySystem/AI/Perception` | 26 | 6045 |
+| `Assets/Scripts/EntitySystem/AI/Nest` | 4 | 556 |
+| `Assets/Scripts/EntitySystem/AI/Perception` | 26 | 6021 |
 | `Assets/Scripts/EntitySystem/AI/Plans` | 3 | 814 |
-| `Assets/Scripts/EntitySystem/AI/Population` | 23 | 4216 |
+| `Assets/Scripts/EntitySystem/AI/Population` | 23 | 4248 |
 | `Assets/Scripts/EntitySystem/AI/Rules` | 31 | 7236 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI` | 27 | 4126 |
 | `Assets/Scripts/EntitySystem/AI/Skills` | 24 | 2824 |
@@ -57,13 +57,13 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/Utility` | 1 | 135 |
 | `Assets/Scripts/EntitySystem/Casino` | 4 | 455 |
 | `Assets/Scripts/EntitySystem/Economy` | 32 | 7404 |
-| `Assets/Scripts/EntitySystem/Entities` | 1 | 167 |
+| `Assets/Scripts/EntitySystem/Entities` | 2 | 266 |
 | `Assets/Scripts/EntitySystem/Entities/Mimic/Scripts` | 10 | 1027 |
 | `Assets/Scripts/EntitySystem/Entities/Mob` | 4 | 394 |
-| `Assets/Scripts/EntitySystem/Entities/Player` | 38 | 7317 |
-| `Assets/Scripts/EntitySystem/Entities/Player/Components` | 34 | 3672 |
+| `Assets/Scripts/EntitySystem/Entities/Player` | 38 | 7338 |
+| `Assets/Scripts/EntitySystem/Entities/Player/Components` | 34 | 3677 |
 | `Assets/Scripts/EntitySystem/Entities/Player/JoystickPack` | 2 | 144 |
-| `Assets/Scripts/EntitySystem/Entities/Player/Mind` | 6 | 198 |
+| `Assets/Scripts/EntitySystem/Entities/Player/Mind` | 7 | 222 |
 | `Assets/Scripts/EntitySystem/Info` | 1 | 24 |
 | `Assets/Scripts/EntitySystem/Info/InteractionComponent` | 1 | 8 |
 | `Assets/Scripts/EntitySystem/Job` | 9 | 3426 |
@@ -82,7 +82,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Model/BehavioursMap/Random` | 1 | 111 |
 | `Assets/Scripts/Model/BehavioursMap/View` | 4 | 288 |
 | `Assets/Scripts/Model/EntitySkills` | 1 | 9 |
-| `Assets/Scripts/Model/InventoryModel` | 11 | 875 |
+| `Assets/Scripts/Model/InventoryModel` | 11 | 863 |
 | `Assets/Scripts/Model/InventoryModel/IInventory` | 3 | 29 |
 | `Assets/Scripts/ObjectSystem` | 2 | 219 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents` | 3 | 207 |
@@ -90,7 +90,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather` | 16 | 4119 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Wind` | 5 | 859 |
 | `Assets/Scripts/ObjectSystem/Map/Tools` | 3 | 3139 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration` | 35 | 7871 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration` | 35 | 7870 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkJobs` | 10 | 1286 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Collision` | 7 | 397 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator` | 7 | 1339 |
@@ -114,8 +114,8 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/ScriptableData/Item` | 5 | 161 |
 | `Assets/Scripts/ScriptableData/Item/Description` | 2 | 123 |
 | `Assets/Scripts/ScriptableData/Item/Description/Lore` | 8 | 1460 |
-| `Assets/Scripts/Terminal` | 17 | 2934 |
-| `Assets/Scripts/Terminal/PDollar/Scripts` | 8 | 981 |
+| `Assets/Scripts/Terminal` | 17 | 2931 |
+| `Assets/Scripts/Terminal/PDollar/Scripts` | 9 | 1050 |
 | `Assets/Scripts/Terminal/Rive` | 11 | 1742 |
 | `Assets/Scripts/Terminal/Rive/Core` | 13 | 2701 |
 | `Assets/Scripts/UI` | 2 | 315 |
@@ -127,7 +127,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Fight` | 5 | 702 |
 | `Assets/Scripts/UI/Guide` | 10 | 929 |
 | `Assets/Scripts/UI/Hints` | 7 | 900 |
-| `Assets/Scripts/UI/Inventory` | 22 | 2989 |
+| `Assets/Scripts/UI/Inventory` | 22 | 2990 |
 | `Assets/Scripts/UI/Laws` | 7 | 1198 |
 | `Assets/Scripts/UI/Log` | 3 | 168 |
 | `Assets/Scripts/UI/Market` | 8 | 1277 |
@@ -137,7 +137,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Slot` | 5 | 857 |
 | `Assets/Scripts/UI/View` | 6 | 471 |
 | `Assets/Scripts/UI/Windows` | 2 | 375 |
-| `Assets/Tests/EditMode` | 287 | 66318 |
+| `Assets/Tests/EditMode` | 288 | 66419 |
 | `Assets/Tests/EditMode/Menu` | 1 | 208 |
 | `Assets/Tests/Performance` | 1 | 56 |
 
@@ -224,11 +224,11 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | BlueprintReject | enum | `Assets/Scripts/ObjectSystem/ObjectInfo/BlueprintInfo.cs` | 5 |
 | BlueprintResult | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 251 |
 | BlueprintRules | class | `Assets/Scripts/ObjectSystem/ObjectInfo/BlueprintSource.cs` | 17 |
-| BoardPlace | struct | `Assets/Scripts/EntitySystem/AI/Colony/ColonyBoard.cs` | 18 |
-| BoardPoi | struct | `Assets/Scripts/EntitySystem/AI/Colony/ColonyBoard.cs` | 42 |
-| BoardSite | struct | `Assets/Scripts/EntitySystem/AI/Colony/ColonyBoard.cs` | 35 |
-| BoardState | enum | `Assets/Scripts/EntitySystem/AI/Colony/ColonyBoard.cs` | 7 |
-| BoardTask | struct | `Assets/Scripts/EntitySystem/AI/Colony/ColonyBoard.cs` | 26 |
+| BoardPlace | struct | `Assets/Scripts/EntitySystem/AI/Colony/ColonyBoard.cs` | 20 |
+| BoardPoi | struct | `Assets/Scripts/EntitySystem/AI/Colony/ColonyBoard.cs` | 54 |
+| BoardSite | struct | `Assets/Scripts/EntitySystem/AI/Colony/ColonyBoard.cs` | 47 |
+| BoardState | enum | `Assets/Scripts/EntitySystem/AI/Colony/ColonyBoard.cs` | 9 |
+| BoardTask | struct | `Assets/Scripts/EntitySystem/AI/Colony/ColonyBoard.cs` | 38 |
 | BodyChangedEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 39 |
 | BodyReadStatus | enum | `Assets/Scripts/EntitySystem/Entities/Player/Components/BodyReading.cs` | 3 |
 | BodyScalarState | struct | `Assets/Scripts/UI/Body/BodyStackRule.cs` | 36 |
@@ -302,8 +302,8 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | ColdInput | struct | `Assets/Scripts/EntitySystem/AI/Entity/CreatureReasons.cs` | 31 |
 | CollatzInteractor | class | `Assets/Scripts/Terminal/Rive/Core/RiveInteractors.cs` | 132 |
 | CollectionHelpers | class | `Assets/Scripts/Core/Utilities/CodeHelpers.cs` | 15 |
-| ColonyBoardEvent | struct | `Assets/Scripts/EntitySystem/AI/Colony/ColonyBoard.cs` | 346 |
-| ColonyBoardPacket | class | `Assets/Scripts/EntitySystem/AI/Colony/ColonyBoard.cs` | 130 |
+| ColonyBoardEvent | struct | `Assets/Scripts/EntitySystem/AI/Colony/ColonyBoard.cs` | 387 |
+| ColonyBoardPacket | class | `Assets/Scripts/EntitySystem/AI/Colony/ColonyBoard.cs` | 171 |
 | ColonyChannel | enum | `Assets/Scripts/EntitySystem/AI/Nest/NestState.cs` | 9 |
 | ColonyCommand | class | `Assets/Scripts/Terminal/DebugLifeCommands.cs` | 198 |
 | ColonyFieldDecayJob | struct | `Assets/Scripts/EntitySystem/AI/Nest/NestState.cs` | 62 |
@@ -409,7 +409,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | ExpressionStatementNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 136 |
 | Extension | class | `Assets/Scripts/Core/Utilities/Extentions.cs` | 7 |
 | Facet | class | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreData.cs` | 29 |
-| FamiliarityMath | class | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Social.cs` | 342 |
+| FamiliarityMath | class | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Social.cs` | 343 |
 | FarBatchMath | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/FarObjectRenderer.cs` | 1747 |
 | FarMode | enum | `Assets/Scripts/ObjectSystem/ObjectInfo/ObjectInfo.cs` | 337 |
 | FeedingLatchTests | class | `Assets/Tests/EditMode/StartleTests.cs` | 83 |
@@ -715,7 +715,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | RestResultEvent | struct | `Assets/Scripts/Model/ActionsEvents/EventNames.cs` | 22 |
 | Result | struct | `Assets/Scripts/Terminal/PDollar/Scripts/PointCloudRecognizer.cs` | 118 |
 | ReturnNode | class | `Assets/Scripts/Terminal/Rive/Core/RiveHelpStructs.cs` | 74 |
-| RichTextExtensions | class | `Assets/Scripts/EntitySystem/AI/Entity/EntityView.cs` | 286 |
+| RichTextExtensions | class | `Assets/Scripts/EntitySystem/AI/Entity/EntityView.cs` | 281 |
 | RidgeBakeJob | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/RavineRidge.cs` | 93 |
 | RippleStampData | struct | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/RippleSystem/RippleStampSystem.cs` | 20 |
 | RippleStampQueue | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/RippleSystem/RippleStampSystem.cs` | 29 |

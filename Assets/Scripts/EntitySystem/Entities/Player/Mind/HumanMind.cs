@@ -23,6 +23,26 @@ namespace TheRavine.EntityControl
             this.sprintHeld = sprintHeld;
         }
 
+        public static GestureBinding Binding(string name) => name switch
+        {
+            "circle" => GestureBinding.Fuel,
+            "cross" => GestureBinding.Danger,
+            "arrow" => GestureBinding.Build,
+            "wave" => GestureBinding.Guard,
+            _ => GestureBinding.None
+        };
+
+        public void QueueGesture(GestureBinding binding)
+        {
+            switch (binding)
+            {
+                case GestureBinding.Fuel: QueueAct(CreatureAct.Mark, kind: (byte)TaskKind.BringFuel); break;
+                case GestureBinding.Danger: QueueAct(CreatureAct.Mark, kind: ColonyMarks.Danger); break;
+                case GestureBinding.Build: QueueAct(CreatureAct.Build); break;
+                case GestureBinding.Guard: QueueFight(FightAct.Guard, toWorld(new float2(0f, 1f))); break;
+            }
+        }
+
         public void Bind(IController value) => controller = value;
 
         public void QueueAct(CreatureAct act, long target = 0L, int objectId = 0, byte level = 0, byte kind = 0)

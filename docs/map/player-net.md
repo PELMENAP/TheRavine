@@ -41,8 +41,8 @@ Protocol 17 world snapshots carry build-cell object indices and appearance IDs. 
 ## Agent replication
 
 - Agents are not `NetworkObject`s (`EntityManager.snapshotStream`): the server sends each remote client the agents inside `snapshotRadius` of its player.
-- `AgentSnapshotStream` (server, `Assets/Scripts/EntitySystem/AI/Population/AgentSnapshotStream.cs`): named message `ravine.agents`, unreliable sequenced, at most 64 agents of 12 bytes each.
-- `AgentSnapshotCodec` v2 uses a 22-byte header with a 32-bit lifetime in milliseconds;
+- `AgentSnapshotStream` (server, `Assets/Scripts/EntitySystem/AI/Population/AgentSnapshotStream.cs`): named message `ravine.agents`, unreliable sequenced, at most 64 agents of 13 bytes each.
+- `AgentSnapshotCodec` v3 adds the pattern byte per agent. Player emblems use the server-written `netPattern`. The 22-byte agent header carries a 32-bit lifetime in milliseconds;
   `AgentPuppets` (client) validates every message, keeps a bounded pool of bodies and removes a body when its time to live passes.
 - The host sees the real bodies. Clients send nothing: the area of interest is taken from the server's own position of the player.
 - World and fire replication: `SnapshotSubscriptions` (request message `ravine.fire.request`), `WorldSnapshotStream`, `FireSnapshotStream`; rules in `docs/map/world.md`, section Replication.

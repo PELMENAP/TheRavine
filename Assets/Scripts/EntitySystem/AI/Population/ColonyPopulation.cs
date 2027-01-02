@@ -519,6 +519,8 @@ public sealed partial class ColonyPopulation
         colony.FoundedAt    = SimulationClock.TimeD;
         colony.Stats.Reseeds++;
 
+        colony.ParentColony = fission && donor != null ? donor.ColonyId : 0;
+        colony.FoundPattern(fission ? donor : null);
         AdoptDonor(colony, donor, fission ? "fission" : "reseeded");
         Economy?.ColonyReseeded(colony);
 
@@ -649,6 +651,7 @@ public sealed partial class ColonyPopulation
         _budJuveniles.Clear();
 
         child.ParentColony = parent.ColonyId;
+        child.FoundPattern(parent);
         child.PersistentSite = true;
         child.JoinRecipes(parent);
         parent.PressureSince = double.NaN;

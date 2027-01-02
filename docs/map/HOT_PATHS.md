@@ -125,7 +125,7 @@ Zero allocation: Burst jobs over preallocated `NativeArray`s, no `List`, no LINQ
 
 Allocation tests: `CellTests.SchedulingTheChunkTickAllocatesNothing`, `CellTests.MyceliumInstancesFiltersByRadiusBondsAndAllocatesNothing`, `CellViewTests` (`CellRenderer.LateUpdate`).
 ## Rendering
-
+`EntityManager.Patterns.cs` and `ColonyPatternRenderer` submit fixed batches for the main camera. `ColonyPatternTests` covers palette generation.
 `FarObjectRenderer`, `GrassSystem`, `EndlessTerrain`, `EndlessLiquids`, `RavineBackdrop`, `ExploredRelief`, `FarLand`, `ParticleService`, `Frustum6`, `AgentVisibilityCuller`: zero-alloc per frame.
 `GrassSystem.Update` also runs `ApplySector` and `BuildFar` (at most `lodBlocksPerFrame` far blocks per frame) and `DispatchNear` when the camera moved: no allocation.
 `EntityView.Render` (per visible agent): `CreatureTint.Apply` writes its `MaterialPropertyBlock` only when the packed tint key changes; the label only when `LabelKey` changes.

@@ -96,6 +96,50 @@ public class ColonyTaskBoardTests
     }
 
     [Test]
+    public void WarningAndTaskShareServerBudgetAndRejectUntrustedKinds()
+    {
+        RateBudget budget = default;
+        bool Send(byte kind, bool authenticated = true) => PlayerController.AdmitMark(ref budget, authenticated, kind, 10d, 1f, 1f);
+        Assert.IsFalse(Send(ColonyMarks.Danger, false));
+        Assert.IsTrue(Send((byte)TaskKind.BringFuel));
+        Assert.IsTrue(Send(ColonyMarks.Danger));
+        for (int i = 0; i < 100; i++) Assert.IsFalse(Send(i % 2 == 0 ? ColonyMarks.Danger : (byte)TaskKind.BringFuel));
+        foreach (byte value in new byte[] { 0, (byte)TaskKind.Count, 127, 255 })
+        {
+            budget = default;
+            Assert.IsFalse(Send(value));
+        }
+    }
+
+    [Test]
+    public void DangerUsesTheBodyAndSharesTheTaskCooldownBothWays()
+    {
+        ref readonly var r = ref SimulationRules.Frame;
+        var colony = _registry.Add(float2.zero, null, 8);
+        var wild = _registry.Add(new float2(200f, 0f), null, 8, true);
+        var body = NewBody(colony);
+        float2 at = colony.Nest.Position;
+        double now = 100d;
+        Assert.IsFalse(new PlayerBody().TryMark(ColonyMarks.Danger, at, null, now, in r));
+        Assert.IsFalse(NewBody(null).TryMark(ColonyMarks.Danger, at, null, now, in r));
+        Assert.IsFalse(NewBody(wild).TryMark(ColonyMarks.Danger, wild.Nest.Position, null, now, in r));
+        Assert.IsFalse(body.TryMark(ColonyMarks.Danger, new float2(float.NaN, 0f), null, now, in r));
+        Assert.IsFalse(body.TryMark(ColonyMarks.Danger, new float2(10000f, 0f), null, now, in r));
+        Assert.IsFalse(body.TryMark(255, at, null, now, in r));
+        Assert.AreEqual(0f, colony.Nest.FieldAt(ColonyChannel.Danger, at));
+        Assert.IsTrue(body.TryMark(ColonyMarks.Danger, at, null, now, in r));
+        float first = colony.Nest.FieldAt(ColonyChannel.Danger, at);
+        Assert.Greater(first, 0f);
+        Assert.AreEqual(0, colony.Tasks.Count);
+        Assert.IsFalse(body.TryPostTask(TaskKind.BringFuel, at, null, now, in r));
+        Assert.IsFalse(body.TryMark(ColonyMarks.Danger, at, null, now, in r));
+        Assert.AreEqual(first, colony.Nest.FieldAt(ColonyChannel.Danger, at));
+        now += r.TaskPostCooldown;
+        Assert.IsTrue(body.TryPostTask(TaskKind.BringFuel, at, null, now, in r));
+        Assert.IsFalse(body.TryMark(ColonyMarks.Danger, at, null, now, in r));
+    }
+
+    [Test]
     public void PostingHelperIsOneRuleForAgentAndBodyWithTheSameCooldown()
     {
         ref readonly var r = ref SimulationRules.Frame;

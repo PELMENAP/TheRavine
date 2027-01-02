@@ -190,6 +190,7 @@ gestures.added	Знак «{0}» · образец {1} из {2}
 gestures.another	Ещё росчерк, и в книгу его впишем
 gestures.choose	Изберите знак да дайте ему имя, пока его не заняли
 gestures.command	Веление · {0} ({1:F2})
+gestures.defaults	Вернуть недостающие жесты
 gestures.draw	Начертите знак
 gestures.draw_first	Явите знак. По чистой бересте не гадаем.
 gestures.empty	Свод знаков чист, как совесть младенца
@@ -342,6 +343,7 @@ inventory.cannot_court	Не сладилось сватовство —
 inventory.cannot_craft_yet	Не слушаются руки мастера
 inventory.cannot_eat_now	Нынче пост поневоле
 inventory.cannot_give_an_item_yet	Не в силах ныне передать вещь
+inventory.cannot_mark_danger_here	Здесь опасность не отметить
 inventory.cannot_mark_food_here	Здесь обед на карте не значится
 inventory.cannot_mark_fuel_here	Здесь топливо не пометить
 inventory.cannot_pick_up	Глаз видит, лапа коротка
@@ -363,6 +365,7 @@ inventory.flawed_parts_fell_apart	Что было с изъяном, то и о�
 inventory.food_from_another_nest	Отобедали у соседей без приглашения
 inventory.food_from_your_nest	Дома и корешки слаще
 inventory.food_reserved_for_young	Сие детям отложено. Борода уже есть? Ступайте.
+inventory.danger_marked	Об опасности предупредили
 inventory.food_task_marked	Обед нанесён на карту
 inventory.free_a_slot	Освободите ячейку, класть некуда
 inventory.fuel_task_marked	Дровам поставили метку

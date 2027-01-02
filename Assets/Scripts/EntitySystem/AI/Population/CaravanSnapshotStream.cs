@@ -11,7 +11,7 @@ public sealed class CaravanSnapshotStream
     private readonly byte[] _buffer = new byte[CaravanSnapshotCodec.MaxMessageSize];
     private double _nextTime;
 
-    public void Tick(double now, CaravanTrade trade, PeddlerTrade peddlers, CaravanViews local, float interval, float radius)
+    public void Tick(double now, CaravanTrade trade, PeddlerTrade peddlers, CaravanViews local, float interval, float radius, ColonyRegistry colonies)
     {
         interval = math.max(interval, 0.02f);
         if (now < _nextTime) return;
@@ -28,7 +28,7 @@ public sealed class CaravanSnapshotStream
         {
             float3 own = default;
             bool centered = listening && AgentSnapshotStream.TryGetCenter(network, network.LocalClientId, out own);
-            int length = Write(trade, peddlers, centered, centered ? own.xz : default, r2, ttlMs);
+            int length = Write(trade, peddlers, colonies, centered, centered ? own.xz : default, r2, ttlMs);
             local.Apply(_buffer, length, now);
         }
         if (!listening || !network.IsServer) return;
@@ -39,7 +39,7 @@ public sealed class CaravanSnapshotStream
             ulong clientId = ids[c];
             if (clientId == NetworkManager.ServerClientId || !AgentSnapshotStream.TryGetCenter(network, clientId, out float3 center)) continue;
 
-            int length = Write(trade, peddlers, true, center.xz, r2, ttlMs);
+            int length = Write(trade, peddlers, colonies, true, center.xz, r2, ttlMs);
             if (_buffer[1] == 0) continue;
             using var writer = new FastBufferWriter(length, Allocator.Temp);
             writer.WriteBytesSafe(_buffer, length);
@@ -48,7 +48,7 @@ public sealed class CaravanSnapshotStream
         }
     }
 
-    private int Write(CaravanTrade trade, PeddlerTrade peddlers, bool centered, float2 center, float r2, int ttlMs)
+    private int Write(CaravanTrade trade, PeddlerTrade peddlers, ColonyRegistry colonies, bool centered, float2 center, float r2, int ttlMs)
     {
         int count = 0;
         for (int i = 0; i < trade.Count && count < CaravanSnapshotCodec.MaxEntries; i++)
@@ -57,6 +57,7 @@ public sealed class CaravanSnapshotStream
             if (centered && math.distancesq(c.Position, center) > r2) continue;
             CaravanSnapshotCodec.WriteEntry(_buffer, count++, new CaravanSnapshotCodec.Entry
             {
+                Pattern = !c.SellerGone && colonies != null && colonies.TryGetById(c.Seller, out var seller) ? seller.PatternCode : (byte)0,
                 Id = c.Id, Position = c.Position, Cargo = c.Cargo, Kind = c.Kind, Guards = (byte)c.GuardCount,
             });
         }

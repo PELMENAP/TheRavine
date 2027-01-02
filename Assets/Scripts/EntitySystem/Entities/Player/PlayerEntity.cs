@@ -13,6 +13,11 @@ namespace TheRavine.EntityControl
 
         public PlayerControlMode ControlMode { get; private set; }
         private PlayerController playerController;
+        internal void DrawPattern(TheRavine.EntitySystem.Entities.ColonyPatternRenderer batch)
+        {
+            if (playerController != null && playerController.IsSpawned && playerController.PatternCode != 0)
+                batch.Body(playerController.transform.position, playerController.PatternCode);
+        }
         private StatsComponent stats;
         private MortalityComponent mortality;
         private VirologyComponent virology;
@@ -516,6 +521,11 @@ namespace TheRavine.EntityControl
                 !WorldEdits.InReach(here.xz, cell, reach)) return false;
             level = nearest.BaseLevel;
             return true;
+        }
+
+        public void QueueGesture(GestureBinding binding)
+        {
+            if (!IsDisposed && IsActive.Value && playerController != null) playerController.QueueGesture(binding);
         }
 
         public bool TryReadNeeds(out ColonyNeedsReading reading)

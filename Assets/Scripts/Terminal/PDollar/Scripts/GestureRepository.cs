@@ -27,7 +27,10 @@ namespace TheRavine.Extensions
             _readFailed = false;
 
             if (!File.Exists(RepositoryPath))
+            {
+                RestoreDefaults();
                 return;
+            }
 
             _readFailed = true;
             if (!AtomicFile.TryReadAllBytes(RepositoryPath, MaxFileBytes, out byte[] bytes))
@@ -66,6 +69,20 @@ namespace TheRavine.Extensions
             _readFailed = skipped > 0;
             if (_readFailed)
                 RavineLog.Warning($"[GestureRepository] {skipped} gestures were skipped as invalid or over the limit of {MaxGestures}");
+        }
+
+        public void RestoreDefaults()
+        {
+            if (_readFailed) return;
+            int first = gestures.Count;
+            foreach (var sample in GestureDefaults.Create())
+            {
+                if (gestures.Count == MaxGestures) break;
+                if (CountSamples(sample.Name) == 0) gestures.Add(sample);
+            }
+            if (gestures.Count == first) return;
+            Save();
+            OnEntryAdded?.Invoke(first);
         }
 
         private static bool IsValid(Gesture gesture)

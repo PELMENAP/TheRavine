@@ -225,6 +225,13 @@ namespace TheRavine.EntityControl
 
         private static bool IsSprintHeld() => Keyboard.current != null && Keyboard.current.leftCtrlKey.isPressed;
 
+        internal void QueueGesture(GestureBinding binding)
+        {
+            if (!CanControl || currentController == null || isAimMode) return;
+            humanMind ??= new HumanMind(currentController, ViewOrientation.ToWorld, IsSprintHeld);
+            humanMind.QueueGesture(binding);
+        }
+
         private void Move()
         {
             if (isAimMode) return;

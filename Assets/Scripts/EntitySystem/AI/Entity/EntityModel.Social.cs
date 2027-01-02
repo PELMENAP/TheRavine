@@ -27,6 +27,7 @@ public partial class EntityModel
         if (colony == null || colony.IsWild) return false;
         ref readonly var r = ref SimulationRules.Frame;
         float2 at = Position2D;
+        if (SensesThreat) return ColonyMarks.TryWarn(colony, at, ref _nextTaskPost, SimulationClock.TimeD, in r);
         var kind = ColonyTaskBoard.NeedKindAt(colony, _warmth, at, in r);
         return ColonyTaskBoard.TryPost(colony, kind, at, _warmth, ref _nextTaskPost, SimulationClock.TimeD, in r);
     }

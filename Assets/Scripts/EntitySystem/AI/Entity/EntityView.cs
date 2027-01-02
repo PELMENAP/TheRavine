@@ -101,7 +101,6 @@ public class EntityView : AEntityView
         {
             Open(sb, key.Kin == 1 ? ColonyPhenotype.Hex(ColonyState.PhenotypeId(model.Colony)) : NeutralInkHex);
             sb.Append(model.IsWild ? "Wild" : model.IsLeader ? "Leader" : model.IsJuvenile ? "Young" : CasteName[(int)model.Caste]);
-            if (model.Colony != null && !model.IsWild) sb.Append(" C").Append(ColonyPhenotype.Code(model.Colony.ColonyId));
             sb.Close();
         }
         if (key.State == (int)LabelState.None) return;
@@ -212,16 +211,12 @@ public class EntityView : AEntityView
     private void WriteFull(EntityModel model, in LabelKey key)
     {
         var sb = _sb;
-        var colony = model.Colony;
-        if (colony != null)
-            Open(sb, key.Kin == 1 ? ColonyPhenotype.Hex(ColonyState.PhenotypeId(colony)) : NeutralInkHex).Append('C').Append(ColonyPhenotype.Code(colony.ColonyId)).Close();
-
-        if (model.IsWild) Open(sb.Append(' '), WildHex).Append("wild").Close();
-        else if (model.IsJuvenile) Open(sb.Append(' '), JuvenileHex).Append("juv").Close();
+        if (model.IsWild) Open(sb, WildHex).Append("wild").Close();
+        else if (model.IsJuvenile) Open(sb, JuvenileHex).Append("juv").Close();
         else
         {
             int caste = (int)model.Caste;
-            Open(sb.Append(' '), CasteHex[caste]).Append(CasteName[caste]).Close();
+            Open(sb, CasteHex[caste]).Append(CasteName[caste]).Close();
         }
         if (model.IsLeader) sb.Append(' ').Append("<b>").Append("<color=").Append(LeaderHex).Append(">[LEAD]</color></b>");
         sb.Append('\n');

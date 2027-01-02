@@ -6,7 +6,7 @@ Tests: `Assets/Tests/EditMode/` — `ColonyRegistryTests`, `AgentSnapshotCodecTe
 ## Population checkpoints
 
 - World authority captures live agents from motion slots and skips pending deaths. Colony IDs identify codex authors and optional brain files.
-- Version 18 adds fuel reserves, wild founding and bounded cell records to version 17 settlements. See [biosphere](biosphere.md).
+- Version 19 stores inherited emblems over v18 (fuel, wild founding, cells). Older saves use colony and parent ids. See [biosphere](biosphere.md), [body](body-ui.md).
 - Version 16 adds directed experience to version 15 regions, landmarks and failures (`docs/map/spatial.md`). Without spatial records the writer keeps version 14.
 - Population version 14 stores `BrainSlot` (`short`, `-1` for v7–v13) and `Stage` (`byte`, `0` for v7–v13) per colony so each colony keeps its assigned `SharedBrainPool` slot and development stage.
 - Population version 13 stores colony and agent ID high-water marks, experiment arm, learning genome, nest location, food, hunger and leader.
@@ -131,7 +131,7 @@ Tests: `Assets/Tests/EditMode/` — `ColonyRegistryTests`, `AgentSnapshotCodecTe
   A task is a position, a `TaskKind` (`BringFuel`, `BringFood`), a remaining budget of completions and an expiry on `SimulationClock`; rules `task*` in `SimulationRules.Colony.cs`.
   One posting rule for everyone, `ColonyTaskBoard.TryPost`: civil colony, position inside its nest, `Need` of the kind above zero, per-poster cooldown `taskPostCooldown` (a refusal starts none).
   `Need` reads the warmth in the poster's cell and the nest storage fraction, the same values for an agent and a player body.
-  An agent posts in `SignalCommand.BeginMark` through `EntityModel.PostTask`, kind from `NeedKind` (cold hearth or low storage); a player body through `RequestMark`.
+  `SignalCommand.BeginMark` and `RequestMark` share the cooldown. A threat signal uses `ColonyMarks.TryWarn` instead of a task (`EntityModel.PostTask` checks `SensesThreat`).
   A mark merges within `taskMergeRadius` of the same kind: the expiry extends, the budget is `min(left, taskBudget)`; a full board drops the task that expires first; no priority, owner or order.
   `Complete` pays `taskReward` to the brain of an agent finishing the matching deed (`PutCommand`) within `taskRadius`, once per completion.
   It lowers the budget; a player fuel deposit lowers it too.

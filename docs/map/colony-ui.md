@@ -41,7 +41,7 @@ Tests: `ColonyNeedsReadingTests`, `ColonyNeedsCodecTests`, `ColonyNeedsViewTests
 
 ## Colony board
 
-- A board stands in the middle of every civil nest with members. The server names those within `boardSight` of a player; each client draws them, without colliders.
+- A board stands in the middle of every civil nest with members. The server names those within `boardSight` of a player; the owner draws them and nearby standing site banners without colliders.
 - `J` within `boardReach` of a board opens `ColonyBoardPanel` (a `WindowPanel`); farther away the reason is shown.
 - The server decides again: only a live member of the colony, standing at its board, gets the packet; anyone else gets the reason and nothing more.
 - It holds `ColonyTaskBoard`, `BuildSiteBoard`, `ColonyPoiBoard`, storage, hunger, alarm and the member count: what the colony knows, never other creatures or colonies.

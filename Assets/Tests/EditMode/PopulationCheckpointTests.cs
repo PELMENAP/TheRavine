@@ -41,6 +41,19 @@ public class PopulationCheckpointTests
     }
 
     [Test]
+    public void DaughterPatternSurvivesASettlementCheckpoint()
+    {
+        var s = Example();
+        s.Settlements = new Dictionary<long, int>();
+        s.Colonies[0].PatternCode = 112;
+        using var stream = new MemoryStream();
+        PopulationRepository.Write(stream, s);
+        stream.Position = 0;
+        var copy = PopulationRepository.Read(stream, s.Seed, s.WorldCreated);
+        Assert.AreEqual(112, copy.Colonies[0].PatternCode);
+    }
+
+    [Test]
     public void FuelSitesRoundTripAndRejectInvalidAmounts()
     {
         var s = Example();

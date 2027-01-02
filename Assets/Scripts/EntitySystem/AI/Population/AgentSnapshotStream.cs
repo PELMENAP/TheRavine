@@ -190,7 +190,7 @@ public sealed class AgentSnapshotStream
 
         float2 v = motion.VelocityBySlot(idx);
         AgentSnapshotCodec.WriteEntry(_buffer, filled, e.EntityId, center, positions[idx],
-            AgentSnapshotCodec.QuantizeYaw(v), (byte)math.min(e.ColonyId, 255));
+            AgentSnapshotCodec.QuantizeYaw(v), (byte)math.min(e.ColonyId, 255), e.Colony?.PatternCode ?? 0);
         if (++filled == AgentSnapshotCodec.MaxEntries)
         {
             Flush(network, clientId, filled, ttlMs, center);

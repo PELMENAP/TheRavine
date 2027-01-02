@@ -152,6 +152,7 @@ namespace TheRavine.Inventory
 
         public static string MarkResult(byte kind, bool ok) => (TaskKind)kind switch
         {
+            (TaskKind)ColonyMarks.Danger => ok ? Loc.Get("inventory.danger_marked") : Loc.Get("inventory.cannot_mark_danger_here"),
             TaskKind.BringFuel => ok ? Loc.Get("inventory.fuel_task_marked") : Loc.Get("inventory.cannot_mark_fuel_here"),
             TaskKind.BringFood => ok ? Loc.Get("inventory.food_task_marked") : Loc.Get("inventory.cannot_mark_food_here"),
             _ => UnknownResult,

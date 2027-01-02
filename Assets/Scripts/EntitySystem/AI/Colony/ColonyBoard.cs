@@ -1,6 +1,8 @@
 using System;
 using System.IO;
 using Unity.Mathematics;
+using Unity.Collections;
+using TheRavine.EntitySystem.AI.Colony;
 
 using TheRavine.Base;
 
@@ -20,7 +22,17 @@ public struct BoardPlace : IEquatable<BoardPlace>
     public int ColonyId;
     public float2 Position;
 
-    public readonly bool Equals(BoardPlace other) => ColonyId == other.ColonyId && math.all(Position == other.Position);
+    public byte Pattern;
+    public FixedList128Bytes<float2> Banners;
+
+    public readonly bool Equals(BoardPlace other)
+    {
+        if (ColonyId != other.ColonyId || Pattern != other.Pattern || math.any(Position != other.Position) ||
+            Banners.Length != other.Banners.Length) return false;
+        for (int i = 0; i < Banners.Length; i++)
+            if (math.any(Banners[i] != other.Banners[i])) return false;
+        return true;
+    }
 }
 
 public struct BoardTask
@@ -51,17 +63,22 @@ public static class ColonyBoard
 {
     public const int MaxPlaces = 16;
     public const float MaxCoordinate = 1e7f;
-    private const int PlaceBytes = 12;
+    private const int PlaceBytes = 14;
 
     public static int CollectPlaces(ColonyRegistry colonies, float2 at, float sight, BoardPlace[] into)
     {
         int n = 0;
-        for (int c = 0; c < colonies.Count && n < into.Length; c++)
+        for (int c = 0; c < colonies.Count && n < into.Length && n < MaxPlaces; c++)
         {
             var colony = colonies[c];
             if (colony.IsWild || colony.MemberCount <= 0 || colony.Nest == null) continue;
             if (math.distancesq(colony.Nest.Position, at) > sight * sight) continue;
-            into[n++] = new BoardPlace { ColonyId = colony.ColonyId, Position = colony.Nest.Position };
+            var place = new BoardPlace { ColonyId = colony.ColonyId, Position = colony.Nest.Position, Pattern = colony.PatternCode };
+            if (colony.Sites != null)
+                foreach (var site in colony.Sites.Slots)
+                    if (site.Active && site.Standing > 0 && math.distancesq(site.Position, at) <= sight * sight)
+                        place.Banners.Add(site.Position);
+            into[n++] = place;
         }
         return n;
     }
@@ -92,13 +109,24 @@ public static class ColonyBoard
 
     public static byte[] EncodePlaces(ReadOnlySpan<BoardPlace> places)
     {
-        var data = new byte[places.Length * PlaceBytes];
-        for (int i = 0; i < places.Length; i++)
+        int length = places.Length * PlaceBytes;
+        foreach (ref readonly var place in places) length += 8 * place.Banners.Length;
+        var data = new byte[length];
+        Span<byte> row = data;
+        foreach (ref readonly var place in places)
         {
-            var row = data.AsSpan(i * PlaceBytes, PlaceBytes);
-            BitConverter.TryWriteBytes(row, places[i].ColonyId);
-            BitConverter.TryWriteBytes(row[4..], places[i].Position.x);
-            BitConverter.TryWriteBytes(row[8..], places[i].Position.y);
+            BitConverter.TryWriteBytes(row, place.ColonyId);
+            BitConverter.TryWriteBytes(row[4..], place.Position.x);
+            BitConverter.TryWriteBytes(row[8..], place.Position.y);
+            row[12] = place.Pattern;
+            row[13] = (byte)place.Banners.Length;
+            row = row[PlaceBytes..];
+            for (int j = 0; j < place.Banners.Length; j++)
+            {
+                BitConverter.TryWriteBytes(row, place.Banners[j].x);
+                BitConverter.TryWriteBytes(row[4..], place.Banners[j].y);
+                row = row[8..];
+            }
         }
         return data;
     }
@@ -106,17 +134,30 @@ public static class ColonyBoard
     public static bool TryDecodePlaces(byte[] data, BoardPlace[] into, out int count)
     {
         count = 0;
-        if (data == null || data.Length % PlaceBytes != 0 || data.Length / PlaceBytes > into.Length) return false;
-        int n = data.Length / PlaceBytes;
-        for (int i = 0; i < n; i++)
+        if (data == null || into == null) return false;
+        ReadOnlySpan<byte> row = data;
+        int n = 0;
+        while (!row.IsEmpty)
         {
+            if (row.Length < PlaceBytes || n >= MaxPlaces || n >= into.Length) return false;
             var place = new BoardPlace
             {
-                ColonyId = BitConverter.ToInt32(data, i * PlaceBytes),
-                Position = new float2(BitConverter.ToSingle(data, i * PlaceBytes + 4), BitConverter.ToSingle(data, i * PlaceBytes + 8)),
+                ColonyId = BitConverter.ToInt32(row),
+                Position = new float2(BitConverter.ToSingle(row[4..]), BitConverter.ToSingle(row[8..])),
+                Pattern = row[12]
             };
-            if (place.ColonyId <= 0 || !Coordinate(place.Position)) return false;
-            into[i] = place;
+            int sites = row[13];
+            row = row[PlaceBytes..];
+            if (place.ColonyId <= 0 || !Coordinate(place.Position) || place.Pattern is 0 or > ColonyPattern.MaxCode ||
+                sites > PopulationSnapshot.MaxSitesPerColony || sites > place.Banners.Capacity || row.Length < sites * 8) return false;
+            for (int i = 0; i < sites; i++)
+            {
+                var p = new float2(BitConverter.ToSingle(row), BitConverter.ToSingle(row[4..]));
+                if (!Coordinate(p)) return false;
+                place.Banners.Add(p);
+                row = row[8..];
+            }
+            into[n++] = place;
         }
         count = n;
         return true;

@@ -23,13 +23,8 @@ namespace TheRavine.EntityControl
             return false;
         }
 
-        private bool TryConsumeMark()
-        {
-            if (markBudget.TryConsume(Time.unscaledTimeAsDouble, markRate, markBurst)) return true;
-
-            refusedEdits++;
-            return false;
-        }
+        internal static bool AdmitMark(ref RateBudget budget, bool authenticated, byte kind, double now, float rate, float burst)
+            => authenticated && budget.TryConsume(now, rate, burst) && ColonyMarks.IsRequest(kind);
 
         public bool RequestMark(byte kind)
         {
@@ -127,17 +122,19 @@ namespace TheRavine.EntityControl
         [ServerRpc]
         private void MarkRequestServerRpc(byte kind)
         {
-            bool ok = false;
-            if (ColonyTaskBoard.IsKind(kind) && ProfileAuthorityReady && TryConsumeMark()) ok = TryMarkTask((TaskKind)kind);
+            bool admitted = AdmitMark(ref markBudget, ProfileAuthorityReady, kind, Time.unscaledTimeAsDouble, markRate, markBurst);
+            if (!admitted) refusedEdits++;
+            bool ok = admitted && TryMark(kind);
             MarkResultClientRpc(kind, ok, OwnerTarget());
         }
 
-        private bool TryMarkTask(TaskKind kind)
+        private bool TryMark(byte kind)
         {
             if (playerEntity is not PlayerEntity player || player.IsDisposed || !player.IsActive.Value) return false;
-            ServiceLocator.Services.TryGet(out WarmthField warmth);
+            WarmthField warmth = null;
+            if (kind != ColonyMarks.Danger) ServiceLocator.Services.TryGet(out warmth);
             Vector3 self = transform.position;
-            bool ok = player.Body != null && player.Body.TryPostTask(kind, new float2(self.x, self.z), warmth, SimulationClock.TimeD, in SimulationRules.Frame);
+            bool ok = player.Body != null && player.Body.TryMark(kind, new float2(self.x, self.z), warmth, SimulationClock.TimeD, in SimulationRules.Frame);
             if (!ok) refusedEdits++;
             return ok;
         }

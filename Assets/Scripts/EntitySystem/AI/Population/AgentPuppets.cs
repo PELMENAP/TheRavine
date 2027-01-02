@@ -19,6 +19,7 @@ public sealed class AgentPuppets : IDisposable
     private readonly float3[]     _targets;
     private readonly float[]      _headings;
     private readonly double[]     _expire;
+    private readonly byte[]       _patterns;
     private readonly GameObject[] _spare;
     private readonly byte[]       _read = new byte[AgentSnapshotCodec.MaxMessageSize];
 
@@ -43,6 +44,7 @@ public sealed class AgentPuppets : IDisposable
         _targets    = new float3[_capacity];
         _headings   = new float[_capacity];
         _expire     = new double[_capacity];
+        _patterns   = new byte[_capacity];
         _spare      = new GameObject[_capacity];
         Register();
     }
@@ -78,7 +80,7 @@ public sealed class AgentPuppets : IDisposable
         double expire = SimulationClock.TimeD + header.TtlMs * 0.001;
         for (int i = 0; i < header.Count; i++)
         {
-            if (!AgentSnapshotCodec.TryReadEntry(read, i, in header, out int id, out float3 position, out byte yaw, out _))
+            if (!AgentSnapshotCodec.TryReadEntry(read, i, in header, out int id, out float3 position, out byte yaw, out _, out byte pattern))
             {
                 Rejected++;
                 continue;
@@ -94,6 +96,7 @@ public sealed class AgentPuppets : IDisposable
                 }
             }
 
+            _patterns[slot] = pattern;
             _targets[slot] = position;
             _expire[slot]  = expire;
             if (yaw != AgentSnapshotCodec.YawNone) _headings[slot] = AgentSnapshotCodec.YawDegrees(yaw);
@@ -120,6 +123,12 @@ public sealed class AgentPuppets : IDisposable
             float3 next    = math.distancesq(current, target) > SnapDistance * SnapDistance ? target : math.lerp(current, target, k);
             tr.SetPositionAndRotation(next, Quaternion.Euler(0f, _headings[i], 0f));
         }
+    }
+
+    internal void DrawPatterns(TheRavine.EntitySystem.Entities.ColonyPatternRenderer batch)
+    {
+        for (int i = 0; i < _count; i++)
+            if (_patterns[i] != 0) batch.Body(_transforms[i].position, _patterns[i]);
     }
 
     private int Acquire(int id, float3 position)
@@ -173,6 +182,7 @@ public sealed class AgentPuppets : IDisposable
             _targets[slot]    = _targets[last];
             _headings[slot]   = _headings[last];
             _expire[slot]     = _expire[last];
+            _patterns[slot]   = _patterns[last];
             _slotOf[_ids[slot]] = slot;
         }
         _objects[last]    = null;

@@ -14,6 +14,7 @@ public sealed class CaravanViews : IDisposable
     private readonly Transform _parent;
     private readonly byte[] _read = new byte[CaravanSnapshotCodec.MaxMessageSize];
 
+    private readonly byte[] _patterns = new byte[CaravanSnapshotCodec.MaxEntries];
     private readonly int[] _ids = new int[CaravanSnapshotCodec.MaxEntries];
     private readonly GameObject[] _objects = new GameObject[CaravanSnapshotCodec.MaxEntries];
     private readonly TextMesh[] _labels = new TextMesh[CaravanSnapshotCodec.MaxEntries];
@@ -84,6 +85,7 @@ public sealed class CaravanViews : IDisposable
                 slot = Count++;
                 Show(slot, entry.Id, entry.Position);
             }
+            _patterns[slot] = entry.Pattern;
             _targets[slot] = entry.Position;
             _expire[slot] = now + ttlMs * 0.001;
 
@@ -119,6 +121,12 @@ public sealed class CaravanViews : IDisposable
             body.position = new Vector3(next.x, height, next.y);
             if (camera != null) _labels[i].transform.rotation = camera.transform.rotation;
         }
+    }
+
+    internal void DrawPatterns(TheRavine.EntitySystem.Entities.ColonyPatternRenderer batch)
+    {
+        for (int i = 0; i < Count; i++)
+            if (_patterns[i] != 0) batch.Flag(_objects[i].transform.position, _patterns[i]);
     }
 
     private void Show(int slot, int id, float2 position)
@@ -169,6 +177,7 @@ public sealed class CaravanViews : IDisposable
         (_objects[slot], _objects[last]) = (_objects[last], _objects[slot]);
         (_labels[slot], _labels[last]) = (_labels[last], _labels[slot]);
         _ids[slot] = _ids[last];
+        _patterns[slot] = _patterns[last];
         _targets[slot] = _targets[last];
         _expire[slot] = _expire[last];
         _shown[slot] = _shown[last];

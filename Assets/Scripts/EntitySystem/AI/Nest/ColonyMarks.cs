@@ -2,6 +2,20 @@ using Unity.Mathematics;
 
 public static class ColonyMarks
 {
+    // A warning is a field signal, never a task, reward or bounty.
+    public const byte Danger = 0x80;
+
+    public static bool IsRequest(byte kind) => kind == Danger || ColonyTaskBoard.IsKind(kind);
+
+    public static bool TryWarn(ColonyState colony, float2 position, ref double nextPost, double now, in SimulationRules.RulesFrame r)
+    {
+        if (colony == null || colony.IsWild || now < nextPost || !colony.Nest.Contains(position) || !(r.NestDangerMark > 0f))
+            return false;
+        colony.Nest.Mark(ColonyChannel.Danger, position, r.NestDangerMark);
+        nextPost = now + r.TaskPostCooldown;
+        return true;
+    }
+
     public static void Presence(NestState nest, float2 p, float dt, bool scout, in SimulationRules.RulesFrame r)
     {
         if (nest == null) return;

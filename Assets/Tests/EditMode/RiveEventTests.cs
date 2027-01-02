@@ -40,6 +40,32 @@ public class RiveEventTests
     }
 
     [Test]
+    public void ScriptGesturesOnlyCallLoadedNamesAndKeepTerminalValidation()
+    {
+        Assert.IsNull(_runtime.LoadFile("alarm", "~mark 7"));
+        var bus = Type.GetType("TheRavine.Extensions.GestureCommandBus, Assembly-CSharp", true);
+        var route = bus.GetMethod("Route", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+        string line = null, error = null;
+        void Draw(string name)
+        {
+            Action<string> terminal = value => line = value;
+            Action<string> fail = value => error = value;
+            var task = (UniTask)route.Invoke(null, new object[] { name, _runtime, null, terminal, fail });
+            task.GetAwaiter().GetResult();
+        }
+
+        Draw("rive:alarm");
+        Assert.AreEqual("~mark 7;", _commands);
+        Assert.IsNull(line);
+        Draw("rive:alarm ~mark 8");
+        Assert.IsNotNull(error);
+        Assert.AreEqual("~mark 7;", _commands);
+        Assert.IsNull(line);
+        Draw("~execute alarm");
+        Assert.AreEqual("~execute alarm", line);
+    }
+
+    [Test]
     public void StateEventFiresOnceWhenTheStateBegins()
     {
         Assert.IsNull(_runtime.AddHandler("storm", "hide", new[] { 7 }));

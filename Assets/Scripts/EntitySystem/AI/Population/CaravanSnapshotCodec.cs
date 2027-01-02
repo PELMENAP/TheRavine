@@ -6,10 +6,10 @@ using Unity.Mathematics;
 public static class CaravanSnapshotCodec
 {
     public const string MessageName = "ravine.caravans";
-    public const byte   Version     = 1;
+    public const byte   Version     = 2;
 
     public const int HeaderSize     = 6;
-    public const int EntrySize      = 18;
+    public const int EntrySize      = 19;
     public const int MaxEntries     = 32;
     public const int MaxMessageSize = HeaderSize + MaxEntries * EntrySize;
     public const float MaxCoordinate = 1.0e7f;
@@ -23,6 +23,7 @@ public static class CaravanSnapshotCodec
         public float Cargo;
         public CargoKind Kind;
         public byte Guards;
+        public byte Pattern;
     }
 
     public static void WriteHeader(byte[] buffer, int count, int ttlMs)
@@ -50,6 +51,7 @@ public static class CaravanSnapshotCodec
         BinaryPrimitives.WriteInt32LittleEndian(s[12..], BitConverter.SingleToInt32Bits(entry.Cargo));
         s[16] = (byte)entry.Kind;
         s[17] = entry.Guards;
+        s[18] = entry.Pattern;
     }
 
     public static bool TryReadEntry(byte[] buffer, int index, out Entry entry)
@@ -63,8 +65,9 @@ public static class CaravanSnapshotCodec
             Cargo = BitConverter.Int32BitsToSingle(BinaryPrimitives.ReadInt32LittleEndian(s[12..])),
             Kind = (CargoKind)s[16],
             Guards = s[17],
+            Pattern = s[18],
         };
-        return entry.Id > 0 && (entry.Kind < CargoKind.Count || entry.Kind == CargoKind.Goods) && math.isfinite(entry.Cargo) && entry.Cargo >= 0f &&
+        return entry.Pattern <= TheRavine.EntitySystem.AI.Colony.ColonyPattern.MaxCode && entry.Id > 0 && (entry.Kind < CargoKind.Count || entry.Kind == CargoKind.Goods) && math.isfinite(entry.Cargo) && entry.Cargo >= 0f &&
             math.all(math.isfinite(entry.Position)) && math.cmax(math.abs(entry.Position)) <= MaxCoordinate;
     }
 }

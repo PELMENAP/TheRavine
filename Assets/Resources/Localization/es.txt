@@ -190,6 +190,7 @@ gestures.added	Gesto «{0}» · muestra {1} de {2}
 gestures.another	Dibuja y añade otra muestra
 gestures.choose	Elige un gesto y escribe un nombre libre
 gestures.command	Orden {0} ({1:F2})
+gestures.defaults	Añadir gestos predeterminados que falten
 gestures.draw	Dibuja un gesto
 gestures.draw_first	Primero dibuja un gesto
 gestures.empty	Biblioteca de gestos vacía
@@ -342,6 +343,7 @@ inventory.cannot_court	No puedes cortejar —
 inventory.cannot_craft_yet	Aún no puedes fabricar
 inventory.cannot_eat_now	Ahora no puedes comer
 inventory.cannot_give_an_item_yet	Aún no puedes dar un objeto
+inventory.cannot_mark_danger_here	Aquí no puedes marcar peligro
 inventory.cannot_mark_food_here	Aquí no puedes marcar comida
 inventory.cannot_mark_fuel_here	Aquí no puedes marcar combustible
 inventory.cannot_pick_up	No se puede recoger
@@ -363,6 +365,7 @@ inventory.flawed_parts_fell_apart	Las piezas defectuosas se deshicieron
 inventory.food_from_another_nest	Comida de otro nido
 inventory.food_from_your_nest	Comida de tu nido
 inventory.food_reserved_for_young	Comida reservada para las crías
+inventory.danger_marked	Peligro marcado
 inventory.food_task_marked	Tarea de comida marcada
 inventory.free_a_slot	Libera una ranura
 inventory.fuel_task_marked	Tarea de combustible marcada

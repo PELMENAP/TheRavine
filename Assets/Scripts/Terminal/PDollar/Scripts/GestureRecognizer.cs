@@ -68,6 +68,7 @@ namespace TheRavine.Extensions
             nameInput.style.flexGrow = 0;
             UiKit.PressKey(sidebar, "gestures.save", AddGesture);
             UiKit.PressKey(sidebar, "gestures.rename", Rename);
+            UiKit.PressKey(sidebar, "gestures.defaults", repository.RestoreDefaults);
             repository.Load();
             libraryView.Initialize(repository, sidebar);
             libraryView.Selected += SelectGesture;

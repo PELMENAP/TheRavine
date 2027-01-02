@@ -3,10 +3,10 @@ using Unity.Mathematics;
 public static class AgentSnapshotCodec
 {
     public const string MessageName = "ravine.agents";
-    public const byte   Version     = 2;
+    public const byte   Version     = 3;
 
     public const int HeaderSize     = 22;
-    public const int EntrySize      = 12;
+    public const int EntrySize      = 13;
     public const int MaxEntries     = 64;
     public const int MaxMessageSize = HeaderSize + MaxEntries * EntrySize;
 
@@ -35,7 +35,7 @@ public static class AgentSnapshotCodec
         WriteF32(buffer, 18, origin.z);
     }
 
-    public static void WriteEntry(byte[] buffer, int index, int id, float3 origin, float3 position, byte yaw, byte colony)
+    public static void WriteEntry(byte[] buffer, int index, int id, float3 origin, float3 position, byte yaw, byte colony, byte pattern = 0)
     {
         int o = HeaderSize + index * EntrySize;
         WriteU32(buffer, o, (uint)id);
@@ -44,6 +44,7 @@ public static class AgentSnapshotCodec
         WriteI16(buffer, o + 8, Quantize(position.z - origin.z));
         buffer[o + 10] = yaw;
         buffer[o + 11] = colony;
+        buffer[o + 12] = pattern;
     }
 
     public static bool TryReadHeader(byte[] buffer, int length, out Header header)
@@ -65,7 +66,11 @@ public static class AgentSnapshotCodec
     }
 
     public static bool TryReadEntry(byte[] buffer, int index, in Header header, out int id, out float3 position, out byte yaw, out byte colony)
+        => TryReadEntry(buffer, index, in header, out id, out position, out yaw, out colony, out _);
+
+    public static bool TryReadEntry(byte[] buffer, int index, in Header header, out int id, out float3 position, out byte yaw, out byte colony, out byte pattern)
     {
+        pattern  = 0;
         id       = 0;
         position = default;
         yaw      = YawNone;
@@ -79,7 +84,8 @@ public static class AgentSnapshotCodec
         position = header.Origin + new float3(ReadI16(buffer, o + 4), ReadI16(buffer, o + 6), ReadI16(buffer, o + 8)) * (1f / PositionScale);
         yaw      = buffer[o + 10];
         colony   = buffer[o + 11];
-        return true;
+        pattern  = buffer[o + 12];
+        return pattern <= TheRavine.EntitySystem.AI.Colony.ColonyPattern.MaxCode;
     }
 
     public static byte QuantizeYaw(float2 velocity)
