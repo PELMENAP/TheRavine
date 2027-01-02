@@ -131,7 +131,7 @@ namespace TheRavine.Generator
 
                 float size = fire.SizeOf(inst.PrefabID);
                 float conductivity = fire.ConductivityOf(inst.PrefabID);
-                float height = size > 0f ? size : conductivity > 0f ? _rules.strikeRadius * 0.05f : 0f;
+                float height = size > 0f ? size : conductivity > 0f ? _rules.strikeRadius * _rules.conductorHeightFactor : 0f;
                 float score = size + conductivity * _rules.conductivityStrikeBonus;
                 if (score <= bestScore || height <= 0f || inst.Position.y + height >= _rules.cloudPlaneY) continue;
                 bestScore = score;

@@ -36,6 +36,7 @@ namespace TheRavine.Generator
         private NativeArray<float2> _windFallback;
         private NativeArray<float4> _chargeAnomalies;
         private int _chargeAnomalyCount;
+        private bool _chargeAnomalyOverflowLogged;
         private int2 _origin;
         private readonly AirField _air;
 
@@ -114,11 +115,24 @@ namespace TheRavine.Generator
 
         public float RainAt(float2 p) => _disposed ? 0f : BilinearA(p).x;
         public float CloudCoverAt(float2 p) => _disposed ? 0f : BilinearA(p).y;
-        public void ClearChargeAnomalies() => _chargeAnomalyCount = 0;
+        public void ClearChargeAnomalies()
+        {
+            _chargeAnomalyCount = 0;
+            _chargeAnomalyOverflowLogged = false;
+        }
 
         public bool AddChargeAnomaly(float2 position, float radius, float bias)
         {
-            if (_disposed || !_chargeAnomalies.IsCreated || _chargeAnomalyCount >= _chargeAnomalies.Length || !(radius > 0f) || !(bias > 0f)) return false;
+            if (_disposed || !_chargeAnomalies.IsCreated || !(radius > 0f) || !(bias > 0f)) return false;
+            if (_chargeAnomalyCount >= _chargeAnomalies.Length)
+            {
+                if (!_chargeAnomalyOverflowLogged)
+                {
+                    _chargeAnomalyOverflowLogged = true;
+                    RavineLog.Warning($"[WeatherEvent] Charge anomaly buffer full ({_chargeAnomalies.Length}); extra anomalies are ignored");
+                }
+                return false;
+            }
             _chargeAnomalies[_chargeAnomalyCount++] = new float4(position.x, position.y, radius, bias);
             return true;
         }

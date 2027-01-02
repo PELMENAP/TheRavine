@@ -78,7 +78,9 @@ namespace TheRavine.Generator
             {
                 ObjectInfo info = registry.Get(id);
                 if (info == null) continue;
-                if (info.Material.conductivity > 0f) _conductivityById[id] = info.Material.conductivity;
+                // Only placed, non-edible crafted conductors act as lightning rods; dropped herbs and tools do not.
+                if (info.IsCrafted && !info.IsFood && info.Material.conductivity > 0f)
+                    _conductivityById[id] = info.Material.conductivity;
                 if (!info.ObjectCanBurn) continue;
                 CollisionShape shape = shapes.IsCreated && id < shapes.Length ? shapes[id] : default;
                 _sizeById[id] = FireMath.Size(in shape, rules);

@@ -19,11 +19,11 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs` | 931 |
 | `Assets/Tests/EditMode/PlayerLineageTests.cs` | 931 |
 | `Assets/Scripts/EntitySystem/AI/Population/ColonyPopulation.cs` | 905 |
-| `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 901 |
-| `Assets/Scripts/UI/Inventory/UIInventory.cs` | 879 |
+| `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 902 |
+| `Assets/Scripts/Editor/HeadlessSimulation.cs` | 877 |
+| `Assets/Scripts/UI/Inventory/UIInventory.cs` | 872 |
 | `Assets/Scripts/EntitySystem/Virology/VirologyComponent.cs` | 859 |
 | `Assets/Tests/EditMode/FoodWebTests.cs` | 852 |
-| `Assets/Scripts/Editor/HeadlessSimulation.cs` | 846 |
 | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 807 |
 | `Assets/Tests/EditMode/BiosphereBatchTests.cs` | 804 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere/CellTickJob.cs` | 803 |
@@ -57,8 +57,8 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/AI/Biosphere/CellRenderer.cs` | 609 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/EndlessObjects.cs` | 607 |
 | `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Biosphere.cs` | 601 |
+| `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 595 |
 | `Assets/Tests/EditMode/ChunkStoreTests.cs` | 595 |
-| `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs` | 593 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherView.cs` | 592 |
 | `Assets/Tests/EditMode/CritterLifecycleTests.cs` | 589 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator/GrassSystem.cs` | 587 |
@@ -69,6 +69,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 564 |
 | `Assets/Scripts/Terminal/Rive/Core/RiveExecutor.cs` | 561 |
 | `Assets/Tests/EditMode/VisibilityCullingTests.cs` | 560 |
+| `Assets/Tests/EditMode/WorldCodexServiceTests.cs` | 557 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/EndlessTerrain.cs` | 556 |
 | `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Economy.cs` | 549 |
 | `Assets/Scripts/EntitySystem/Economy/TransitService.cs` | 544 |
@@ -89,7 +90,6 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Tests/EditMode/CritterInteractionTests.cs` | 506 |
 | `Assets/Tests/EditMode/WorldCommandBufferTests.cs` | 506 |
 | `Assets/Tests/EditMode/SpatialMemoryTests.cs` | 502 |
-| `Assets/Tests/EditMode/WorldCodexServiceTests.cs` | 501 |
 
 ## `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs`
 
@@ -990,7 +990,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs`
 
-- 10–900 class PlayerEntity
+- 10–901 class PlayerEntity
   - 16 DrawPattern
   - 56 AddComponentsToEntity
   - 69 AddCreatureComponents
@@ -1049,30 +1049,64 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 774 RequestDealView
   - 775 BeginCodexRead
   - 776 EndCodexRead
-  - 777 ReadCodex
-  - 780 RequestLawPayment
-  - 782 TakeLawResult
-  - 788 RequestLobby
-  - 791 TryEat
-  - 804 TryEatCarried
-  - 819 TryForage
-  - 838 SoundHarm
-  - 846 TakeHarmSounded
-  - 856 RaidCaravan
-  - 863 RequestPlace
-  - 864 RequestPickUp
-  - 865 RequestCraft
-  - 866 RequestTakeApart
-  - 867 RequestInventoryLayout
-  - 868 IsInventoryLayoutAcknowledged
-  - 870 RestoreProfileVitals
-  - 878 ApplyServerVitals
-  - 886 SetControlMode
-  - 896 DeepClean
+  - 777 BindHostEquipmentBreak
+  - 778 ReadCodex
+  - 781 RequestLawPayment
+  - 783 TakeLawResult
+  - 789 RequestLobby
+  - 792 TryEat
+  - 805 TryEatCarried
+  - 820 TryForage
+  - 839 SoundHarm
+  - 847 TakeHarmSounded
+  - 857 RaidCaravan
+  - 864 RequestPlace
+  - 865 RequestPickUp
+  - 866 RequestCraft
+  - 867 RequestTakeApart
+  - 868 RequestInventoryLayout
+  - 869 IsInventoryLayoutAcknowledged
+  - 871 RestoreProfileVitals
+  - 879 ApplyServerVitals
+  - 887 SetControlMode
+  - 897 DeepClean
+
+## `Assets/Scripts/Editor/HeadlessSimulation.cs`
+
+- 15–877 class HeadlessSimulation
+  - 50 HeadlessSimulation
+  - 55 GenerateEcology
+  - 72 Run
+  - 143 Subscribe
+  - 153 StartReplicate
+  - 214 Silence
+  - 220 SingleService
+  - 228 PrepareWorld
+  - 280 CheckIsolation
+  - 305 PrepareDebugSettings
+  - 333 PrepareRules
+  - 371 ApplySchedule
+  - 396 ParseOverrides
+  - 412 HasScope
+  - 420 ApplyOverrides
+  - 452 PrepareScenario
+  - 521 CaptureRuntime
+  - 621 WriteMeta
+  - 663 OnPlayModeChanged
+  - 701 Poll
+  - 771 OnLog
+  - 779 CompleteReplicate
+  - 804 CollectOutputs
+  - 836 Finish
+  - 855 ReadString
+  - 862 ReadInt
+  - 870 ReadFloat
+  - 495–519 class RuntimeStats
+  - 592–619 class RunMeta
 
 ## `Assets/Scripts/UI/Inventory/UIInventory.cs`
 
-- 19–878 class UIInventory
+- 19–871 class UIInventory
   - 62 FindItem
   - 82 HasItem
   - 87 SetUpAsync
@@ -1125,16 +1159,15 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 659 OnBlueprintResult
   - 675 OnInventoryStateChanged
   - 687 SyncEquipmentEffects
-  - 713 OnEquipmentBroke
-  - 720 ResetArtifactEffects
-  - 726 LateUpdate
-  - 740 PickUpEvent
-  - 768 OnPickUpResult
-  - 795 TryFindSlotRect
-  - 813 SaveInventory
-  - 829 TryGrant
-  - 837 DrainAll
-  - 846 BreakUp
+  - 713 ResetArtifactEffects
+  - 719 LateUpdate
+  - 733 PickUpEvent
+  - 761 OnPickUpResult
+  - 788 TryFindSlotRect
+  - 806 SaveInventory
+  - 822 TryGrant
+  - 830 DrainAll
+  - 839 BreakUp
   - 68–72 struct PendingPickUp
   - 74–80 struct PendingPlace
 
@@ -1241,38 +1274,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 840 LongDictionaryRejectsMutationDuringEnumeration
   - 516–519 class DestroyableReceiver
     - 518 ReceiveFood
-
-## `Assets/Scripts/Editor/HeadlessSimulation.cs`
-
-- 15–846 class HeadlessSimulation
-  - 49 HeadlessSimulation
-  - 54 GenerateEcology
-  - 71 Run
-  - 141 Subscribe
-  - 151 StartReplicate
-  - 212 Silence
-  - 218 SingleService
-  - 226 PrepareWorld
-  - 278 CheckIsolation
-  - 303 PrepareDebugSettings
-  - 331 PrepareRules
-  - 367 ParseOverrides
-  - 383 HasScope
-  - 391 ApplyOverrides
-  - 423 PrepareScenario
-  - 492 CaptureRuntime
-  - 591 WriteMeta
-  - 632 OnPlayModeChanged
-  - 670 Poll
-  - 740 OnLog
-  - 748 CompleteReplicate
-  - 773 CollectOutputs
-  - 805 Finish
-  - 824 ReadString
-  - 831 ReadInt
-  - 839 ReadFloat
-  - 466–490 class RuntimeStats
-  - 563–589 class RunMeta
 
 ## `Assets/Scripts/EntitySystem/Job/MotionSystem.cs`
 
@@ -2576,6 +2577,46 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 58–87 struct CellSpeciesRule
   - 402–407 enum BiosphereRuleVariant
 
+## `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs`
+
+- 12–19 struct FireCell
+- 21–27 struct FireSnapshotCell
+- 29–594 class FireEvent
+  - 67 FireEvent
+  - 102 AttachView
+  - 104 SizeOf
+  - 106 ConductivityOf
+  - 108 Accepts
+  - 110 OnRandomTick
+  - 134 TryIgnite
+  - 141 Ignite
+  - 152 TryResolve
+  - 167 Step
+  - 251 Extinguish
+  - 264 ChunkOf
+  - 267 MarkChanged
+  - 273 CopyChangedChunks
+  - 284 ClearChangedChunks
+  - 286 CopyAllSnapshots
+  - 298 CopyChunkSnapshot
+  - 312 HasSnapshotRevision
+  - 315 ApplyChunkSnapshot
+  - 347 ResetSnapshots
+  - 356 UnloadSnapshot
+  - 371 RemoveReplica
+  - 382 Spread
+  - 416 HeatDamageAt
+  - 445 HeatDamageFromCells
+  - 464 TryFindNearestBurning
+  - 479 BlazeAround
+  - 486 Blaze
+  - 504 FindNearestBurningDense
+  - 540 FindNearestBurning
+  - 571 CellOf
+  - 574 CellCenter
+  - 578 Render
+  - 580 Dispose
+
 ## `Assets/Tests/EditMode/ChunkStoreTests.cs`
 
 - 12–595 class ChunkStoreTests
@@ -2606,46 +2647,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 529 OversizedFileIsRejectedWithoutReading
   - 546 RandomTailsAfterAValidHeaderNeverThrow
   - 571 PreBuildGridFilesAreRefusedEverywhere
-
-## `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire/FireEvent.cs`
-
-- 12–19 struct FireCell
-- 21–27 struct FireSnapshotCell
-- 29–592 class FireEvent
-  - 67 FireEvent
-  - 100 AttachView
-  - 102 SizeOf
-  - 104 ConductivityOf
-  - 106 Accepts
-  - 108 OnRandomTick
-  - 132 TryIgnite
-  - 139 Ignite
-  - 150 TryResolve
-  - 165 Step
-  - 249 Extinguish
-  - 262 ChunkOf
-  - 265 MarkChanged
-  - 271 CopyChangedChunks
-  - 282 ClearChangedChunks
-  - 284 CopyAllSnapshots
-  - 296 CopyChunkSnapshot
-  - 310 HasSnapshotRevision
-  - 313 ApplyChunkSnapshot
-  - 345 ResetSnapshots
-  - 354 UnloadSnapshot
-  - 369 RemoveReplica
-  - 380 Spread
-  - 414 HeatDamageAt
-  - 443 HeatDamageFromCells
-  - 462 TryFindNearestBurning
-  - 477 BlazeAround
-  - 484 Blaze
-  - 502 FindNearestBurningDense
-  - 538 FindNearestBurning
-  - 569 CellOf
-  - 572 CellCenter
-  - 576 Render
-  - 578 Dispose
 
 ## `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather/WeatherView.cs`
 
@@ -2971,6 +2972,43 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 547 SteadyStateFrustumTestDoesNotAllocate
   - 170–180 struct SyntheticSampler
     - 174 TrySampleOpaqueHeight
+
+## `Assets/Tests/EditMode/WorldCodexServiceTests.cs`
+
+- 7–557 class WorldCodexServiceTests
+  - 32 SetUp
+  - 44 TearDown
+  - 51 Delta
+  - 58 Schedule
+  - 66 AdjacentIntervalsChangeMetabolismOnlyAtBoundariesAndRestoreBase
+  - 102 RejectsInvalidIntervals
+  - 114 ProposeMetabolism
+  - 120 ProposalDebitsOnceAndRecordsOutflow
+  - 132 RefusedProposalLeavesWorldUnchanged
+  - 161 BalancedLawIsAdmissibleByPrice
+  - 168 LawWithSupportChangesFrameFieldsOfItsAxis
+  - 185 UnsupportedLawIsPrunedAndFrameReturnsToWorldVariant
+  - 200 InvestmentDebitsOnceAndAddsQuadraticSupport
+  - 214 SupportOf
+  - 220 SplittingAnInvestmentBuysNoMoreSupport
+  - 240 TwoAuthorsEachGetTheirOwnRoot
+  - 254 ProposingAndInvestingAreOneStake
+  - 270 SplitOppositionBuysNoMore
+  - 279 TheStakeDecaysWithTheSupportAndIsSaved
+  - 311 RefusedInvestmentChargesNothing
+  - 332 OppositionWeakensTheEffect
+  - 347 StepDoesNotAllocateAfterWarmUp
+  - 359 FullCodexRefusesWithoutCharging
+  - 376 PricesAreSampledOnlyAtWindowBoundaryFromFiniteFlows
+  - 400 SaveRoundTripReproducesTheta
+  - 446 OldSaveWithoutCodexLoadsEmpty
+  - 463 CorruptSaveLoadsEmpty
+  - 490 Mutate
+  - 497 FoodValuePublishesOnlyAtBoundariesAndRevertsBeforeEcology
+  - 531 CameraInputsFollowTheBoundWorldAndRetainTheControlDefaults
+  - 12–24 class Purse
+    - 16 Balance
+    - 18 TryDebit
 
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/EndlessTerrain.cs`
 
@@ -3603,38 +3641,4 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 446 PursuitKeepsPendingSearchUntilTargetChangesRegion
   - 472 DiagonalCannotSkipADecayingSideFailure
   - 485 ReducedCapacityRetainsRecentStrongRegionsAndOnlyTheirLinks
-
-## `Assets/Tests/EditMode/WorldCodexServiceTests.cs`
-
-- 7–501 class WorldCodexServiceTests
-  - 32 SetUp
-  - 44 TearDown
-  - 51 Delta
-  - 58 ProposeMetabolism
-  - 64 ProposalDebitsOnceAndRecordsOutflow
-  - 76 RefusedProposalLeavesWorldUnchanged
-  - 105 BalancedLawIsAdmissibleByPrice
-  - 112 LawWithSupportChangesFrameFieldsOfItsAxis
-  - 129 UnsupportedLawIsPrunedAndFrameReturnsToWorldVariant
-  - 144 InvestmentDebitsOnceAndAddsQuadraticSupport
-  - 158 SupportOf
-  - 164 SplittingAnInvestmentBuysNoMoreSupport
-  - 184 TwoAuthorsEachGetTheirOwnRoot
-  - 198 ProposingAndInvestingAreOneStake
-  - 214 SplitOppositionBuysNoMore
-  - 223 TheStakeDecaysWithTheSupportAndIsSaved
-  - 255 RefusedInvestmentChargesNothing
-  - 276 OppositionWeakensTheEffect
-  - 291 StepDoesNotAllocateAfterWarmUp
-  - 303 FullCodexRefusesWithoutCharging
-  - 320 PricesAreSampledOnlyAtWindowBoundaryFromFiniteFlows
-  - 344 SaveRoundTripReproducesTheta
-  - 390 OldSaveWithoutCodexLoadsEmpty
-  - 407 CorruptSaveLoadsEmpty
-  - 434 Mutate
-  - 441 FoodValuePublishesOnlyAtBoundariesAndRevertsBeforeEcology
-  - 475 CameraInputsFollowTheBoundWorldAndRetainTheControlDefaults
-  - 12–24 class Purse
-    - 16 Balance
-    - 18 TryDebit
 

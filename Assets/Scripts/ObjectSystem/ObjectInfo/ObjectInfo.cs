@@ -161,6 +161,7 @@ public class ObjectInfo : ScriptableObject
     public bool IsRadio => isRadio;
     public bool IsSlotMachine => isSlotMachine;
     public bool IsMarketTerminal => isMarketTerminal;
+    // Legacy assets saved before equipment fields existed deserialize as 0f, so non-positive values stay neutral (1f).
     public float ColdDrainMul => coldDrainMul > 0f ? coldDrainMul : 1f;
     public float DamageMitigation => damageMitigation > 0f ? damageMitigation : 1f;
     public float ToxinMul => toxinMul > 0f ? toxinMul : 1f;

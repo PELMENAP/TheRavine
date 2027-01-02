@@ -774,6 +774,7 @@ namespace TheRavine.EntityControl
         public bool RequestDealView(int tab, bool keep) => playerController != null && playerController.RequestDealView(tab, keep);
         public void BeginCodexRead() => playerController?.WatchCodex(true);
         public void EndCodexRead() => playerController?.WatchCodex(false);
+        public void BindHostEquipmentBreak() => playerController?.BindHostEquipmentBreak(body);
         public TheRavine.EntitySystem.AI.Codex.CodexReading ReadCodex() => playerController != null ? playerController.ReadCodex() : null;
         public long LawsMoney => playerController != null ? playerController.LawsMoney : -1;
         public bool LawsPending => playerController != null && playerController.LawsPending;

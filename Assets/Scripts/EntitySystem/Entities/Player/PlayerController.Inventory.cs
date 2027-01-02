@@ -90,6 +90,8 @@ namespace TheRavine.EntityControl
 
         private readonly HeldThing[] wornBuffer = new HeldThing[PlayerBody.MaxEquipmentSlots];
 
+        internal void BindHostEquipmentBreak(PlayerBody body) => body?.BindEquipmentBreak(LoseUnit);
+
         private void SyncServerEquipment(SerializableInventorySlot[] slots, IInventoryLayoutRules rules)
         {
             if (playerEntity is not PlayerEntity player || player.Body == null || !ServiceLocator.Services.TryGet(out ObjectSystem objects)) return;

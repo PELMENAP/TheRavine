@@ -82,8 +82,12 @@ public class AnomalyAndVariantTests
             Assert.IsTrue(weather.AddChargeAnomaly(new float2(100f, 100f), 40f, 0.5f));
             Assert.Greater(weather.ChargeBiasAt(new float2(100f, 100f)), 0.4f);
             Assert.AreEqual(0f, weather.ChargeBiasAt(new float2(200f, 200f)), 1e-5f);
+            for (int i = 1; i < 32; i++)
+                Assert.IsTrue(weather.AddChargeAnomaly(new float2(100f + i, 100f), 40f, 0.5f));
+            Assert.IsFalse(weather.AddChargeAnomaly(new float2(140f, 100f), 40f, 0.5f));
             weather.ClearChargeAnomalies();
             Assert.AreEqual(0f, weather.ChargeBiasAt(new float2(100f, 100f)), 1e-5f);
+            Assert.IsTrue(weather.AddChargeAnomaly(new float2(100f, 100f), 40f, 0.5f));
         }
         finally
         {

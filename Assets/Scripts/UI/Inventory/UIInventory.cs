@@ -704,17 +704,10 @@ namespace TheRavine.Inventory
             if (!player.IsRemoteOwner && player.Body != null)
             {
                 player.Body.SetEquipment(span);
-                player.Body.BindEquipmentBreak(OnEquipmentBroke);
+                player.BindHostEquipmentBreak();
             }
             ArtifactGating.Sync(in loadout, UiElements.State, SimulationRules.CameraSettings, out _, out _);
             player.GetEntityComponent<CameraComponent>()?.SetOptics(loadout.CameraFovDelta, loadout.CameraDistanceDelta);
-        }
-
-        private void OnEquipmentBroke(ObjectInfo info, ItemQuality quality)
-        {
-            if (info?.InventoryItemInfo == null || eventDrivenInventoryProxy == null) return;
-            InventoryMirror.Consume(eventDrivenInventoryProxy, this, info.InventoryItemInfo.id, 1, quality);
-            hudMessage?.Show(HudText.WornOut(info.InventoryItemInfo.title, false), messageSeconds);
         }
 
         private static void ResetArtifactEffects(PlayerEntity target)
