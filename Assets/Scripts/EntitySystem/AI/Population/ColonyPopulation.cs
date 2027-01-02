@@ -74,6 +74,8 @@ public sealed partial class ColonyPopulation
             : CivilPopulation < _maxPopulation;
     }
 
+    internal bool SimulationOnly { get; set; }
+
     public ColonyPopulation(GameObject prefab, Transform parent, EntityTuning tuning, int maxPopulation, int capacity, float spawnRadius,
         List<EntityModel> entities, ColonyRegistry colonies, ColonyState wild, ColonyFood food, EvolutionService evolution,
         EntitySpatialGrid grid, MotionSystem motion, InstinctSystem instincts, UtilityPriorSystem utility,
@@ -144,12 +146,10 @@ public sealed partial class ColonyPopulation
     private void RegisterEntity(GameObject go, EntityModel model, Vector3 position, ColonyState colony, EntityBrainContext ctx,
         IBreeder parent, IBreeder mate, float2? birthVitals, TheRavine.Base.PopulationSnapshot.Agent? saved, uint mateLoci)
     {
-        var netObj = go.GetComponent<NetworkObject>();
-        var network = NetworkManager.Singleton;
-        if (_spawnNetworkObjects && netObj != null && network != null && network.IsServer) netObj.Spawn();
+        if (!SimulationOnly && _spawnNetworkObjects && NetworkManager.Singleton != null && NetworkManager.Singleton.IsServer &&
+            go.TryGetComponent<NetworkObject>(out var netObj)) netObj.Spawn();
 
         var viewModel = go.GetComponent<EntityViewModel>();
-        var view      = go.GetComponent<EntityView>();
 
         viewModel.BindMotion(_motion);
 
@@ -163,9 +163,13 @@ public sealed partial class ColonyPopulation
             model.Stats.Hp = birthVitals.Value.y;
         }
         model.Init();
-        viewModel.Initialize(model);
-        view.Initialize(viewModel);
-        model.VisualCulling = new VisualCullingComponent(go, view.LabelObject);
+        if (!SimulationOnly)
+        {
+            var view = go.GetComponent<EntityView>();
+            viewModel.Initialize(model);
+            view.Initialize(viewModel);
+            model.VisualCulling = new VisualCullingComponent(go, view.LabelObject);
+        }
         model.SetUp();
 
         float startEnergy = model.BodyEnergy;

@@ -36,9 +36,12 @@ The verdict `Sensitive` (GPU frame time, or the total frame time when the GPU ti
 
 ## Benchmark suite
 
-`tools/benchmarks/suite.json` lists populations (200, 2000, and the stress targets 5000 and 10000, run only with `--include-stress` or by naming them) and workloads: `normal`, `diag_off`, `density`, `urgent_sparse`, `mass_death`, `colonies4`, `colonies12`, `nest_fields_active`, `nest_fields_settled`, `labels_visible`, `labels_hidden` (headless, CPU) and `render_scales` (rendered, GPU). Populations live in this file; no runtime code knows them. Nothing says the project sustains the stress targets; run them to find out.
+The default launch runs only [offline experiments](EXPERIMENTS.md). Select `--group rendered` explicitly for display tests. Pass the same group when re-reading one group with `--analyze-only`.
+The `mass_death` workload sets the food multiplier in the founding zone to zero. Agents may still find food outside that zone.
 
-Overrides reach the run through `HeadlessSimulation` (`-simSet "scope.property=value;..."`, scopes `manager`, `rules`, `scenario`): the scene's `EntityManager`, a temporary rules copy and a temporary scenario. Committed assets and gameplay defaults are untouched. `scenario.colonyCount` resizes the colony list and spreads the nests.
+`tools/benchmarks/suite.json` lists populations (200, 2000, and the stress targets 5000 and 10000, run only with `--include-stress` or by naming them) and workloads: `normal`, `diag_off`, `density`, `urgent_sparse`, `mass_death`, `colonies4`, `colonies12`, `nest_fields_active`, `nest_fields_settled` (headless, CPU) and `labels_visible`, `labels_hidden`, `render_scales` (rendered, GPU). Populations live in this file; no runtime code knows them. Nothing says the project sustains the stress targets; run them to find out.
+
+Overrides reach the run through `HeadlessSimulation` (`-simSet "scope.property=value;..."`, scopes `manager`, `rules`, `scenario`, `debug`): the scene's `EntityManager`, a temporary rules copy and a temporary scenario. Committed assets and gameplay defaults are untouched. `scenario.colonyCount` resizes the colony list and spreads the nests.
 
 ```bash
 export UNITY_PATH=/path/to/Unity

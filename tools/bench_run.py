@@ -15,12 +15,12 @@ import glob
 import math
 import os
 import platform
-import shutil
 import subprocess
 import sys
 from pathlib import Path
 
 import benchlib
+from experiment_runner import find_windows_bash
 
 ROOT = Path(__file__).resolve().parent.parent
 SUITE = ROOT / "tools" / "benchmarks" / "suite.json"
@@ -96,16 +96,6 @@ def expand(suite, workloads, populations, group, include_stress):
                 "wall_s": workload.get("wall_s", defaults.get("wall_s", 0)),
             })
     return cases
-
-
-def find_windows_bash():
-    for candidate in (r"C:\Program Files\Git\bin\bash.exe", r"C:\Program Files (x86)\Git\bin\bash.exe"):
-        if os.path.isfile(candidate):
-            return candidate
-    found = shutil.which("bash")
-    if found and "\\system32\\bash.exe" not in found.lower():
-        return found
-    return None
 
 
 def run_case(case, suite, out_dir, args):
@@ -285,7 +275,7 @@ def main():
     parser.add_argument("--out", help="output directory")
     parser.add_argument("--workloads", default="", help="comma list of workload ids (default: all)")
     parser.add_argument("--populations", default="", help="comma list of population ids; naming a stress population selects it")
-    parser.add_argument("--group", choices=["headless", "rendered"], default="", help="only one group")
+    parser.add_argument("--group", choices=["headless", "rendered"], default="", help="default launches headless cases only")
     parser.add_argument("--include-stress", action="store_true", help="include the stress populations (5000, 10000)")
     parser.add_argument("--replicates", type=int, default=0, help="override the replicate count of the suite")
     parser.add_argument("--analyze-only", action="store_true", help="do not run Unity; read the output directory")
@@ -296,7 +286,10 @@ def main():
 
     suite = benchlib.load(SUITE)
     split = lambda text: [t for t in text.split(",") if t]
-    cases = expand(suite, split(args.workloads), split(args.populations), args.group, args.include_stress)
+    group = args.group or ("" if args.list else "headless")
+    cases = expand(suite, split(args.workloads), split(args.populations), group, args.include_stress)
+    if not cases:
+        parser.error("no matching cases (rendered runs require --group rendered)")
     if args.list:
         for case in cases:
             print(f"{case['id']:32} {case['group']:9} agents={case['population_target']:<6} warmup={case['warmup_s']}s measure={case['measure_s']}s x{case['replicates']}"

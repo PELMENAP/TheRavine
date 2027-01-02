@@ -5,6 +5,8 @@ from pathlib import Path
 import shlex
 import subprocess
 
+from experiment_runner import bash_command
+
 POPULATIONS = (100, 1000, 10000, 50000)
 ZONE = "scenario.colonies.Array.data[0]."
 CASES = {
@@ -27,7 +29,7 @@ def trials(out, populations, seconds, repeats):
                       "scenario.foundersPerColony": n, "debug.perfColumnsEnabled": "true", **changes}
             for enabled in ("false", "true"):
                 overrides = {**shared, "rules.spatialMemoryEnabled": enabled}
-                yield ["bash", "tools/headless_run.sh", "--out", str(out / str(n) / case / enabled),
+                yield ["bash", "tools/headless_run.sh", "--out", (out / str(n) / case / enabled).as_posix(),
                        "--arm", "control", "--seconds", str(seconds), "--replicates", str(repeats),
                        "--meta", "--set", ";".join(f"{k}={v}" for k, v in overrides.items())]
 
@@ -43,4 +45,5 @@ if __name__ == "__main__":
     for command in trials(args.out, args.population or POPULATIONS, args.seconds, args.replicates):
         print(shlex.join(command), flush=True)
         if args.run:
+            command[0] = bash_command()
             subprocess.run(command, check=True)

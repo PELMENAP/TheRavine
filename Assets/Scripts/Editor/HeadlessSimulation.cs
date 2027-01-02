@@ -2,6 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
+using TheRavine.Base;
+using TheRavine.EntityControl;
+using TheRavine.Generator;
+using TheRavine.ObjectControl;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -10,7 +15,7 @@ using UnityEngine.Profiling;
 [InitializeOnLoad]
 public static class HeadlessSimulation
 {
-    private const string ScenePath = "Assets/Scenes/TestScene/FreeScene.unity";
+    private const string ScenePath = "Assets/Scenes/Main_game 1/FirstAct.unity";
     private const string TempFolder = "Assets/_HeadlessTemp";
     private const string ActiveKey = "HeadlessSimulation.Active";
     private const string SceneKey = "HeadlessSimulation.Scene";
@@ -35,6 +40,7 @@ public static class HeadlessSimulation
     private const string MetaKey = "HeadlessSimulation.Meta";
     private const string TempScenarioKey = "HeadlessSimulation.TempScenario";
     private const string RuntimeKey = "HeadlessSimulation.Runtime";
+    private const string DebugDirKey = "HeadlessSimulation.DebugDir";
     private const string RenderKey = "HeadlessSimulation.Render";
     private const string LogPrefix = "[HeadlessSimulation] ";
     private const string LifeLevers = "lifeLeversEnabled";
@@ -82,6 +88,11 @@ public static class HeadlessSimulation
             // scenario, never to the committed assets: -simSet "manager.maxPopulation=2000;debug.perfColumnsEnabled=true".
             string overrides = ReadString(args, "-simSet", string.Empty);
             bool meta = ReadString(args, "-simMeta", "0") == "1";
+            bool rendered = !string.IsNullOrEmpty(ReadString(args, "-benchRenderOut", string.Empty));
+            if (!rendered && (!Application.isBatchMode || GraphicsDeviceAvailability.HasDevice))
+                throw new ArgumentException("Background experiments require -batchmode -nographics");
+            if (rendered && Application.isBatchMode)
+                throw new ArgumentException("Rendered benchmarks require an interactive editor");
             ParseOverrides(overrides);
 
             if (seconds <= 0f && ticks <= 0) throw new ArgumentException("set -simSeconds or -simTicks");
@@ -115,7 +126,7 @@ public static class HeadlessSimulation
             SessionState.SetString(SetKey, overrides);
             SessionState.SetBool(MetaKey, meta);
             SessionState.SetString(TempScenarioKey, string.Empty);
-            SessionState.SetBool(RenderKey, !string.IsNullOrEmpty(ReadString(args, "-benchRenderOut", string.Empty)));
+            SessionState.SetBool(RenderKey, rendered);
 
             Subscribe();
             StartReplicate();
@@ -142,11 +153,22 @@ public static class HeadlessSimulation
         SessionState.SetBool(StoppingKey, false);
         SessionState.SetString(FailureKey, string.Empty);
 
-        EditorSceneManager.OpenScene(SessionState.GetString(SceneKey, ScenePath), OpenSceneMode.Single);
-        var managers = UnityEngine.Object.FindObjectsByType<EntityManager>(FindObjectsInactive.Include);
-        if (managers.Length != 1)
-            throw new InvalidOperationException($"Expected one EntityManager in the benchmark scene, found {managers.Length}.");
-        var manager = managers[0];
+        bool rendered = SessionState.GetBool(RenderKey, false);
+        if (!rendered)
+        {
+            Silence();
+            EditorSceneManager.playModeStartScene = null;
+        }
+        var scene = EditorSceneManager.OpenScene(SessionState.GetString(SceneKey, ScenePath), OpenSceneMode.Single);
+        var manager = SingleService<EntityManager>(scene.GetRootGameObjects());
+        if (!rendered)
+        {
+            manager = PrepareWorld(scene, manager);
+            var world = manager.GetComponent<ExperimentWorld>();
+            int index = SessionState.GetInt(IndexKey, 0);
+            world.directory = Path.Combine(SessionState.GetString(OutKey, ""), $"r{index:D3}_world");
+            SessionState.SetString(DebugDirKey, Path.Combine(world.directory, "debug"));
+        }
 
         string rulesPath = SessionState.GetString(RulesKey, string.Empty);
         SimulationRules rules = string.IsNullOrEmpty(rulesPath) ? null : AssetDatabase.LoadAssetAtPath<SimulationRules>(rulesPath);
@@ -177,14 +199,105 @@ public static class HeadlessSimulation
             debugProperty.objectReferenceValue = PrepareDebugSettings(debugProperty.objectReferenceValue as ColonyDebugSettings, overrides);
         managerObject.ApplyModifiedPropertiesWithoutUndo();
 
-        // FreeScene keeps the experiment root inactive; activate it in memory for the benchmark run without saving the scene.
+        // The scene asset and the original prefabs stay untouched.
         if (!manager.gameObject.activeSelf) manager.gameObject.SetActive(true);
-        if (SessionState.GetBool(RenderKey, false)) manager.gameObject.AddComponent<RenderedBenchmark>();
+        if (rendered) manager.gameObject.AddComponent<RenderedBenchmark>();
 
         SessionState.SetString(StartUtcKey, DateTime.UtcNow.Ticks.ToString(CultureInfo.InvariantCulture));
         Debug.Log($"{LogPrefix}replicate {SessionState.GetInt(IndexKey, 0)}: scene {SessionState.GetString(SceneKey, ScenePath)}, rules {AssetDatabase.GetAssetPath(rules)}");
         _tripBufferReady = false;
         EditorApplication.EnterPlaymode();
+    }
+
+    private static void Silence()
+    {
+        AudioListener.pause = true;
+        AudioListener.volume = 0f;
+    }
+
+    private static T SingleService<T>(GameObject[] roots, bool optional = false) where T : MonoBehaviour
+    {
+        var items = roots.SelectMany(root => root.GetComponentsInChildren<T>(true)).ToArray();
+        if (optional && items.Length == 0) return null;
+        if (items.Length != 1) throw new InvalidOperationException($"Expected one {typeof(T).Name}, found {items.Length}");
+        return items[0];
+    }
+
+    private static EntityManager PrepareWorld(UnityEngine.SceneManagement.Scene scene, EntityManager source)
+    {
+        T CopyService<T>(T component) where T : MonoBehaviour
+        {
+            var go = new GameObject(typeof(T).Name);
+            if (go.scene != scene) UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(go, scene);
+            var target = go.AddComponent<T>();
+            target.transform.SetPositionAndRotation(component.transform.position, component.transform.rotation);
+            EditorUtility.CopySerializedManagedFieldsOnly(component, target);
+            return target;
+        }
+
+        // Disabling a script still permits Awake. Keep the authored hierarchy inactive,
+        // including the menu bootstrap, and copy only the services needed by the simulation.
+        var roots = scene.GetRootGameObjects();
+        foreach (var root in roots) root.SetActive(false);
+        var objects = SingleService<ObjectSystem>(roots);
+        var map = SingleService<MapGenerator>(roots);
+        var day = SingleService<DayCycle>(roots, true);
+        var wind = SingleService<WindField>(roots, true);
+        var manager = CopyService(source);
+        var world = manager.gameObject.AddComponent<ExperimentWorld>();
+        world.objects = CopyService(objects);
+        world.map = CopyService(map);
+        if (day != null)
+        {
+            world.day = CopyService(day);
+            world.day.GetComponent<Light>().enabled = false;
+        }
+        if (wind != null)
+        {
+            var field = CopyService(wind);
+            EditorUtility.CopySerialized(wind.GetComponent<WindZone>(), field.GetComponent<WindZone>());
+        }
+
+        // The motor uses Awake and needs an active Transform. Keep the template under
+        // an inactive parent so only its spawned copies participate.
+        var settings = new SerializedObject(manager);
+        var prefab = settings.FindProperty("entityPrefab");
+        var original = (GameObject)prefab.objectReferenceValue;
+        var originalModel = new SerializedObject(original.GetComponent<EntityViewModel>());
+        var motor = CopyService((SurfaceMotor)originalModel.FindProperty("motor").objectReferenceValue);
+        motor.transform.SetParent(source.transform, false);
+        motor.transform.localScale = original.transform.localScale;
+        var model = new SerializedObject(motor.gameObject.AddComponent<EntityViewModel>());
+        model.FindProperty("motor").objectReferenceValue = motor;
+        model.ApplyModifiedPropertiesWithoutUndo();
+        prefab.objectReferenceValue = motor.gameObject;
+        settings.ApplyModifiedPropertiesWithoutUndo();
+        return manager;
+    }
+
+    private static void CheckIsolation()
+    {
+        if (!AudioListener.pause || AudioListener.volume != 0f)
+            throw new InvalidOperationException("Background audio is enabled");
+        if (GraphicsDeviceAvailability.HasDevice || WorldAuthority.Role != WorldRole.Offline ||
+            ServiceLocator.Players.GetAllPlayers().Count != 0 || UnityEngine.Object.FindAnyObjectByType<ExperimentWorld>() == null)
+            throw new InvalidOperationException("Expected an offline experiment without graphics or players");
+
+        Reject<AudioListener>();
+        Reject<AudioSource>();
+        Reject<Camera>();
+        Reject<Canvas>();
+        Reject<UnityEngine.UIElements.UIDocument>();
+        Reject<Unity.Netcode.NetworkManager>();
+        Reject<SpeechAudioPlayer>();
+        Reject<SpeechLabelFeed>();
+
+        static void Reject<T>() where T : Component
+        {
+            var component = UnityEngine.Object.FindAnyObjectByType<T>();
+            if (component != null)
+                throw new InvalidOperationException($"Unexpected {typeof(T).Name} on {component.name} in background experiment");
+        }
     }
 
     private static ColonyDebugSettings PrepareDebugSettings(ColonyDebugSettings existing, List<KeyValuePair<string, string>> overrides)
@@ -208,6 +321,7 @@ public static class HeadlessSimulation
         var copyObject = new SerializedObject(copy);
         copyObject.FindProperty("simulationLogEnabled").boolValue = true;
         ApplyOverrides(copyObject, overrides, "debug");
+        if (!SessionState.GetBool(RenderKey, false)) copyObject.FindProperty("showNestViews").boolValue = false;
         copyObject.ApplyModifiedPropertiesWithoutUndo();
         EditorUtility.SetDirty(copy);
         AssetDatabase.SaveAssetIfDirty(copy);
@@ -464,6 +578,7 @@ public static class HeadlessSimulation
         public bool jobs_debugger;
         public string leak_detection;
         public string scene;
+        public string mode;
         public string rules;
         public string scenario;
         public string overrides;
@@ -482,6 +597,7 @@ public static class HeadlessSimulation
             var meta = new RunMeta
             {
                 replicate = index,
+                mode = SessionState.GetBool(RenderKey, false) ? "rendered" : "simulation_only",
                 unity_version = Application.unityVersion,
                 os = SystemInfo.operatingSystem,
                 cpu = SystemInfo.processorModel,
@@ -490,7 +606,7 @@ public static class HeadlessSimulation
                 gpu = SystemInfo.graphicsDeviceName,
                 graphics_api = SystemInfo.graphicsDeviceType.ToString(),
                 // The editor runs the simulation on Mono; the standalone setting is what a player build would use.
-                build_configuration = "editor-batchmode",
+                build_configuration = SessionState.GetBool(RenderKey, false) ? "editor-rendered" : "editor-batchmode",
                 scripting_backend = "Mono (editor); standalone setting " + PlayerSettings.GetScriptingBackend(UnityEditor.Build.NamedBuildTarget.Standalone),
                 burst = EditorPrefs.GetBool("BurstCompilation", true) ? "enabled (editor preference)" : "disabled (editor preference)",
                 jobs_debugger = Unity.Jobs.LowLevel.Unsafe.JobsUtility.JobDebuggerEnabled,
@@ -509,7 +625,7 @@ public static class HeadlessSimulation
         }
         catch (Exception e)
         {
-            Debug.LogWarning(LogPrefix + "benchmark metadata not written: " + e.Message);
+            throw new IOException("Unable to write benchmark metadata", e);
         }
     }
 
@@ -525,6 +641,12 @@ public static class HeadlessSimulation
                     SeasonClock.Reset();
                     break;
                 case PlayModeStateChange.EnteredPlayMode:
+                    if (!SessionState.GetBool(RenderKey, false))
+                    {
+                        Silence();
+                        CheckIsolation();
+                        Debug.Log(LogPrefix + "simulation_only: offline, audio paused, no player, camera or UI");
+                    }
                     Application.targetFrameRate = -1;
                     QualitySettings.vSyncCount = 0;
                     Time.captureFramerate = SessionState.GetInt(FpsKey, 30);
@@ -548,10 +670,21 @@ public static class HeadlessSimulation
     private static void Poll()
     {
         if (!SessionState.GetBool(ActiveKey, false)) return;
-        if (!EditorApplication.isPlaying || EditorApplication.isPaused) return;
-        if (SessionState.GetBool(StoppingKey, false)) return;
+        if (!EditorApplication.isPlaying || SessionState.GetBool(StoppingKey, false)) return;
+        if (EditorApplication.isPaused)
+        {
+            if (SessionState.GetBool(RenderKey, false)) return;
+            if (SessionState.GetString(FailureKey, "").Length == 0)
+                SessionState.SetString(FailureKey, "Unexpected pause in background experiment");
+        }
 
-        if (SessionState.GetBool(MetaKey, false) && !_tripBufferReady)
+        if (!SessionState.GetBool(RenderKey, false) && (!AudioListener.pause || AudioListener.volume != 0f))
+        {
+            Silence();
+            SessionState.SetString(FailureKey, "Experiment audio was re-enabled");
+        }
+
+        if (SessionState.GetBool(MetaKey, false) && !_tripBufferReady && SessionState.GetString(FailureKey, "").Length == 0)
         {
             var manager = UnityEngine.Object.FindAnyObjectByType<EntityManager>();
             if (manager != null)
@@ -585,14 +718,29 @@ public static class HeadlessSimulation
 
         if (!stop) return;
         SessionState.SetBool(StoppingKey, true);
-        if (SessionState.GetBool(MetaKey, false)) CaptureRuntime();
+        if (failure.Length == 0 && !SessionState.GetBool(RenderKey, false))
+        {
+            try
+            {
+                CheckIsolation();
+                var manager = UnityEngine.Object.FindAnyObjectByType<EntityManager>();
+                if (manager == null || !manager.PopulationReady)
+                    throw new InvalidOperationException("Run ended before population startup");
+            }
+            catch (Exception ex) { SessionState.SetString(FailureKey, ex.Message); }
+        }
+        if (SessionState.GetBool(MetaKey, false) && SessionState.GetString(FailureKey, "").Length == 0)
+        {
+            try { CaptureRuntime(); }
+            catch (Exception ex) { SessionState.SetString(FailureKey, ex.ToString()); }
+        }
         EditorApplication.ExitPlaymode();
     }
 
     private static void OnLog(string condition, string stackTrace, LogType type)
     {
-        if (type != LogType.Exception) return;
-        if (!SessionState.GetBool(ActiveKey, false)) return;
+        if (type != LogType.Exception && type != LogType.Error) return;
+        if (!SessionState.GetBool(ActiveKey, false) || type == LogType.Error && SessionState.GetBool(RenderKey, false)) return;
         if (SessionState.GetString(FailureKey, string.Empty).Length > 0) return;
         SessionState.SetString(FailureKey, condition);
     }
@@ -626,7 +774,7 @@ public static class HeadlessSimulation
     {
         failure = string.Empty;
         string output = SessionState.GetString(OutKey, string.Empty);
-        string source = NeuralModelStorage.DebugDirectory;
+        string source = SessionState.GetBool(RenderKey, false) ? NeuralModelStorage.DebugDirectory : SessionState.GetString(DebugDirKey, "");
         long.TryParse(SessionState.GetString(StartUtcKey, "0"), NumberStyles.Integer, CultureInfo.InvariantCulture, out long startTicks);
         DateTime since = new DateTime(startTicks, DateTimeKind.Utc).AddSeconds(-1);
 

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "scene": "Assets/Scenes/TestScene/FreeScene.unity",
+  "scene": "Assets/Scenes/Main_game 1/FirstAct.unity",
   "fps": 30,
   "populations": [
     {"id": "p200", "agents": 200, "stress": false},
@@ -13,7 +13,7 @@
     "measure_s": 300,
     "replicates": 3,
     "wall_s": 7200,
-    "set": ["rules.perfColumnsEnabled=true"]
+    "set": ["debug.perfColumnsEnabled=true"]
   },
   "workloads": [
     {
@@ -24,7 +24,7 @@
     {
       "id": "diag_off",
       "group": "headless",
-      "set": ["rules.perfColumnsEnabled=false"],
+      "set": ["debug.perfColumnsEnabled=false"],
       "about": "Same as normal without perf recorders and scheduling counters; compare throughput, not timing columns"
     },
     {
@@ -42,8 +42,8 @@
     {
       "id": "mass_death",
       "group": "headless",
-      "set": ["manager.maxFood=0"],
-      "about": "No food: starvation deaths and replacement by reseed; read born, died and population_capped, not only timing"
+      "set": ["scenario.colonyCount=1", "scenario.colonies.Array.data[0].foodMultiplier=0"],
+      "about": "No food in the nest zone. Track starvation deaths, reseeding and population caps"
     },
     {
       "id": "colonies4",
@@ -73,13 +73,13 @@
     },
     {
       "id": "labels_visible",
-      "group": "headless",
+      "group": "rendered",
       "set": ["manager.speechLabels=true"],
-      "about": "Speech labels enabled (their feed runs even without a window)"
+      "about": "Speech labels enabled in the rendered scene"
     },
     {
       "id": "labels_hidden",
-      "group": "headless",
+      "group": "rendered",
       "set": ["manager.speechLabels=false"],
       "about": "Speech labels disabled"
     },

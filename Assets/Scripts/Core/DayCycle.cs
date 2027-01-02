@@ -153,6 +153,17 @@ namespace TheRavine.Base
             catch (OperationCanceledException) { }
         }
 
+#if UNITY_EDITOR
+        // Offline experiments have no server time, sun rendering or client interpolation.
+        public void AdvanceExperiment(float dt)
+        {
+            PublishRate();
+            localTime = DayConstants.NextPhase(localTime, dt, speed);
+            normalizedTime.Value = WorldDayPhase.Value = localTime;
+            isDay.Value = DayConstants.IsDay(localTime);
+        }
+#endif
+
         private void PublishRate() => WorldDayPhase.Rate = Mathf.Max(speed, 0f) / DayConstants.TimeScale;
 
         private void ApplyVisuals(float t)

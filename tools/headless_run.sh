@@ -5,7 +5,7 @@ usage() {
   cat <<'USAGE'
 Usage: tools/headless_run.sh --out DIR (--seconds S | --ticks N) [options]
 
-Runs the simulation in Unity batchmode, one Unity process per replicate, then
+Runs only the offline simulation (no audio, player, UI or network), one Unity process per replicate, then
 runs tools/simlog_analyze.py over the logs of each replicate.
 
 Required:
@@ -15,13 +15,13 @@ Required:
 
 Options:
   --replicates N      number of independent runs (default 1)
-  --scene PATH        scene asset path (default Assets/Scenes/TestScene/FreeScene.unity)
+  --scene PATH        scene asset path (default Assets/Scenes/Main_game 1/FirstAct.unity)
   --rules PATH        SimulationRules asset path (default: the one assigned in the scene)
   --scenario PATH     override the ExperimentScenario assigned in the scene
   --arm NAME          force control or null_policy for civil colonies, using fresh brains
   --fps N             fixed frame rate of simulated time (default 30)
   --wall S            fail a replicate after S wall-clock seconds (default: no limit)
-  --set LIST          benchmark overrides "scope.property=value;..." (scope: manager, rules, scenario), applied to
+  --set LIST          benchmark overrides "scope.property=value;..." (scope: manager, rules, scenario, debug), applied to
                       the EntityManager, a temporary rules copy and a temporary scenario; never to committed assets
   --ecology           record metadata and life events with life levers on (explicit --set wins)
   --meta              also write r<replicate>_bench_meta.json: editor, hardware and memory facts of the run
@@ -33,6 +33,7 @@ Options:
 
 Environment:
   UNITY_PATH          path to the Unity editor executable (required)
+  PYTHON              Python 3 interpreter for analysis (auto-detected if unset)
 
 Output files are named r<replicate>_<original name>. Replicates share no seed:
 each run draws its own randomness.
@@ -90,11 +91,32 @@ case "$replicates" in ''|*[!0-9]*) fail "--replicates must be a positive integer
 [ "$replicates" -ge 1 ] || fail "--replicates must be a positive integer"
 case "$arm" in ''|control|null_policy) ;; *) fail "--arm must be control or null_policy" ;; esac
 [ -n "${UNITY_PATH:-}" ] || fail "UNITY_PATH is not set"
+if [[ "$OSTYPE" == msys* ]]; then
+  UNITY_PATH="$(cygpath -u "$UNITY_PATH")"
+  # MSYS otherwise treats semicolon-separated overrides as a path list.
+  export MSYS2_ARG_CONV_EXCL="${MSYS2_ARG_CONV_EXCL:+$MSYS2_ARG_CONV_EXCL;}manager.;rules.;scenario.;debug."
+fi
 [ -x "$UNITY_PATH" ] || fail "UNITY_PATH is not executable: $UNITY_PATH"
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 mkdir -p "$out"
 out="$(cd "$out" && pwd)"
+
+if [ "$analyze" -eq 1 ]; then
+  if [ -z "${PYTHON:-}" ]; then
+    PYTHON=python3
+    python3 -c 'import sys; sys.exit(sys.version_info.major != 3)' 2>/dev/null || PYTHON=python
+  fi
+  "$PYTHON" -c 'import sys; sys.exit(sys.version_info.major != 3)' || fail "set PYTHON to a Python 3 interpreter"
+fi
+
+for ((i = 0; i < replicates; i++)); do
+  tag="$(printf 'r%03d' "$i")"
+  if [ -e "$out/unity_$tag.log" ] || [ -e "$out/${tag}_world/debug" ] ||
+     [ -e "$out/${tag}_bench_meta.json" ] || compgen -G "$out/${tag}_simulation_log_*.csv" >/dev/null; then
+    fail "replicate $tag already exists, use a fresh --out directory"
+  fi
+done
 
 if [ "$ecology" -eq 1 ]; then
   set="debug.lifeLogEnabled=true;rules.lifeLeversEnabled=true${set:+;$set}"
@@ -125,9 +147,16 @@ for ((i = 0; i < replicates; i++)); do
   [ -z "$wall" ] || args+=(-simWallSeconds "$wall")
 
   echo "headless_run: replicate $i"
+  tag="$(printf 'r%03d' "$i")"
   if ! "$UNITY_PATH" "${args[@]}"; then
-    echo "headless_run: replicate $i failed, see $out/unity_r$(printf '%03d' "$i").log" >&2
-    status=1
+    fail "replicate $i failed, see $out/unity_$tag.log"
+  fi
+  if [ -z "$rendered" ] && ! grep -Fq '[HeadlessSimulation] simulation_only:' "$out/unity_$tag.log"; then
+    fail "replicate $i did not confirm isolation, see $out/unity_$tag.log"
+  fi
+  compgen -G "$out/${tag}_simulation_log_*.csv" >/dev/null || fail "missing simulation log for $tag"
+  if [ "$meta" -eq 1 ] && [ ! -s "$out/${tag}_bench_meta.json" ]; then
+    fail "missing metadata for $tag"
   fi
 done
 
@@ -143,7 +172,7 @@ if [ "$analyze" -eq 1 ]; then
     [ ! -f "$out/${tag}_life_log_${stamp}.csv" ] || extra+=(--life "$out/${tag}_life_log_${stamp}.csv")
     [ ! -f "$out/${tag}_behaviour_motifs_${stamp}.csv" ] || extra+=(--motifs "$out/${tag}_behaviour_motifs_${stamp}.csv")
     [ ! -f "$out/${tag}_speech_tables_${stamp}.csv" ] || extra+=(--speech-tables "$out/${tag}_speech_tables_${stamp}.csv")
-    if ! python3 "$root/tools/simlog_analyze.py" "$log" ${descriptors:+"$descriptors"} ${extra[@]+"${extra[@]}"} > "$out/${tag}_analysis.txt"; then
+    if ! "$PYTHON" "$root/tools/simlog_analyze.py" "$log" ${descriptors:+"$descriptors"} ${extra[@]+"${extra[@]}"} > "$out/${tag}_analysis.txt"; then
       echo "headless_run: analysis of replicate $i failed" >&2
       status=1
     fi

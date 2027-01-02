@@ -7,7 +7,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | File | Lines |
 |---|---|
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 2449 |
-| `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 2319 |
+| `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 2334 |
 | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 2030 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/FarObjectRenderer.cs` | 1792 |
 | `Assets/Tests/EditMode/ItemDescriberTests.cs` | 1556 |
@@ -18,10 +18,11 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkGenerator.cs` | 963 |
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.cs` | 931 |
 | `Assets/Tests/EditMode/PlayerLineageTests.cs` | 931 |
-| `Assets/Scripts/EntitySystem/AI/Population/ColonyPopulation.cs` | 901 |
+| `Assets/Scripts/EntitySystem/AI/Population/ColonyPopulation.cs` | 905 |
 | `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 901 |
 | `Assets/Scripts/UI/Inventory/UIInventory.cs` | 879 |
 | `Assets/Scripts/EntitySystem/Virology/VirologyComponent.cs` | 859 |
+| `Assets/Scripts/Editor/HeadlessSimulation.cs` | 846 |
 | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 807 |
 | `Assets/Tests/EditMode/BiosphereBatchTests.cs` | 804 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere/CellTickJob.cs` | 803 |
@@ -39,7 +40,6 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs` | 716 |
 | `Assets/Tests/EditMode/PlayerSkillGraphTests.cs` | 715 |
 | `Assets/Scripts/EntitySystem/AI/Population/TransitViews.cs` | 703 |
-| `Assets/Scripts/Editor/HeadlessSimulation.cs` | 698 |
 | `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs` | 695 |
 | `Assets/Tests/EditMode/RiveInterpreterSecurityTests.cs` | 691 |
 | `Assets/Scripts/EntitySystem/Economy/WorldEconomy.cs` | 671 |
@@ -179,7 +179,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/AI/EntityManager.cs`
 
-- 19–2319 class EntityManager
+- 19–2334 class EntityManager
   - 139 RegisterEnergyConsumer
   - 140 UnregisterEnergyConsumer
   - 161 RaiseSpawned
@@ -193,103 +193,104 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 263 EvolveGenotypes
   - 269 SeedRandomStrain
   - 272 Update
-  - 351 TickSnapshots
-  - 359 TickPuppets
-  - 370 TickCaravanViews
-  - 386 TickTransitViews
-  - 407 SetupTransit
-  - 475 CaptureTransit
-  - 482 StampAndTreadAgents
-  - 492 StampAndTreadAgents
-  - 525 ApplyFireHeat
-  - 534 ApplyFireHeat
-  - 560 ApplyWildWind
-  - 568 ApplyWildWind
-  - 587 OnLightningPresented
-  - 593 OnWeatherObjectDestroyed
-  - 599 TickEntropyViruses
-  - 612 CaptureEntropy
-  - 619 RaiseEntropyDebug
-  - 622 ApplyLightning
-  - 652 ApplyTornado
-  - 679 DecayWarmth
-  - 691 SampleEnergy
-  - 718 CollectObservers
-  - 729 ReportThreat
-  - 811 Awake
-  - 823 FailStartup
-  - 834 InitializeServices
-  - 945 InitializePopulation
-  - 966 CreateCodex
-  - 986 CaptureCodex
-  - 995 CreateEconomy
-  - 1027 SettleWallets
-  - 1035 IsPlantFood
-  - 1042 CaptureEconomy
-  - 1055 CreateColonies
-  - 1079 AddExtraColonies
-  - 1118 RefreshNestScore
-  - 1128 ApplyScenarioFood
-  - 1136 AddColony
-  - 1159 EnsureBrainPool
-  - 1166 AddRuntimeColony
-  - 1177 ViewerDistance
-  - 1188 IsNearViewer
-  - 1191 UpdateColonyLod
-  - 1215 SaveBrain
-  - 1218 LoadBrain
-  - 1221 BrainModelName
-  - 1223 ColonyModelName
-  - 1226 SaveBrainsForWorldAsync
-  - 1233 SaveBestBrainAsync
-  - 1239 LoadBrainAsync
-  - 1246 Start
-  - 1251 StopStartupAsync
-  - 1253 InitializeSimulationAsync
-  - 1397 DelaySimulation
-  - 1408 TickAgents
-  - 1466 PromoteUrgent
-  - 1468 CloseTickWindow
-  - 1502 SweepSkills
-  - 1517 SolveSkills
-  - 1532 IsTickable
-  - 1534 RunTickBatch
-  - 1605 BeginColonyBatches
-  - 1610 RunColonyDecisions
-  - 1615 RunFlocking
-  - 1633 TickColonies
-  - 1690 UpdatePack
-  - 1706 ChooseCaste
-  - 1744 Stimulus
-  - 1751 TickNests
-  - 1807 SetEntityVisible
-  - 1818 SetEntitiesVisible
-  - 1825 ReserveSnapshot
-  - 1838 RebuildTickSnapshot
-  - 2188 CompletePending
-  - 2190 DropCarriedObjects
-  - 2200 ReleaseServices
-  - 2206 UnregisterServices
-  - 2222 OnSplash
-  - 2231 WorldFeatures
-  - 2239 ResolveRules
-  - 2256 OnDestroy
-  - 2258 ShutdownSimulation
-  - 740–807 class SimulationSession
-    - 752 SimulationSession
-    - 754 Open
-    - 763 StartAsync
-    - 778 StopStartupAsync
-    - 785 Dispose
-  - 1862–2186 class AgentVisibility
-    - 1865 AgentVisibility
-    - 1875 SetEntityLabelNear
-    - 1885 EnsureAgentCullBuffers
-    - 1895 Update
-    - 1941 UpdateVisibility3D
-    - 2108 UpdateVisibilityByCamera
-    - 2173 Dispose
-    - 2180 ReleaseBuffers
+  - 352 TickSnapshots
+  - 360 TickPuppets
+  - 371 TickCaravanViews
+  - 387 TickTransitViews
+  - 408 SetupTransit
+  - 476 CaptureTransit
+  - 483 StampAndTreadAgents
+  - 493 StampAndTreadAgents
+  - 526 ApplyFireHeat
+  - 535 ApplyFireHeat
+  - 561 ApplyWildWind
+  - 569 ApplyWildWind
+  - 588 OnLightningPresented
+  - 594 OnWeatherObjectDestroyed
+  - 600 TickEntropyViruses
+  - 613 CaptureEntropy
+  - 620 RaiseEntropyDebug
+  - 623 ApplyLightning
+  - 653 ApplyTornado
+  - 680 DecayWarmth
+  - 692 SampleEnergy
+  - 719 CollectObservers
+  - 730 ReportThreat
+  - 813 Awake
+  - 825 FailStartup
+  - 836 InitializeServices
+  - 954 InitializePopulation
+  - 976 CreateCodex
+  - 996 CaptureCodex
+  - 1005 CreateEconomy
+  - 1037 SettleWallets
+  - 1045 IsPlantFood
+  - 1052 CaptureEconomy
+  - 1065 CreateColonies
+  - 1089 AddExtraColonies
+  - 1128 RefreshNestScore
+  - 1138 ApplyScenarioFood
+  - 1146 AddColony
+  - 1169 EnsureBrainPool
+  - 1176 AddRuntimeColony
+  - 1187 ViewerDistance
+  - 1198 IsNearViewer
+  - 1201 UpdateColonyLod
+  - 1225 SaveBrain
+  - 1228 LoadBrain
+  - 1231 BrainModelName
+  - 1233 ColonyModelName
+  - 1236 SaveBrainsForWorldAsync
+  - 1243 SaveBestBrainAsync
+  - 1249 LoadBrainAsync
+  - 1256 Start
+  - 1261 StopStartupAsync
+  - 1263 InitializeSimulationAsync
+  - 1401 DelaySimulation
+  - 1412 TickAgents
+  - 1470 PromoteUrgent
+  - 1472 CloseTickWindow
+  - 1506 SweepSkills
+  - 1521 SolveSkills
+  - 1536 IsTickable
+  - 1538 RunTickBatch
+  - 1609 BeginColonyBatches
+  - 1614 RunColonyDecisions
+  - 1619 RunFlocking
+  - 1637 TickColonies
+  - 1694 UpdatePack
+  - 1710 ChooseCaste
+  - 1748 Stimulus
+  - 1755 TickNests
+  - 1811 SetEntityVisible
+  - 1822 SetEntitiesVisible
+  - 1829 ReserveSnapshot
+  - 1842 RebuildTickSnapshot
+  - 2192 CompletePending
+  - 2194 DropCarriedObjects
+  - 2204 ReleaseServices
+  - 2210 UnregisterServices
+  - 2226 BindWorldAudio
+  - 2237 OnSplash
+  - 2246 WorldFeatures
+  - 2254 ResolveRules
+  - 2271 OnDestroy
+  - 2273 ShutdownSimulation
+  - 741–808 class SimulationSession
+    - 753 SimulationSession
+    - 755 Open
+    - 764 StartAsync
+    - 779 StopStartupAsync
+    - 786 Dispose
+  - 1866–2190 class AgentVisibility
+    - 1869 AgentVisibility
+    - 1879 SetEntityLabelNear
+    - 1889 EnsureAgentCullBuffers
+    - 1899 Update
+    - 1945 UpdateVisibility3D
+    - 2112 UpdateVisibilityByCamera
+    - 2177 Dispose
+    - 2184 ReleaseBuffers
 
 ## `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs`
 
@@ -939,48 +940,48 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/AI/Population/ColonyPopulation.cs`
 
-- 9–901 class ColonyPopulation
+- 9–905 class ColonyPopulation
   - 64 RestoreLastId
   - 69 HasFreeSlot
-  - 77 ColonyPopulation
-  - 113 StartPredatorClock
-  - 115 SpawnEntity
-  - 144 RegisterEntity
-  - 225 SpawnChild
-  - 227 TryBirth
-  - 262 BookBirth
-  - 279 SpawnChildOf
-  - 289 TryBirthTransfer
-  - 296 RejectBirth
-  - 303 RandomPosition
-  - 310 RaiseTickUrgent
-  - 312 HandleEntityDied
-  - 320 ProcessPendingDeaths
-  - 351 BroadcastDeath
-  - 390 FlushDeferredDisposals
-  - 400 DiscardEntities
-  - 411 RemoveEntitySwapBack
-  - 421 ElectLeader
-  - 438 HandleLeaderDeath
-  - 457 CheckExtinctions
-  - 479 PickFissionParent
-  - 495 PickDonor
-  - 513 ReseedColony
-  - 542 AdoptDonor
-  - 587 TickBudding
-  - 627 Bud
-  - 673 TickMerging
-  - 693 MoveShuffled
-  - 706 ReplaceColonyBrain
-  - 731 MoveFissionShare
-  - 756 TickTransplants
-  - 771 Transplant
-  - 797 MoveMember
-  - 804 JoinColony
-  - 813 QueueJoin
-  - 815 ProcessPendingJoins
-  - 824 Transfer
-  - 868 TickPredators
+  - 79 ColonyPopulation
+  - 115 StartPredatorClock
+  - 117 SpawnEntity
+  - 146 RegisterEntity
+  - 229 SpawnChild
+  - 231 TryBirth
+  - 266 BookBirth
+  - 283 SpawnChildOf
+  - 293 TryBirthTransfer
+  - 300 RejectBirth
+  - 307 RandomPosition
+  - 314 RaiseTickUrgent
+  - 316 HandleEntityDied
+  - 324 ProcessPendingDeaths
+  - 355 BroadcastDeath
+  - 394 FlushDeferredDisposals
+  - 404 DiscardEntities
+  - 415 RemoveEntitySwapBack
+  - 425 ElectLeader
+  - 442 HandleLeaderDeath
+  - 461 CheckExtinctions
+  - 483 PickFissionParent
+  - 499 PickDonor
+  - 517 ReseedColony
+  - 546 AdoptDonor
+  - 591 TickBudding
+  - 631 Bud
+  - 677 TickMerging
+  - 697 MoveShuffled
+  - 710 ReplaceColonyBrain
+  - 735 MoveFissionShare
+  - 760 TickTransplants
+  - 775 Transplant
+  - 801 MoveMember
+  - 808 JoinColony
+  - 817 QueueJoin
+  - 819 ProcessPendingJoins
+  - 828 Transfer
+  - 872 TickPredators
   - 44–48 struct PendingJoin
 
 ## `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs`
@@ -1186,6 +1187,38 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 837 Restrict
   - 838 LineageOf
   - 851 Dispose
+
+## `Assets/Scripts/Editor/HeadlessSimulation.cs`
+
+- 15–846 class HeadlessSimulation
+  - 49 HeadlessSimulation
+  - 54 GenerateEcology
+  - 71 Run
+  - 141 Subscribe
+  - 151 StartReplicate
+  - 212 Silence
+  - 218 SingleService
+  - 226 PrepareWorld
+  - 278 CheckIsolation
+  - 303 PrepareDebugSettings
+  - 331 PrepareRules
+  - 367 ParseOverrides
+  - 383 HasScope
+  - 391 ApplyOverrides
+  - 423 PrepareScenario
+  - 492 CaptureRuntime
+  - 591 WriteMeta
+  - 632 OnPlayModeChanged
+  - 670 Poll
+  - 740 OnLog
+  - 748 CompleteReplicate
+  - 773 CollectOutputs
+  - 805 Finish
+  - 824 ReadString
+  - 831 ReadInt
+  - 839 ReadFloat
+  - 466–490 class RuntimeStats
+  - 563–589 class RunMeta
 
 ## `Assets/Scripts/EntitySystem/Job/MotionSystem.cs`
 
@@ -1886,34 +1919,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 643 MakeMetalMaterial
   - 655 ClearInfrastructure
   - 678 Dispose
-
-## `Assets/Scripts/Editor/HeadlessSimulation.cs`
-
-- 10–698 class HeadlessSimulation
-  - 43 HeadlessSimulation
-  - 48 GenerateEcology
-  - 65 Run
-  - 130 Subscribe
-  - 140 StartReplicate
-  - 190 PrepareDebugSettings
-  - 217 PrepareRules
-  - 253 ParseOverrides
-  - 269 HasScope
-  - 277 ApplyOverrides
-  - 309 PrepareScenario
-  - 378 CaptureRuntime
-  - 476 WriteMeta
-  - 516 OnPlayModeChanged
-  - 548 Poll
-  - 592 OnLog
-  - 600 CompleteReplicate
-  - 625 CollectOutputs
-  - 657 Finish
-  - 676 ReadString
-  - 683 ReadInt
-  - 691 ReadFloat
-  - 352–376 class RuntimeStats
-  - 449–474 class RunMeta
 
 ## `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs`
 

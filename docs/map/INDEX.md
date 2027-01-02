@@ -9,7 +9,7 @@ Files and lines of `.cs` directly in the folder.
 
 | Folder | Files | Lines |
 |---|---|---|
-| `Assets/Scripts/Core` | 33 | 3452 |
+| `Assets/Scripts/Core` | 33 | 3463 |
 | `Assets/Scripts/Core/Interface` | 1 | 175 |
 | `Assets/Scripts/Core/Lighting` | 4 | 447 |
 | `Assets/Scripts/Core/Menu` | 8 | 1162 |
@@ -23,10 +23,10 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Core/Storage` | 7 | 1058 |
 | `Assets/Scripts/Core/Utilities` | 10 | 1033 |
 | `Assets/Scripts/DialogueSystem` | 2 | 38 |
-| `Assets/Scripts/Editor` | 55 | 11646 |
+| `Assets/Scripts/Editor` | 55 | 11794 |
 | `Assets/Scripts/Editor/Menu` | 7 | 2762 |
-| `Assets/Scripts/EntitySystem` | 10 | 1449 |
-| `Assets/Scripts/EntitySystem/AI` | 20 | 4675 |
+| `Assets/Scripts/EntitySystem` | 11 | 1531 |
+| `Assets/Scripts/EntitySystem/AI` | 20 | 4690 |
 | `Assets/Scripts/EntitySystem/AI/Biosphere` | 20 | 4873 |
 | `Assets/Scripts/EntitySystem/AI/Buildings` | 9 | 899 |
 | `Assets/Scripts/EntitySystem/AI/Caste` | 1 | 39 |
@@ -47,7 +47,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/Nest` | 4 | 556 |
 | `Assets/Scripts/EntitySystem/AI/Perception` | 26 | 6045 |
 | `Assets/Scripts/EntitySystem/AI/Plans` | 3 | 814 |
-| `Assets/Scripts/EntitySystem/AI/Population` | 23 | 4248 |
+| `Assets/Scripts/EntitySystem/AI/Population` | 23 | 4252 |
 | `Assets/Scripts/EntitySystem/AI/Rules` | 31 | 7236 |
 | `Assets/Scripts/EntitySystem/AI/SharedAI` | 27 | 4126 |
 | `Assets/Scripts/EntitySystem/AI/Skills` | 24 | 2824 |
@@ -84,7 +84,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Model/EntitySkills` | 1 | 9 |
 | `Assets/Scripts/Model/InventoryModel` | 11 | 875 |
 | `Assets/Scripts/Model/InventoryModel/IInventory` | 3 | 29 |
-| `Assets/Scripts/ObjectSystem` | 2 | 219 |
+| `Assets/Scripts/ObjectSystem` | 2 | 225 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents` | 3 | 207 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Fire` | 4 | 1379 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather` | 16 | 4119 |
@@ -137,7 +137,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Slot` | 5 | 857 |
 | `Assets/Scripts/UI/View` | 6 | 471 |
 | `Assets/Scripts/UI/Windows` | 2 | 375 |
-| `Assets/Tests/EditMode` | 288 | 66781 |
+| `Assets/Tests/EditMode` | 288 | 66850 |
 | `Assets/Tests/EditMode/Menu` | 1 | 208 |
 | `Assets/Tests/Performance` | 1 | 56 |
 
@@ -354,7 +354,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | CritterStepJob | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterJobs.cs` | 334 |
 | CritterTotals | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterPassJobs.cs` | 233 |
 | CritterWorldView | struct | `Assets/Scripts/EntitySystem/AI/Critters/CritterWorld.cs` | 9 |
-| DayConstants | class | `Assets/Scripts/Core/DayCycle.cs` | 194 |
+| DayConstants | class | `Assets/Scripts/Core/DayCycle.cs` | 205 |
 | DealActor | struct | `Assets/Scripts/EntitySystem/Economy/Deals.cs` | 49 |
 | DealFlags | enum | `Assets/Scripts/EntitySystem/Economy/DealPacket.cs` | 9 |
 | DealRequest | struct | `Assets/Scripts/EntitySystem/Economy/Deals.cs` | 33 |

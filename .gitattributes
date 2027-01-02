@@ -1,3 +1,4 @@
+tools/headless_run.sh text eol=lf
 Assets/Resources/Localization/*.txt whitespace=-blank-at-eol
 
 # Preserve upstream license text byte for byte.

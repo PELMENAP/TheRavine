@@ -8,6 +8,8 @@ import random
 import statistics
 import subprocess
 
+from experiment_runner import bash_command
+
 ROOT = Path(__file__).resolve().parents[1]
 CONTROL = "Assets/Scripts/EntitySystem/AI/SimulationRules.asset"
 BOUNDS = {"digestRateActive": (1.2, 2.4), "warmthDecayPerSecond": (.01, .15),
@@ -144,7 +146,7 @@ def mutate(parent, rng):
 
 def launch(folder, params, seconds, scene):
     overrides = [f"rules.{k}={str(v).lower()}" for k, v in params.items()]
-    cmd = [str(ROOT / "tools/headless_run.sh"), "--out", str(folder.resolve()), "--rules", CONTROL,
+    cmd = [bash_command(), "tools/headless_run.sh", "--out", folder.resolve().as_posix(), "--rules", CONTROL,
            "--ecology", "--no-analyze", "--seconds", str(seconds), "--set", ";".join(overrides)]
     if scene:
         cmd.extend(["--scene", scene])
@@ -204,7 +206,7 @@ def main(argv=None, runner=launch):
         parser.error("positive counts required")
     if len(set(a.holdout)) != len(a.holdout):
         parser.error("duplicate holdout")
-    if a.scene in a.holdout or "Assets/Scenes/TestScene/FreeScene.unity" in a.holdout and not a.scene:
+    if a.scene in a.holdout or "Assets/Scenes/Main_game 1/FirstAct.unity" in a.holdout and not a.scene:
         parser.error("holdouts must be unseen")
     out = a.out.resolve()
     if out == ROOT or (ROOT / "Assets") in (out, *out.parents):

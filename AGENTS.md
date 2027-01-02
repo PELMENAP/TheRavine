@@ -2,7 +2,7 @@
 
 Unity 6.7 (`6000.7.1f1`), C#. Own code: `Assets/Scripts`. Tests: `Assets/Tests/EditMode`. Task prompts follow `docs/PROMPT_TEMPLATE.md`.
 English prompts and instructions. Reply in Russian without introductions or closing phrases.
-
+For experiments follow `docs/EXPERIMENTS.md`. Use `tools/headless_run.sh` offline. Keep runs/ local. Never add a menu, host or player to start a background run.
 ## What to read
 Read relevant maps and local rules. Use `python3 tools/docmap.py sections docs/SECURITY.md` for line ranges. Always read applicable invariants and AI procedures. Expand when unsure.
 

@@ -310,7 +310,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
                 if (ServiceLocator.Services.TryGet(out ObjectSystem objects))
                     StoneWorks.Sweep(_colonies, _map, objects.infoRegistry, in SimulationRules.Frame);
             }
-            if (now >= _nextSoilFeedTime)
+            if (_soilFeed != null && now >= _nextSoilFeedTime)
             {
                 _soilFeed.Update(FoodIndex, _map);
                 _nextSoilFeedTime = now + SimulationRules.Frame.EcologyTickInterval;
@@ -342,6 +342,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         _planner.Flush();
         _motion.Step(agentAudioStride);
         StampAndTreadAgents(SimulationClock.DeltaTime);
+        if (simulationOnly) return;
         if (GraphicsDeviceAvailability.HasDevice) visibility.Update();
         TickSnapshots();
         TickCaravanViews();
@@ -807,6 +808,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
     }
 
     private SimulationSession session;
+    private bool simulationOnly = false;
 
     private void Awake()
     {
@@ -845,7 +847,14 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
             NeuralModelStorage.ClearWorldDirectory();
             TheRavine.Base.WorldEntropy.Reset();
         }
-        visibility = new AgentVisibility(this);
+#if UNITY_EDITOR
+        if (TryGetComponent<TheRavine.EntityControl.ExperimentWorld>(out var experiment))
+        {
+            simulationOnly = true;
+            NeuralModelStorage.SetWorldDirectory(experiment.directory);
+        }
+#endif
+        if (!simulationOnly) visibility = new AgentVisibility(this);
         session.Applied = ResolveRules().CreateLawApplied();
         session.Applied.ApplyWorldFeatures(WorldFeatures());
         SimulationRules.Bind(session.Applied);
@@ -897,12 +906,12 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
             _knowledge = new KnowledgeSystem(_capacity);
             session.Registrations.Register(_knowledge);
         }
-        if (speechAudio && FindAnyObjectByType<SpeechAudioPlayer>() == null)
+        if (!simulationOnly && speechAudio && FindAnyObjectByType<SpeechAudioPlayer>() == null)
         {
             session.Audio = gameObject.AddComponent<SpeechAudioPlayer>();
             session.Audio.Bind(_speech);
         }
-        if (speechLabels && FindAnyObjectByType<SpeechLabelFeed>() == null)
+        if (!simulationOnly && speechLabels && FindAnyObjectByType<SpeechLabelFeed>() == null)
         {
             session.Labels = gameObject.AddComponent<SpeechLabelFeed>();
             session.Labels.Bind(_speech);
@@ -939,7 +948,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         _infection = new InfectionCoordinator((uint)UnityEngine.Random.Range(1, int.MaxValue));
         session.Registrations.Register(_infection.Service);
         _food       = new ColonyFood(_ledger) { CritterObservers = this, Colonies = _colonies };
-        _soilFeed   = new SoilShaderFeed();
+        if (!simulationOnly) _soilFeed = new SoilShaderFeed();
     }
 
     private void InitializePopulation()
@@ -947,6 +956,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         _evolution  = new EvolutionService(_entities, _colonies, (uint)UnityEngine.Random.Range(1, int.MaxValue), _skills);
         _population = new ColonyPopulation(entityPrefab, transform, tuning, maxPopulation, _capacity, spawnRadius,
             _entities, _colonies, _wild, _food, _evolution, _grid, _motion, _instincts, _utility, _thresholds, _skills, _boids, _ledger, _speech, !snapshotStream, _experimentLogs, _noveltyProgress, _helpLog, _knowledge);
+        _population.SimulationOnly = simulationOnly;
         _evolution.Grid = _grid;
         _evolution.Players = _players;
         session.Registrations.Register(_population);
@@ -1275,18 +1285,12 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
             _weather = map.Events.Weather;
             if (_weather != null)
             {
-                _weather.LightningPresented += OnLightningPresented;
+                if (!simulationOnly) _weather.LightningPresented += OnLightningPresented;
                 _weather.ObjectDestroyed += OnWeatherObjectDestroyed;
             }
         }
 
-        ServiceLocator.Services.TryGet(out WindField ambientWind);
-        ServiceLocator.Services.TryGet(out ObjectSystem soundObjects);
-        var probe = new TheRavine.EntityControl.WorldAmbienceProbe(map, soundObjects != null ? soundObjects.infoRegistry : null, _weather, _fire, ambientWind);
-        session.EnvironmentBound = true;
-        AmbientSystem.Instance?.SetEnvironment(probe);
-        MusicSystem.Instance?.SetEnvironment(probe);
-        RippleStampSystem.OnSplash += OnSplash;
+        if (!simulationOnly) BindWorldAudio(map);
 
         if (!TheRavine.Base.WorldAuthority.IsAuthority || !isActiveAndEnabled) return;
         var registry = _checkpointRegistry;
@@ -1489,7 +1493,7 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         _trader?.Tick(_colonies, SimulationClock.TimeD);
         SweepSkills();
         SolveSkills();
-        if (!GraphicsDeviceAvailability.HasDevice) visibility.Update();
+        if (!GraphicsDeviceAvailability.HasDevice) visibility?.Update();
 
         float now = SimulationClock.Time;
         if (now >= _nextGenerationTime)
@@ -2217,6 +2221,17 @@ public partial class EntityManager : MonoBehaviour, ICritterObserverSource
         _entropySave?.Dispose();
         _entropySave = null;
         session.Registrations.Dispose();
+    }
+
+    private void BindWorldAudio(MapGenerator map)
+    {
+        ServiceLocator.Services.TryGet(out WindField ambientWind);
+        ServiceLocator.Services.TryGet(out ObjectSystem soundObjects);
+        var probe = new TheRavine.EntityControl.WorldAmbienceProbe(map, soundObjects != null ? soundObjects.infoRegistry : null, _weather, _fire, ambientWind);
+        session.EnvironmentBound = true;
+        AmbientSystem.Instance?.SetEnvironment(probe);
+        MusicSystem.Instance?.SetEnvironment(probe);
+        RippleStampSystem.OnSplash += OnSplash;
     }
 
     private static void OnSplash(SplashEvent splash)

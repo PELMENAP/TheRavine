@@ -23,11 +23,17 @@ namespace TheRavine.ObjectControl
 
         public void Release(int id, PooledObject obj) => poolManager.Release(id, obj);
 
+#if UNITY_EDITOR
+        public bool SkipViewPools { private get; set; }
+#endif
+
         public UniTask SetUpAsync(CancellationToken token)
         {
             ServiceLocator.Register(this);
-
             infoRegistry.Rebuild();
+#if UNITY_EDITOR
+            if (SkipViewPools) return UniTask.CompletedTask;
+#endif
             poolManager = new PoolManager(transform);
 
             for (int i = 0; i < infoRegistry.Count; i++)

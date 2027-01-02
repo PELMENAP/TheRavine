@@ -108,13 +108,19 @@ namespace TheRavine.EntityControl
             var map     = ServiceLocator.GetService<MapGenerator>();
             var objects = ServiceLocator.GetService<ObjectSystem>();
 
-            map.BindWaterLevel(SimulationRules.Frame.WaterLevel);
-            foodIndex = new ChunkFoodIndex(map, objects.infoRegistry);
+            foodIndex = BindFoodIndex(map, objects);
             snapshotSubscriptions = new SnapshotSubscriptions(map);
             fireSnapshots = new FireSnapshotStream(map, snapshotSubscriptions);
             worldSnapshots = new WorldSnapshotStream(map, snapshotSubscriptions, snapshotMinInterval, snapshotBytesPerFrame);
-            map.BindChunkEcology(foodIndex.CaptureChunk, foodIndex.RestoreLoadedChunk);
-            ServiceLocator.Register(foodIndex);
+        }
+
+        internal static ChunkFoodIndex BindFoodIndex(MapGenerator map, ObjectSystem objects)
+        {
+            map.BindWaterLevel(SimulationRules.Frame.WaterLevel);
+            var index = new ChunkFoodIndex(map, objects.infoRegistry);
+            map.BindChunkEcology(index.CaptureChunk, index.RestoreLoadedChunk);
+            ServiceLocator.Register(index);
+            return index;
         }
 
         public bool TryConsumeProfileIssue() =>

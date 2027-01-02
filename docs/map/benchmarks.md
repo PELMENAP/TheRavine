@@ -11,7 +11,7 @@ Root: `Assets/Scripts/EntitySystem/AI/Debug/`. Assembly: `EntitySystem`. Tests: 
 - `FrameTimingBuildSetup` (`Assets/Scripts/Editor/FrameTimingBuildSetup.cs`): Frame Timing Stats on for development builds only, restored after the build.
 
 ## Benchmarks
-- `tools/bench_run.py` runs `tools/headless_run.sh` per case (`--set`, `--meta`, `--rendered`) and writes the results file; `tools/bench_compare.py` compares two files; `tools/benchlib.py` is shared.
+- `tools/bench_run.py` defaults to [offline runs](../EXPERIMENTS.md). Use `--group rendered` for graphics. `tools/bench_compare.py` compares two files; `tools/benchlib.py` is shared.
 - `HeadlessSimulation` applies `-simSet` to the `EntityManager`, a temporary rules copy and a temporary scenario, and writes `r<replicate>_bench_meta.json` with `-simMeta 1`.
 - Rendered runs: `-benchRenderOut`, `-benchRenderWarmup`, `-benchVisMode`, `-benchVisScenario` are read by `RenderedBenchmark`; reports include `"visibility"` and `ShouldEvaluateHiZ`.
 - `Assets/Tests/Performance/` (`EntitySystem.Tests.Performance`, category `Performance`) records helper timings with `Unity.PerformanceTesting` and asserts none; CI excludes the category.
