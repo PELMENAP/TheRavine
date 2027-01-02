@@ -45,7 +45,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/LSTM` | 2 | 257 |
 | `Assets/Scripts/EntitySystem/AI/Lineage` | 3 | 239 |
 | `Assets/Scripts/EntitySystem/AI/Nest` | 4 | 556 |
-| `Assets/Scripts/EntitySystem/AI/Perception` | 26 | 6045 |
+| `Assets/Scripts/EntitySystem/AI/Perception` | 26 | 6063 |
 | `Assets/Scripts/EntitySystem/AI/Plans` | 3 | 814 |
 | `Assets/Scripts/EntitySystem/AI/Population` | 23 | 4252 |
 | `Assets/Scripts/EntitySystem/AI/Rules` | 31 | 7236 |
@@ -137,7 +137,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Slot` | 5 | 857 |
 | `Assets/Scripts/UI/View` | 6 | 471 |
 | `Assets/Scripts/UI/Windows` | 2 | 375 |
-| `Assets/Tests/EditMode` | 288 | 67125 |
+| `Assets/Tests/EditMode` | 288 | 67307 |
 | `Assets/Tests/EditMode/Menu` | 1 | 208 |
 | `Assets/Tests/Performance` | 1 | 56 |
 

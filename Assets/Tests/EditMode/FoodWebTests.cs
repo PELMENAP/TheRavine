@@ -654,6 +654,188 @@ public class FoodWebTests
         Assert.AreEqual(0.8f, _data.WearOf(primary, 1), 1e-6f);
     }
 
+    [Test]
+    public void SumEnergyScanMatchesSumEnergyWhenFoodSharesCellWithBlocker()
+    {
+        ObjectInfo plant = Make(12);
+        try
+        {
+            Set(plant, "isFood", true);
+            Set(plant, "foodKind", FoodKind.Plant);
+            _catalog.Rebuild();
+            _index = new ChunkFoodIndex(_map, _catalog);
+
+            int sharedIdx = 14 * MapGenerator.TerrainSide + 14;
+            var blocker = new ObjectInstInfo(Vector3.zero, _rock.Id, 1);
+            var food = new ObjectInstInfo(Vector3.zero, plant.Id, 1);
+            Assert.IsTrue(_data.TryAddObject(MapGenerator.BuildOfTerrain(sharedIdx, 0), in blocker));
+            Assert.IsTrue(_data.TryAddObject(MapGenerator.BuildOfTerrain(sharedIdx, 1), in food));
+
+            _index.RestoreLoadedChunk(Key);
+            _index.SumEnergy(out float trackedFood, out float trackedCorpses, out float trackedSoil);
+            _index.SumEnergyScan(out float scannedFood, out float scannedCorpses, out float scannedSoil);
+
+            Assert.Greater(trackedFood, 0f);
+            Assert.AreEqual(trackedFood, scannedFood, 1e-4f);
+            Assert.AreEqual(trackedCorpses, scannedCorpses, 1e-4f);
+            Assert.AreEqual(trackedSoil, scannedSoil, 1e-4f);
+        }
+        finally { UnityEngine.Object.DestroyImmediate(plant); }
+    }
+
+    [Test]
+    public void RemovingOneOfTwoFoodsInSameTerrainCellKeepsSecondVisibleAndBalanced()
+    {
+        ObjectInfo plantA = Make(13);
+        ObjectInfo plantB = Make(14);
+        try
+        {
+            Set(plantA, "isFood", true);
+            Set(plantA, "foodKind", FoodKind.Plant);
+            Set(plantA, "yieldMul", 1f);
+            Set(plantB, "isFood", true);
+            Set(plantB, "foodKind", FoodKind.Plant);
+            Set(plantB, "yieldMul", 2f);
+            _catalog.Rebuild();
+            _index = new ChunkFoodIndex(_map, _catalog);
+
+            int sharedIdx = 15 * MapGenerator.TerrainSide + 15;
+            var first = new ObjectInstInfo(Vector3.zero, plantA.Id, 1);
+            var second = new ObjectInstInfo(Vector3.zero, plantB.Id, 1);
+            Assert.IsTrue(_data.TryAddObject(MapGenerator.BuildOfTerrain(sharedIdx, 0), in first));
+            Assert.IsTrue(_data.TryAddObject(MapGenerator.BuildOfTerrain(sharedIdx, 1), in second));
+
+            _index.RestoreLoadedChunk(Key);
+            Assert.AreEqual(1, _index.FoodCount);
+            long cell = Position2Int.Pack(15, 15);
+
+            Assert.IsTrue(_index.TryClaim(cell, null, 0d, out FoodClaim claimA));
+            Assert.Greater(claimA.Energy, 0f);
+            Assert.AreEqual(1, _index.FoodCount);
+            Assert.IsTrue(_index.TryGetKind(cell, out FoodKind kind, out _));
+            Assert.AreEqual(FoodKind.Plant, kind);
+
+            _index.SumEnergy(out float trackedFood, out _, out _);
+            _index.SumEnergyScan(out float scannedFood, out _, out _);
+            Assert.Greater(trackedFood, 0f);
+            Assert.AreEqual(trackedFood, scannedFood, 1e-4f);
+
+            Assert.IsTrue(_index.TryClaim(cell, null, 0d, out FoodClaim claimB));
+            Assert.Greater(claimB.Energy, claimA.Energy);
+            Assert.AreEqual(0, _index.FoodCount);
+            _index.SumEnergy(out float emptyFood, out _, out _);
+            Assert.AreEqual(0f, emptyFood, 1e-5f);
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(plantA);
+            UnityEngine.Object.DestroyImmediate(plantB);
+        }
+    }
+
+    [Test]
+    public void LargeFoodSecondaryCellIsIgnoredOnLookupAndRemoval()
+    {
+        ObjectInfo plant = Make(15);
+        try
+        {
+            Set(plant, "isFood", true);
+            Set(plant, "foodKind", FoodKind.Plant);
+            _catalog.Rebuild();
+            _index = new ChunkFoodIndex(_map, _catalog);
+
+            int primaryIdx = 14 * MapGenerator.TerrainSide + 14;
+            int neighborIdx = 14 * MapGenerator.TerrainSide + 15;
+            int primaryBuild = MapGenerator.BuildAnchorOf(primaryIdx);
+            int secondaryBuild = MapGenerator.BuildOfTerrain(neighborIdx, 0);
+            int neighborOwnBuild = MapGenerator.BuildOfTerrain(neighborIdx, 1);
+
+            var wide = new ObjectInstInfo(Vector3.zero, plant.Id, 1);
+            Span<int> secondary = stackalloc int[1] { secondaryBuild };
+            Assert.IsTrue(_data.TryAddObject(primaryBuild, in wide, secondary));
+
+            var own = new ObjectInstInfo(Vector3.zero, plant.Id, 1);
+            Assert.IsTrue(_data.TryAddObject(neighborOwnBuild, in own));
+
+            _index.RestoreLoadedChunk(Key);
+            Assert.AreEqual(2, _index.FoodCount);
+
+            long primaryCell = Position2Int.Pack(14, 14);
+            long neighborCell = Position2Int.Pack(15, 14);
+            Assert.IsTrue(_index.TryClaim(neighborCell, null, 0d, out _));
+            Assert.IsTrue(_data.TryGetObject(primaryBuild, out _));
+            Assert.IsFalse(_data.TryGetObject(neighborOwnBuild, out _));
+            Assert.AreEqual(1, _index.FoodCount);
+            Assert.IsTrue(_index.TryGetKind(primaryCell, out _, out _));
+            Assert.IsFalse(_index.TryGetKind(neighborCell, out _, out _));
+            Assert.IsFalse(_index.TryClaim(neighborCell, null, 0d, out _));
+            Assert.IsTrue(_data.TryGetObject(primaryBuild, out _));
+        }
+        finally { UnityEngine.Object.DestroyImmediate(plant); }
+    }
+
+    [Test]
+    public void BiteMeatLeftoverRecordsSoilReturnAndSpoilInStreamFlows()
+    {
+        typeof(SimulationRules).GetField("soilReturnFraction", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(_rules, 0.25f);
+        SimulationRules.Bind(_rules);
+        ref readonly var r = ref SimulationRules.Frame;
+        float leftover = r.CorpseMinEnergy * 0.5f;
+        ViralPayload empty = default;
+        Assert.IsTrue(_index.TryAddCorpse(At(CellX, CellZ), r.CorpseBiteEnergy + leftover, ref empty, false));
+        long cell = _index.LastCorpseCell;
+        ComputeFertility();
+
+        Assert.IsTrue(_index.TryClaim(cell, null, 0d, out FoodClaim claim));
+        Assert.AreEqual(r.CorpseBiteEnergy, claim.Energy, 1e-4f);
+
+        _index.TakeStreamFlows(ref _ledger.Flows);
+        Assert.AreEqual(leftover * 0.25f, _ledger.Flows.SoilReturn, 1e-4f);
+        Assert.AreEqual(leftover * 0.75f, _ledger.Flows.CorpseSpoil, 1e-4f);
+    }
+
+    [Test]
+    public void TickMeatCountsSpoiledWhenCorpseObjectDisappearsBeforeSpoil()
+    {
+        typeof(SimulationRules).GetField("soilReturnFraction", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(_rules, 0.25f);
+        SimulationRules.Bind(_rules);
+        ref readonly var r = ref SimulationRules.Frame;
+        float before = r.CorpseMinEnergy + 0.5f;
+        ViralPayload empty = default;
+        Assert.IsTrue(_index.TryAddCorpse(At(CellX, CellZ), before, ref empty, false));
+        long cell = _index.LastCorpseCell;
+        ComputeFertility();
+
+        int idx = Position2Int.GetY(cell) * MapGenerator.TerrainSide + Position2Int.GetX(cell);
+        Assert.IsTrue(_data.RemoveTerrainCellObject(idx));
+
+        float soilStored = 0f;
+        float spoiled = _index.TickEcologyGlobal(math.max(r.CorpseSpoilTau, 1f) * 20f, 0d, ref soilStored);
+
+        Assert.AreEqual(before * 0.25f, soilStored, 1e-4f);
+        Assert.AreEqual(before * 0.75f, spoiled, 1e-4f);
+    }
+
+    [Test]
+    public void RaiseFertilityMarksChunkEcologyDirty()
+    {
+        ComputeFertility();
+        _data.EcologyDirty = false;
+        Assert.IsTrue(_index.RaiseFertility(Key, 0.1f, 10f));
+        Assert.IsTrue(_data.EcologyDirty);
+    }
+
+    [Test]
+    public void TryAddFruitRejectsNonFoodAndNonPlantOverrides()
+    {
+        int idx = 16 * MapGenerator.TerrainSide + 16;
+        Assert.IsFalse(_index.TryAddFruit(Key, idx, 0, 16, out _, default, 0, 0, false, 0f, _rock));
+        Assert.IsFalse(_index.TryAddFruit(Key, idx, 0, 16, out _, default, 0, 0, false, 0f, _meat));
+        Assert.AreEqual(0, _index.FoodCount);
+        Assert.AreEqual(0, _index.FruitCount);
+        Assert.IsFalse(_data.TerrainCellOccupied(idx));
+    }
+
 #if UNITY_EDITOR
     [Test]
     public void LongDictionaryRejectsMutationDuringEnumeration()

@@ -85,16 +85,20 @@ public sealed partial class ChunkFoodIndex : ISeedSite
     private readonly LongDictionary<FoodChunk> _chunks = new(64);
     private readonly LongDictionary<float> _meat = new(32);
     private double _foodIn, _foodOut, _soilIn, _soilOut, _meatIn, _meatOut;
+    private double _corpseSpoil, _corpseSoilReturn;
 
     public void TakeStreamFlows(ref EnergyFlows flows)
     {
-        flows.FoodImport += (float)_foodIn;
-        flows.FoodExport += (float)_foodOut;
-        flows.SoilImport += (float)_soilIn;
-        flows.SoilExport += (float)_soilOut;
-        flows.MeatImport += (float)_meatIn;
-        flows.MeatExport += (float)_meatOut;
+        flows.FoodImport  += (float)_foodIn;
+        flows.FoodExport  += (float)_foodOut;
+        flows.SoilImport  += (float)_soilIn;
+        flows.SoilExport  += (float)_soilOut;
+        flows.MeatImport  += (float)_meatIn;
+        flows.MeatExport  += (float)_meatOut;
+        flows.CorpseSpoil += (float)_corpseSpoil;
+        flows.SoilReturn  += (float)_corpseSoilReturn;
         _foodIn = _foodOut = _soilIn = _soilOut = _meatIn = _meatOut = 0d;
+        _corpseSpoil = _corpseSoilReturn = 0d;
     }
 
     private double _foodTotal;
@@ -795,7 +799,7 @@ public sealed partial class ChunkFoodIndex : ISeedSite
         for (int s = 0; s < MapGenerator.BuildPerTerrain; s++)
         {
             buildIdx = MapGenerator.BuildOfTerrain(terrainIdx, s);
-            if (!cd.TryGetObject(buildIdx, out ObjectInstInfo info)) continue;
+            if (!cd.TryGetObject(buildIdx, out ObjectInstInfo info) || info.PrimaryIdx != buildIdx) continue;
             food = FoodInfoOf(info.PrefabID);
             if (food != null) return true;
         }
@@ -931,7 +935,9 @@ public sealed partial class ChunkFoodIndex : ISeedSite
         if (bite.Remaining > 0f)
         {
             float2 at = CellCenter(cell);
-            ReturnToSoil(at.x, at.y, bite.Remaining);
+            float stored = ReturnToSoil(at.x, at.y, bite.Remaining);
+            _corpseSoilReturn += stored;
+            _corpseSpoil      += bite.Remaining - stored;
         }
         return true;
     }
@@ -961,10 +967,8 @@ public sealed partial class ChunkFoodIndex : ISeedSite
         CountPlant(fc, prefabId, -1);
         _map.Commands?.TouchTerrainCell(cell);
 
-        fc.Rows[lz]     &= ~(1UL << lx);
         fc.Infected[lz] &= ~(1UL << lx);
         fc.Maturity[idx] = 0;
-        fc.Count--;
         fc.BuiltFoodRevision = cd.FoodRevision;
         fc.Depletion = math.min(1f, fc.Depletion + SimulationRules.Frame.PastureDepletionPerEat);
         cd.EcologyDirty = true;
@@ -976,7 +980,18 @@ public sealed partial class ChunkFoodIndex : ISeedSite
         DropFruit(cell);
         if (!infected) DropPayload(cell);
 
-        FoodCount--;
+        if (TryFindFoodObject(cd, idx, out ObjectInfo remaining, out _))
+        {
+            fc.Rows[lz] |= 1UL << lx;
+            CountPlant(fc, remaining.Id, 1);
+            if (remaining.FoodKind != FoodKind.Meat) AddFood(fc, NutritionOf(fc, idx, remaining));
+        }
+        else
+        {
+            fc.Rows[lz] &= ~(1UL << lx);
+            fc.Count--;
+            FoodCount--;
+        }
         return true;
     }
 
@@ -1600,6 +1615,7 @@ public sealed partial class ChunkFoodIndex : ISeedSite
         if (_map == null || FoodCount >= maxFood) return false;
 
         ObjectInfo placed = overrideObject != null ? overrideObject : FoodByKind(FoodKind.Plant);
+        if (placed == null || !placed.IsFood || placed.FoodKind != FoodKind.Plant) return false;
         int cx = (Position2Int.GetX(chunkKey) << ChunkShift) + (localIdx & ChunkMask);
         int cz = (Position2Int.GetY(chunkKey) << ChunkShift) + localIdx / Size;
 
@@ -1663,7 +1679,11 @@ public sealed partial class ChunkFoodIndex : ISeedSite
         if (!(bonus > 0f)) return true;
         float cap = math.max(ceiling, fc.Fertility);
         float next = math.min(fc.Fertility + bonus, cap);
-        if (next > fc.Fertility) fc.Fertility = next;
+        if (next > fc.Fertility)
+        {
+            fc.Fertility = next;
+            if (fc.Source != null) fc.Source.EcologyDirty = true;
+        }
         return true;
     }
 
@@ -1859,10 +1879,7 @@ public sealed partial class ChunkFoodIndex : ISeedSite
                     int lx = math.tzcnt(row);
                     row &= row - 1UL;
                     int idx = lz * Size + lx;
-                    if (!cd.TryGetTerrainCellObject(idx, out ObjectInstInfo info)) continue;
-
-                    ObjectInfo food = FoodInfoOf(info.PrefabID);
-                    if (food == null || food.FoodKind == FoodKind.Meat) continue;
+                    if (!TryFood(cd, idx, out ObjectInfo food) || food.FoodKind == FoodKind.Meat) continue;
                     foodEnergy += NutritionOf(fc, idx, food);
                 }
             }
@@ -1975,7 +1992,8 @@ public sealed partial class ChunkFoodIndex : ISeedSite
             }
 
             float stored = SpoilToSoil(cell, before, ref soilStored);
-            if (RemoveMeat(cell)) spoiled += before - stored;
+            spoiled += before - stored;
+            RemoveMeat(cell);
             RemoveSpoiledCorpse(cell);
         }
         return spoiled;

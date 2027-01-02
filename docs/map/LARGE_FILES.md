@@ -8,7 +8,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 |---|---|
 | `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 2449 |
 | `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 2334 |
-| `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 2030 |
+| `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 2048 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/FarObjectRenderer.cs` | 1792 |
 | `Assets/Tests/EditMode/ItemDescriberTests.cs` | 1556 |
 | `Assets/Tests/EditMode/PopulationCheckpointTests.cs` | 1208 |
@@ -22,6 +22,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs` | 901 |
 | `Assets/Scripts/UI/Inventory/UIInventory.cs` | 879 |
 | `Assets/Scripts/EntitySystem/Virology/VirologyComponent.cs` | 859 |
+| `Assets/Tests/EditMode/FoodWebTests.cs` | 852 |
 | `Assets/Scripts/Editor/HeadlessSimulation.cs` | 846 |
 | `Assets/Scripts/EntitySystem/Job/MotionSystem.cs` | 807 |
 | `Assets/Tests/EditMode/BiosphereBatchTests.cs` | 804 |
@@ -44,7 +45,6 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs` | 695 |
 | `Assets/Tests/EditMode/RiveInterpreterSecurityTests.cs` | 691 |
 | `Assets/Scripts/EntitySystem/Economy/WorldEconomy.cs` | 671 |
-| `Assets/Tests/EditMode/FoodWebTests.cs` | 670 |
 | `Assets/Tests/EditMode/SoilGroundTests.cs` | 660 |
 | `Assets/Tests/EditMode/SparseSchedulingTests.cs` | 656 |
 | `Assets/Tests/EditMode/SkillGraphTests.cs` | 652 |
@@ -303,136 +303,136 @@ Line numbers are those of the last generation; after local edits treat them as a
 - 41–66 struct CorpseBite
   - 48 CorpseBite
   - 56 Plan
-- 68–2030 class ChunkFoodIndex
-  - 89 TakeStreamFlows
-  - 118 ChunkFoodIndex
-  - 127 FoodByKind
-  - 133 BuildFoodTable
-  - 160 PlantSpecies
-  - 162 PlantsIn
-  - 165 BiomassAt
-  - 174 CountPlants
-  - 181 CountPlant
-  - 188 IsSettlementFood
-  - 189 IsSettlementFuel
-  - 191 FoodInfoOf
-  - 258 RentChunk
-  - 264 ReturnChunk
-  - 293 CellCenter
-  - 297 CellOf
-  - 300 ReturnToSoil
-  - 313 ReturnToSoilLocal
-  - 336 Tread
-  - 345 TreadMoving
-  - 360 TreadCell
-  - 366 TreadBatch
-  - 388 ReturnToSoilBatch
-  - 415 HumusAt
-  - 421 GroundSpeedAt
-  - 427 GroundSpeed
-  - 429 CopyChunkKeys
-  - 434 Resolve
-  - 543 RestoreLoadedChunk
-  - 545 CaptureChunk
-  - 578 RestoreChunk
-  - 617 MarkEcology
-  - 623 DropFruit
-  - 629 ReleaseCell
-  - 640 ReleaseChunkState
-  - 665 PruneUnloaded
-  - 690 EnsureKeyBuffer
-  - 697 TryFindNearestFood
-  - 780 TryLocate
-  - 793 TryFindFoodObject
-  - 808 TryGetKind
-  - 819 YieldOfThing
-  - 821 TryGetTraits
-  - 831 NutritionOf
-  - 837 Nutrition
-  - 845 CancelMeal
-  - 851 TryClaim
-  - 906 BiteMeat
-  - 939 TryTakePayload
-  - 946 DropPayload
-  - 951 RemoveAt
-  - 984 TryStand
-  - 1002 AddAt
-  - 1005 AddAt
-  - 1023 InfectNearby
-  - 1061 TryAddCorpse
-  - 1103 TryLeaveObject
-  - 1144 SetFoodZones
-  - 1160 TickEcologyFrame
-  - 1169 TickEcology
-  - 1192 TickEcologySlice
-  - 1242 SliceLimit
-  - 1249 EcologyTimeOf
-  - 1251 RefreshEcologyKeys
-  - 1261 TickChunkEcology
-  - 1310 PlantCapacity
-  - 1313 HasPlantRoom
-  - 1319 GrowPlants
-  - 1352 Moisten
-  - 1355 RainGrowth
-  - 1359 PickSoilCell
-  - 1368 Sprout
-  - 1380 PickPlant
-  - 1397 TickEcologyGlobal
-  - 1408 FillLandMask
-  - 1411 FillLandMask
-  - 1435 FillFoodBlocks
-  - 1449 FillReachRows
-  - 1468 BitsPerByte
-  - 1475 CopyFruitCells
-  - 1484 TryEatNear
-  - 1520 NoFoodAround
-  - 1529 TryEatCarrion
-  - 1556 NoteEaten
-  - 1563 TryTakeEatenPayload
-  - 1571 TryPlantSeed
-  - 1574 ReturnSeedToSoil
-  - 1576 FreeOrigin
-  - 1578 ToxinOf
-  - 1580 DrawSoil
-  - 1589 ChunkCenter
-  - 1593 TryAddFruit
-  - 1596 TryAddFruit
-  - 1643 TryGetMoisture
-  - 1654 DryMoisture
-  - 1660 RaiseFertility
-  - 1670 TryGetSoil
-  - 1685 TryGetGround
-  - 1698 TryMeanFertility
-  - 1712 TryMeanWetness
-  - 1722 NestScarcity
-  - 1745 RefreshSoil
-  - 1753 ComputeAltitude
-  - 1760 ComputeFertility
-  - 1769 SpoilToSoil
-  - 1777 WiltPlants
-  - 1809 AgeFood
-  - 1833 SumEnergy
-  - 1840 SumEnergyScan
-  - 1874 SetMeat
-  - 1881 RemoveMeat
-  - 1889 AddFood
-  - 1895 AddSoil
-  - 1911 AddSoilAt
-  - 1919 Commit
-  - 1930 TryFood
-  - 1933 ScanFood
-  - 1950 TickMeat
-  - 1984 RemoveSpoiledCorpse
-  - 1992 MarkUnreachable
-  - 1994 ExpireUnreachable
-  - 2005 FindClaim
-  - 2012 AddClaim
-  - 2018 RemoveClaimAt
-  - 2025 ExpireClaims
-  - 197–253 class FoodChunk
-    - 224 Reset
-    - 248 ClearSeeds
-  - 274–279 struct LargeClaim
+- 68–2048 class ChunkFoodIndex
+  - 90 TakeStreamFlows
+  - 122 ChunkFoodIndex
+  - 131 FoodByKind
+  - 137 BuildFoodTable
+  - 164 PlantSpecies
+  - 166 PlantsIn
+  - 169 BiomassAt
+  - 178 CountPlants
+  - 185 CountPlant
+  - 192 IsSettlementFood
+  - 193 IsSettlementFuel
+  - 195 FoodInfoOf
+  - 262 RentChunk
+  - 268 ReturnChunk
+  - 297 CellCenter
+  - 301 CellOf
+  - 304 ReturnToSoil
+  - 317 ReturnToSoilLocal
+  - 340 Tread
+  - 349 TreadMoving
+  - 364 TreadCell
+  - 370 TreadBatch
+  - 392 ReturnToSoilBatch
+  - 419 HumusAt
+  - 425 GroundSpeedAt
+  - 431 GroundSpeed
+  - 433 CopyChunkKeys
+  - 438 Resolve
+  - 547 RestoreLoadedChunk
+  - 549 CaptureChunk
+  - 582 RestoreChunk
+  - 621 MarkEcology
+  - 627 DropFruit
+  - 633 ReleaseCell
+  - 644 ReleaseChunkState
+  - 669 PruneUnloaded
+  - 694 EnsureKeyBuffer
+  - 701 TryFindNearestFood
+  - 784 TryLocate
+  - 797 TryFindFoodObject
+  - 812 TryGetKind
+  - 823 YieldOfThing
+  - 825 TryGetTraits
+  - 835 NutritionOf
+  - 841 Nutrition
+  - 849 CancelMeal
+  - 855 TryClaim
+  - 910 BiteMeat
+  - 945 TryTakePayload
+  - 952 DropPayload
+  - 957 RemoveAt
+  - 999 TryStand
+  - 1017 AddAt
+  - 1020 AddAt
+  - 1038 InfectNearby
+  - 1076 TryAddCorpse
+  - 1118 TryLeaveObject
+  - 1159 SetFoodZones
+  - 1175 TickEcologyFrame
+  - 1184 TickEcology
+  - 1207 TickEcologySlice
+  - 1257 SliceLimit
+  - 1264 EcologyTimeOf
+  - 1266 RefreshEcologyKeys
+  - 1276 TickChunkEcology
+  - 1325 PlantCapacity
+  - 1328 HasPlantRoom
+  - 1334 GrowPlants
+  - 1367 Moisten
+  - 1370 RainGrowth
+  - 1374 PickSoilCell
+  - 1383 Sprout
+  - 1395 PickPlant
+  - 1412 TickEcologyGlobal
+  - 1423 FillLandMask
+  - 1426 FillLandMask
+  - 1450 FillFoodBlocks
+  - 1464 FillReachRows
+  - 1483 BitsPerByte
+  - 1490 CopyFruitCells
+  - 1499 TryEatNear
+  - 1535 NoFoodAround
+  - 1544 TryEatCarrion
+  - 1571 NoteEaten
+  - 1578 TryTakeEatenPayload
+  - 1586 TryPlantSeed
+  - 1589 ReturnSeedToSoil
+  - 1591 FreeOrigin
+  - 1593 ToxinOf
+  - 1595 DrawSoil
+  - 1604 ChunkCenter
+  - 1608 TryAddFruit
+  - 1611 TryAddFruit
+  - 1659 TryGetMoisture
+  - 1670 DryMoisture
+  - 1676 RaiseFertility
+  - 1690 TryGetSoil
+  - 1705 TryGetGround
+  - 1718 TryMeanFertility
+  - 1732 TryMeanWetness
+  - 1742 NestScarcity
+  - 1765 RefreshSoil
+  - 1773 ComputeAltitude
+  - 1780 ComputeFertility
+  - 1789 SpoilToSoil
+  - 1797 WiltPlants
+  - 1829 AgeFood
+  - 1853 SumEnergy
+  - 1860 SumEnergyScan
+  - 1891 SetMeat
+  - 1898 RemoveMeat
+  - 1906 AddFood
+  - 1912 AddSoil
+  - 1928 AddSoilAt
+  - 1936 Commit
+  - 1947 TryFood
+  - 1950 ScanFood
+  - 1967 TickMeat
+  - 2002 RemoveSpoiledCorpse
+  - 2010 MarkUnreachable
+  - 2012 ExpireUnreachable
+  - 2023 FindClaim
+  - 2030 AddClaim
+  - 2036 RemoveClaimAt
+  - 2043 ExpireClaims
+  - 201–257 class FoodChunk
+    - 228 Reset
+    - 252 ClearSeeds
+  - 278–283 struct LargeClaim
 
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/FarObjectRenderer.cs`
 
@@ -1191,6 +1191,56 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 837 Restrict
   - 838 LineageOf
   - 851 Dispose
+
+## `Assets/Tests/EditMode/FoodWebTests.cs`
+
+- 15–852 class FoodWebTests
+  - 34 SetUp
+  - 68 TearDown
+  - 84 Make
+  - 92 Set
+  - 95 MakeChunk
+  - 104 Place
+  - 113 Stands
+  - 115 At
+  - 117 Species
+  - 127 AddEater
+  - 138 Step
+  - 144 Sample
+  - 150 AWoodBitePaysEnergyAndWearsTheTree
+  - 163 BitesToRemove
+  - 178 EnoughBitesRemoveATreeAndDeadWoodGoesFaster
+  - 192 AWoundPaysLessAndHealsWithTime
+  - 218 AddTreeSpecies
+  - 231 AForestEatenToTheLastTreeReturnsFromItsSeedsInWetSoil
+  - 264 WearLeavesWithTheObject
+  - 274 ACritterWithoutTheGeneNeverBitesWood
+  - 284 TheLedgerHoldsWhileBeetlesEatATree
+  - 302 Holds
+  - 312 TheEaterFilterMatchesACellByCellSearch
+  - 410 Fertility
+  - 416 ComputeFertility
+  - 421 AStoneBiteCostsEnergyAndRaisesFertilityUpToTheCeiling
+  - 441 AStoneBiteUsesCachedSizeAfterCatalogIsCleared
+  - 453 TheFertilityOfGroundStoneSurvivesUnload
+  - 475 AControllerOfTheOldLayoutKeepsItsWeights
+  - 491 MissingSpeciesAreAppendedOnce
+  - 505 AnUnknownSpeciesListIsRefused
+  - 521 ElevatedFoodIsIgnoredAndSubCellFoodIsLocatedAndRemoved
+  - 558 BittenInfectedCorpseDoesNotReinfectAfterReload
+  - 588 BiteMeatReturnsSubMinimumLeftoverToSoil
+  - 607 LargeFoodWithDestroyedPartnerGivesFullEnergy
+  - 637 ChunkDataWearIsScopedByLevel
+  - 657 SumEnergyScanMatchesSumEnergyWhenFoodSharesCellWithBlocker
+  - 686 RemovingOneOfTwoFoodsInSameTerrainCellKeepsSecondVisibleAndBalanced
+  - 736 LargeFoodSecondaryCellIsIgnoredOnLookupAndRemoval
+  - 777 BiteMeatLeftoverRecordsSoilReturnAndSpoilInStreamFlows
+  - 797 TickMeatCountsSpoiledWhenCorpseObjectDisappearsBeforeSpoil
+  - 819 RaiseFertilityMarksChunkEcologyDirty
+  - 828 TryAddFruitRejectsNonFoodAndNonPlantOverrides
+  - 840 LongDictionaryRejectsMutationDuringEnumeration
+  - 516–519 class DestroyableReceiver
+    - 518 ReceiveFood
 
 ## `Assets/Scripts/Editor/HeadlessSimulation.cs`
 
@@ -2094,49 +2144,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 622 ValidWallets
   - 631 MoveAll
   - 637 Valid
-
-## `Assets/Tests/EditMode/FoodWebTests.cs`
-
-- 15–670 class FoodWebTests
-  - 34 SetUp
-  - 68 TearDown
-  - 84 Make
-  - 92 Set
-  - 95 MakeChunk
-  - 104 Place
-  - 113 Stands
-  - 115 At
-  - 117 Species
-  - 127 AddEater
-  - 138 Step
-  - 144 Sample
-  - 150 AWoodBitePaysEnergyAndWearsTheTree
-  - 163 BitesToRemove
-  - 178 EnoughBitesRemoveATreeAndDeadWoodGoesFaster
-  - 192 AWoundPaysLessAndHealsWithTime
-  - 218 AddTreeSpecies
-  - 231 AForestEatenToTheLastTreeReturnsFromItsSeedsInWetSoil
-  - 264 WearLeavesWithTheObject
-  - 274 ACritterWithoutTheGeneNeverBitesWood
-  - 284 TheLedgerHoldsWhileBeetlesEatATree
-  - 302 Holds
-  - 312 TheEaterFilterMatchesACellByCellSearch
-  - 410 Fertility
-  - 416 ComputeFertility
-  - 421 AStoneBiteCostsEnergyAndRaisesFertilityUpToTheCeiling
-  - 441 AStoneBiteUsesCachedSizeAfterCatalogIsCleared
-  - 453 TheFertilityOfGroundStoneSurvivesUnload
-  - 475 AControllerOfTheOldLayoutKeepsItsWeights
-  - 491 MissingSpeciesAreAppendedOnce
-  - 505 AnUnknownSpeciesListIsRefused
-  - 521 ElevatedFoodIsIgnoredAndSubCellFoodIsLocatedAndRemoved
-  - 558 BittenInfectedCorpseDoesNotReinfectAfterReload
-  - 588 BiteMeatReturnsSubMinimumLeftoverToSoil
-  - 607 LargeFoodWithDestroyedPartnerGivesFullEnergy
-  - 637 ChunkDataWearIsScopedByLevel
-  - 658 LongDictionaryRejectsMutationDuringEnumeration
-  - 516–519 class DestroyableReceiver
-    - 518 ReceiveFood
 
 ## `Assets/Tests/EditMode/SoilGroundTests.cs`
 
