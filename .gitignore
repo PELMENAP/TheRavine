@@ -62,3 +62,5 @@ __pycache__/
 
 # Local simulation outputs
 /runs/
+/Assets/_HeadlessTemp/
+/Assets/_HeadlessTemp.meta
