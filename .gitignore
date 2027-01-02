@@ -59,3 +59,6 @@ __pycache__/
 # Editor backup files
 *~
 /[Uu]ser[Ss]ettings/
+
+# Local simulation outputs
+/runs/
