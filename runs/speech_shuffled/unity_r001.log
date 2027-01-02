@@ -1,0 +1,1059 @@
+VBCSCompilerPreWarmer: watching VBCSCompiler (PID 23488)
+VBCSCompilerPreWarmer: pre-warm launched (dotnet PID 57584)
+VBCSCompiler prewarm took 33.43 ms
+[Licensing::Module] Trying to connect to existing licensing client channel...
+Built from '6000.7/respin/6000.7.1f1-618ebe43abe6' branch; Version is '6000.7.1f1 (d6f3d73be958) revision 14087127'; Using compiler version '195136248'; Build Type 'Release'
+OS: 'Windows 11  (10.0.26300) Professional' Language: 'ru' Physical Memory: 32060 MB
+BatchMode: 1, IsHumanControllingUs: 0, StartBugReporterOnCrash: 0, Is64bit: 1
+System  architecture: x64
+[Licensing::IpcConnector] Successfully connected to: "LicenseClient-Alaypetro" at "2027-01-01T22:18:37.0806441Z"
+Process architecture: x64
+Date: 2027-01-01T22:18:37Z
+[Licensing::Client] Code 10 while verifying Licensing Client signature (process Id: 35492, path: "C:/Program Files/Unity/Hub/Editor/6000.7.1f1/Editor/Data/Resources/Licensing/Client/Unity.Licensing.Client.exe")
+[Licensing::Module] LicensingClient has failed validation; ignoring
+[Licensing::Client] Handshaking with LicensingClient:
+  Version:                 1.19.0+4cc3dda
+  Session Id:              c143d2b921fe4fad94e31fb2338cdce8
+  Correlation Id:          b15a72cf00f66407a3209845038beb4a
+  External correlation Id: 2817297198624977758
+  Machine Id:              Lkbwrj2h31dHRuDlH5/Zmr4gE2w=
+[Licensing::Module] Successfully connected to LicensingClient on channel: "LicenseClient-Alaypetro" (connect: 0.00s, validation: 0.00s, handshake: 0.11s)
+[Licensing::IpcConnector] Successfully connected to: "LicenseClient-Alaypetro-notifications" at "2027-01-01T22:18:37.1910256Z"
+[Licensing::Module] Error: Access token is unavailable; failed to update
+[Licensing::Client] Successfully resolved entitlement details
+[Licensing::Module] License group:
+  Id: 10170710954021-UnityPersXXXX
+  Product: Unity Personal
+  Type: Assigned
+  Expiration: Unlimited
+[Licensing::Client] Successfully updated license, isAsync: True, time: 0.00
+[Licensing::Client] Successfully resolved entitlement details
+[Licensing::Module] Licensing Background thread has ended after 0.12s
+
+COMMAND LINE ARGUMENTS:
+C:\Program Files\Unity\Hub\Editor\6000.7.1f1\Editor\Unity.exe
+-batchmode
+-nographics
+-projectPath
+D:/unity/SpeechBatch_270102
+-logFile
+D:/unity/TheRavine/runs/speech_shuffled/unity_r001.log
+-executeMethod
+HeadlessSimulation.Run
+-simOut
+D:/unity/TheRavine/runs/speech_shuffled
+-simReplicates
+1
+-simFirstReplicate
+1
+-simSet
+manager.useSavedBrain=false;scenario.colonyCount=2;scenario.foundersPerColony=10;rules.armKnowledgeBlindFraction=0;debug.behaviourDescriptorsEnabled=true;rules.armSpeechShuffledFraction=1
+-simMeta
+1
+-simSeconds
+1800
+-simScene
+Assets/Scenes/Main_game 1/FirstAct.unity
+Successfully changed project path to: D:/unity/SpeechBatch_270102
+D:/unity/SpeechBatch_270102
+[UnityMemory] Configuration Parameters - Can be set up in boot.config
+    "memorysetup-temp-allocator-size-gi-baking-worker=262144"
+    "memorysetup-temp-allocator-size-gi-baking-worker=262144"
+    "memorysetup-temp-allocator-size-gi-baking-worker=262144"
+    "memorysetup-temp-allocator-size-gi-baking-worker=262144"
+    "memorysetup-temp-allocator-size-gi-baking-worker=262144"
+    "memorysetup-temp-allocator-size-nav-mesh-worker=65536"
+    "memorysetup-temp-allocator-size-audio-worker=65536"
+    "memorysetup-temp-allocator-size-cloud-worker=32768"
+    "memorysetup-temp-allocator-size-gfx=262144"
+    "memorysetup-remapper-allocator-initial-capacity=32768"
+    "memorysetup-temp-allocator-size-preload-manager=33554432"
+    "memorysetup-entities-archetype-allocator-budget=16777216"
+    "memorysetup-entities-query-allocator-budget=16777216"
+    "memorysetup-allocator-temp-initial-block-size-main=262144"
+    "memorysetup-allocator-temp-initial-block-size-worker=262144"
+    "memorysetup-temp-allocator-size-job-worker=262144"
+    "memorysetup-temp-allocator-size-background-worker=32768"
+    "memorysetup-bucket-allocator-granularity=16"
+    "memorysetup-bucket-allocator-bucket-count=8"
+    "memorysetup-bucket-allocator-block-size=33554432"
+    "memorysetup-bucket-allocator-block-count=8"
+    "memorysetup-main-allocator-block-size=16777216"
+    "memorysetup-thread-allocator-block-size=16777216"
+    "memorysetup-main-allocator-mimalloc-enabled=1"
+    "memorysetup-gfx-main-allocator-block-size=16777216"
+    "memorysetup-gfx-thread-allocator-block-size=16777216"
+    "memorysetup-cache-allocator-block-size=4194304"
+    "memorysetup-typetree-allocator-block-size=2097152"
+    "memorysetup-profiler-bucket-allocator-granularity=16"
+    "memorysetup-profiler-bucket-allocator-bucket-count=8"
+    "memorysetup-profiler-bucket-allocator-block-size=33554432"
+    "memorysetup-profiler-bucket-allocator-block-count=8"
+    "memorysetup-profiler-allocator-block-size=16777216"
+    "memorysetup-profiler-editor-allocator-block-size=1048576"
+    "memorysetup-temp-allocator-size-main=16777216"
+    "memorysetup-job-temp-allocator-block-size=2097152"
+    "memorysetup-job-temp-allocator-block-size-background=1048576"
+    "memorysetup-job-temp-allocator-reduction-small-platforms=262144"
+Logging is directed to a specific file, skipping project log.
+Player connection [34740]  Target information:
+
+Player connection [34740]  * "[IP] 172.25.208.1 [Port] 55504 [Flags] 2 [Guid] 2559354182 [EditorId] 2559354182 [Version] 1048832 [Id] WindowsEditor(7,LIVE) [Debug] 1 [PackageName] WindowsEditor [ProjectName] Editor" 
+
+Player connection [34740]  * "[IP] 10.252.80.61 [Port] 55504 [Flags] 2 [Guid] 2559354182 [EditorId] 2559354182 [Version] 1048832 [Id] WindowsEditor(7,LIVE) [Debug] 1 [PackageName] WindowsEditor [ProjectName] Editor" 
+
+Player connection [34740] Host joined multi-casting on [225.0.0.222:54997]...
+Player connection [34740] Host joined alternative multi-casting on [225.0.0.222:34997]...
+Input System module state changed to: Initialized.
+[Physics::Module] Initialized fallback backend.
+[Physics::Module] Id: 0xdecafbad
+[Package Manager] Connected to IPC stream "Upm-5584" after 0.3 seconds.
+[Licensing::Client] Successfully resolved entitlement details
+Library Redirect Path: Library/
+Initialising UDS system complete:
+  - System type: Client
+  - Resource namespace: 6fa47c44735ff3955e498e62998a7a08
+  - Shared memory size: 1073741824
+  - Command buffer id: 1052576
+  - Command buffer size: 8192
+  - Hashmap size: 4194304
+  - Service connected: false
+Launching Unity Data Store - C:/Program Files/Unity/Hub/Editor/6000.7.1f1/Editor/Data/Tools/Unity.DataStore.exe 
+Unity Data Store artifact dir = Library/DataStore, working dir = D:/unity/SpeechBatch_270102Unity Data Store running and initialised
+[Physics::Module] Selected backend (deferred post-plugins).
+[Physics::Module] Name: PhysX
+[Physics::Module] Id: 0xf2b8ea05
+[Physics::Module] SDK Version: 4.1.2
+[Physics::Module] Integration Version: 1.0.0
+[Physics::Module] Threading Mode: Multi-Threaded
+Initialize engine version: 6000.7.1f1 (d6f3d73be958)
+[EntityIdStore] init: VM path (explicit commit), pageSize=4096, blockCount=262144, entitiesPerBlock=1024, blocksPerSlotPage=0, slots reserved=4294967296 bytes
+[Subsystems] Discovering subsystems at path C:/Program Files/Unity/Hub/Editor/6000.7.1f1/Editor/Data/Resources/UnitySubsystems
+[Subsystems] Discovering subsystems at path D:/unity/SpeechBatch_270102/Assets
+Forcing GfxDevice: Null
+GfxDevice: creating device client; kGfxThreadingModeNonThreaded
+NullGfxDevice:
+    Version:  NULL 1.0 [1.0]
+    Renderer: Null Device
+    Vendor:   Unity Technologies
+Initialize mono
+Mono path[0] = 'C:/Program Files/Unity/Hub/Editor/6000.7.1f1/Editor/Data/Managed'
+Mono path[1] = 'C:/Program Files/Unity/Hub/Editor/6000.7.1f1/Editor/Data/BCLExtensions/runtime/netstandard2.1'
+Mono path[2] = 'C:/Program Files/Unity/Hub/Editor/6000.7.1f1/Editor/Data/MonoBleedingEdge/lib/mono/unityjit-win32'
+Mono config path = 'C:/Program Files/Unity/Hub/Editor/6000.7.1f1/Editor/Data/MonoBleedingEdge/etc'
+Using monoOptions --debugger-agent=transport=dt_socket,embedding=1,server=y,suspend=n,address=127.0.0.1:56584
+CodeReloadManager initialized
+ImportWorker Server TCP listen port: 0
+AcceleratorClientConnectionCallback - disconnected - :0
+Begin MonoManager ReloadAssembly
+Registering precompiled unity dll's ...
+Register platform support module: C:/Program Files/Unity/Hub/Editor/6000.7.1f1/Editor/Data/PlaybackEngines/WindowsStandaloneSupport/UnityEditor.WindowsStandalone.Extensions.dll
+Registered in 0.003033 seconds.
+[MODES] ModeService[none].Initialize
+[MODES] ModeService[none].LoadModes
+[MODES] Loading mode Default (0) for mode-current-id-SpeechBatch_270102
+Package Manager log level set to [2]
+Native extension for WindowsStandalone target not found
+ScheduleIndexationOnStartup MainProcess:False IndexOnStartup:False
+Scripting: successfully reloaded assembly
+- Finished resetting the current domain, in  1.408 seconds
+Domain Reload Profiling: 2699ms
+	BeginReloadAssembly (278ms)
+		CreateAndSetChildDomain (15ms)
+	RebuildCommonClasses (14ms)
+	RebuildNativeTypeToScriptingClass (33ms)
+	initialDomainReloadingComplete (157ms)
+	LoadAllAssembliesAndSetupDomain (806ms)
+		LoadAssemblies (257ms)
+		TypeCache.Refresh (470ms)
+			TypeCache.ScanAssembly (440ms)
+		AnalyzeDomain (1ms)
+	FinalizeReload (1409ms)
+		SetupLoadedEditorAssemblies (0ms)
+			LogAssemblyErrors (3ms)
+			InitializePlatformSupportModulesInManaged (3ms)
+			BeforeProcessingInitializeOnLoad (384ms)
+			ProcessInitializeOnLoadAttributes (129ms)
+			ProcessInitializeOnLoadMethodAttributes (276ms)
+	Serialization: 83ms
+		Read: 83ms, 3652360 bytes
+		Write: 0ms, 0 bytes
+[Licensing::Client] Successfully resolved entitlement details
+Application.AssetDatabase Initial Refresh Start
+[Package Manager] Restoring resolved packages state from cache
+[Licensing::Client] Successfully resolved entitlement details
+[Package Manager] Registered 56 packages:
+  Packages from [https://packages.unity.com]:
+    com.unity.ide.visualstudio@2.0.29 (location: D:\unity\SpeechBatch_270102\Library\PackageCache\com.unity.ide.visualstudio@42af3a235209)
+    com.unity.netcode.gameobjects@3.2.1 (location: D:\unity\SpeechBatch_270102\Library\PackageCache\com.unity.netcode.gameobjects@abbbc7a69bd0)
+    com.unity.project-auditor-rules@3.2.0 (location: D:\unity\SpeechBatch_270102\Library\PackageCache\com.unity.project-auditor-rules@2f33d3d821e1)
+    com.unity.sdk.linux-x86_64@1.1.0 (location: D:\unity\SpeechBatch_270102\Library\PackageCache\com.unity.sdk.linux-x86_64@6d12be270055)
+    com.unity.toolchain.linux-x86_64-linux@1.1.0 (location: D:\unity\SpeechBatch_270102\Library\PackageCache\com.unity.toolchain.linux-x86_64-linux@d0308bf9d559)
+    com.unity.sysroot.base@1.1.0 (location: D:\unity\SpeechBatch_270102\Library\PackageCache\com.unity.sysroot.base@3559fe1aa613)
+    com.unity.netcode@7.2.0 (location: D:\unity\SpeechBatch_270102\Library\PackageCache\com.unity.netcode@7dc6df4b4f24)
+    com.unity.nuget.mono-cecil@1.11.6 (location: D:\unity\SpeechBatch_270102\Library\PackageCache\com.unity.nuget.mono-cecil@ecb9724e46ff)
+    com.unity.searcher@4.9.5 (location: D:\unity\SpeechBatch_270102\Library\PackageCache\com.unity.searcher@a463122f2c00)
+    com.unity.scriptablebuildpipeline@4.0.3 (location: D:\unity\SpeechBatch_270102\Library\PackageCache\com.unity.scriptablebuildpipeline@8387807a49fb)
+  Built-in packages:
+    com.unity.2d.sprite@1.0.0 (location: D:\unity\SpeechBatch_270102\Library\PackageCache\com.unity.2d.sprite@f615b6c0cf4a)
+    com.unity.inputsystem@6.7.0 (location: D:\unity\SpeechBatch_270102\Library\PackageCache\com.unity.inputsystem@4c49d908688c)
+    com.unity.project-auditor@2.0.0 (location: D:\unity\SpeechBatch_270102\Library\PackageCache\com.unity.project-auditor@2ad83f852f10)
+    com.unity.render-pipelines.universal@17.7.0 (location: D:\unity\SpeechBatch_270102\Library\PackageCache\com.unity.render-pipelines.universal@247aa70ceb10)
+    com.unity.transport@6.7.0 (location: D:\unity\SpeechBatch_270102\Library\PackageCache\com.unity.transport@f46ab93202a7)
+    com.unity.ugui@2.7.0 (location: D:\unity\SpeechBatch_270102\Library\PackageCache\com.unity.ugui@9bb0eab91bef)
+    com.unity.modules.animation@1.0.0 (location: D:\unity\SpeechBatch_270102\Library\PackageCache\com.unity.modules.animation)
+    com.unity.modules.assetbundle@1.0.0 (location: D:\unity\SpeechBatch_270102\Library\PackageCache\com.unity.modules.assetbundle)
+    com.unity.modules.audio@1.0.0 (location: D:\unity\SpeechBatch_270102\Library\PackageCache\com.unity.modules.audio)
+    com.unity.modules.imageconversion@1.0.0 (location: D:\unity\SpeechBatch_270102\Library\PackageCache\com.unity.modules.imageconversion)
+    com.unity.modules.particlesystem@1.0.0 (location: D:\unity\SpeechBatch_270102\Library\PackageCache\com.unity.modules.particlesystem)
+    com.unity.modules.physicscore2d@1.0.0 (location: D:\unity\SpeechBatch_270102\Library\PackageCache\com.unity.modules.physicscore2d)
+    com.unity.modules.screencapture@1.0.0 (location: D:\unity\SpeechBatch_270102\Library\PackageCache\com.unity.modules.screencapture)
+    com.unity.modules.spritemask@1.0.0 (location: D:\unity\SpeechBatch_270102\Library\PackageCache\com.unity.modules.spritemask)
+    com.unity.modules.tetgen@1.0.0 (location: D:\unity\SpeechBatch_270102\Library\PackageCache\com.unity.modules.tetgen)
+    com.unity.modules.timelinefoundation@1.0.0 (location: D:\unity\SpeechBatch_270102\Library\PackageCache\com.unity.modules.timelinefoundation)
+    com.unity.modules.ui@1.0.0 (location: D:\unity\SpeechBatch_270102\Library\PackageCache\com.unity.modules.ui)
+    com.unity.modules.uielements@1.0.0 (location: D:\unity\SpeechBatch_270102\Library\PackageCache\com.unity.modules.uielements)
+    com.unity.modules.unitywebrequest@1.0.0 (location: D:\unity\SpeechBatch_270102\Library\PackageCache\com.unity.modules.unitywebrequest)
+    com.unity.modules.unitywebrequestassetbundle@1.0.0 (location: D:\unity\SpeechBatch_270102\Library\PackageCache\com.unity.modules.unitywebrequestassetbundle)
+    com.unity.modules.unitywebrequestaudio@1.0.0 (location: D:\unity\SpeechBatch_270102\Library\PackageCache\com.unity.modules.unitywebrequestaudio)
+    com.unity.modules.unitywebrequesttexture@1.0.0 (location: D:\unity\SpeechBatch_270102\Library\PackageCache\com.unity.modules.unitywebrequesttexture)
+    com.unity.modules.unitywebrequestwww@1.0.0 (location: D:\unity\SpeechBatch_270102\Library\PackageCache\com.unity.modules.unitywebrequestwww)
+    com.unity.modules.wind@1.0.0 (location: D:\unity\SpeechBatch_270102\Library\PackageCache\com.unity.modules.wind)
+    com.unity.modules.imgui@1.0.0 (location: D:\unity\SpeechBatch_270102\Library\PackageCache\com.unity.modules.imgui)
+    com.unity.modules.jsonserialize@1.0.0 (location: D:\unity\SpeechBatch_270102\Library\PackageCache\com.unity.modules.jsonserialize)
+    com.unity.modules.hierarchycore@1.0.0 (location: D:\unity\SpeechBatch_270102\Library\PackageCache\com.unity.modules.hierarchycore)
+    com.unity.modules.physics@1.0.0 (location: D:\unity\SpeechBatch_270102\Library\PackageCache\com.unity.modules.physics)
+    com.unity.modules.accessibility@1.0.0 (location: D:\unity\SpeechBatch_270102\Library\PackageCache\com.unity.modules.accessibility)
+    com.unity.modules.tilemap@1.0.0 (location: D:\unity\SpeechBatch_270102\Library\PackageCache\com.unity.modules.tilemap)
+    com.unity.shadergraph@17.7.0 (location: D:\unity\SpeechBatch_270102\Library\PackageCache\com.unity.shadergraph@1d84b66c6adc)
+    com.unity.collections@6.7.0 (location: D:\unity\SpeechBatch_270102\Library\PackageCache\com.unity.collections@6d25d07c5a2e)
+    com.unity.burst@2.0.0 (location: D:\unity\SpeechBatch_270102\Library\PackageCache\com.unity.burst@626e66ab421b)
+    com.unity.mathematics@1.4.0 (location: D:\unity\SpeechBatch_270102\Library\PackageCache\com.unity.mathematics@8306a64d0cd6)
+    com.unity.render-pipelines.core@17.7.0 (location: D:\unity\SpeechBatch_270102\Library\PackageCache\com.unity.render-pipelines.core@a871c6935568)
+    com.unity.render-pipelines.universal-config@17.7.0 (location: D:\unity\SpeechBatch_270102\Library\PackageCache\com.unity.render-pipelines.universal-config@767fc04a69c2)
+    com.unity.modules.physics2d@1.0.0 (location: D:\unity\SpeechBatch_270102\Library\PackageCache\com.unity.modules.physics2d)
+    com.unity.graph-authoring@1.0.0 (location: D:\unity\SpeechBatch_270102\Library\PackageCache\com.unity.graph-authoring@9d7c80967034)
+    com.unity.test-framework@1.9.0 (location: D:\unity\SpeechBatch_270102\Library\PackageCache\com.unity.test-framework@952f6b43970a)
+    com.unity.test-framework.performance@6.7.0 (location: D:\unity\SpeechBatch_270102\Library\PackageCache\com.unity.test-framework.performance@df7918ed21f5)
+    com.unity.profiling.core@1.0.3 (location: D:\unity\SpeechBatch_270102\Library\PackageCache\com.unity.profiling.core@9f367c25a5d3)
+    com.unity.entities@6.7.0 (location: D:\unity\SpeechBatch_270102\Library\PackageCache\com.unity.entities@86ae6ab35af8)
+    com.unity.ext.nunit@2.1.1 (location: D:\unity\SpeechBatch_270102\Library\PackageCache\com.unity.ext.nunit@f6178be85c6e)
+    com.unity.modules.unityanalytics@1.0.0 (location: D:\unity\SpeechBatch_270102\Library\PackageCache\com.unity.modules.unityanalytics)
+    com.unity.modules.hierarchy@1.0.0 (location: D:\unity\SpeechBatch_270102\Library\PackageCache\com.unity.modules.hierarchy)
+  Git packages:
+    com.warwlock.mtree@https://github.com/Warwlock/MTree.git#625bdc413eb13fb576ed25783bbcc8852f2eb36a (location: D:\unity\SpeechBatch_270102\Library\PackageCache\com.warwlock.mtree@625bdc413eb1)
+[Subsystems] No new subsystems found in resolved package list.
+[Package Manager] Done registering packages in 0.03 seconds
+The GUID inside 'Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/FallenLeavesLayer.cs.meta' cannot be extracted by the YAML Parser. Attempting to extract it via string matching instead. Please verify the file does not contain unexpected data.
+Assembly reference Packages/com.unity.entities/Unity.Scenes.Editor/Internals/Properties/Unity.Properties.Internals.asmref has no target assembly definition
+Assembly for Assembly Definition File 'Packages/com.warwlock.mtree/Shaders/MTree.Shaders.asmdef' will not be compiled, because it has no scripts associated with it.
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at C:/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:23)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:LogFormat (UnityEngine.LogType,string,object[])
+UnityEngine.Debug:LogWarningFormat (string,object[])
+UnityEditor.Scripting.ScriptCompilation.EditorCompilation:WarnIfThereAreAssembliesWithoutAnyScripts (UnityEditor.Scripting.ScriptCompilation.ScriptAssemblySettings,UnityEditor.Scripting.ScriptCompilation.ScriptAssembly[])
+UnityEditor.Scripting.ScriptCompilation.EditorCompilation:CompileScriptsWithSettings (UnityEditor.Scripting.ScriptCompilation.ScriptAssemblySettings)
+UnityEditor.Scripting.ScriptCompilation.EditorCompilation:CompileScripts (UnityEditor.Scripting.ScriptCompilation.EditorScriptCompilationOptions,UnityEditor.BuildTarget,int,string[])
+UnityEditor.Scripting.ScriptCompilation.EditorCompilationInterface/<>c__DisplayClass21_0:<CompileScripts>b__0 ()
+UnityEditor.Scripting.ScriptCompilation.EditorCompilationInterface:EmitExceptionAsError<UnityEditor.Scripting.ScriptCompilation.EditorCompilation/CompileStatus> (System.Func`1<UnityEditor.Scripting.ScriptCompilation.EditorCompilation/CompileStatus>,UnityEditor.Scripting.ScriptCompilation.EditorCompilation/CompileStatus)
+UnityEditor.Scripting.ScriptCompilation.EditorCompilationInterface:CompileScripts (UnityEditor.Scripting.ScriptCompilation.EditorScriptCompilationOptions,UnityEditor.BuildTarget,int,string[])
+
+Starting: C:\Program Files\Unity\Hub\Editor\6000.7.1f1\Editor\Data\Tools\BuildPipeline\bee_backend.exe --ipc --defer-dag-verification --dagfile="Library/Bee/1900b0aE.dag" --continue-on-failure --profile="Library/Bee/backend1.traceevents" ScriptAssemblies
+WorkingDir: D:/unity/SpeechBatch_270102
+DisplayProgressbar: Compiling Scripts
+ExitCode: 0 Duration: 0s865ms
+[ 995/1302  0s] ILPP-Configuration Library/ilpp-configuration.nevergeneratedoutput
+*** Tundra build success (0.80 seconds), 1 items updated, 1302 evaluated
+AssetDatabase: script compilation time: 1.823556s
+Begin MonoManager ReloadAssembly
+Assembly reference Packages/com.unity.entities/Unity.Scenes.Editor/Internals/Properties/Unity.Properties.Internals.asmref has no target assembly definition
+Out-of-process importers: 'AudioImporter' will import out-of-process when Parallel Import is enabled
+Out-of-process importers: 'ComputeShaderImporter' will import out-of-process when Parallel Import is enabled
+Out-of-process importers: 'FBXImporter' will import out-of-process when Parallel Import is enabled
+Out-of-process importers: 'Mesh3DSImporter' will import out-of-process when Parallel Import is enabled
+Out-of-process importers: 'NativeFormatImporter' will import out-of-process when Parallel Import is enabled
+Out-of-process importers: 'PrefabImporter' will import out-of-process when Parallel Import is enabled
+Out-of-process importers: 'RayTracingShaderImporter' will import out-of-process when Parallel Import is enabled
+Out-of-process importers: 'ShaderImporter' will import out-of-process when Parallel Import is enabled
+Out-of-process importers: 'TextScriptImporter' will import out-of-process when Parallel Import is enabled
+Out-of-process importers: 'TextureImporter' will import out-of-process when Parallel Import is enabled
+Out-of-process importers: 'TrueTypeFontImporter' will import out-of-process when Parallel Import is enabled
+Out-of-process importers: 'VideoClipImporter' will import out-of-process when Parallel Import is enabled
+Out-of-process importers: 'VisualEffectImporter' will import out-of-process when Parallel Import is enabled
+ADB: OOP importers: queue -1003 composition: TextureImporter (only the named importers above run OOP; the rest stay in-process)
+ADB: OOP importers: queue -1001 composition: ComputeShaderImporter, RayTracingShaderImporter, ShaderImporter (only the named importers above run OOP; the rest stay in-process)
+ADB: OOP importers: queue -1000 composition: NativeFormatImporter (only the named importers above run OOP; the rest stay in-process)
+ADB: OOP importers: queue 2 composition: TrueTypeFontImporter (only the named importers above run OOP; the rest stay in-process)
+ADB: OOP importers: queue 100 composition: FBXImporter, Mesh3DSImporter (only the named importers above run OOP; the rest stay in-process)
+ADB: OOP importers: queue 150 composition: NativeFormatImporter (only the named importers above run OOP; the rest stay in-process)
+ADB: OOP importers: queue 198 composition: VisualEffectImporter (only the named importers above run OOP; the rest stay in-process)
+ADB: OOP importers: queue 199 composition: VisualEffectImporter (only the named importers above run OOP; the rest stay in-process)
+ADB: OOP importers: queue 200 composition: NativeFormatImporter (only the named importers above run OOP; the rest stay in-process)
+ADB: OOP importers: queue 1050 composition: TextScriptImporter (only the named importers above run OOP; the rest stay in-process)
+ADB: OOP importers: queue 1100 composition: AudioImporter (only the named importers above run OOP; the rest stay in-process)
+ADB: OOP importers: queue 1500 composition: PrefabImporter (only the named importers above run OOP; the rest stay in-process)
+ADB: OOP importers: queue 1700 composition: VideoClipImporter (only the named importers above run OOP; the rest stay in-process)
+'Packages/com.unity.render-pipelines.core/Editor/Deprecated.cs' contains partial class of Unity.Object, exactly 1 of the partial classes needs to be in a file with the same filename. This is to know the one that can be referenced from ie. GameObjects
+'Packages/com.unity.render-pipelines.core/Editor/Deprecated.cs' contains partial class of Unity.Object, exactly 1 of the partial classes needs to be in a file with the same filename. This is to know the one that can be referenced from ie. GameObjects
+[MODES] ModeService[none].Initialize
+[MODES] ModeService[none].LoadModes
+Native extension for WindowsStandalone target not found
+TypeManager.Initialize took: 358ms
+ScheduleIndexationOnStartup MainProcess:True IndexOnStartup:False
+Scripting: successfully reloaded assembly
+- Finished resetting the current domain, in  3.053 seconds
+Domain Reload Profiling: 5367ms
+	BeginReloadAssembly (581ms)
+		DisableScriptedObjects (30ms)
+		CreateAndSetChildDomain (195ms)
+	RebuildCommonClasses (20ms)
+	RebuildNativeTypeToScriptingClass (26ms)
+	initialDomainReloadingComplete (184ms)
+	LoadAllAssembliesAndSetupDomain (1500ms)
+		LoadAssemblies (601ms)
+		TypeCache.Refresh (342ms)
+			TypeCache.ScanAssembly (311ms)
+		AnalyzeDomain (119ms)
+			BuildScriptInfoCaches (109ms)
+			ResolveRequiredComponents (8ms)
+	FinalizeReload (3056ms)
+		SetupLoadedEditorAssemblies (0ms)
+			LogAssemblyErrors (5ms)
+			InitializePlatformSupportModulesInManaged (3ms)
+			BeforeProcessingInitializeOnLoad (232ms)
+			ProcessInitializeOnLoadAttributes (848ms)
+			ProcessInitializeOnLoadMethodAttributes (197ms)
+			AfterProcessingInitializeOnLoad (11ms)
+		AwakeInstancesAfterBackupRestoration (35ms)
+	Serialization: 424ms
+		Read: 343ms, 9920663 bytes
+		Write: 80ms, 164553 bytes
+Starting new worker id: 0 with log in D:/unity/SpeechBatch_270102/Logs/AssetImportWorkerHW0.log
+
+Asset Pipeline Refresh (id=6544ef0a06e8c0f42a63c58d58115d97): Total: 8.868 seconds - Initiated by InitialRefreshV2(ForceSynchronousImport)
+	(Values over 0.05ms)
+	Summary:
+		Imports: total=0 (actual=0, local cache=0, cache server=0)
+		Asset DB Process Time: managed=0 ms, native=4513 ms
+		Asset DB Callback time: managed=68 ms, native=38 ms
+		Scripting: domain reloads=1, domain reload time=2420 ms, compile time=1827 ms, other=0 ms
+		Serialization: total=449.933 ms / 10036.2 KB (read=349.144 ms / 9830.8 KB, write=100.789 ms / 205.4 KB)
+		Project Asset Count: scripts=1904, non-scripts=3552
+		Asset File Changes: new=0, changed=0, moved=0, deleted=0
+		Scan Filter Count: 0
+	InvokePackagesCallback: 41.348ms
+	ApplyChangesToAssetFolders: 1.203ms
+	Scan: 520.561ms
+	Collect global state as custom dependencies: 41.031ms
+	CategorizeScriptCompilationAssets: 66.382ms
+	ProcessAssetsWithTransientArtifactChanges: 170.345ms
+	CategorizeAssets: 163.472ms
+	CompileScripts: 1827.370ms
+	ImportOutOfDateAssets: 3089.012ms (3065.202ms without children)
+		ReloadNativeAssets: 0.136ms
+		UnloadImportedAssets: 1.437ms
+		EnsureUptoDateAssetsAreRegisteredWithGuidPM: 1.843ms
+		ImportSchedulerStart: 20.390ms
+	PostProcessAllAssets: 68.617ms
+		MonoPostProcessAllAssets: 68.497ms
+			UniversalRenderPipelineGlobalSettingsPostprocessor.OnPostprocessAllAssets 33.243ms
+			EditModeScopePostprocessor.OnPostprocessAllAssets 3.304ms
+			SpeedTree9Postprocessor.OnPostprocessAllAssets 1.904ms
+			RenderPipelineGlobalSettingsPostprocessor.OnPostprocessAllAssets 1.102ms
+			ShaderReflectionAssetPostProcessor.OnPostprocessAllAssets 1.026ms
+			ReferencedClipsPostProcessor.OnPostprocessAllAssets 0.624ms
+			InputActionAssetPostprocessor.OnPostprocessAllAssets 0.519ms
+			TerrainToolbarOverlayPostProcessor.OnPostprocessAllAssets 0.414ms
+			WindowAssetPostprocessingWatcher.OnPostprocessAllAssets 0.401ms
+			AssetDatabaseCallbacks.OnPostprocessAllAssets 0.319ms
+			ProjectSettingsPostprocessor.OnPostprocessAllAssets 0.302ms
+			SyncVS.PostprocessSyncProject 0.163ms
+	UnloadStreamsBegin: 2.573ms
+	PersistCurrentRevisions: 0.268ms
+	GenerateScriptTypeHashes: 6.835ms
+	GenerateScriptTypeSerializationHashes: 11.403ms
+	Untracked: 2817.939ms
+
+Application.AssetDatabase Initial Refresh End
+Shader Hidden/ChartRasterizerHardware is not supported: GPU does not support conservative rasterization
+Shader Hidden/ChartRasterizerHardware is not supported: GPU does not support conservative rasterization
+Scanning for USB devices : 1.464ms
+Initializing Unity extensions:
+GetVirtualKey: Could not map char: n (110) to any virtual key
+GetVirtualKey: Could not map char: o (111) to any virtual key
+GetVirtualKey: Could not map char: s (115) to any virtual key
+GetVirtualKey: Could not map char: s (115) to any virtual key
+GetVirtualKey: Could not map char: b (98) to any virtual key
+GetVirtualKey: Could not map char: b (98) to any virtual key
+GetVirtualKey: Could not map char: z (122) to any virtual key
+GetVirtualKey: Could not map char: y (121) to any virtual key
+GetVirtualKey: Could not map char: [ (91) to any virtual key
+GetVirtualKey: Could not map char: ] (93) to any virtual key
+GetVirtualKey: Could not map char: x (120) to any virtual key
+GetVirtualKey: Could not map char: c (99) to any virtual key
+GetVirtualKey: Could not map char: v (118) to any virtual key
+GetVirtualKey: Could not map char: V (86) to any virtual key
+GetVirtualKey: Could not map char: d (100) to any virtual key
+GetVirtualKey: Could not map char: f (102) to any virtual key
+GetVirtualKey: Could not map char: f (102) to any virtual key
+GetVirtualKey: Could not map char: a (97) to any virtual key
+GetVirtualKey: Could not map char: d (100) to any virtual key
+GetVirtualKey: Could not map char: c (99) to any virtual key
+GetVirtualKey: Could not map char: r (114) to any virtual key
+GetVirtualKey: Could not map char: i (105) to any virtual key
+GetVirtualKey: Could not map char: l (108) to any virtual key
+GetVirtualKey: Could not map char: f (102) to any virtual key
+GetVirtualKey: Could not map char: k (107) to any virtual key
+GetVirtualKey: Could not map char: p (112) to any virtual key
+GetVirtualKey: Could not map char: p (112) to any virtual key
+GetVirtualKey: Could not map char: p (112) to any virtual key
+GetVirtualKey: Could not map char: c (99) to any virtual key
+GetVirtualKey: Could not map char: r (114) to any virtual key
+GetVirtualKey: Could not map char: P (80) to any virtual key
+GetVirtualKey: Could not map char: n (110) to any virtual key
+GetVirtualKey: Could not map char: n (110) to any virtual key
+GetVirtualKey: Could not map char: g (103) to any virtual key
+GetVirtualKey: Could not map char: f (102) to any virtual key
+GetVirtualKey: Could not map char: f (102) to any virtual key
+GetVirtualKey: Could not map char: a (97) to any virtual key
+GetVirtualKey: Could not map char: a (97) to any virtual key
+GetVirtualKey: Could not map char: c (99) to any virtual key
+GetVirtualKey: Could not map char: u (117) to any virtual key
+Unloading 115 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 7862 unused Assets / (3.8 MB). Loaded Objects now: 9028.
+Memory consumption went from 438.4 MB to 434.6 MB.
+Total: 23.924100 ms (FindLiveObjects: 1.170200 ms CreateObjectMapping: 0.565100 ms MarkObjects: 20.168400 ms  DeleteObjects: 1.796900 ms)
+
+Serialization during EditorStartup: 575.32 ms / 24346.6 KB (read 474.53 ms / 24141.2 KB, write 100.79 ms / 205.4 KB)
+	DomainReload: 507.73 ms / 13415.6 KB (read 426.79 ms / 13254.9 KB, write 80.94 ms / 160.7 KB)
+Opening scene 'Assets/Scenes/Main_game 1/FirstAct.unity'
+Unloading 2 Unused Serialized files (Serialized files now loaded: 0)
+Launched and connected shader compiler UnityShaderCompiler.exe after 0.02 seconds
+Loaded scene 'Assets/Scenes/Main_game 1/FirstAct.unity'
+	Deserialize:            2.765 ms
+	Integration:            870.550 ms
+	Integration of assets:  0.004 ms
+	Thread Wait Time:       0.026 ms
+	Total Operation Time:   873.345 ms
+Unloading 8 unused Assets / (0.5 MB). Loaded Objects now: 10071.
+Memory consumption went from 476.3 MB to 475.8 MB.
+Total: 18.728500 ms (FindLiveObjects: 1.004300 ms CreateObjectMapping: 0.278300 ms MarkObjects: 17.049000 ms  DeleteObjects: 0.112900 ms)
+
+[SpeechBatch] Local host on loopback. Standard menu services loaded.
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at C:/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:23)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:Log (object)
+HeadlessSimulation:StartReplicate () (at Assets/Scripts/Editor/HeadlessSimulation.cs:151)
+HeadlessSimulation:Run () (at Assets/Scripts/Editor/HeadlessSimulation.cs:121)
+
+(Filename: Assets/Scripts/Editor/HeadlessSimulation.cs Line: 151)
+
+Importing 'GUID: 437590b956590624f84aecca31498b74 - Path: Assets/_HeadlessTemp' with importer (DefaultImporter)
+Imported 'GUID: 437590b956590624f84aecca31498b74' -> (Import Result ID: '0c1504344b5e35e26e912e08d2b2ae7d') in 0.022 seconds [static dependencies only]. Details - ImportResultOutputID=4b84a2f8e8d6e5889fedd07df0884130 DependenciesID=8aa20c98ab59fda3bea14fb4427c8f54 StaticDependenciesID=1f0c2150127caf25cf37ec76e3c838ca 
+
+Asset Pipeline Refresh (id=53933124468043947a0d5ac8c9112123): Total: 0.499 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+	(Values over 0.05ms)
+	Summary:
+		Imports: total=1 (actual=1, local cache=0, cache server=0)
+		Asset DB Process Time: managed=1 ms, native=209 ms
+		Asset DB Callback time: managed=280 ms, native=6 ms
+		Scripting: domain reloads=0, domain reload time=0 ms, compile time=0 ms, other=0 ms
+		Serialization: total=4.136 ms / 752.8 KB (read=0.468 ms / 513.4 KB, write=3.668 ms / 239.5 KB)
+		Project Asset Count: scripts=1905, non-scripts=3552
+		Asset File Changes: new=1, changed=1, moved=0, deleted=0
+		Scan Filter Count: 2
+	ApplyChangesToAssetFolders: 0.236ms
+	Scan: 35.356ms
+	Collect global state as custom dependencies: 0.174ms
+	OnSourceAssetsModified: 1.262ms
+	ProcessAssetsWithTransientArtifactChanges: 0.075ms
+	CategorizeAssets: 109.168ms
+	ImportOutOfDateAssets: 27.630ms (0.381ms without children)
+		ImportManagerImport: 24.756ms (2.446ms without children)
+			UpdateCategorizedAssets: 0.057ms
+		ReloadNativeAssets: 0.702ms
+		UnloadImportedAssets: 0.312ms
+		EnsureUptoDateAssetsAreRegisteredWithGuidPM: 0.939ms
+		ImportSchedulerStart: 0.538ms
+	PostProcessAllAssets: 281.767ms
+		XRBuildSystem.XRAssetImported 3.121ms
+		MonoPostProcessAllAssets: 277.391ms
+			AssetPostprocessor.OnPostprocessAllAssets 194.086ms
+			StyleCatalogPostProcessor.OnPostprocessAllAssets 31.447ms
+			BuilderAssetPostprocessor.OnPostprocessAllAssets 13.575ms
+			SceneAssetPostProcessor.OnPostprocessAllAssets 6.209ms
+			SpriteSlicePostprocessor.OnPostprocessAllAssets 4.817ms
+			NetworkPrefabProcessor.OnPostprocessAllAssets 4.168ms
+			AssetChangedListener.OnPostprocessAllAssets 2.961ms
+			ShaderGraphAssetPostProcessor.OnPostprocessAllAssets 2.635ms
+			RetainedModeAssetPostprocessor.OnPostprocessAllAssets 2.169ms
+			SpriteEditorTexturePostprocessor.OnPostprocessAllAssets 1.493ms
+			ResourceTableCollectionPostprocessor.OnPostprocessAllAssets 1.281ms
+			MaterialPostprocessor.OnPostprocessAllAssets 1.021ms
+			RoslynAnalyzerAssetWatcher.OnPostprocessAllAssets 0.870ms
+			ConfigAssetsTracker.OnPostprocessAllAssets 0.832ms
+			ArtifactBrowserPostProcessor.OnPostprocessAllAssets 0.774ms
+			PostProcessor.OnPostprocessAllAssets 0.711ms
+			TextAssetPostProcessor.OnPostprocessAllAssets 0.621ms
+			InputActionJsonNameModifierAssetProcessor.OnPostprocessAllAssets 0.579ms
+			AudioMixerPostprocessor.OnPostprocessAllAssets 0.577ms
+			AssetEvents.OnPostprocessAllAssets 0.548ms
+			TMPro_TexturePostProcessor.OnPostprocessAllAssets 0.454ms
+			ItemBoxPostprocessor.OnPostprocessAllAssets 0.390ms
+			TextCoreAssetPostprocessor.OnPostprocessAllAssets 0.334ms
+			Postprocessor.OnPostprocessAllAssets 0.307ms
+			AudioContainerPostProcessor.OnPostprocessAllAssets 0.286ms
+			ThemePostprocessor.OnPostprocessAllAssets 0.282ms
+			SpeedTreePostProcessor.OnPostprocessAllAssets 0.270ms
+			ScenarioDriftAssetsTracker.OnPostprocessAllAssets 0.204ms
+			InputActionAssetPostprocessor.OnPostprocessAllAssets 0.165ms
+			SyncVS.PostprocessSyncProject 0.057ms
+			RenderPipelineGlobalSettingsPostprocessor.OnPostprocessAllAssets 0.053ms
+	PostAssetChangesProfiler: 4.233ms
+	GatherAllCurrentPrimaryImportResultRevisions: 0.247ms
+	UnloadStreamsBegin: 2.920ms
+	PersistCurrentRevisions: 0.320ms
+	Untracked: 9.163ms
+
+Importing 'GUID: 9518cd4818c282f46a185799af5678af - Path: Assets/_HeadlessTemp/scenario.headless.asset' with importer (NativeFormatImporter)
+Imported 'GUID: 9518cd4818c282f46a185799af5678af' -> (Import Result ID: 'd002af876e267d2290eddf28bae84a0b') in 0.002 seconds [static dependencies only]. Details - ImportResultOutputID=346334521cdab84cc555f2fa4310d0f1 DependenciesID=9c287fd292eafef19cd3a874967e5acf StaticDependenciesID=f38202285bbb34acf7de97beb3d0c270 
+Asset Pipeline Refresh (id=04581f38c8874364ea16701489c705e0): Total: 0.118 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Importing 'GUID: 9518cd4818c282f46a185799af5678af - Path: Assets/_HeadlessTemp/scenario.headless.asset' with importer (NativeFormatImporter)
+Imported 'GUID: 9518cd4818c282f46a185799af5678af' -> (Import Result ID: 'd002af876e267d2290eddf28bae84a0b') in 0.002 seconds [static dependencies only]. Details - ImportResultOutputID=346334521cdab84cc555f2fa4310d0f1 DependenciesID=9c287fd292eafef19cd3a874967e5acf StaticDependenciesID=f38202285bbb34acf7de97beb3d0c270 
+Asset Pipeline Refresh (id=ed7db2361d2b3d64c98ac580725ceb83): Total: 0.029 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Importing 'GUID: 9518cd4818c282f46a185799af5678af - Path: Assets/_HeadlessTemp/scenario.headless.asset' with importer (NativeFormatImporter)
+Imported 'GUID: 9518cd4818c282f46a185799af5678af' -> (Import Result ID: 'd002af876e267d2290eddf28bae84a0b') in 0.001 seconds [static dependencies only]. Details - ImportResultOutputID=346334521cdab84cc555f2fa4310d0f1 DependenciesID=9c287fd292eafef19cd3a874967e5acf StaticDependenciesID=f38202285bbb34acf7de97beb3d0c270 
+Asset Pipeline Refresh (id=b7b24f62c09a5c04d9567610e2111dd1): Total: 0.030 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Importing 'GUID: 0000000000000000b000000000000000 - Path: ProjectSettings/EditorBuildSettings.asset' with importer (LibraryAssetImporter)
+Imported 'GUID: 0000000000000000b000000000000000' -> (Import Result ID: '59943f412730d7bfd9e693ed9aa63da2') in 0.001 seconds [static dependencies only]. Details - ImportResultOutputID=c142d91cb87e3e0d28731e09e2c551d7 DependenciesID=b346337a38db34493231e22cf5ab4fe7 StaticDependenciesID=d679060e51b5d532fea852d2f0287f80 
+Asset Pipeline Refresh (id=b674751826ce03f48a9d27c0b76f6b5c): Total: 0.029 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Importing 'GUID: 1cb2acde42fe1ff4cb1a292f2a7e28d5 - Path: Assets/_HeadlessTemp/SimulationRules.headless.asset' with importer (NativeFormatImporter)
+Imported 'GUID: 1cb2acde42fe1ff4cb1a292f2a7e28d5' -> (Import Result ID: '03f8e0737ebfca954c092f3371cd80fd') in 0.007 seconds [static dependencies only]. Details - ImportResultOutputID=3a4f600100e6e6506d8a1a4d1d07720e DependenciesID=bde9cd73f2b618a0995e466e482e2a8e StaticDependenciesID=8b983003e1b4a53edcf6579db5459a4a 
+Asset Pipeline Refresh (id=ea0f87ede38e7e34ea81874972b73053): Total: 0.102 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Importing 'GUID: 1cb2acde42fe1ff4cb1a292f2a7e28d5 - Path: Assets/_HeadlessTemp/SimulationRules.headless.asset' with importer (NativeFormatImporter)
+Imported 'GUID: 1cb2acde42fe1ff4cb1a292f2a7e28d5' -> (Import Result ID: '03f8e0737ebfca954c092f3371cd80fd') in 0.005 seconds [static dependencies only]. Details - ImportResultOutputID=3a4f600100e6e6506d8a1a4d1d07720e DependenciesID=bde9cd73f2b618a0995e466e482e2a8e StaticDependenciesID=8b983003e1b4a53edcf6579db5459a4a 
+Asset Pipeline Refresh (id=fd404ac45953ad54889bacc0d1f76898): Total: 0.034 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Importing 'GUID: 1cb2acde42fe1ff4cb1a292f2a7e28d5 - Path: Assets/_HeadlessTemp/SimulationRules.headless.asset' with importer (NativeFormatImporter)
+Imported 'GUID: 1cb2acde42fe1ff4cb1a292f2a7e28d5' -> (Import Result ID: 'f4ca65e315364ca94650346a6729cb6f') in 0.005 seconds [static dependencies only]. Details - ImportResultOutputID=3a4f600100e6e6506d8a1a4d1d07720e DependenciesID=e0948f6e53c186911740492c41c4c1d6 StaticDependenciesID=f331648f348cfbdedc177fcb24e72049 
+Asset Pipeline Refresh (id=022998a108eff084bb29c1d70c19a3d6): Total: 0.113 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Importing 'GUID: ea17c9e063750004a99c516138661312 - Path: Assets/_HeadlessTemp/ColonyDebugSettings.headless.asset' with importer (NativeFormatImporter)
+Imported 'GUID: ea17c9e063750004a99c516138661312' -> (Import Result ID: '38f4c2d2493dd4aeb8bdf98783bd3430') in 0.001 seconds [static dependencies only]. Details - ImportResultOutputID=773b0a7c0b7b9c0408da6a5572fae3d3 DependenciesID=dcb55c2883f730e9fa92b82a5f155219 StaticDependenciesID=95bf5500c0d992133840fb7209eb78b5 
+Asset Pipeline Refresh (id=046d03f0987c92c4a8138988f2a90275): Total: 0.111 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Importing 'GUID: ea17c9e063750004a99c516138661312 - Path: Assets/_HeadlessTemp/ColonyDebugSettings.headless.asset' with importer (NativeFormatImporter)
+Imported 'GUID: ea17c9e063750004a99c516138661312' -> (Import Result ID: '96a89917b0cdd442c1030a45e24721b0') in 0.002 seconds [static dependencies only]. Details - ImportResultOutputID=773b0a7c0b7b9c0408da6a5572fae3d3 DependenciesID=4163646f883d2782530adc7c5e377154 StaticDependenciesID=6033fe56c9c7901e6184272c28fc0ba2 
+Asset Pipeline Refresh (id=7934e9606ca361e4eb79c2c5c5e88387): Total: 0.099 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+[HeadlessSimulation] replicate 1: scene Assets/Scenes/Main_game 1/FirstAct.unity, rules Assets/_HeadlessTemp/SimulationRules.headless.asset
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at C:/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:23)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:Log (object)
+HeadlessSimulation:StartReplicate () (at Assets/Scripts/Editor/HeadlessSimulation.cs:192)
+HeadlessSimulation:Run () (at Assets/Scripts/Editor/HeadlessSimulation.cs:121)
+
+(Filename: Assets/Scripts/Editor/HeadlessSimulation.cs Line: 192)
+
+[ItemValidator] 23 items, 39 object infos, 21 spawn profiles: 0 errors, 0 warnings, 0 fixed
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at C:/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:23)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:Log (object)
+ItemPipelineValidator:Run (bool) (at Assets/Scripts/Editor/ItemPipelineValidator.cs:135)
+ItemPipelineValidator:OnPlayModeChanged (UnityEditor.PlayModeStateChange) (at Assets/Scripts/Editor/ItemPipelineValidator.cs:65)
+UnityEditor.EditorApplication:InvokePlayModeStateChangedSubscribers (UnityEditor.PlayModeStateChange)
+UnityEditor.EditorApplication:Internal_PlayModeStateChanged (UnityEditor.PlayModeStateChange)
+UnityEditor.EditorApplication:EnterPlaymode ()
+HeadlessSimulation:StartReplicate () (at Assets/Scripts/Editor/HeadlessSimulation.cs:194)
+HeadlessSimulation:Run () (at Assets/Scripts/Editor/HeadlessSimulation.cs:121)
+
+(Filename: Assets/Scripts/Editor/ItemPipelineValidator.cs Line: 135)
+
+Microsoft Media Foundation video decoding to texture disabled: graphics device is Null, only Direct3D 11 and Direct3D 12 (only on desktop) are supported for hardware-accelerated video decoding.
+[Project] Loading completed in 16.713 seconds
+	Project init time: 				13.486 seconds
+		Template init time: 		0.000 seconds
+		Package Manager init time: 		0.333 seconds
+		Asset Database init time: 		0.946 seconds
+		Global illumination init time: 	0.005 seconds
+		Assemblies load time: 			2.787 seconds
+		Unity extensions init time: 	0.041 seconds
+		Asset Database refresh time: 	8.869 seconds
+	Scene opening time: 			2.960 seconds
+##utp:{"type":"ProjectInfo","version":2,"phase":"Immediate","time":1798841933687,"processId":5584,"projectLoad":16.7133767,"projectInit":13.4860056,"templateInit":0.0,"packageManagerInit":0.3328813,"assetDatabaseInit":0.9456946,"globalIlluminationInit":0.0052213,"assembliesLoad":2.7874549,"unityExtensionsInit":0.0406466,"assetDatabaseRefresh":8.8686411,"sceneOpening":2.9595109}
+##utp:{"type":"EditorInfo","version":2,"phase":"Immediate","time":1798841933687,"processId":5584,"editorVersion":"6000.7.1f1 (d6f3d73be958)","branch":"6000.7/respin/6000.7.1f1-618ebe43abe6","buildType":"Release","platform":"Windows"}
+Asset Pipeline Refresh (id=6be3129f758bbcd43931d451afefd0a8): Total: 0.154 seconds - Initiated by RefreshV2(NoUpdateAssetOptions)
+SpriteAtlasPacking completed in 0.173817 sec
+Reloading assemblies for play mode.
+Reloading assemblies after forced synchronous recompile.
+Begin MonoManager ReloadAssembly
+Worker ready: AssetImportWorkerHW0 0
+Assembly reference Packages/com.unity.entities/Unity.Scenes.Editor/Internals/Properties/Unity.Properties.Internals.asmref has no target assembly definition
+'Packages/com.unity.render-pipelines.core/Editor/Deprecated.cs' contains partial class of Unity.Object, exactly 1 of the partial classes needs to be in a file with the same filename. This is to know the one that can be referenced from ie. GameObjects
+'Packages/com.unity.render-pipelines.core/Editor/Deprecated.cs' contains partial class of Unity.Object, exactly 1 of the partial classes needs to be in a file with the same filename. This is to know the one that can be referenced from ie. GameObjects
+[MODES] ModeService[none].Initialize
+[MODES] ModeService[none].LoadModes
+Native extension for WindowsStandalone target not found
+TypeManager.Initialize took: 311ms
+ScheduleIndexationOnStartup MainProcess:True IndexOnStartup:False
+Scripting: successfully reloaded assembly
+- Finished resetting the current domain, in  2.878 seconds
+Domain Reload Profiling: 4474ms
+	BeginReloadAssembly (577ms)
+		DisableScriptedObjects (41ms)
+		CreateAndSetChildDomain (164ms)
+	RebuildCommonClasses (18ms)
+	RebuildNativeTypeToScriptingClass (22ms)
+	initialDomainReloadingComplete (147ms)
+	LoadAllAssembliesAndSetupDomain (830ms)
+		LoadAssemblies (276ms)
+		TypeCache.Refresh (15ms)
+		AnalyzeDomain (8ms)
+			ResolveRequiredComponents (6ms)
+	FinalizeReload (2880ms)
+		SetupLoadedEditorAssemblies (0ms)
+			LogAssemblyErrors (5ms)
+			InitializePlatformSupportModulesInManaged (3ms)
+			BeforeProcessingInitializeOnLoad (258ms)
+			ProcessInitializeOnLoadAttributes (726ms)
+			ProcessInitializeOnLoadMethodAttributes (198ms)
+			AfterProcessingInitializeOnLoad (18ms)
+			EditorAssembliesLoaded (11ms)
+		AwakeInstancesAfterBackupRestoration (124ms)
+	Serialization: 225ms
+		Read: 171ms, 1105420 bytes
+		Write: 54ms, 1182643 bytes
+No restricted APIs configured; Validation skipped.
+Checking 7 assemblies for restricted APIs found 0 usage(s) in 6 ms
+
+Asset Pipeline Refresh (id=5f01879cff8f7ca448ab64403c8b2c13): Total: 6.540 seconds - Initiated by StopAssetImportingV2(ForceSynchronousImport | ForceDomainReload)
+	(Values over 0.05ms)
+	Summary:
+		Imports: total=0 (actual=0, local cache=0, cache server=0)
+		Asset DB Process Time: managed=0 ms, native=3431 ms
+		Asset DB Callback time: managed=1131 ms, native=284 ms
+		Scripting: domain reloads=1, domain reload time=1688 ms, compile time=4 ms, other=0 ms
+		Serialization: total=244.143 ms / 2235.2 KB (read=171.547 ms / 1079.5 KB, write=72.596 ms / 1155.7 KB)
+		Project Asset Count: scripts=1905, non-scripts=3555
+		Asset File Changes: new=0, changed=0, moved=0, deleted=0
+		Scan Filter Count: 0
+	InvokePackagesCallback: 3.055ms
+	ApplyChangesToAssetFolders: 0.475ms
+	Collect global state as custom dependencies: 4.087ms
+	ProcessAssetsWithTransientArtifactChanges: 283.829ms
+	CategorizeAssets: 158.427ms
+	CompileScripts: 3.730ms
+	ImportOutOfDateAssets: 2898.381ms (2886.906ms without children)
+		CollectScriptTypesHashes: 8.675ms
+		ReloadNativeAssets: 6.309ms
+		UnloadImportedAssets: 0.650ms
+		EnsureUptoDateAssetsAreRegisteredWithGuidPM: 1.424ms
+		ImportSchedulerStart: 3.038ms
+	PostProcessAllAssets: 1411.739ms
+		PostProcessCallbackCreateDeferredMaterials 33.890ms
+		SpriteAtlasDatabase.OnAssetPostprocessCallback 28.504ms
+		AssemblyValidation.PostprocessAllAssets 24.940ms
+		RaytracingShaderImportPostprocess 16.512ms
+		ShaderAssetModifiedCallback 16.506ms
+		ComputeShaderImportPostprocess 14.332ms
+		SpeedTreeImporter.PostprocessAllAssets 14.267ms
+		LocalizationDatabase.AssetDatabasePostprocessCallback 6.229ms
+		XRBuildSystem.XRAssetImported 0.354ms
+		MonoPostProcessAllAssets: 1130.059ms
+			ShaderGraphAssetPostProcessor.OnPostprocessAllAssets 363.159ms
+			PostProcessor.OnPostprocessAllAssets 102.112ms
+			AssetPostprocessor.OnPostprocessAllAssets 89.742ms
+			InputActionJsonNameModifierAssetProcessor.OnPostprocessAllAssets 55.770ms
+			InputActionAssetPostprocessor.OnPostprocessAllAssets 53.953ms
+			MaterialPostprocessor.OnPostprocessAllAssets 49.370ms
+			TextCoreAssetPostprocessor.OnPostprocessAllAssets 45.833ms
+			TextAssetPostProcessor.OnPostprocessAllAssets 42.767ms
+			NetworkPrefabProcessor.OnPostprocessAllAssets 41.346ms
+			SpriteSlicePostprocessor.OnPostprocessAllAssets 41.304ms
+			UniversalRenderPipelineGlobalSettingsPostprocessor.OnPostprocessAllAssets 34.750ms
+			StyleCatalogPostProcessor.OnPostprocessAllAssets 34.247ms
+			AssetChangedListener.OnPostprocessAllAssets 22.288ms
+			BuilderAssetPostprocessor.OnPostprocessAllAssets 13.991ms
+			ItemBoxPostprocessor.OnPostprocessAllAssets 13.543ms
+			RenderPipelineGlobalSettingsPostprocessor.OnPostprocessAllAssets 11.476ms
+			SpeedTree9Postprocessor.OnPostprocessAllAssets 8.141ms
+			SceneAssetPostProcessor.OnPostprocessAllAssets 7.842ms
+			RetainedModeAssetPostprocessor.OnPostprocessAllAssets 3.467ms
+			ResourceTableCollectionPostprocessor.OnPostprocessAllAssets 2.197ms
+			RoslynAnalyzerAssetWatcher.OnPostprocessAllAssets 2.008ms
+			SpriteEditorTexturePostprocessor.OnPostprocessAllAssets 1.451ms
+			ShaderReflectionAssetPostProcessor.OnPostprocessAllAssets 0.951ms
+			ArtifactBrowserPostProcessor.OnPostprocessAllAssets 0.831ms
+			AudioMixerPostprocessor.OnPostprocessAllAssets 0.798ms
+			ThemePostprocessor.OnPostprocessAllAssets 0.721ms
+			ProjectSettingsPostprocessor.OnPostprocessAllAssets 0.689ms
+			SpeedTreePostProcessor.OnPostprocessAllAssets 0.663ms
+			Postprocessor.OnPostprocessAllAssets 0.592ms
+			TMPro_TexturePostProcessor.OnPostprocessAllAssets 0.551ms
+			ReferencedClipsPostProcessor.OnPostprocessAllAssets 0.526ms
+			EditModeScopePostprocessor.OnPostprocessAllAssets 0.517ms
+			TerrainToolbarOverlayPostProcessor.OnPostprocessAllAssets 0.453ms
+			ConfigAssetsTracker.OnPostprocessAllAssets 0.438ms
+			AssetEvents.OnPostprocessAllAssets 0.433ms
+			AssetDatabaseCallbacks.OnPostprocessAllAssets 0.405ms
+			WindowAssetPostprocessingWatcher.OnPostprocessAllAssets 0.362ms
+			ScenarioDriftAssetsTracker.OnPostprocessAllAssets 0.273ms
+			AudioContainerPostProcessor.OnPostprocessAllAssets 0.266ms
+			SyncVS.PostprocessSyncProject 0.198ms
+	PostAssetChangesProfiler: 3.899ms
+	GatherAllCurrentPrimaryImportResultRevisions: 0.223ms
+	UnloadStreamsBegin: 0.260ms
+	PersistCurrentRevisions: 0.208ms
+	GenerateScriptTypeHashes: 17.837ms
+	GenerateScriptTypeSerializationHashes: 28.169ms
+	Untracked: 1741.241ms
+
+The referenced script on this Behaviour (Game Object 'experiment (1)') is missing!
+[INFO] [WorldRegistry] Найдено миров: 0
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at C:/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:23)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:Log (object)
+RavineLogger:LogInfo (string,bool) (at Assets/Scripts/Core/RavineLogger.cs:112)
+RavineLogger:LogInfo (string) (at Assets/Scripts/Core/RavineLogger.cs:104)
+TheRavine.Base.WorldRegistry/<RefreshWorldListAsync>d__125:MoveNext () (at Assets/Scripts/Core/Settings/WorldRegistry.cs:399)
+TheRavine.Base.WorldRegistry:RefreshWorldListAsync ()
+TheRavine.Base.WorldRegistry:.ctor (TheRavine.Base.IAsyncPersistentStorage,RavineLogger,System.Action`1<TheRavine.Base.PopulationSnapshot>) (at Assets/Scripts/Core/Settings/WorldRegistry.cs:68)
+GameInitializer:InitializeServices () (at Assets/Scripts/Terminal/GameInitializer.cs:56)
+GameInitializer:Awake () (at Assets/Scripts/Terminal/GameInitializer.cs:35)
+
+(Filename: Assets/Scripts/Core/Settings/WorldRegistry.cs Line: 399)
+
+[INFO] [Autosave] Интервал установлен: 120с
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at C:/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:23)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:Log (object)
+RavineLogger:LogInfo (string,bool) (at Assets/Scripts/Core/RavineLogger.cs:112)
+RavineLogger:LogInfo (string) (at Assets/Scripts/Core/RavineLogger.cs:104)
+TheRavine.Base.AutosaveCoordinator:SetInterval (int) (at Assets/Scripts/Core/Settings/WorldData/AutosaveCoordinator.cs:96)
+TheRavine.Base.WorldSettingsController:Publish (TheRavine.Base.WorldConfiguration) (at Assets/Scripts/Core/Settings/WorldSettingsController.cs:85)
+TheRavine.Base.WorldSettingsController:WorldChanged (string) (at Assets/Scripts/Core/Settings/WorldSettingsController.cs:38)
+TheRavine.Base.WorldSettingsController:SubscribeToWorldChanges () (at Assets/Scripts/Core/Settings/WorldSettingsController.cs:33)
+TheRavine.Base.WorldSettingsController:.ctor (TheRavine.Base.WorldRegistry,TheRavine.Base.AutosaveCoordinator,RavineLogger) (at Assets/Scripts/Core/Settings/WorldSettingsController.cs:27)
+GameInitializer:InitializeServices () (at Assets/Scripts/Terminal/GameInitializer.cs:63)
+GameInitializer:Awake () (at Assets/Scripts/Terminal/GameInitializer.cs:35)
+
+(Filename: Assets/Scripts/Core/Settings/WorldData/AutosaveCoordinator.cs Line: 96)
+
+Loaded scene 'Temp/__Backupscenes/0.backup'
+	Deserialize:            20.119 ms
+	Integration:            1822.928 ms
+	Integration of assets:  5.764 ms
+	Thread Wait Time:       0.018 ms
+	Total Operation Time:   1848.828 ms
+0 PlayerInfo
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at C:/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:23)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:Log (object)
+PlayerContainer:RegisterPlayer (TheRavine.EntityControl.AEntity) (at Assets/Scripts/Core/ServiceLocator/PlayerContainer.cs:30)
+TheRavine.EntityControl.PlayerModelView/<OnNetworkSpawn>d__7:MoveNext () (at Assets/Scripts/EntitySystem/Entities/Player/PlayerModelView.cs:31)
+System.Runtime.CompilerServices.AsyncVoidMethodBuilder:Start<TheRavine.EntityControl.PlayerModelView/<OnNetworkSpawn>d__7> (TheRavine.EntityControl.PlayerModelView/<OnNetworkSpawn>d__7&)
+TheRavine.EntityControl.PlayerModelView:OnNetworkSpawn ()
+Unity.Netcode.NetworkBehaviour:NetworkSpawn () (at ./Library/PackageCache/com.unity.netcode.gameobjects@abbbc7a69bd0/Runtime/Core/NetworkBehaviour.cs:876)
+Unity.Netcode.NetworkObject:InvokeBehaviourNetworkSpawn () (at ./Library/PackageCache/com.unity.netcode.gameobjects@abbbc7a69bd0/Runtime/Core/NetworkObject.cs:3190)
+Unity.Netcode.NetworkSpawnManager:SpawnNetworkObjectLocallyCommon (Unity.Netcode.NetworkObject,ulong,bool,ulong,bool) (at ./Library/PackageCache/com.unity.netcode.gameobjects@abbbc7a69bd0/Runtime/Spawning/NetworkSpawnManager.cs:1392)
+Unity.Netcode.NetworkSpawnManager:AuthorityLocalSpawn (Unity.Netcode.NetworkObject,ulong,bool,ulong,bool) (at ./Library/PackageCache/com.unity.netcode.gameobjects@abbbc7a69bd0/Runtime/Spawning/NetworkSpawnManager.cs:1227)
+Unity.Netcode.NetworkConnectionManager:HandleConnectionApproval (ulong,bool,System.Nullable`1<uint>,System.Nullable`1<UnityEngine.Vector3>,System.Nullable`1<UnityEngine.Quaternion>) (at ./Library/PackageCache/com.unity.netcode.gameobjects@abbbc7a69bd0/Runtime/Connection/NetworkConnectionManager.cs:1026)
+Unity.Netcode.NetworkManager:HostServerInitialize () (at ./Library/PackageCache/com.unity.netcode.gameobjects@abbbc7a69bd0/Runtime/Core/NetworkManager.cs:1721)
+Unity.Netcode.NetworkManager:InternalStartHost () (at ./Library/PackageCache/com.unity.netcode.gameobjects@abbbc7a69bd0/Runtime/Core/NetworkManager.cs:1688)
+Unity.Netcode.NetworkManager:StartHost () (at ./Library/PackageCache/com.unity.netcode.gameobjects@abbbc7a69bd0/Runtime/Core/NetworkManager.cs:1672)
+NetworkConnectionManager:StartLocalHost () (at Assets/Scripts/GameSceneManagerSystem/NetworkConnectionManager.cs:27)
+TheRavine.Base.LaunchAttempt:TryStart () (at Assets/Scripts/Core/LaunchAttempt.cs:38)
+NetworkConnectionManager:StartGameNetwork (int,single,single,single) (at Assets/Scripts/GameSceneManagerSystem/NetworkConnectionManager.cs:149)
+TheRavine.Base.GameStateMachine:StartNetwork () (at Assets/Scripts/GameSceneManagerSystem/StateMachine/GameStateMachine.cs:21)
+TheRavine.Base.Bootstrap:Start () (at Assets/Scripts/GameSceneManagerSystem/StateMachine/Bootstrap.cs:59)
+
+(Filename: Assets/Scripts/Core/ServiceLocator/PlayerContainer.cs Line: 30)
+
+[INFO] EntitySystem service is available now
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at C:/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:23)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:Log (object)
+RavineLogger:LogInfo (string,bool) (at Assets/Scripts/Core/RavineLogger.cs:112)
+RavineLogger:LogInfo (string) (at Assets/Scripts/Core/RavineLogger.cs:104)
+TheRavine.EntityControl.EntitySystem:SetUpAsync (System.Threading.CancellationToken) (at Assets/Scripts/EntitySystem/EntitySystem.cs:87)
+TheRavine.Base.SceneSession/<StartStageAsync>d__7:MoveNext () (at Assets/Scripts/Core/SceneSession.cs:59)
+TheRavine.Base.SceneSession:StartStageAsync (string,object[])
+TheRavine.Base.SceneSession/<InitializeAsync>d__6:MoveNext () (at Assets/Scripts/Core/SceneSession.cs:23)
+TheRavine.Base.SceneSession:InitializeAsync (object[],object[],object[],System.Action`1<string>)
+TheRavine.Base.GameStateMachine/<InitializeAsync>d__11:MoveNext () (at Assets/Scripts/GameSceneManagerSystem/StateMachine/GameStateMachine.cs:25)
+TheRavine.Base.GameStateMachine:InitializeAsync ()
+TheRavine.Base.Bootstrap/<InitializeAsync>d__13:MoveNext () (at Assets/Scripts/GameSceneManagerSystem/StateMachine/Bootstrap.cs:99)
+TheRavine.Base.Bootstrap:InitializeAsync ()
+TheRavine.Base.Bootstrap:OnPlayerRegistered (TheRavine.EntityControl.AEntity) (at Assets/Scripts/GameSceneManagerSystem/StateMachine/Bootstrap.cs:137)
+TheRavine.Base.Bootstrap:Start () (at Assets/Scripts/GameSceneManagerSystem/StateMachine/Bootstrap.cs:77)
+
+(Filename: Assets/Scripts/EntitySystem/EntitySystem.cs Line: 87)
+
+[INFO] EntitySystem get all players list
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at C:/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:23)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:Log (object)
+RavineLogger:LogInfo (string,bool) (at Assets/Scripts/Core/RavineLogger.cs:112)
+RavineLogger:LogInfo (string) (at Assets/Scripts/Core/RavineLogger.cs:104)
+TheRavine.EntityControl.EntitySystem:PlayersReady () (at Assets/Scripts/EntitySystem/EntitySystem.cs:103)
+TheRavine.EntityControl.EntitySystem:SetUpAsync (System.Threading.CancellationToken) (at Assets/Scripts/EntitySystem/EntitySystem.cs:94)
+TheRavine.Base.SceneSession/<StartStageAsync>d__7:MoveNext () (at Assets/Scripts/Core/SceneSession.cs:59)
+TheRavine.Base.SceneSession:StartStageAsync (string,object[])
+TheRavine.Base.SceneSession/<InitializeAsync>d__6:MoveNext () (at Assets/Scripts/Core/SceneSession.cs:23)
+TheRavine.Base.SceneSession:InitializeAsync (object[],object[],object[],System.Action`1<string>)
+TheRavine.Base.GameStateMachine/<InitializeAsync>d__11:MoveNext () (at Assets/Scripts/GameSceneManagerSystem/StateMachine/GameStateMachine.cs:25)
+TheRavine.Base.GameStateMachine:InitializeAsync ()
+TheRavine.Base.Bootstrap/<InitializeAsync>d__13:MoveNext () (at Assets/Scripts/GameSceneManagerSystem/StateMachine/Bootstrap.cs:99)
+TheRavine.Base.Bootstrap:InitializeAsync ()
+TheRavine.Base.Bootstrap:OnPlayerRegistered (TheRavine.EntityControl.AEntity) (at Assets/Scripts/GameSceneManagerSystem/StateMachine/Bootstrap.cs:137)
+TheRavine.Base.Bootstrap:Start () (at Assets/Scripts/GameSceneManagerSystem/StateMachine/Bootstrap.cs:77)
+
+(Filename: Assets/Scripts/EntitySystem/EntitySystem.cs Line: 103)
+
+Exposed name does not exist: MasterVolume
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at C:/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:23)
+UnityEngine.Audio.AudioMixer:SetFloatInternal (string,single)
+UnityEngine.Audio.AudioMixer:SetFloat (string,single)
+AudioService:SetMixerVolume (string,single) (at Assets/Scripts/SFX/Audio/AudioService.cs:182)
+AudioService:ApplyVolumes (TheRavine.Base.GlobalSettings) (at Assets/Scripts/SFX/Audio/AudioService.cs:172)
+AudioService/<BindSettingsAsync>d__41:MoveNext () (at Assets/Scripts/SFX/Audio/AudioService.cs:167)
+Cysharp.Threading.Tasks.CompilerServices.AsyncUniTaskVoidMethodBuilder:Start<AudioService/<BindSettingsAsync>d__41> (AudioService/<BindSettingsAsync>d__41&) (at Assets/Plugins/UniTask/Runtime/CompilerServices/AsyncUniTaskVoidMethodBuilder.cs:110)
+AudioService:BindSettingsAsync (System.Threading.CancellationToken)
+AudioService:Start () (at Assets/Scripts/SFX/Audio/AudioService.cs:152)
+
+[Assets/Scripts/SFX/Audio/AudioService.cs line 182]
+
+[WARNING] [AudioService] Параметр AudioMixer 'MasterVolume' не экспонирован
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at C:/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:23)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:LogWarning (object)
+RavineLogger:LogWarning (string) (at Assets/Scripts/Core/RavineLogger.cs:97)
+RavineLog:Warning (string) (at Assets/Scripts/Core/RavineLog.cs:30)
+AudioService:SetMixerVolume (string,single) (at Assets/Scripts/SFX/Audio/AudioService.cs:183)
+AudioService:ApplyVolumes (TheRavine.Base.GlobalSettings) (at Assets/Scripts/SFX/Audio/AudioService.cs:172)
+AudioService/<BindSettingsAsync>d__41:MoveNext () (at Assets/Scripts/SFX/Audio/AudioService.cs:167)
+Cysharp.Threading.Tasks.CompilerServices.AsyncUniTaskVoidMethodBuilder:Start<AudioService/<BindSettingsAsync>d__41> (AudioService/<BindSettingsAsync>d__41&) (at Assets/Plugins/UniTask/Runtime/CompilerServices/AsyncUniTaskVoidMethodBuilder.cs:110)
+AudioService:BindSettingsAsync (System.Threading.CancellationToken)
+AudioService:Start () (at Assets/Scripts/SFX/Audio/AudioService.cs:152)
+
+(Filename: Assets/Scripts/Core/RavineLog.cs Line: 30)
+
+Only custom filters can be played. Please add a custom filter or an audioclip to the audiosource (Audio_Voice).
+Only custom filters can be played. Please add a custom filter or an audioclip to the audiosource (Audio_Voice).
+Only custom filters can be played. Please add a custom filter or an audioclip to the audiosource (Audio_Voice).
+Only custom filters can be played. Please add a custom filter or an audioclip to the audiosource (Audio_Voice).
+Only custom filters can be played. Please add a custom filter or an audioclip to the audiosource (Audio_Voice).
+Only custom filters can be played. Please add a custom filter or an audioclip to the audiosource (Audio_Voice).
+Only custom filters can be played. Please add a custom filter or an audioclip to the audiosource (Audio_Voice).
+Only custom filters can be played. Please add a custom filter or an audioclip to the audiosource (Audio_Voice).
+Only custom filters can be played. Please add a custom filter or an audioclip to the audiosource (Audio_Voice).
+Only custom filters can be played. Please add a custom filter or an audioclip to the audiosource (Audio_Voice).
+Only custom filters can be played. Please add a custom filter or an audioclip to the audiosource (Audio_Voice).
+Only custom filters can be played. Please add a custom filter or an audioclip to the audiosource (Audio_Voice).
+Only custom filters can be played. Please add a custom filter or an audioclip to the audiosource (Audio_Voice).
+Only custom filters can be played. Please add a custom filter or an audioclip to the audiosource (Audio_Voice).
+Only custom filters can be played. Please add a custom filter or an audioclip to the audiosource (Audio_Voice).
+Only custom filters can be played. Please add a custom filter or an audioclip to the audiosource (Audio_Voice).
+Only custom filters can be played. Please add a custom filter or an audioclip to the audiosource (Audio_Voice).
+Only custom filters can be played. Please add a custom filter or an audioclip to the audiosource (Audio_Voice).
+Only custom filters can be played. Please add a custom filter or an audioclip to the audiosource (Audio_Voice).
+Only custom filters can be played. Please add a custom filter or an audioclip to the audiosource (Audio_Voice).
+Only custom filters can be played. Please add a custom filter or an audioclip to the audiosource (Audio_Voice).
+Only custom filters can be played. Please add a custom filter or an audioclip to the audiosource (Audio_Voice).
+Only custom filters can be played. Please add a custom filter or an audioclip to the audiosource (Audio_Voice).
+Serialization during EnterPlayMode: 272.89 ms / 5712.7 KB (read 191.52 ms / 4416.1 KB, write 81.36 ms / 1296.5 KB)
+	DomainReload: 225.72 ms / 2234.4 KB (read 171.55 ms / 1079.5 KB, write 54.18 ms / 1154.9 KB)
+Created GICache directory at C:/Users/Alaypetro/AppData/LocalLow/Unity/Caches/GiCache. Took: 0.027s, timestamps: [28.184 - 28.210]
+[Licensing::Client] Successfully resolved entitlement details
+[StrainComposer] Предвычисленная таблица кодонов не привязана или не совпадает с прототипом, запущена сборка 65536 кодонов в рантайме. Пересоберите ассет: Tools/TheRavine/Setup/Rebuild Strain Codon Table
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at C:/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:23)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:LogWarning (object)
+TheRavine.EntityControl.Virology.StrainComposer:Build () (at Assets/Scripts/EntitySystem/Virology/StrainComposer.cs:37)
+TheRavine.EntityControl.Virology.StrainComposer:Compose (TheRavine.EntityControl.Virology.ProteinAction[],uint16[],uint) (at Assets/Scripts/EntitySystem/Virology/StrainComposer.cs:102)
+TheRavine.EntitySystem.Critters.CritterSystem:EmergeStrains (int,single,TheRavine.EntitySystem.Critters.CritterParams&) (at Assets/Scripts/EntitySystem/AI/Critters/CritterSystem.cs:657)
+TheRavine.EntitySystem.Critters.CritterSystem:Virology (int,single,TheRavine.EntitySystem.Critters.CritterParams&) (at Assets/Scripts/EntitySystem/AI/Critters/CritterSystem.cs:667)
+TheRavine.EntitySystem.Critters.CritterSystem:Resolve (int,single,TheRavine.EntitySystem.Critters.CritterParams&) (at Assets/Scripts/EntitySystem/AI/Critters/CritterSystem.cs:310)
+TheRavine.EntitySystem.Critters.CritterSystem:CloseTick (bool) (at Assets/Scripts/EntitySystem/AI/Critters/CritterSystem.cs:227)
+TheRavine.EntitySystem.Critters.CritterSystem:CompletePending () (at Assets/Scripts/EntitySystem/AI/Critters/CritterSystem.cs:218)
+ColonyFood:CompleteCritters () (at Assets/Scripts/EntitySystem/AI/Population/ColonyFood.cs:196)
+EntityManager:TickAgents (single) (at Assets/Scripts/EntitySystem/AI/EntityManager.cs:1411)
+EntityManager:Update () (at Assets/Scripts/EntitySystem/AI/EntityManager.cs:331)
+
+(Filename: Assets/Scripts/EntitySystem/Virology/StrainComposer.cs Line: 37)
+
+TrimDiskCacheJob: Current cache size 340mb
+[WARNING] Player 0 died: Starved
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at C:/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:23)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:LogWarning (object)
+RavineLogger:LogWarning (string) (at Assets/Scripts/Core/RavineLogger.cs:97)
+RavineLog:Warning (string) (at Assets/Scripts/Core/RavineLog.cs:30)
+TheRavine.EntityControl.PlayerEntity:OnDied () (at Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs:727)
+MortalityComponent:OnHealthDepleted () (at Assets/Scripts/EntitySystem/AI/Entity/Components/MortalityComponent.cs:37)
+StatsComponent:SetHealth (single) (at Assets/Scripts/EntitySystem/AI/Entity/Components/StatsComponent.cs:37)
+StatsComponent:Commit () (at Assets/Scripts/EntitySystem/AI/Entity/Components/StatsComponent.cs:75)
+TheRavine.EntityControl.PlayerEntity:TickMetabolism () (at Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs:245)
+TheRavine.EntityControl.PlayerEntity:UpdateEntityCycle () (at Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs:133)
+TheRavine.EntityControl.EntitySystem:FixedUpdate () (at Assets/Scripts/EntitySystem/EntitySystem.cs:169)
+
+(Filename: Assets/Scripts/Core/RavineLog.cs Line: 30)
+
+[WARNING] Player 0 died: Starved
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at C:/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:23)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:LogWarning (object)
+RavineLogger:LogWarning (string) (at Assets/Scripts/Core/RavineLogger.cs:97)
+RavineLog:Warning (string) (at Assets/Scripts/Core/RavineLog.cs:30)
+TheRavine.EntityControl.PlayerEntity:OnDied () (at Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs:727)
+MortalityComponent:OnHealthDepleted () (at Assets/Scripts/EntitySystem/AI/Entity/Components/MortalityComponent.cs:37)
+StatsComponent:SetHealth (single) (at Assets/Scripts/EntitySystem/AI/Entity/Components/StatsComponent.cs:37)
+StatsComponent:Commit () (at Assets/Scripts/EntitySystem/AI/Entity/Components/StatsComponent.cs:75)
+TheRavine.EntityControl.PlayerEntity:TickMetabolism () (at Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs:245)
+TheRavine.EntityControl.PlayerEntity:UpdateEntityCycle () (at Assets/Scripts/EntitySystem/Entities/Player/PlayerEntity.cs:133)
+TheRavine.EntityControl.EntitySystem:FixedUpdate () (at Assets/Scripts/EntitySystem/EntitySystem.cs:169)
+
+(Filename: Assets/Scripts/Core/RavineLog.cs Line: 30)
+
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+Unloading 20 Unused Serialized files (Serialized files now loaded: 0)
+Loaded scene 'Temp/__Backupscenes/0.backup'
+	Deserialize:            6.980 ms
+	Integration:            29.896 ms
+	Integration of assets:  0.010 ms
+	Thread Wait Time:       0.014 ms
+	Total Operation Time:   36.900 ms
+Unloading 6262 unused Assets / (3.8 MB). Loaded Objects now: 10616.
+Memory consumption went from 0.60 GB to 0.60 GB.
+Total: 27.849400 ms (FindLiveObjects: 2.784300 ms CreateObjectMapping: 0.965600 ms MarkObjects: 20.200200 ms  DeleteObjects: 3.597000 ms)
+
+[Licensing::Client] Successfully resolved entitlement details
+Serialization during ExitPlayMode: 6.82 ms / 34.7 KB (read 6.41 ms / 34.7 KB, write 0.40 ms / 0.0 KB)
+[HeadlessSimulation] replicate 1 done
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at C:/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:23)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:Log (object)
+HeadlessSimulation:CompleteReplicate () (at Assets/Scripts/Editor/HeadlessSimulation.cs:621)
+HeadlessSimulation:OnPlayModeChanged (UnityEditor.PlayModeStateChange) (at Assets/Scripts/Editor/HeadlessSimulation.cs:542)
+UnityEditor.EditorApplication:InvokePlayModeStateChangedSubscribers (UnityEditor.PlayModeStateChange)
+UnityEditor.EditorApplication:Internal_PlayModeStateChanged (UnityEditor.PlayModeStateChange)
+
+(Filename: Assets/Scripts/Editor/HeadlessSimulation.cs Line: 621)
+
+
+Asset Pipeline Refresh (id=a4c02725a59b5f4419e93c9d6fcec8b4): Total: 0.617 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+	(Values over 0.05ms)
+	Summary:
+		Imports: total=0 (actual=0, local cache=0, cache server=0)
+		Asset DB Process Time: managed=0 ms, native=385 ms
+		Asset DB Callback time: managed=154 ms, native=75 ms
+		Scripting: domain reloads=0, domain reload time=0 ms, compile time=0 ms, other=0 ms
+		Serialization: total=3.799 ms / 216.5 KB (read=0.000 ms / 0.0 KB, write=3.799 ms / 216.5 KB)
+		Project Asset Count: scripts=1905, non-scripts=3554
+		Asset File Changes: new=0, changed=0, moved=0, deleted=1
+		Scan Filter Count: 3
+	ApplyChangesToAssetFolders: 0.379ms
+	Scan: 237.881ms
+	Collect global state as custom dependencies: 0.182ms
+	OnSourceAssetsModified: 1.350ms
+	ProcessAssetsWithTransientArtifactChanges: 0.179ms
+	CategorizeAssets: 112.410ms
+	ImportOutOfDateAssets: 2.973ms (0.283ms without children)
+		ReloadNativeAssets: 0.739ms
+		UnloadImportedAssets: 0.235ms
+		EnsureUptoDateAssetsAreRegisteredWithGuidPM: 0.853ms
+		ImportSchedulerStart: 0.860ms
+	PostProcessAllAssets: 227.247ms
+		XRBuildSystem.XRAssetImported 73.860ms
+		MonoPostProcessAllAssets: 153.163ms
+			ResourceTableCollectionPostprocessor.OnPostprocessAllAssets 150.663ms
+			ShaderGraphAssetPostProcessor.OnPostprocessAllAssets 1.110ms
+			RetainedModeAssetPostprocessor.OnPostprocessAllAssets 0.159ms
+			SpriteEditorTexturePostprocessor.OnPostprocessAllAssets 0.132ms
+			NetworkPrefabProcessor.OnPostprocessAllAssets 0.119ms
+			AssetChangedListener.OnPostprocessAllAssets 0.107ms
+			SyncVS.PostprocessSyncProject 0.086ms
+			StyleCatalogPostProcessor.OnPostprocessAllAssets 0.076ms
+			AssetPostprocessor.OnPostprocessAllAssets 0.066ms
+	PostAssetChangesProfiler: 2.265ms
+	GatherAllCurrentPrimaryImportResultRevisions: 0.511ms
+	PersistCurrentRevisions: 0.305ms
+	Untracked: 17.655ms
+
+Asset Pipeline Refresh (id=3a4472dfbd6cd0a4b9b3b12974aa35bc): Total: 0.148 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Asset Pipeline Refresh (id=0c8234931a78c594791acc0824bc5d3c): Total: 0.110 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Asset Pipeline Refresh (id=4090114ac14bd4b4cb46b02a0f8704fe): Total: 0.111 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+MonoPathRemapper: Attempts to remap: 10692; Successful remaps: 28
+Serialized file version minimum: 0, current 26
+Importing 'GUID: 0000000000000000b000000000000000 - Path: ProjectSettings/EditorBuildSettings.asset' with importer (LibraryAssetImporter)
+Imported 'GUID: 0000000000000000b000000000000000' -> (Import Result ID: '59943f412730d7bfd9e693ed9aa63da2') in 0.006 seconds [static dependencies only]. Details - ImportResultOutputID=c142d91cb87e3e0d28731e09e2c551d7 DependenciesID=b346337a38db34493231e22cf5ab4fe7 StaticDependenciesID=d679060e51b5d532fea852d2f0287f80 
+Importing 'GUID: 74fe1c83c420485ccb86ad4071a7abd0 - Path: Assets/Material/Effects/Volumetric Fog.mat' with importer (NativeFormatImporter)
+Imported 'GUID: 74fe1c83c420485ccb86ad4071a7abd0' -> (Import Result ID: 'db02429a53fc948a8708147cfffb4ae4') in 0.013 seconds [static dependencies only]. Details - ImportResultOutputID=747b3ecdeeca1248d6d234ca02cf3476 DependenciesID=ea2911ebec3a9f96b8a4bf27f10d14f9 StaticDependenciesID=f609801d1fd00619f7adf600a9943f5a 
+Asset Pipeline Refresh (id=59b7f871700afae4bb7cde5ed9095d5e): Total: 0.141 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+[Physics::Module] Cleanup current backend.
+[Physics::Module] Id: 0xf2b8ea05
+Input System module state changed to: ShutdownInProgress.
+Input Polling Thread exited.
+Input System module state changed to: Shutdown.
+[Licensing::IpcConnector] LicenseClient-Alaypetro-notifications channel disconnected successfully.
+[Licensing::IpcConnector] LicenseClient-Alaypetro channel disconnected successfully.
+Lingering sessions upon destruction of worker manager
+Unity Data Store service was successfully shut down
+UDS shutting down local client system
+Shut down UDS service system complete
+AcceleratorClientConnectionCallback - disconnected - :0
+Cleanup mono
+CodeReloadManager destroyed
+abort_threads: Failed aborting id: 000000000000DC88, mono_thread_manage will ignore it
+
+abort_threads: Failed aborting id: 000000000000D90C, mono_thread_manage will ignore it
+
+abort_threads: Failed aborting id: 000000000000DC88, mono_thread_manage will ignore it
+
+abort_threads: Failed aborting id: 000000000000D90C, mono_thread_manage will ignore it
+
+Leak Detected : Persistent allocates 4 individual allocations. To find out more please enable 'Preferences > Jobs > Leak Detection Level > Enabled With Stack Trace' and reproduce the leak again.
+debugger-agent: Unable to listen on 3448
+VBCSCompilerPreWarmer: requested VBCSCompiler shutdown
+Checking for leaked weakptr:
+  Found no leaked weakptrs.
+[Package Manager] Server process was shutdown
+##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1798842662390,"processId":5584,"allocatedMemory":19904052,"memoryLabels":[{"Default":233818},{"Permanent":15524},{"NewDelete":70695},{"Thread":4197944},{"Manager":2894637},{"VertexData":3176},{"Geometry":824},{"Texture":24},{"Shader":97921},{"Material":132},{"GfxDevice":56368},{"FreeType":8},{"FontEngine":736},{"Physics":1970},{"Physics2D":16},{"Serialization":488275},{"Input":47064},{"JobScheduler":264},{"TextLib":400},{"Mono":310},{"MonoCode":192},{"ScriptingNativeRuntime":1428952},{"BaseObject":97744},{"Resource":1444},{"Renderer":2504},{"Transform":4781},{"File":7665},{"WebCam":616},{"Culling":32},{"Terrain":11442},{"Wind":24},{"STL":40},{"String":395116},{"StaticString":3808},{"Utility":2674902},{"Curl":2792},{"PoolAlloc":6904},{"AI":80},{"TypeTree":498935},{"ScriptManager":18576},{"CodeReload":448},{"RuntimeInitializeOnLoadManager":64},{"Sprites":102},{"SpriteAtlas":120},{"GI":7816},{"Director":8032},{"CloudService":7440},{"WebRequest":584},{"VR":53746},{"SceneManager":640},{"Video":64},{"LazyScriptCache":32},{"Tilemap":16},{"NativeArray":24704},{"Camera":729},{"Secure":2377},{"SerializationCache":9256},{"APIUpdating":10320},{"Subsystems":336},{"VirtualTexturing":57888},{"StaticSafetyDebugInfo":278528},{"Analytics":768},{"Hierarchy":1188},{"UIElements":72},{"CoreStats":15784},{"Identifiers":7776},{"EntityIdStore":33088},{"Gui":128},{"EditorUtility":131640},{"VersionControl":8},{"Undo":939},{"AssetDatabase":5952258},{"AssetImporter":40},{"EditorGi":328},{"UnityConnect":43008},{"Upm":1912},{"UpmDiagnostics":8},{"AssetPackage":120},{"AssetCompliance":160},{"DrivenProperties":72},{"HubClient":784},{"LocalIPC":268},{"ProfilerEditor":9778},{"CoreBusinessMetrics":3499},{"Windowing":456},{"Licensing":12905},{"AssetReference":32},{"IPCStream":32}]}

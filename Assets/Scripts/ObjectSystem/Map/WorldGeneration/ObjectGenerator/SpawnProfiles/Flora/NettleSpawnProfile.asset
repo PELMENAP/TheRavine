@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 92dc51c1426ad1c8c94acb16dec575b3, type: 3}
+  m_Name: NettleSpawnProfile
+  m_EditorClassIdentifier: ObjectSystem::TheRavine.Generator.ObjectSpawnProfileSO
+  layer: 2
+  density: 28
+  minDistance: 3
+  mask:
+    heightMin: 0.04
+    heightMax: 0.55
+    tempMin: 0.2
+    tempMax: 0.8
+    moistMin: 0.52
+    moistMax: 0.95
+    noiseScale: 0.03
+    noiseThreshold: 0.42
+    noiseWeight: 0.5
+  clusters:
+    useClusters: 1
+    clusterCount: 4
+    clusterSize: 6
+    clusterRadius: 0.25
+  objectInfo: {fileID: 11400000, guid: 1e4df59da5b9fd34eb253ab1512afb30, type: 2}

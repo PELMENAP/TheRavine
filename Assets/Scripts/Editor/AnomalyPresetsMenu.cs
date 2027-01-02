@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
+using TheRavine.Editor;
 using TheRavine.Generator;
 
 public static class AnomalyPresetsMenu
@@ -123,7 +124,7 @@ public static class AnomalyPresetsMenu
 
         var verts = new Vector3[sides * 3 + 1];
         var cols = new Color[verts.Length];
-        var tris = new int[sides * 9];
+        var tris = new int[sides * 15];
 
         for (int i = 0; i < sides; i++)
         {
@@ -189,7 +190,7 @@ public static class AnomalyPresetsMenu
         var so = new SerializedObject(info);
         so.FindProperty("objectPrefab").objectReferenceValue = prefab;
         so.FindProperty("instanceType").enumValueIndex = (int)InstanceType.Static;
-        so.FindProperty("behaviourType").enumValueIndex = (int)BehaviourType.NONE;
+        so.FindProperty("behaviourType").enumValueIndex = (int)BehaviourType.None;
         so.FindProperty("placementKind").enumValueIndex = (int)PlacementKind.Surface2D;
         so.FindProperty("levels").intValue = 1;
         so.FindProperty("defaultAmount").intValue = 1;

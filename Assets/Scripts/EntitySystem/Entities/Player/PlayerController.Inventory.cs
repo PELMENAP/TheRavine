@@ -88,23 +88,25 @@ namespace TheRavine.EntityControl
             pendingLayoutReceived = null;
         }
 
+        private readonly HeldThing[] wornBuffer = new HeldThing[PlayerBody.MaxEquipmentSlots];
+
         private void SyncServerEquipment(SerializableInventorySlot[] slots, IInventoryLayoutRules rules)
         {
             if (playerEntity is not PlayerEntity player || player.Body == null || !ServiceLocator.Services.TryGet(out ObjectSystem objects)) return;
-            Span<HeldThing> worn = stackalloc HeldThing[PlayerBody.MaxEquipmentSlots];
             int count = 0;
             SlotKind[] kinds = rules.SlotKinds;
-            for (int i = 0; i < slots.Length && i < kinds.Length && count < worn.Length; i++)
+            for (int i = 0; i < slots.Length && i < kinds.Length && count < wornBuffer.Length; i++)
             {
                 SerializableInventorySlot slot = slots[i];
                 if (slot == null || slot.isEmpty || !kinds[i].IsEquipment()) continue;
                 IInventoryItemInfo item = rules.FindItem(slot.title);
                 if (item?.prefab == null || !objects.TryGetIdByPrefab(item.prefab, out int objectId)) continue;
                 ObjectInfo info = objects.GetInfo(objectId);
-                if (info != null) worn[count++] = new HeldThing(info, new ItemQuality(slot.flaw, slot.defect));
+                if (info != null) wornBuffer[count++] = new HeldThing(info, new ItemQuality(slot.flaw, slot.defect));
             }
-            player.Body.SetEquipment(worn[..count]);
+            player.Body.SetEquipment(new ReadOnlySpan<HeldThing>(wornBuffer, 0, count));
             player.Body.BindEquipmentBreak(LoseUnit);
+            Array.Clear(wornBuffer, 0, count);
         }
 
         [ClientRpc]

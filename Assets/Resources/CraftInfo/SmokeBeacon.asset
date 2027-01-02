@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a1b433fb818141528843ee393d7a46c5, type: 3}
+  m_Name: SmokeBeacon
+  m_EditorClassIdentifier: ObjectSystem::CraftAttractor
+  number: 13
+  result: {fileID: 11400000, guid: 3bc1701ab452eed4d9c2e02c39303869, type: 2}
+  target:
+    hardness: 0.24
+    binding: 0.29
+    energy: 0.5
+    conductivity: 0.71
+    bioactivity: 0.21
+    mass: 0.18
+  axisWeights:
+    hardness: 1
+    binding: 1
+    energy: 3
+    conductivity: 3
+    bioactivity: 1
+    mass: 1
+  radius: 0.11
+  unitWeight: 2
+  maxUnits: 1
+  salvage:
+  - thing: {fileID: 11400000, guid: 4cdb73213fdb9bb4f845d76b0303015e, type: 2}
+    units: 1

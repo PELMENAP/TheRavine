@@ -266,7 +266,7 @@ public sealed class ColonyFood
 
         WarmthField warmth = Warmth;
         if (warmth == null) ServiceLocator.Services.TryGet(out warmth);
-        float fertilityCeiling = SimulationRules.Frame.CritterStoneFertilityCeiling;
+        float fertilityCeiling = SimulationRules.Frame.Critters.StoneFertilityCeiling;
 
         for (int i = 0; i < n; i++)
         {

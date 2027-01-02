@@ -38,12 +38,31 @@ MonoBehaviour:
   - 1
   - 1
   objectSenseRadius: 3
+  wildBirths: 1
+  birdEcology: 1
+  birdDispersal: 1
+  birdCapacity: 128
+  birdFounders: 8
+  birdStart: 12
+  birdFlightSpeed: 4
+  birdFlightCost: 0.02
+  birdBasal: 0.05
+  birdStrikePower: 1
+  birdStrikeReach: 1
+  birdForageRadius: 32
+  birdNestCost: 4
+  birdMaturity: 60
+  birdLifespan: 600
+  birdMutation: 0.1
+  mealForecastSeconds: 10
+  fuelBurnPerSecond: 0.8
+  fuelDeliverySeconds: 30
   objectFuelHeatPerUnit: 8
   objectReach: 1.5
   agentEditRate: 2
   agentEditBurst: 2
   agentEditsPerFrame: 4
-  heldObjectSpeedMul: 0.6
+  heldObjectSpeedMul: 0.75
   handleEnabled: 1
   handleMaxWeight: 4
   objectWeightPerCell: 1
@@ -199,7 +218,10 @@ MonoBehaviour:
   biosphereFieldSide: 8
   biosphereMaxCellsPerChunk: 1024
   biosphereFoundersPerChunk: 16
-  biosphereReseedRate: 0.2
+  cellSelection: 1
+  cellStreamCache: 32
+  cellStructureShare: 0.25
+  biosphereReseedRate: 0
   biosphereReseedRareBias: 0
   biosphereReseedEmptyOnly: 1
   biosphereReseedMaxCells: 64
@@ -248,6 +270,8 @@ MonoBehaviour:
   biosphereViewCellSize: 1.4
   biosphereViewEnergyScaleMin: 0.6
   biosphereViewMaterial: {fileID: 0}
+  myceliumWebAlpha: 0.45
+  myceliumWebDensityRef: 0.625
   biosphereElements:
   - C
   - H
@@ -503,6 +527,16 @@ MonoBehaviour:
       arg: 0
       threshold: 12
       rate: 0.25
+    fruitingBody: {fileID: 0}
+    fruitPoolThreshold: 0
+    minMoisture: 0
+    minSeason: 0
+    minHumus: 0
+    humusStarveDrain: 0
+    compactionDrain: 0
+    fireDrain: 0
+    minBondsForFruit: 0
+    myceliumWeb: 0
   - name: Pioneer
     weight: 1
     founderEnergy: 3
@@ -545,6 +579,16 @@ MonoBehaviour:
       arg: 1
       threshold: 4
       rate: 0.5
+    fruitingBody: {fileID: 0}
+    fruitPoolThreshold: 0
+    minMoisture: 0
+    minSeason: 0
+    minHumus: 0
+    humusStarveDrain: 0
+    compactionDrain: 0
+    fireDrain: 0
+    minBondsForFruit: 0
+    myceliumWeb: 0
   - name: Fruiter
     weight: 1
     founderEnergy: 4
@@ -587,6 +631,16 @@ MonoBehaviour:
       arg: 0
       threshold: 9
       rate: 0.15
+    fruitingBody: {fileID: 0}
+    fruitPoolThreshold: 0
+    minMoisture: 0
+    minSeason: 0
+    minHumus: 0
+    humusStarveDrain: 0
+    compactionDrain: 0
+    fireDrain: 0
+    minBondsForFruit: 0
+    myceliumWeb: 0
   - name: Loner
     weight: 0.5
     founderEnergy: 3
@@ -623,6 +677,306 @@ MonoBehaviour:
       arg: 0
       threshold: 2.5
       rate: 0.4
+    fruitingBody: {fileID: 0}
+    fruitPoolThreshold: 0
+    minMoisture: 0
+    minSeason: 0
+    minHumus: 0
+    humusStarveDrain: 0
+    compactionDrain: 0
+    fireDrain: 0
+    minBondsForFruit: 0
+    myceliumWeb: 0
+  - name: AspenBoleteMycelium
+    weight: 0.4
+    founderEnergy: 4
+    color: {r: 0.86, g: 0.8, b: 0.66, a: 1}
+    shape: 0
+    genome:
+    - sensor: 6
+      compare: 0
+      action: 1
+      arg: 0
+      threshold: 0
+      rate: 0.2
+    - sensor: 6
+      compare: 0
+      action: 6
+      arg: 10
+      threshold: 0
+      rate: 0.9
+    - sensor: 7
+      compare: 1
+      action: 4
+      arg: 1
+      threshold: 0.1
+      rate: 0
+    - sensor: 7
+      compare: 0
+      action: 4
+      arg: 2
+      threshold: 0.1
+      rate: 0
+    - sensor: 8
+      compare: 0
+      action: 2
+      arg: 0
+      threshold: 0.05
+      rate: 0
+    - sensor: 5
+      compare: 0
+      action: 2
+      arg: 0
+      threshold: 28
+      rate: 0
+    - sensor: 0
+      compare: 0
+      action: 5
+      arg: 0
+      threshold: 12
+      rate: 0.2
+    fruitingBody: {fileID: 11400000, guid: 52b6faea7c6afbc07a303852604016cb, type: 2}
+    fruitPoolThreshold: 10
+    minMoisture: 0.25
+    minSeason: -0.35
+    minHumus: 0.08
+    humusStarveDrain: 0.25
+    compactionDrain: 0.2
+    fireDrain: 2
+    minBondsForFruit: 1
+    myceliumWeb: 1
+  - name: BirchBoleteMycelium
+    weight: 0.4
+    founderEnergy: 4
+    color: {r: 0.82, g: 0.79, b: 0.71, a: 1}
+    shape: 0
+    genome:
+    - sensor: 6
+      compare: 0
+      action: 1
+      arg: 0
+      threshold: 0
+      rate: 0.2
+    - sensor: 6
+      compare: 0
+      action: 6
+      arg: 11
+      threshold: 0
+      rate: 0.9
+    - sensor: 7
+      compare: 1
+      action: 4
+      arg: 1
+      threshold: 0.1
+      rate: 0
+    - sensor: 7
+      compare: 0
+      action: 4
+      arg: 2
+      threshold: 0.1
+      rate: 0
+    - sensor: 8
+      compare: 0
+      action: 2
+      arg: 0
+      threshold: 0.05
+      rate: 0
+    - sensor: 5
+      compare: 0
+      action: 2
+      arg: 0
+      threshold: 28
+      rate: 0
+    - sensor: 0
+      compare: 0
+      action: 5
+      arg: 0
+      threshold: 12
+      rate: 0.2
+    fruitingBody: {fileID: 11400000, guid: 6a7dff91e754bfb9f840836e5e5ab22d, type: 2}
+    fruitPoolThreshold: 10
+    minMoisture: 0.25
+    minSeason: -0.35
+    minHumus: 0.08
+    humusStarveDrain: 0.25
+    compactionDrain: 0.2
+    fireDrain: 2
+    minBondsForFruit: 1
+    myceliumWeb: 1
+  - name: PorchiniMycelium
+    weight: 0.35
+    founderEnergy: 4.5
+    color: {r: 0.88, g: 0.82, b: 0.62, a: 1}
+    shape: 0
+    genome:
+    - sensor: 6
+      compare: 0
+      action: 1
+      arg: 0
+      threshold: 0
+      rate: 0.2
+    - sensor: 6
+      compare: 0
+      action: 6
+      arg: 12
+      threshold: 0
+      rate: 0.9
+    - sensor: 7
+      compare: 1
+      action: 4
+      arg: 1
+      threshold: 0.1
+      rate: 0
+    - sensor: 7
+      compare: 0
+      action: 4
+      arg: 2
+      threshold: 0.1
+      rate: 0
+    - sensor: 8
+      compare: 0
+      action: 2
+      arg: 0
+      threshold: 0.05
+      rate: 0
+    - sensor: 5
+      compare: 0
+      action: 2
+      arg: 0
+      threshold: 32
+      rate: 0
+    - sensor: 0
+      compare: 0
+      action: 5
+      arg: 0
+      threshold: 13
+      rate: 0.18
+    fruitingBody: {fileID: 11400000, guid: 7bbd0072588a487a28dc34b8065a12f4, type: 2}
+    fruitPoolThreshold: 12
+    minMoisture: 0.28
+    minSeason: -0.3
+    minHumus: 0.1
+    humusStarveDrain: 0.28
+    compactionDrain: 0.22
+    fireDrain: 2
+    minBondsForFruit: 1
+    myceliumWeb: 1
+  - name: SaffronMycelium
+    weight: 0.35
+    founderEnergy: 4
+    color: {r: 0.9, g: 0.78, b: 0.56, a: 1}
+    shape: 0
+    genome:
+    - sensor: 6
+      compare: 0
+      action: 1
+      arg: 0
+      threshold: 0
+      rate: 0.2
+    - sensor: 6
+      compare: 0
+      action: 6
+      arg: 13
+      threshold: 0
+      rate: 0.9
+    - sensor: 7
+      compare: 1
+      action: 4
+      arg: 1
+      threshold: 0.1
+      rate: 0
+    - sensor: 7
+      compare: 0
+      action: 4
+      arg: 2
+      threshold: 0.1
+      rate: 0
+    - sensor: 8
+      compare: 0
+      action: 2
+      arg: 0
+      threshold: 0.05
+      rate: 0
+    - sensor: 5
+      compare: 0
+      action: 2
+      arg: 0
+      threshold: 28
+      rate: 0
+    - sensor: 0
+      compare: 0
+      action: 5
+      arg: 0
+      threshold: 12
+      rate: 0.2
+    fruitingBody: {fileID: 11400000, guid: ee1052fd7c1103e43b56138c6a16ed2c, type: 2}
+    fruitPoolThreshold: 10
+    minMoisture: 0.3
+    minSeason: -0.25
+    minHumus: 0.08
+    humusStarveDrain: 0.25
+    compactionDrain: 0.2
+    fireDrain: 2
+    minBondsForFruit: 1
+    myceliumWeb: 1
+  - name: ToadstoolMycelium
+    weight: 0.35
+    founderEnergy: 4
+    color: {r: 0.88, g: 0.77, b: 0.74, a: 1}
+    shape: 0
+    genome:
+    - sensor: 6
+      compare: 0
+      action: 1
+      arg: 0
+      threshold: 0
+      rate: 0.2
+    - sensor: 6
+      compare: 0
+      action: 6
+      arg: 14
+      threshold: 0
+      rate: 0.9
+    - sensor: 7
+      compare: 1
+      action: 4
+      arg: 1
+      threshold: 0.1
+      rate: 0
+    - sensor: 7
+      compare: 0
+      action: 4
+      arg: 2
+      threshold: 0.1
+      rate: 0
+    - sensor: 8
+      compare: 0
+      action: 2
+      arg: 0
+      threshold: 0.05
+      rate: 0
+    - sensor: 5
+      compare: 0
+      action: 2
+      arg: 0
+      threshold: 26
+      rate: 0
+    - sensor: 0
+      compare: 0
+      action: 5
+      arg: 0
+      threshold: 11
+      rate: 0.22
+    fruitingBody: {fileID: 11400000, guid: 96f33b9848660268f96576146d324d0d, type: 2}
+    fruitPoolThreshold: 9
+    minMoisture: 0.2
+    minSeason: -0.5
+    minHumus: 0.06
+    humusStarveDrain: 0.22
+    compactionDrain: 0.2
+    fireDrain: 2
+    minBondsForFruit: 1
+    myceliumWeb: 1
   buildingsEnabled: 1
   buildSitesPerColony: 2
   buildingMaxCells: 384
@@ -680,6 +1034,10 @@ MonoBehaviour:
   cameraDistanceMax: 50
   cameraDistanceMin: 3
   cameraTerrainClearance: 2
+  cameraFovMin: 35
+  cameraFovMax: 85
+  cameraFovInitial: 60
+  cameraOpticsMaxDelta: 10
   chronicleWinterSeconds: 300
   chronicleSickSeconds: 20
   chronicleDyingFraction: 0.2
@@ -2172,7 +2530,7 @@ MonoBehaviour:
     - 1
     - 0
   transplantSchedule: []
-  transplantTrainGuests: 0
+  transplantTrainGuests: 1
   extraCivilColonies: 0
   settlementInnerRadius: 600
   settlementRegionSize: 768
@@ -2270,7 +2628,7 @@ MonoBehaviour:
   restNightMul: 2
   nightRestBias: 1.5
   digestRateRest: 4
-  digestRateActive: 1.5
+  digestRateActive: 1.8
   digestEffRest: 0.95
   digestEffActive: 0.9
   stomachCapacityFraction: 0.6
@@ -2304,7 +2662,7 @@ MonoBehaviour:
   treeChunkCapacity: 40
   pastureDepletionPerEat: 0.012
   pastureRecoveryPerSecond: 0.005
-  soilReturnFraction: 0.5
+  soilReturnFraction: 0
   soilPerDepletion: 200
   compactionPerSecond: 0.05
   compactionHalfLife: 900
@@ -2312,7 +2670,7 @@ MonoBehaviour:
   compactionFertilityLoss: 0.55
   compactionBodyEnergy: 100
   compactionReferenceSpeed: 3
-  warmthDecayPerSecond: 0.1
+  warmthDecayPerSecond: 0.0231
   warmthBiomassBonus: 0.4
   warmthBiomassRef: 60
   warmthAltitudeDrop: 0.004
@@ -2623,7 +2981,7 @@ MonoBehaviour:
   geneDetectionUpkeep: 0.3
   geneMinBasalMul: 0.3
   initBiasRange: 0.1
-  periodicGenotypeOverwrite: 0
+  periodicGenotypeOverwrite: 1
   rndSamplesPerSweep: 128
   rndLearningRate: 0.01
   rndNormAlpha: 0.01
@@ -3094,6 +3452,7 @@ MonoBehaviour:
   transitPoleHeight: 14
   transitLineHeightMultiplier: 4
   transitPoleBaseClearance: 2
+  transitPoleEmbedDepth: 30
   transitWireSag: 3.5
   transitWireCount: 2
   transitWireSeparation: 0.5

@@ -574,6 +574,14 @@ MonoBehaviour:
     - {fileID: 11400000, guid: d0c5e8f7224e9b143bfa306d20f75e74, type: 2}
     - {fileID: 11400000, guid: 08fbb5cd27cf30148a10a53503ace570, type: 2}
     - {fileID: 11400000, guid: 713ecfb17a3debd4884aeb1519bbcf92, type: 2}
+    - {fileID: 11400000, guid: 519c2bccef6e4034db7d8f443cfffdf4, type: 2}
+    - {fileID: 11400000, guid: 57fe4bee7ea45e44bbb70517a4e76787, type: 2}
+    - {fileID: 11400000, guid: ab0a7276e5d715246b19967c02bf36f8, type: 2}
+    - {fileID: 11400000, guid: f8980469d89fe9d4a9a2343cca4dbf8e, type: 2}
+    - {fileID: 11400000, guid: bd2c1b260ecbe034598d860d43b2dbcd, type: 2}
+    - {fileID: 11400000, guid: 2fcd14038792c9c469e9e17fb899dbc9, type: 2}
+    - {fileID: 11400000, guid: 12ea8826e323a7348a66073de1ed8ceb, type: 2}
+    - {fileID: 11400000, guid: 79f6e234ba4d4b74bacbfb1ade9d7325, type: 2}
     maxObjectsPerChunk: 2048
     structurePresets:
     - {fileID: 11400000, guid: b1f96c1aa6ce25045927aa2a99943541, type: 2}
@@ -591,12 +599,17 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 45eb4c8a51fa47342b148866d537db32, type: 2}
     - {fileID: 11400000, guid: 87fe8d9ad3dfa0b47a8a5f6c006ed98a, type: 2}
     - {fileID: 11400000, guid: 10c5bf233670e4a4693bb5d451b3794e, type: 2}
+    - {fileID: 11400000, guid: d9fa7d87ce135c4419a45a4c324db11d, type: 2}
+    - {fileID: 11400000, guid: f081b48ad7384b74582d9d95374dabd4, type: 2}
+    - {fileID: 11400000, guid: 6260cea70c4218b43b59a9ad394b8152, type: 2}
+    - {fileID: 11400000, guid: 758ac91ce1f6bf844b950322251d7da2, type: 2}
     maxStructurePlacements: 1024
     frameBudgetMs: 4
     maxLodRing: 4
     lodSteps: 04000000080000001000000020000000i
     skirtDepth: 1.5
     waterCells: 128
+    constructionRendering: 0
     retainRadius: 3
     evictionHysteresis: 2
     evictionIdleFrames: 120
@@ -623,6 +636,16 @@ MonoBehaviour:
     farShadowDistance: 500
     farRebuildIntervalFrames: 30
     farContentRebuildIntervalFrames: 300
+    fallenLeavesEnabled: 1
+    fallenLeavesPerTree: 12
+    fallenLeavesSpreadRadius: 5.5
+    fallenLeavesMinSize: 0.22
+    fallenLeavesMaxSize: 0.42
+    fallenLeavesSurfaceOffset: 0.03
+    fallenLeavesMinSlopeNormalY: 0.72
+    fallenLeavesMaxCount: 8192
+    fallenLeavesFadeStart: 45
+    fallenLeavesFadeEnd: 85
   plateauSettings:
     terrainRevision: 4
     isRiver: 1
@@ -1088,6 +1111,7 @@ MonoBehaviour:
     lodSteps: 04000000080000001000000020000000i
     skirtDepth: 1.5
     waterCells: 128
+    constructionRendering: 0
     retainRadius: 3
     evictionHysteresis: 2
     evictionIdleFrames: 120
@@ -1114,6 +1138,16 @@ MonoBehaviour:
     farShadowDistance: 500
     farRebuildIntervalFrames: 30
     farContentRebuildIntervalFrames: 300
+    fallenLeavesEnabled: 1
+    fallenLeavesPerTree: 12
+    fallenLeavesSpreadRadius: 5.5
+    fallenLeavesMinSize: 0.22
+    fallenLeavesMaxSize: 0.42
+    fallenLeavesSurfaceOffset: 0.03
+    fallenLeavesMinSlopeNormalY: 0.72
+    fallenLeavesMaxCount: 8192
+    fallenLeavesFadeStart: 45
+    fallenLeavesFadeEnd: 85
   terrainTransform: {fileID: 0}
   waterTransform: {fileID: 0}
   terrainFilter: {fileID: 0}

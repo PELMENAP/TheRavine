@@ -15,11 +15,17 @@ public sealed class LongDictionary<TValue> : IEnumerable<KeyValuePair<long, TVal
     private byte[]   _states;
     private long[]   _keys;
     private TValue[] _values;
+    private byte[]   _spareStates;
+    private long[]   _spareKeys;
+    private TValue[] _spareValues;
 
     private int _mask; 
     private int _threshold;
     private int _count;   
-    private int _used;    
+    private int _used;
+#if UNITY_EDITOR
+    private int _version;
+#endif
 
     public LongDictionary() : this(0) { }
     public LongDictionary(int capacity)
@@ -127,7 +133,10 @@ public sealed class LongDictionary<TValue> : IEnumerable<KeyValuePair<long, TVal
                 keys[slot]   = key;
                 values[slot] = value;
                 _count++;
-                if (firstDead < 0) _used++;          
+                if (firstDead < 0) _used++;
+#if UNITY_EDITOR
+                _version++;
+#endif
                 return true;
             }
 
@@ -160,7 +169,10 @@ public sealed class LongDictionary<TValue> : IEnumerable<KeyValuePair<long, TVal
             {
                 states[i]  = Dead;
                 _values[i] = default(TValue);         
-                _count--;                              
+                _count--;
+#if UNITY_EDITOR
+                _version++;
+#endif
                 DefragmentIfNeeded();
                 return true;
             }
@@ -186,6 +198,9 @@ public sealed class LongDictionary<TValue> : IEnumerable<KeyValuePair<long, TVal
                 states[i]  = Dead;
                 _values[i] = default(TValue);
                 _count--;
+#if UNITY_EDITOR
+                _version++;
+#endif
                 DefragmentIfNeeded();
                 return true;
             }
@@ -207,6 +222,9 @@ public sealed class LongDictionary<TValue> : IEnumerable<KeyValuePair<long, TVal
         Array.Clear(_values, 0, _values.Length);
         _count = 0;
         _used = 0;
+#if UNITY_EDITOR
+        _version++;
+#endif
     }
 
     public void EnsureCapacity(int capacity)
@@ -231,9 +249,20 @@ public sealed class LongDictionary<TValue> : IEnumerable<KeyValuePair<long, TVal
         long[]   oldKeys   = _keys;
         TValue[] oldValues = _values;
 
-        _states   = new byte[newCapacity];
-        _keys     = new long[newCapacity];
-        _values   = new TValue[newCapacity];
+        if (_spareStates != null && _spareStates.Length == newCapacity)
+        {
+            _states = _spareStates;
+            _keys   = _spareKeys;
+            _values = _spareValues;
+            Array.Clear(_states, 0, newCapacity);
+        }
+        else
+        {
+            _states = new byte[newCapacity];
+            _keys   = new long[newCapacity];
+            _values = new TValue[newCapacity];
+        }
+
         _mask      = newCapacity - 1;
         _threshold = (int)(newCapacity * (long)MaxLoadPercent / 100);
         _used      = _count;
@@ -252,6 +281,20 @@ public sealed class LongDictionary<TValue> : IEnumerable<KeyValuePair<long, TVal
             states[j] = Full;
             _keys[j]   = key;
             _values[j] = oldValues[i];
+        }
+
+        if (oldStates.Length == newCapacity)
+        {
+            Array.Clear(oldValues, 0, oldValues.Length);
+            _spareStates = oldStates;
+            _spareKeys   = oldKeys;
+            _spareValues = oldValues;
+        }
+        else
+        {
+            _spareStates = null;
+            _spareKeys   = null;
+            _spareValues = null;
         }
     }
 
@@ -283,12 +326,18 @@ public sealed class LongDictionary<TValue> : IEnumerable<KeyValuePair<long, TVal
         private readonly LongDictionary<TValue> _dict;
         private int _next;
         private KeyValuePair<long, TValue> _current;
+#if UNITY_EDITOR
+        private readonly int _version;
+#endif
 
         internal Enumerator(LongDictionary<TValue> dict)
         {
             _dict = dict;
             _next = 0;
             _current = default(KeyValuePair<long, TValue>);
+#if UNITY_EDITOR
+            _version = dict._version;
+#endif
         }
 
         public KeyValuePair<long, TValue> Current => _current;
@@ -297,6 +346,10 @@ public sealed class LongDictionary<TValue> : IEnumerable<KeyValuePair<long, TVal
         public bool MoveNext()
         {
             LongDictionary<TValue> d = _dict;
+#if UNITY_EDITOR
+            if (d._version != _version)
+                throw new InvalidOperationException("LongDictionary was modified during enumeration.");
+#endif
             byte[] states = d._states;
 
             for (int i = _next; i < states.Length; i++)
@@ -310,7 +363,14 @@ public sealed class LongDictionary<TValue> : IEnumerable<KeyValuePair<long, TVal
             return false;
         }
 
-        void IEnumerator.Reset() => _next = 0;
+        void IEnumerator.Reset()
+        {
+#if UNITY_EDITOR
+            if (_dict._version != _version)
+                throw new InvalidOperationException("LongDictionary was modified during enumeration.");
+#endif
+            _next = 0;
+        }
         public void Dispose() { }
     }
 }

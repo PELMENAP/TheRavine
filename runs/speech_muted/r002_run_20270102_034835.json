@@ -1,0 +1,17 @@
+{
+  "stamp": "20270102_034835",
+  "scenario": "scenario.headless",
+  "rules": "SimulationRules.headless (Laws)",
+  "flags": "stress_sources=1 social_relief=1 help_log=1 shelters=1 mask_stress_input=0 mask_task_signal=0 stress_contagion=1 player_stress=1 mate_loci=1 knowledge=1 life_levers=0 perf_columns=0",
+  "time_s": 3.05333348,
+  "season_value": 0.0106579,
+  "season_phase": 0.0016963,
+  "winter": false,
+  "brain_origin": "fresh",
+  "brain_fallback_colonies": 0,
+  "colonies": [
+    {"colony_id": 1, "wild": false, "nest_x": -150, "nest_z": 0, "arm": "speech_muted", "brain_origin": "fresh", "brain_donor": 0, "food_multiplier": 1, "food_radius": 120, "food_start_s": 0, "food_active_s": 0, "food_inactive_s": 0},
+    {"colony_id": 2, "wild": false, "nest_x": 150, "nest_z": 0, "arm": "speech_muted", "brain_origin": "fresh", "brain_donor": 0, "food_multiplier": 1, "food_radius": 120, "food_start_s": 0, "food_active_s": 0, "food_inactive_s": 0},
+    {"colony_id": 3, "wild": true, "nest_x": 0, "nest_z": 0, "arm": "control", "brain_origin": "fresh", "brain_donor": 0}
+  ]
+}

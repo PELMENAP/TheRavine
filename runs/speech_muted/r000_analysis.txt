@@ -1,0 +1,152 @@
+meal_attempts 73547.0
+meal_raw 22911.159934
+meal_accepted 20037.115714
+meal_absorbed 18063.653909
+meal_cancelled 648.55447
+fuel_units 4.0
+fuel_burn 32.0
+fruit_placed 4182.0
+fruit_external 98984.1646
+cell_import 0.0
+cell_export 0.0
+absolute_stock_error 32472.329999999976
+== population per arm (sum of colony members at each sample) ==
+control: colonies=1 samples=179 mean=1.9 min=1 max=3 final=1
+  curve: 13s:1 203s:1 403s:2 603s:2 803s:2 993s:2 1193s:3 1393s:2 1593s:1 1793s:1
+speech_muted: colonies=2 samples=180 mean=44.1 min=30 max=50 final=30
+  curve: 3s:44 193s:49 393s:50 593s:50 793s:47 993s:48 1193s:45 1393s:37 1593s:32 1793s:30
+
+== per arm: births, deaths, action-mix entropy, decision source, speech ==
+arm                 born    died  lifespan_s  act_H_bits  brain_sh  speech_mi  listen_shift      h_sat   pre_dist
+control                3       2      1332.5       0.254     0.025      0.000         0.000      0.000      0.018
+speech_muted          63      33       961.5       0.334     0.022      0.004         0.000      0.002      1.337
+
+world coordinator entropy (nats): mean=2.252 (all arms pooled; the log has one world row)
+== gradient conflict between castes (world rows, mean over samples) ==
+  grad_cos_worker_soldier: 0.087
+  grad_cos_worker_scout: -
+  grad_cos_worker_nurse: -0.129
+  grad_cos_soldier_scout: -0.142
+  grad_cos_soldier_nurse: 0.056
+  grad_cos_scout_nurse: -
+  grad_norm_worker: 5.320
+  grad_norm_soldier: 5.099
+  grad_norm_scout: 6.340
+  grad_norm_nurse: 6.387
+
+== Plan termination (per arm and plan kind, sums over the colony rows) ==
+completed / failed = share of plans ended; interrupts = share of the plan's interrupts by cause (other includes membership, new decision, dormancy, death); actual/planned = sum of actual seconds / sum of planned seconds; idle share = sum of achieved_idle_s / sum of actual seconds
+arm control:
+  plan         ended  compl   fail   intr    stress  reflex  urgent   other  act/plan  idle share
+  graze           16   0.19   0.56   0.25      0.50    0.25    0.25    0.00      0.34        0.70
+  harvest          1   0.00   1.00   0.00         -       -       -       -      0.09        0.00
+  patrol          15   0.00   0.27   0.73      0.09    0.09    0.82    0.00      0.08        0.46
+  hunt             1   1.00   0.00   0.00         -       -       -       -      0.42        0.60
+  rest            11   0.45   0.00   0.55      0.17    0.50    0.33    0.00      0.43        0.00
+  flee             2   0.50   0.00   0.50      0.00    1.00    0.00    0.00      0.24        0.00
+  court            5   0.00   0.40   0.60      0.33    0.67    0.00    0.00      0.03        0.00
+  seek            19   0.00   0.21   0.79      0.47    0.47    0.07    0.00      0.07        0.72
+  handle           1   0.00   0.00   1.00      0.00    1.00    0.00    0.00      0.06        0.00
+arm speech_muted:
+  plan         ended  compl   fail   intr    stress  reflex  urgent   other  act/plan  idle share
+  graze          226   0.25   0.27   0.48      0.55    0.38    0.07    0.00      0.38        0.79
+  harvest        242   0.03   0.51   0.45      0.33    0.35    0.31    0.01      0.06        0.00
+  patrol         142   0.02   0.12   0.86      0.07    0.27    0.66    0.00      0.16        0.28
+  hunt             1   1.00   0.00   0.00         -       -       -       -      0.70        0.67
+  rest           116   0.41   0.05   0.53      0.11    0.68    0.21    0.00      0.36        0.00
+  flee            68   0.56   0.01   0.43      0.10    0.72    0.17    0.00      0.38        0.00
+  court          126   0.17   0.65   0.18      0.26    0.70    0.04    0.00      0.07        0.00
+  migrate        222   0.31   0.00   0.69      0.08    0.64    0.29    0.00      0.17        0.00
+  seek           252   0.06   0.33   0.62      0.43    0.46    0.12    0.00      0.13        0.75
+  handle         177   0.37   0.53   0.10      0.56    0.00    0.44    0.00      0.01        0.00
+
+== Hunger (per arm, sums over the colony rows, seconds of hungry agents) ==
+share = seconds / hungry_s; idle = no command running or Idle; no food known = no visible food, food peak, POI or stored food; seek_fail_legs per Seek started = Seek plans that ran out of legs / Seek plans ended
+arm control:  hungry agent-seconds 3317
+  idle share 0.460   no food known share 0.000
+  plan shares  graze 0.026  harvest 0.001  patrol 0.003  hunt 0.001  rest 0.020  flee 0.001  court 0.001  migrate 0.000  seek 0.022  handle 0.000  (no plan 0.925)
+  seek_fail_legs 0   per Seek started 0.000
+arm speech_muted:  hungry agent-seconds 73940
+  idle share 0.380   no food known share 0.000
+  plan shares  graze 0.012  harvest 0.004  patrol 0.002  hunt 0.000  rest 0.004  flee 0.001  court 0.001  migrate 0.006  seek 0.018  handle 0.000  (no plan 0.952)
+  seek_fail_legs 0   per Seek started 0.000
+
+== Reproduction (per arm; replicates = civil colonies, sums over the run; median [min..max]) ==
+shares are of reproduce_started: sexual / clonal = births with / without a mate, no consent and parent reserve = refused attempts, other = the rest (running at the end, birth_fail_capacity and the other refusals); rest failure rate = rest_failed / rest_started; blocked share = rest_fail_blocked / rest_failed
+arm speech_muted: replicates=2
+    attempts            51 [34..68]
+    sexual birth        0.00 [0.00..0.00]
+    clonal birth        0.18 [0.15..0.21]
+    no consent          0.21 [0.16..0.26]
+    parent reserve      0.03 [0.00..0.06]
+    other               0.58 [0.57..0.59]
+    rest failure rate   0.02 [0.00..0.04]
+    rest blocked share  1.00 [1.00..1.00]
+
+== predator-prey ==
+predator strike success mean=1.000 escape rate mean=0.000 prey killed per capita per window mean=0.0208
+== predator strike success vs prey escape rate ==
+corr(success[t], escape[t+lag]); positive lag: success leads
+  not enough data
+== predator strike success vs prey killed per capita ==
+corr(success[t], killed[t+lag]); positive lag: success leads
+  not enough data
+== trait means over time (slope per 1000 s; arms race: both sides rising) ==
+  speed gene: predators 1.7551 slope -0.0000; prey 1.2382 slope 0.0254; diverging
+  detection gene: predators 0.7447 slope 0.0137; prey 1.1156 slope -0.1012; diverging
+
+== virus-immune ==
+strains alive mean=2.89 lineages mean=1.28 dominant prevalence mean=0.027 immune to dominant mean=0.001 segment integrity mean=0.497
+infections=15 recoveries=5 blocked by immunity=0
+== immunity to the dominant strain vs its prevalence ==
+corr(immune[t], prevalence[t+lag]); positive lag: immune leads
+  -6:0.13 -5:0.09 -4:0.06 -3:0.02 -2:-0.01 -1:-0.04 +0:-0.07 +1:-0.04 +2:0.00 +3:0.04 +4:0.08 +5:0.13 +6:0.17
+  strongest: lag +6 r=0.173
+strain turnover: dominant strain changed in 0.020 of consecutive samples (3 changes), mean dominant tenure 38.50 samples, mean (new+lost)/alive per sample 0.061
+
+== environmental perturbation and recovery ==
+no perturbation window in the log
+
+== Exploration schedule ==
+  exploration_scale per arm (median [min..max] over colonies; exploration_scale is 1 at the start and falls with training steps, or with the fitness plateaus):
+    speech_muted          start 1.000 [1.000..1.000]; end 0.511 [0.473..0.550]
+
+== inter-colony divergence: action mix (Jensen-Shannon, bits) ==
+            1      2
+     1      -  0.015
+     2  0.015      -
+(* = null_policy colony)
+mean pair divergence 0.0155; against itself one block earlier 0.0083; against null_policy colonies -
+ratio pair / self-lag = 1.87; ratio pair / null_policy = - (no null_policy colony in this run)
+
+== inter-colony divergence: goal mix (Jensen-Shannon, bits) ==
+            1      2
+     1      -  0.009
+     2  0.009      -
+(* = null_policy colony)
+mean pair divergence 0.0087; against itself one block earlier 0.0068; against null_policy colonies -
+ratio pair / self-lag = 1.28; ratio pair / null_policy = - (no null_policy colony in this run)
+
+(no --speech-tables file: token-given-context divergence skipped)
+
+== behavioural descriptors: 7935 agent-rows, 20 features, z-scored on the pooled rows ==
+== per arm k-means silhouette (higher = more separated behavioural types) ==
+speech_muted    rows=7935   k2=0.642 k3=0.609 k4=0.264 k5=0.243 k6=0.269 k7=0.254 k8=0.292
+(no null_policy arm in the descriptor file: no comparison against the zero model)
+
+== shared clusters, k=2 (best mean silhouette over arms): share of each arm's agents per cluster ==
+speech_muted    c0=0.93 c1=0.07
+
+== inherited predisposition vs behaviour (shared clusters k=2) ==
+correlation ratio eta^2 of each predisposition dimension on the cluster label (0 = unrelated, 1 = fully determined):
+  predisposition_0: all arms eta2=0.008 speech_muted=0.008
+  predisposition_1: all arms eta2=0.000 speech_muted=0.000
+  predisposition_2: all arms eta2=0.016 speech_muted=0.016
+strongest Pearson correlation of each dimension with a behavioural feature (pooled rows):
+  predisposition_0: goal_survive_share r=0.140
+  predisposition_1: goal_hunt_share r=0.053
+  predisposition_2: energy_surplus r=0.151
+
+== cluster centres (original units: shares, log1p counts, rates), pooled over the sampled rows ==
+c0 n=1396: eat_share=0.98, move_to_share=0.01, distance=0.19, take_share=0.00
+c1 n=104: eat_share=0.20, move_to_share=0.55, distance=3.51, take_share=0.06

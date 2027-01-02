@@ -512,4 +512,159 @@ public class FoodWebTests
         Assert.AreSame(have, merged);
         StringAssert.Contains("Stranger", error);
     }
+
+    private sealed class DestroyableReceiver : MonoBehaviour, IFoodReceiver
+    {
+        public void ReceiveFood(float energy) { }
+    }
+
+    [Test]
+    public void ElevatedFoodIsIgnoredAndSubCellFoodIsLocatedAndRemoved()
+    {
+        ObjectInfo plant = Make(10);
+        try
+        {
+            Set(plant, "isFood", true);
+            Set(plant, "foodKind", FoodKind.Plant);
+            _catalog.Rebuild();
+            _index = new ChunkFoodIndex(_map, _catalog);
+
+            int elevatedIdx = 12 * MapGenerator.TerrainSide + 12;
+            var elevated = new ObjectInstInfo(Vector3.zero, plant.Id, 1);
+            Assert.IsTrue(_data.TryAddObject(MapGenerator.BuildAnchorOf(elevatedIdx), in elevated, default, 1, 1));
+
+            int sharedIdx = 14 * MapGenerator.TerrainSide + 14;
+            var blocker = new ObjectInstInfo(Vector3.zero, _rock.Id, 1);
+            var food = new ObjectInstInfo(Vector3.zero, plant.Id, 1);
+            Assert.IsTrue(_data.TryAddObject(MapGenerator.BuildOfTerrain(sharedIdx, 0), in blocker));
+            Assert.IsTrue(_data.TryAddObject(MapGenerator.BuildOfTerrain(sharedIdx, 1), in food));
+
+            _index.RestoreLoadedChunk(Key);
+            Assert.AreEqual(1, _index.FoodCount);
+            Assert.IsFalse(_index.TryGetKind(Position2Int.Pack(12, 12), out _, out _));
+
+            long sharedCell = Position2Int.Pack(14, 14);
+            Assert.IsTrue(_index.TryGetKind(sharedCell, out FoodKind kind, out _));
+            Assert.AreEqual(FoodKind.Plant, kind);
+            Assert.IsTrue(_index.TryClaim(sharedCell, null, 0d, out FoodClaim claim));
+            Assert.Greater(claim.Energy, 0f);
+            Assert.IsTrue(_data.TryGetObject(MapGenerator.BuildOfTerrain(sharedIdx, 0), out ObjectInstInfo left));
+            Assert.AreEqual(_rock.Id, left.PrefabID);
+            Assert.IsFalse(_data.TryGetObject(MapGenerator.BuildOfTerrain(sharedIdx, 1), out _));
+        }
+        finally { UnityEngine.Object.DestroyImmediate(plant); }
+    }
+
+    [Test]
+    public void BittenInfectedCorpseDoesNotReinfectAfterReload()
+    {
+        ref readonly var r = ref SimulationRules.Frame;
+        var payload = new ViralPayload
+        {
+            Codons = TheRavine.EntityControl.Virology.ViralPayloadPool.Rent(),
+            Count = 2,
+            StrainId = 7,
+            LineageId = 9,
+        };
+        payload.Codons[0] = 3;
+        payload.Codons[1] = 11;
+        Assert.IsTrue(_index.TryAddCorpse(At(CellX, CellZ), r.CorpseBiteEnergy + r.CorpseMinEnergy + 2f, ref payload, true));
+        long cell = _index.LastCorpseCell;
+
+        Assert.IsTrue(_index.TryClaim(cell, null, 0d, out FoodClaim claim));
+        Assert.IsTrue(claim.Infected);
+
+        _index.CaptureChunk(Key, _data);
+        Assert.AreEqual(1, _data.Ecology.Corpses.Count);
+        Assert.IsNull(_data.Ecology.Corpses[0].Codons);
+
+        var reloaded = new ChunkFoodIndex(_map, _catalog);
+        _data.EcologyPending = true;
+        reloaded.RestoreLoadedChunk(Key);
+        Assert.IsTrue(reloaded.TryGetKind(cell, out _, out bool infected));
+        Assert.IsFalse(infected);
+    }
+
+    [Test]
+    public void BiteMeatReturnsSubMinimumLeftoverToSoil()
+    {
+        typeof(SimulationRules).GetField("soilReturnFraction", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(_rules, 1f);
+        SimulationRules.Bind(_rules);
+        ref readonly var r = ref SimulationRules.Frame;
+        float leftover = r.CorpseMinEnergy * 0.5f;
+        ViralPayload empty = default;
+        Assert.IsTrue(_index.TryAddCorpse(At(CellX, CellZ), r.CorpseBiteEnergy + leftover, ref empty, false));
+        long cell = _index.LastCorpseCell;
+        ComputeFertility();
+
+        Assert.IsTrue(_index.TryGetSoil(Key, out _, out _, out float soilBefore));
+        Assert.IsTrue(_index.TryClaim(cell, null, 0d, out FoodClaim claim));
+        Assert.AreEqual(r.CorpseBiteEnergy, claim.Energy, 1e-4f);
+        Assert.IsTrue(_index.TryGetSoil(Key, out _, out _, out float soilAfter));
+        Assert.AreEqual(soilBefore + leftover, soilAfter, 1e-4f);
+    }
+
+    [Test]
+    public void LargeFoodWithDestroyedPartnerGivesFullEnergy()
+    {
+        ObjectInfo large = Make(11);
+        GameObject partnerGo = new GameObject("destroyed partner");
+        try
+        {
+            Set(large, "isFood", true);
+            Set(large, "foodKind", FoodKind.Large);
+            _catalog.Rebuild();
+            _index = new ChunkFoodIndex(_map, _catalog);
+            Place(large, 16, 16);
+            _index.RestoreLoadedChunk(Key);
+            long cell = Position2Int.Pack(16, 16);
+            var partner = partnerGo.AddComponent<DestroyableReceiver>();
+
+            Assert.IsTrue(_index.TryClaim(cell, partner, 0d, out FoodClaim first));
+            Assert.IsTrue(first.Pending);
+            UnityEngine.Object.DestroyImmediate(partnerGo);
+
+            Assert.IsTrue(_index.TryClaim(cell, null, 0d, out FoodClaim second));
+            Assert.AreEqual(SimulationRules.Frame.LargeFoodEnergy * large.YieldMul, second.Energy, 1e-4f);
+        }
+        finally
+        {
+            if (partnerGo != null) UnityEngine.Object.DestroyImmediate(partnerGo);
+            UnityEngine.Object.DestroyImmediate(large);
+        }
+    }
+
+    [Test]
+    public void ChunkDataWearIsScopedByLevel()
+    {
+        int idx = 18 * MapGenerator.TerrainSide + 18;
+        int primary = MapGenerator.BuildAnchorOf(idx);
+        var ground = new ObjectInstInfo(Vector3.zero, _living.Id, 1);
+        var upper = new ObjectInstInfo(Vector3.zero, _living.Id, 1);
+        Assert.IsTrue(_data.TryAddObject(primary, in ground, default, 1, 0));
+        Assert.IsTrue(_data.TryAddObject(primary, in upper, default, 1, 1));
+
+        _data.SetWear(primary, 0.4f, 0d, 0);
+        _data.SetWear(primary, 0.8f, 0d, 1);
+        Assert.AreEqual(0.4f, _data.WearOf(primary, 0), 1e-6f);
+        Assert.AreEqual(0.8f, _data.WearOf(primary, 1), 1e-6f);
+
+        Assert.IsTrue(_data.RemoveObject(primary, 0));
+        Assert.AreEqual(0f, _data.WearOf(primary, 0), 1e-6f);
+        Assert.AreEqual(0.8f, _data.WearOf(primary, 1), 1e-6f);
+    }
+
+#if UNITY_EDITOR
+    [Test]
+    public void LongDictionaryRejectsMutationDuringEnumeration()
+    {
+        var dict = new LongDictionary<int>();
+        dict[1] = 10;
+        dict[2] = 20;
+        Assert.Throws<InvalidOperationException>(() =>
+        {
+            foreach (var _ in dict) dict.Remove(1);
+        });
+    }
+#endif
 }

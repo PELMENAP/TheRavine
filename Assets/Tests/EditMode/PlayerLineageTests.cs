@@ -805,9 +805,9 @@ public class PlayerLineageTests
         {
             var rpc = typeof(PlayerController).GetMethod(method, BindingFlags.Instance | BindingFlags.NonPublic);
             Assert.NotNull(rpc, method);
-            var attribute = rpc.GetCustomAttribute<Unity.Netcode.ServerRpcAttribute>();
+            var attribute = rpc.GetCustomAttribute<Unity.Netcode.RpcAttribute>();
             Assert.NotNull(attribute, method);
-            Assert.IsTrue(attribute.RequireOwnership, method);
+            Assert.AreEqual(Unity.Netcode.RpcInvokePermission.Owner, attribute.InvokePermission, method);
         }
     }
 

@@ -141,7 +141,7 @@ public static partial class ItemPipelineValidator
             if (item != null && item.isPlaceable && item.prefab != null && info.ObjectPrefab != null && item.prefab != info.ObjectPrefab)
                 report.Warn($"{info.name}: item {item.name} places {item.prefab.name}, but this object uses {info.ObjectPrefab.name}", info);
 
-            if (info.BehaviourType == BehaviourType.NAL && info.NalInfo == null)
+            if (info.BehaviourType == BehaviourType.NAL && info.NalInfo == null && !(info.DecaySeconds > 0f))
                 report.Warn($"{info.name}: NAL behaviour without nalInfo", info);
 
         }

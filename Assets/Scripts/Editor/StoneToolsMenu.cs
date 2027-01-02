@@ -139,7 +139,7 @@ public static class StoneToolsMenu
             Debug.LogError($"{Tag} no {BranchMenu.ItemId} to make a maul of, run {BranchMenu.MenuPath} first; {MassId} can still be lifted by hand");
             return false;
         }
-        ThingTool.WriteAttractor(MaulRecipe, maul, new MaterialVector(0.63f, 0.35f, 0.31f, 0f, 0.07f, 0.55f), new MaterialVector(2f, 3f, 1f, 0f, 1f, 2f), 0.12f, 3f, 1);
+        ThingTool.WriteAttractor(MaulRecipe, maul, new MaterialVector(0.62f, 0.31f, 0.26f, 0f, 0.06f, 0.55f), new MaterialVector(2f, 3f, 2f, 0f, 1f, 2f), 0.085f, 3f, 1);
         // Every maul holds rock, whatever it is bound with: a chunk is what is left of the head.
         ThingTool.WriteSalvage(maul, CraftMenu.Find(db, CraftMenu.ChunkId), 1);
         return true;

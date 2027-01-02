@@ -1,0 +1,33 @@
+2027-01-02T18:26:15 starting control
+2027-01-02T18:26:16+07:00 start control
+headless_run: replicate 0
+VBCSCompilerPreWarmer: watching VBCSCompiler (PID 56212)
+VBCSCompilerPreWarmer: pre-warm launched (dotnet PID 46320)
+VBCSCompiler prewarm took 32.55 ms
+headless_run: replicate 1
+VBCSCompilerPreWarmer: watching VBCSCompiler (PID 15344)
+VBCSCompilerPreWarmer: pre-warm launched (dotnet PID 12708)
+VBCSCompiler prewarm took 31.05 ms
+2027-01-02T18:39:18 finished control 1
+validated 10 worlds
+2027-01-02T18:39:19 summary exit 0
+headless_run: replicate 2
+VBCSCompilerPreWarmer: watching VBCSCompiler (PID 35112)
+VBCSCompilerPreWarmer: pre-warm launched (dotnet PID 31092)
+VBCSCompiler prewarm took 36.42 ms
+2027-01-02T19:47:07 finished control 2
+validated 11 worlds
+2027-01-02T19:47:09 summary exit 0
+2027-01-02T21:07:41 finished control 3
+validated 12 worlds
+2027-01-02T21:07:43 summary exit 0
+2027-01-02T21:07:43+07:00 done control
+2027-01-02T21:07:55 control exit 0
+validated 12 worlds
+2027-01-02T21:07:56 summary exit 0
+2027-01-02T21:07:56 starting muted
+2027-01-02T21:07:56+07:00 start muted
+headless_run: replicate 0
+VBCSCompilerPreWarmer: watching VBCSCompiler (PID 65760)
+VBCSCompilerPreWarmer: pre-warm launched (dotnet PID 38124)
+VBCSCompiler prewarm took 30.65 ms

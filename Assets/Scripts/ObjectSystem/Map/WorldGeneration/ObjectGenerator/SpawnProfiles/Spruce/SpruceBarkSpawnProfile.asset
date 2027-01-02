@@ -22,8 +22,8 @@ MonoBehaviour:
     tempMax: 0.59
     moistMin: 0.48
     moistMax: 0.99
-    noiseScale: 0.02
-    noiseThreshold: 0.5
+    noiseScale: 0.028
+    noiseThreshold: 0.44
     noiseWeight: 0.6
   clusters:
     useClusters: 0

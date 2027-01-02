@@ -21,7 +21,7 @@ namespace TheRavine.EntityControl
             return true;
         }
 
-        [ServerRpc]
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
         private void BuildRequestServerRpc()
         {
             PlayerBuildResult result = PlayerBuildResult.NotReady;

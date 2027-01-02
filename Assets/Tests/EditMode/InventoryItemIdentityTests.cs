@@ -154,4 +154,28 @@ public class InventoryItemIdentityTests
         Assert.IsFalse(model.HasItem("BirchBolete"));
         Assert.IsTrue(model.HasItem("AspenBolete"));
     }
+
+    [Test]
+    public void AddPrefersHotbarSlotsOverBagSlots()
+    {
+        var model = new InventoryModel(new[] { SlotKind.Bag, SlotKind.Bag, SlotKind.Hotbar, SlotKind.Hotbar });
+
+        Assert.IsTrue(model.TryToAdd(Item(_birch, 4)));
+        Assert.IsTrue(model.Slots[0].isEmpty);
+        Assert.AreEqual(4, model.Slots[2].amount);
+
+        // With partial stacks in both bag and hotbar, hotbar fills first.
+        Assert.IsTrue(model.TryToAddSlot(model.Slots[0], Item(_birch, 3)));
+        Assert.IsTrue(model.TryToAdd(Item(_birch, 7)));
+        Assert.AreEqual(10, model.Slots[2].amount);
+        Assert.AreEqual(4, model.Slots[0].amount);
+
+        // When hotbar slots are occupied, new items fall back to bag.
+        Assert.IsTrue(model.TryToAdd(Item(_aspen, 5)));
+        Assert.AreEqual("AspenBolete", model.Slots[3].itemId);
+        Assert.IsTrue(model.TryToAdd(Item(_aspen, 8)));
+        Assert.AreEqual(10, model.Slots[3].amount);
+        Assert.AreEqual("AspenBolete", model.Slots[1].itemId);
+        Assert.AreEqual(3, model.Slots[1].amount);
+    }
 }

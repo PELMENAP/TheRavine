@@ -154,6 +154,8 @@ public static partial class ItemPipelineValidator
         foreach (Type type in TypeCache.GetTypesDerivedFrom<IInventoryItem>())
         {
             if (type.IsAbstract || type.IsInterface) continue;
+            string assemblyName = type.Assembly.GetName().Name;
+            if (assemblyName != null && (assemblyName.EndsWith(".Tests.EditMode", StringComparison.Ordinal) || assemblyName.EndsWith(".Tests.PlayMode", StringComparison.Ordinal))) continue;
             if (!db.ItemTypes.TryAdd(type.Name, type))
                 Debug.LogError($"{Tag} two item classes share name {type.Name}: {db.ItemTypes[type.Name].FullName} and {type.FullName}. InventoryTypeCache keys by short name.");
         }

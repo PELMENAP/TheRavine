@@ -119,7 +119,7 @@ namespace TheRavine.EntityControl
             skillGraph?.Award(EntityAction.Put, SimulationClock.Time);
         }
 
-        [ServerRpc]
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
         private void MarkRequestServerRpc(byte kind)
         {
             bool admitted = AdmitMark(ref markBudget, ProfileAuthorityReady, kind, Time.unscaledTimeAsDouble, markRate, markBurst);

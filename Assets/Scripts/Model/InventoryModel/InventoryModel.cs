@@ -180,19 +180,31 @@ namespace TheRavine.Inventory
             int left = amount;
             var id = item.info.id;
             var quality = item.state.quality;
+            AddToStacks(SlotKind.Hotbar, id, quality, ref left);
+            AddToStacks(SlotKind.Bag, id, quality, ref left);
+            int max = item.info.maxItemsInInventorySlot;
+            AddToEmpty(SlotKind.Hotbar, item, max, ref left);
+            AddToEmpty(SlotKind.Bag, item, max, ref left);
+        }
+
+        private void AddToStacks(SlotKind kind, string id, ItemQuality quality, ref int left)
+        {
             for (int i = 0; i < _slots.Count && left > 0; i++)
             {
                 var slot = _slots[i];
-                if (!slot.kind.IsStorage() || slot.isFull || !slot.Holds(id, quality)) continue;
+                if (slot.kind != kind || slot.isFull || !slot.Holds(id, quality)) continue;
                 int take = Math.Min(left, slot.capacity - slot.amount);
                 slot.item.state.amount += take;
                 left -= take;
             }
-            int max = item.info.maxItemsInInventorySlot;
+        }
+
+        private void AddToEmpty(SlotKind kind, IInventoryItem item, int max, ref int left)
+        {
             for (int i = 0; i < _slots.Count && left > 0; i++)
             {
                 var slot = _slots[i];
-                if (!slot.kind.IsStorage() || !slot.isEmpty) continue;
+                if (slot.kind != kind || !slot.isEmpty) continue;
                 int take = Math.Min(left, max);
                 var cloned = item.Clone();
                 cloned.state.amount = take;

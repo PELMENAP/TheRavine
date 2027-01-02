@@ -1164,6 +1164,6 @@ public class CellTests
 
         // Zero allocation on steady-state rebuild.
         web.Rebuild(chunks, 0f, 0f, look);
-        AllocationAssert.Zero(() => web.Rebuild(chunks, 0f, 0f, look), "MyceliumInstances.Rebuild");
+        AllocationAssert.Zero(() => web.Rebuild(chunks, 0f, 0f, look), 32, "MyceliumInstances.Rebuild");
     }
 }

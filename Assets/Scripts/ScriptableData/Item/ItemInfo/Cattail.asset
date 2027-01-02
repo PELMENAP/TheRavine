@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 21925bc93a2cbd7c58c87cf89d661a28, type: 3}
+  m_Name: Cattail
+  m_EditorClassIdentifier: Inventory::InventoryItemInfo
+  _isPlaceable: 1
+  _id: Cattail
+  _title: Cattail
+  _maxItemsInInventorySlot: 20
+  _spriteIcon: {fileID: 21300000, guid: 2109f8520dd50bd48af710a724d88256, type: 3}
+  _infoSprite: {fileID: 21300000, guid: 2109f8520dd50bd48af710a724d88256, type: 3}
+  _prefab: {fileID: 2103317190717595179, guid: 448b6b49e287e9241a268de21c9b1c8a, type: 3}
+  _slotMask: 131
+  _description: Shore reed with a fibrous stalk that burns dry and an edible root in lean times.

@@ -1,0 +1,76 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 80c4aeda88e566a9aa865345c07fe905, type: 3}
+  m_Name: PlantFiber
+  m_EditorClassIdentifier: ObjectSystem::ObjectInfo
+  id: 62
+  objectPrefab: {fileID: 211141145142165482, guid: 9a59712418b2ad948bb9db29418b662e, type: 3}
+  defaultAmount: 1
+  initialPoolSize: 10
+  instanceType: 1
+  behaviourType: 0
+  nalInfo: {fileID: 0}
+  inventoryItemInfo: {fileID: 11400000, guid: a6e8934100c48ee4e912b6726e8b6849, type: 2}
+  decaySeconds: 0
+  isFood: 0
+  foodKind: 0
+  evolutionStep: {fileID: 0}
+  additionalOccupiedCells: []
+  buildGrid: 0
+  placementKind: 0
+  defaultAppearanceId: 0
+  onDeathPattern: {fileID: 0}
+  onPickUpPattern: {fileID: 0}
+  levels: 1
+  visibleRings: 0
+  farMode: 0
+  castShadowsFar: 0
+  lodSet: {fileID: 0}
+  collisionKind: 0
+  collisionRadius: 0.5
+  collisionHeight: 2
+  collisionSteps: {x: 1, y: 1, z: 1}
+  collisionOffsetSteps: {x: 0, y: 0, z: 0}
+  objectCanBurn: 1
+  woodKind: 0
+  emitsWhenHeld: 0
+  flameSeconds: 0
+  strikeMul: 1
+  expectedUses: 0
+  weight: 0.5
+  stoneSize: 0
+  needsTool: 0
+  mineSpeed: 0
+  isMaterial: 1
+  material:
+    hardness: 0.12
+    binding: 0.92
+    energy: 0.14
+    conductivity: 0.08
+    bioactivity: 0.18
+    mass: 0.12
+  yieldMul: 0.4
+  isCrafted: 0
+  isRadio: 0
+  isSlotMachine: 0
+  isMarketTerminal: 0
+  coldDrainMul: 1
+  damageMitigation: 1
+  toxinMul: 1
+  compactionSpeedMul: 1
+  wearPerHit: 0
+  wearPerColdTick: 0
+  uiUnlockElement: 0
+  cameraDistanceDelta: 0
+  cameraFovDelta: 0
+  gatherYield: {fileID: 0}
+  gatherAmount: 1

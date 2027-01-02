@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a1b433fb818141528843ee393d7a46c5, type: 3}
+  m_Name: BoneBarometer
+  m_EditorClassIdentifier: ObjectSystem::CraftAttractor
+  number: 15
+  result: {fileID: 11400000, guid: 0c68526c7116c96419a53afaf4c3f5ca, type: 2}
+  target:
+    hardness: 0.12
+    binding: 0.15
+    energy: 0.24
+    conductivity: 0.62
+    bioactivity: 0.49
+    mass: 0.15
+  axisWeights:
+    hardness: 1
+    binding: 1
+    energy: 1
+    conductivity: 3
+    bioactivity: 3
+    mass: 1
+  radius: 0.11
+  unitWeight: 1.5
+  maxUnits: 1
+  salvage:
+  - thing: {fileID: 11400000, guid: eacc68952e6833f4d9af8e96a1df2e65, type: 2}
+    units: 1

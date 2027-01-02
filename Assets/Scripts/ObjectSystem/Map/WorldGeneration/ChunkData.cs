@@ -57,18 +57,19 @@ namespace TheRavine.Generator
 
         private static bool IsGnawPrefab(int prefabId) => (uint)prefabId < (uint)gnawTable.Length && gnawTable[prefabId];
 
-        // Wear of the object whose primary build cell this is, 0..1. It leaves with the object.
-        public float WearOf(int primaryIdx) => wear != null && wear.TryGetValue(primaryIdx, out WearMark mark) ? mark.Value : 0f;
+        // Wear of the object whose primary build cell and level these are, 0..1. It leaves with the object.
+        public float WearOf(int primaryIdx, int level = 0) =>
+            wear != null && wear.TryGetValue(UpperKey(primaryIdx, level), out WearMark mark) ? mark.Value : 0f;
 
         // The same, with a wound that closes by healPerSecond since the last bite. A worn-out object does not come back.
-        public float WearOf(int primaryIdx, float healPerSecond, double now)
+        public float WearOf(int primaryIdx, float healPerSecond, double now, int level = 0)
         {
-            if (wear == null || !wear.TryGetValue(primaryIdx, out WearMark mark)) return 0f;
+            if (wear == null || !wear.TryGetValue(UpperKey(primaryIdx, level), out WearMark mark)) return 0f;
             return mark.Value >= 1f ? mark.Value : math.max(mark.Value - healPerSecond * (float)math.max(now - mark.At, 0d), 0f);
         }
 
-        public void SetWear(int primaryIdx, float value, double now = 0d)
-            => (wear ??= new Dictionary<int, WearMark>())[primaryIdx] = new WearMark { Value = value, At = now };
+        public void SetWear(int primaryIdx, float value, double now = 0d, int level = 0)
+            => (wear ??= new Dictionary<int, WearMark>())[UpperKey(primaryIdx, level)] = new WearMark { Value = value, At = now };
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private static bool IsFoodPrefab(int prefabId) => (uint)prefabId < (uint)foodTable.Length && foodTable[prefabId];
@@ -580,7 +581,7 @@ namespace TheRavine.Generator
             Version++;
             if (IsFoodPrefab(obj.PrefabID)) FoodRevision++;
             if (IsGnawPrefab(obj.PrefabID)) GnawRevision++;
-            if (obj.BaseLevel == 0) wear?.Remove(obj.PrimaryIdx);
+            wear?.Remove(UpperKey(obj.PrimaryIdx, obj.BaseLevel));
             return true;
         }
 

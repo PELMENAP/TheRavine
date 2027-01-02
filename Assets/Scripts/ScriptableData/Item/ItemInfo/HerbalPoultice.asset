@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 21925bc93a2cbd7c58c87cf89d661a28, type: 3}
+  m_Name: HerbalPoultice
+  m_EditorClassIdentifier: Inventory::InventoryItemInfo
+  _isPlaceable: 1
+  _id: HerbalPoultice
+  _title: Herbal poultice
+  _maxItemsInInventorySlot: 8
+  _spriteIcon: {fileID: 21300000, guid: 0b840857eb4bbaa4f81eae7c5487ff11, type: 3}
+  _infoSprite: {fileID: 21300000, guid: 0b840857eb4bbaa4f81eae7c5487ff11, type: 3}
+  _prefab: {fileID: 3675072981280479464, guid: b80a8160dd56fa54195beb7e37af7fdc, type: 3}
+  _slotMask: 131
+  _description: Warm bitter mash that eases sickness when prepared well; flawed mixes may poison.

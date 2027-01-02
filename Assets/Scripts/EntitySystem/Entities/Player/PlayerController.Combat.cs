@@ -175,7 +175,7 @@ namespace TheRavine.EntityControl
             return true;
         }
 
-        [ServerRpc]
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
         private void FightRequestServerRpc(byte act, Vector2 aim, float seconds)
         {
             if (!ProfileAuthorityReady || !TryConsumeFight()) return;
