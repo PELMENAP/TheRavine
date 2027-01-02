@@ -155,6 +155,7 @@ namespace TheRavine.EntitySystem.Biosphere
         public int[] Offsets = Array.Empty<int>();
         public int Total { get; private set; }
         public bool Built { get; private set; }
+        internal bool HasInstances => Built && Total > 0;
         public int VisibleChunks { get; private set; }
 
         public int CountOf(int species) => (uint)species < (uint)Counts.Length ? Counts[species] : 0;
@@ -175,7 +176,7 @@ namespace TheRavine.EntitySystem.Biosphere
         public void Rebuild(LongDictionary<ChunkBiosphere> chunks, float cx, float cz, CellLook look)
             => Refresh(chunks, cx, cz, look, null);
 
-        internal unsafe bool Refresh(LongDictionary<ChunkBiosphere> chunks, float cx, float cz, CellLook look, Frustum6? view)
+        internal unsafe bool Refresh(LongDictionary<ChunkBiosphere> chunks, float cx, float cz, CellLook look, Frustum6? view, bool viewOnly = false)
         {
             if (_disposed) return false;
 
@@ -220,6 +221,8 @@ namespace TheRavine.EntitySystem.Biosphere
                 if (math.lengthsq(delta) > radius * radius) continue;
                 if (view.HasValue && !CellInstances.Intersects(view.Value, corner, chunk.HeightRange, 4f)) continue;
 
+                if (viewOnly && (visible >= VisibleChunks || _chunks[visible].BaseX != corner.x ||
+                    _chunks[visible].BaseZ != corner.y)) viewOnly = false;
                 _chunks[visible++] = new ChunkView
                 {
                     Pos       = (int*)chunk.Pos.GetUnsafeReadOnlyPtr(),
@@ -233,6 +236,7 @@ namespace TheRavine.EntitySystem.Biosphere
                 };
             }
 
+            if (viewOnly && Built && VisibleChunks == visible) return false;
             VisibleChunks = visible;
             if (visible == 0)
             {

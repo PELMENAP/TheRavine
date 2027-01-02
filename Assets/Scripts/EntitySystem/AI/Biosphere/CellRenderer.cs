@@ -26,7 +26,8 @@ namespace TheRavine.EntitySystem.Biosphere
         private CellLook _look;
         private readonly CellInstances _instances = new();
         private readonly MyceliumInstances _mycelium = new();
-        private readonly Mesh[] _meshes = new Mesh[4];
+        private static readonly Mesh[] Meshes = new Mesh[4];
+        private static readonly HierarchicalBounds[] LocalBounds = new HierarchicalBounds[4];
         private Mesh _webMesh;
         private Material _webBaseMaterial;
         private Material[] _webMaterials;
@@ -52,7 +53,6 @@ namespace TheRavine.EntitySystem.Biosphere
         private Matrix4x4[] _fallbackBatch;
         private bool[] _groupWasProjCulled;
         private CameraFrustumState _frustum;
-        private GlobalSettingsController _settingsCtrl;
         private int _seen = -1;
         private int _builtView = -1;
         private Vector3 _builtAt;
@@ -75,11 +75,10 @@ namespace TheRavine.EntitySystem.Biosphere
         private void LateUpdate()
         {
             if (_system == null || _look == null) return;
-            if (!CameraComponent.TryGetViewPoint(out Vector3 at)) return;
+            if (!CameraComponent.UpdateLifeView(ref _frustum, _groupWasProjCulled, out Vector3 at)) return;
 
             // Chains still running own the cell arrays: draw the last built frame and rebuild after they are collected.
             if (!_system.IsPending) Refresh(at);
-            else UpdateCamera();
             Draw();
         }
 
@@ -88,29 +87,11 @@ namespace TheRavine.EntitySystem.Biosphere
         public void Collected()
         {
             if (_system == null || _look == null) return;
-            if (CameraComponent.TryGetViewPoint(out Vector3 at)) Refresh(at);
-        }
-
-        private void UpdateCamera()
-        {
-            Camera camera = Camera.main;
-            Camera previousCamera = _frustum.SourceCamera;
-            if (camera != null)
-            {
-                float scale = 1f;
-                if (_settingsCtrl == null) ServiceLocator.Services.TryGet(out _settingsCtrl);
-                if (_settingsCtrl != null && _settingsCtrl.Graphics != null)
-                    scale = _settingsCtrl.Graphics.Current;
-                _frustum.Update(camera, scale);
-            }
-            else _frustum.Update(null);
-            if (!ReferenceEquals(_frustum.SourceCamera, previousCamera) && _groupWasProjCulled != null)
-                System.Array.Clear(_groupWasProjCulled, 0, _groupWasProjCulled.Length);
+            if (CameraComponent.UpdateLifeView(ref _frustum, _groupWasProjCulled, out Vector3 at)) Refresh(at);
         }
 
         private void Refresh(Vector3 at)
         {
-            UpdateCamera();
             bool cull = VisibilityRuntime.Effective.HierarchicalFrustum && _frustum.Valid;
             int revision = cull ? _frustum.Revision : -1;
             float moved = (at - _builtAt).sqrMagnitude;
@@ -120,15 +101,15 @@ namespace TheRavine.EntitySystem.Biosphere
             _builtView = revision;
             _seen = _system.Revision;
             if (!viewOnly) _builtAt = at;
-            if (!_instances.Refresh(_system.ChunksByKey, _builtAt.x, _builtAt.z, _look,
-                cull ? _frustum.Frustum : null, viewOnly)) return;
-            if (_instances.Total > 0)
+            Frustum6? view = cull ? _frustum.Frustum : null;
+            if (_instances.Refresh(_system.ChunksByKey, _builtAt.x, _builtAt.z, _look, view, viewOnly) &&
+                _instances.Total > 0)
             {
                 EnsureMode();
                 if (_useIndirect) UploadIndirect(at);
             }
-            if (_mycelium.Refresh(_system.ChunksByKey, _builtAt.x, _builtAt.z, _look,
-                cull ? _frustum.Frustum : null) && _mycelium.Total > 0)
+            if (_mycelium.Refresh(_system.ChunksByKey, _builtAt.x, _builtAt.z, _look, view, viewOnly) &&
+                _mycelium.HasInstances)
             {
                 EnsureWebMode();
                 if (_webIndirect) UploadWebIndirect();
@@ -218,21 +199,23 @@ namespace TheRavine.EntitySystem.Biosphere
         private void Draw()
         {
             Submitted = 0;
-            if (!_instances.Built || _instances.Total == 0) return;
 
             bool diag = VisibilityDiagnostics.Enabled;
             if (diag) VisibilityDiagnostics.EnsureFrame(Time.frameCount);
-            EnsureMode();
-            int drawCalls;
-            int submitted;
-            using (VisibilityDiagnostics.BiosphereCullMarker.Auto())
+            int drawCalls = 0;
+            int submitted = 0;
+            if (_instances.Built && _instances.Total > 0)
             {
-                if (_useIndirect) drawCalls = DrawIndirect(out submitted);
-                else drawCalls = DrawFallback(out submitted);
+                EnsureMode();
+                using (VisibilityDiagnostics.BiosphereCullMarker.Auto())
+                {
+                    if (_useIndirect) drawCalls = DrawIndirect(out submitted);
+                    else drawCalls = DrawFallback(out submitted);
+                }
             }
 
             Submitted = submitted;
-            DrawMycelium();
+            if (_mycelium.HasInstances) DrawMycelium();
             if (diag)
             {
                 ref var stats = ref VisibilityDiagnostics.Current;
@@ -394,11 +377,19 @@ namespace TheRavine.EntitySystem.Biosphere
             return null;
         }
 
-        private Mesh MeshOf(CellShape shape)
+        internal static HierarchicalBounds BoundsOf(CellShape shape)
+        {
+            int index = (int)shape;
+            if ((uint)index >= (uint)Meshes.Length) index = 0;
+            if (Meshes[index] == null) MeshOf(shape);
+            return LocalBounds[index];
+        }
+
+        internal static Mesh MeshOf(CellShape shape)
         {
             int index = (int)shape;
             if ((uint)index >= (uint)_meshes.Length) index = 0;
-            if (_meshes[index] != null) return _meshes[index];
+            if (Meshes[index] != null) return Meshes[index];
 
             PrimitiveType primitive = shape switch
             {
@@ -408,9 +399,12 @@ namespace TheRavine.EntitySystem.Biosphere
                 _ => PrimitiveType.Sphere
             };
             var temp = GameObject.CreatePrimitive(primitive);
-            _meshes[index] = temp.GetComponent<MeshFilter>().sharedMesh;
-            Destroy(temp);
-            return _meshes[index];
+            Meshes[index] = temp.GetComponent<MeshFilter>().sharedMesh;
+            Bounds bounds = Meshes[index].bounds;
+            LocalBounds[index] = new HierarchicalBounds(bounds.min, bounds.max);
+            if (Application.isPlaying) Destroy(temp);
+            else DestroyImmediate(temp);
+            return Meshes[index];
         }
 
         private void EnsureWebMode()
@@ -512,7 +506,7 @@ namespace TheRavine.EntitySystem.Biosphere
 
         private void DrawMycelium()
         {
-            if (!_mycelium.Built || _mycelium.Total == 0 || !_webIndirect) return;
+            if (!_webIndirect) return;
             if (_webBuffer == null || _webCommandBuffer == null) return;
             Mesh mesh = EnsureWebMesh();
             for (int s = 0; s < _look.SpeciesCount; s++)

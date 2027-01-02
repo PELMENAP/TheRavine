@@ -243,6 +243,8 @@ namespace TheRavine.Generator
 
             using (TickMarker.Auto())
             {
+                bool diag = VisibilityDiagnostics.Enabled;
+                if (diag) VisibilityDiagnostics.EnsureFrame(Time.frameCount);
                 Camera camera = Camera.main;
                 if (camera == null) camera = FindFallbackCamera();
                 bool cull = camera != null && VisibilityRuntime.Effective.HierarchicalFrustum;
@@ -304,6 +306,7 @@ namespace TheRavine.Generator
                         ch.SmoothedWind = math.lerp(ch.SmoothedWind, eyeWind, windLerp);
                     }
 
+                    if (diag) VisibilityDiagnostics.Current.LiveLeaves += ch.Pool.AliveCount;
                     if (!_canRender || ch.Material == null || ch.Buffer == null) continue;
                     int alive = ch.Pool.AliveCount;
                     if (alive == 0) continue;
@@ -328,6 +331,7 @@ namespace TheRavine.Generator
                     {
                         ch.RenderParams.worldBounds = new Bounds((low + high) * 0.5f, math.max(high - low, 0.01f));
                         Graphics.RenderPrimitives(in ch.RenderParams, MeshTopology.Triangles, 6, alive);
+                        if (diag) VisibilityDiagnostics.Current.SubmittedLeaves += alive;
                     }
                 }
             }

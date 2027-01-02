@@ -1214,7 +1214,7 @@ public sealed partial class SimulationLog : IDisposable
             for (int i = 0; i < SchedulingCounters.Columns.Length; i++) sb.Append(',').Append(SchedulingCounters.Columns[i]);
         }
         if (visibility)
-            sb.Append(",vis_terrain_cand,vis_terrain_vis,vis_terrain_shonly,vis_cluster_cand,vis_cluster_vis,vis_cluster_frustum_rej,vis_cluster_occ,vis_cluster_proj_rej,vis_far_sub,vis_far_cand,vis_far_sh,vis_far_shonly,vis_far_dc,vis_far_gpu,vis_grass_vis,vis_grass_cand,vis_grass_dc,vis_agent_vis,vis_agent_cand,vis_agent_lbl,vis_agent_anim,vis_bio_sub,vis_critter_vis,vis_cpu_ms");
+            sb.Append(",vis_terrain_cand,vis_terrain_vis,vis_terrain_shonly,vis_cluster_cand,vis_cluster_vis,vis_cluster_frustum_rej,vis_cluster_occ,vis_cluster_proj_rej,vis_far_source,vis_far_visual_out,vis_far_cand,vis_far_sh,vis_far_shonly,vis_far_dc,vis_far_gpu,vis_grass_vis,vis_grass_cand,vis_grass_dc,vis_agent_vis,vis_agent_cand,vis_agent_lbl,vis_agent_anim,vis_bio_sub,vis_critter_vis,vis_cpu_far_grass_agent_ms,vis_frame,vis_revision,vis_leaves_live,vis_leaves_sub,vis_current_revision");
         return sb.ToString();
     }
 
@@ -2350,12 +2350,13 @@ public sealed partial class SimulationLog : IDisposable
 
         if (_visColumns)
         {
-            if (!world)
+            if (!world || !VisibilityDiagnostics.TryGetCurrentSnapshot(out var v))
             {
-                _row.Append(",,,,,,,,,,,,,,,,,,,,,,,,");
+                _row.Append(',', 29);
+                if (world) WriteNext(VisibilityRuntime.Revision);
+                else WriteComma();
                 return;
             }
-            VisibilityFrameStats v = VisibilityDiagnostics.LastSnapshot;
             WriteNext(v.CandidateTerrainBlocks);
             WriteNext(v.VisibleTerrainBlocks);
             WriteNext(v.ShadowOnlyTerrainBlocks);
@@ -2364,7 +2365,9 @@ public sealed partial class SimulationLog : IDisposable
             WriteNext(v.FrustumRejectedClusters);
             WriteNext(v.OccludedClusters);
             WriteNext(v.ProjectedRejectedClusters);
-            WriteNext(v.SubmittedFarInstances);
+            WriteNext(v.FarSourceInstances);
+            if (v.FarGpuCullingActive) WriteComma();
+            else WriteNext(v.SubmittedFarInstances);
             WriteNext(v.CandidateFarInstances);
             WriteNext(v.ShadowCastingFarInstances);
             WriteNext(v.ShadowOnlyFarInstances);
@@ -2381,6 +2384,11 @@ public sealed partial class SimulationLog : IDisposable
             WriteNext(v.VisibleCritters);
             WriteComma();
             WriteFloat((float)v.CpuVisibilityMs);
+            WriteNext(v.Frame);
+            WriteNext(v.ConfigRevision);
+            WriteNext(v.LiveLeaves);
+            WriteNext(v.SubmittedLeaves);
+            WriteNext(VisibilityRuntime.Revision);
         }
     }
 

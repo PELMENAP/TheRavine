@@ -237,7 +237,8 @@ namespace TheRavine.Generator
 
             terrainHorizon ??= new TerrainHorizonOcclusion();
             int currentFrame = Time.frameCount;
-            if (horizonLastFrame == currentFrame && horizonOwner == cam)
+            if (horizonLastFrame == currentFrame && horizonOwner == cam &&
+                terrainHorizon.SampleBudget == VisibilityRuntime.Config.HorizonMaxSamplesPerRebuild)
             {
                 horizon = terrainHorizon.IsValid ? terrainHorizon : null;
                 return horizon != null;
@@ -253,7 +254,7 @@ namespace TheRavine.Generator
             float3 camPos = horizonCamera.Valid ? horizonCamera.Position : (float3)cam.transform.position;
 
             if (terrainHorizon.NeedsRebuild(camPos, cfg.HorizonAzimuthBins, cfg.HorizonRings, minDist, maxDist,
-                cfg.HorizonMoveRebuildMeters, cfg.HorizonHeightMargin))
+                cfg.HorizonMoveRebuildMeters, cfg.HorizonHeightMargin, cfg.HorizonMaxSamplesPerRebuild))
             {
                 long start = VisibilityDiagnostics.Enabled ? System.Diagnostics.Stopwatch.GetTimestamp() : 0L;
                 using (VisibilityDiagnostics.HorizonBuildMarker.Auto())
@@ -272,6 +273,14 @@ namespace TheRavine.Generator
                 }
             }
 
+            if (VisibilityDiagnostics.Enabled)
+            {
+                VisibilityDiagnostics.EnsureFrame(currentFrame);
+                ref var stats = ref VisibilityDiagnostics.Current;
+                stats.HorizonRevision = terrainHorizon.Revision;
+                stats.HorizonSampledRings = terrainHorizon.SampledRings;
+                stats.HorizonSamples = terrainHorizon.LastSamplesUsed;
+            }
             if (!terrainHorizon.IsValid) return false;
             terrainHorizon.SetViewPosition(camPos);
             horizon = terrainHorizon;

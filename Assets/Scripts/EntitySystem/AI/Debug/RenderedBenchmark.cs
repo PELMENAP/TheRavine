@@ -136,10 +136,26 @@ public sealed class RenderedBenchmark : MonoBehaviour
 
     private static void AppendVisibility(StringBuilder sb, string visMode, string visScenario, double gpuMs, double totalMs)
     {
-        var v = VisibilityDiagnostics.LastSnapshot;
         sb.Append("  \"visibility\": {\n");
         sb.Append("    \"mode\": \"").Append(Escape(visMode ?? "preset")).Append("\",\n");
         sb.Append("    \"scenario\": \"").Append(Escape(visScenario ?? "default")).Append("\",\n");
+        sb.Append("    \"current_revision\": ").Append(VisibilityRuntime.Revision).Append(",\n");
+        if (!VisibilityDiagnostics.TryGetCurrentSnapshot(out var v))
+        {
+            sb.Append("    \"pending\": true\n  }\n");
+            return;
+        }
+        sb.Append("    \"pending\": false,\n");
+        sb.Append("    \"frame\": ").Append(v.Frame).Append(",\n");
+        sb.Append("    \"sample_revision\": ").Append(v.ConfigRevision).Append(",\n");
+        sb.Append("    \"horizon_revision\": ").Append(v.HorizonRevision).Append(",\n");
+        sb.Append("    \"horizon_configured_rings\": ").Append(VisibilityRuntime.Config.HorizonRings).Append(",\n");
+        sb.Append("    \"horizon_sampled_rings\": ").Append(v.HorizonSampledRings).Append(",\n");
+        sb.Append("    \"horizon_sample_budget\": ").Append(VisibilityRuntime.Config.HorizonMaxSamplesPerRebuild).Append(",\n");
+        sb.Append("    \"horizon_samples_used\": ").Append(v.HorizonSamples).Append(",\n");
+        sb.Append("    \"live_leaves\": ").Append(v.LiveLeaves).Append(",\n");
+        sb.Append("    \"submitted_leaves\": ").Append(v.SubmittedLeaves).Append(",\n");
+        sb.Append("    \"far_source_instances\": ").Append(v.FarSourceInstances).Append(",\n");
         sb.Append("    \"counts_estimated\": ").Append(v.CountsAreEstimated ? "true" : "false").Append(",\n");
         sb.Append("    \"gpu_timing_measured\": ").Append(v.IsGpuTimingMeasured ? "true" : "false").Append(",\n");
         sb.Append("    \"candidate_terrain_blocks\": ").Append(v.CandidateTerrainBlocks).Append(",\n");
@@ -154,13 +170,13 @@ public sealed class RenderedBenchmark : MonoBehaviour
         sb.Append("    \"projected_rejected_clusters\": ").Append(v.ProjectedRejectedClusters).Append(",\n");
         sb.Append("    \"uncertain_retained_clusters\": ").Append(v.UncertainRetainedClusters).Append(",\n");
         sb.Append("    \"candidate_far_instances\": ").Append(v.CandidateFarInstances).Append(",\n");
-        sb.Append("    \"submitted_far_instances\": ").Append(v.SubmittedFarInstances).Append(",\n");
+        sb.Append("    \"submitted_far_instances\": ").Append(v.FarGpuCullingActive ? "null" : v.SubmittedFarInstances.ToString(Invariant)).Append(",\n");
         sb.Append("    \"shadow_casting_far_instances\": ").Append(v.ShadowCastingFarInstances).Append(",\n");
         sb.Append("    \"shadow_only_far_instances\": ").Append(v.ShadowOnlyFarInstances).Append(",\n");
         sb.Append("    \"far_gpu_culling_active\": ").Append(v.FarGpuCullingActive ? "true" : "false").Append(",\n");
         sb.Append("    \"far_draw_calls\": ").Append(v.FarDrawCalls).Append(",\n");
-        sb.Append("    \"far_estimated_triangles\": ").Append(v.FarEstimatedTriangles).Append(",\n");
-        sb.Append("    \"far_estimated_vertices\": ").Append(v.FarEstimatedVertices).Append(",\n");
+        sb.Append("    \"far_estimated_triangles\": ").Append(v.FarGpuCullingActive ? "null" : v.FarEstimatedTriangles.ToString(Invariant)).Append(",\n");
+        sb.Append("    \"far_estimated_vertices\": ").Append(v.FarGpuCullingActive ? "null" : v.FarEstimatedVertices.ToString(Invariant)).Append(",\n");
         sb.Append("    \"far_buffer_capacity\": ").Append(v.FarBufferCapacity).Append(",\n");
         sb.Append("    \"far_buffer_used\": ").Append(v.FarBufferUsed).Append(",\n");
         sb.Append("    \"candidate_grass_blocks\": ").Append(v.CandidateGrassBlocks).Append(",\n");
@@ -188,11 +204,11 @@ public sealed class RenderedBenchmark : MonoBehaviour
         sb.Append("    \"visible_critters\": ").Append(v.VisibleCritters).Append(",\n");
         sb.Append("    \"critter_draw_calls\": ").Append(v.CritterDrawCalls).Append(",\n");
         sb.Append("    \"total_draw_calls\": ").Append(v.TotalDrawCalls).Append(",\n");
-        sb.Append("    \"cpu_visibility_ms\": ").Append(Num(v.CpuVisibilityMs)).Append(",\n");
-        sb.Append("    \"cpu_far_prep_ms\": ").Append(Num(v.CpuFarPrepMs)).Append(",\n");
-        sb.Append("    \"cpu_grass_prep_ms\": ").Append(Num(v.CpuGrassPrepMs)).Append(",\n");
+        sb.Append("    \"cpu_far_grass_agent_ms\": ").Append(Num(v.CpuVisibilityMs)).Append(",\n");
+        sb.Append("    \"cpu_far_update_draw_ms\": ").Append(Num(v.CpuFarPrepMs)).Append(",\n");
+        sb.Append("    \"cpu_grass_update_draw_ms\": ").Append(Num(v.CpuGrassPrepMs)).Append(",\n");
         sb.Append("    \"cpu_agent_cull_ms\": ").Append(Num(v.CpuAgentCullMs)).Append(",\n");
-        sb.Append("    \"cpu_horizon_ms\": ").Append(Num(v.CpuHorizonMs)).Append(",\n");
+        sb.Append("    \"cpu_horizon_build_ms\": ").Append(Num(v.CpuHorizonMs)).Append(",\n");
         sb.Append("    \"gpu_cull_ms\": ").Append(Num(v.GpuCullMs)).Append(",\n");
         sb.Append("    \"gpu_render_ms\": ").Append(Num(v.GpuRenderMs)).Append(",\n");
         sb.Append("    \"hiz_worth_evaluating\": ").Append(VisibilityBenchmarkScenarios.ShouldEvaluateHiZ(in v, gpuMs, totalMs) ? "true" : "false").Append('\n');

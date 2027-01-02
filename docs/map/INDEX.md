@@ -14,7 +14,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Core/Lighting` | 4 | 447 |
 | `Assets/Scripts/Core/Menu` | 8 | 1162 |
 | `Assets/Scripts/Core/NewInputSystem` | 2 | 2128 |
-| `Assets/Scripts/Core/Rendering` | 6 | 1843 |
+| `Assets/Scripts/Core/Rendering` | 6 | 1878 |
 | `Assets/Scripts/Core/ServiceLocator` | 3 | 400 |
 | `Assets/Scripts/Core/Settings` | 10 | 1748 |
 | `Assets/Scripts/Core/Settings/GameSettings` | 2 | 142 |
@@ -27,14 +27,14 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/Editor/Menu` | 7 | 2762 |
 | `Assets/Scripts/EntitySystem` | 10 | 1449 |
 | `Assets/Scripts/EntitySystem/AI` | 20 | 4675 |
-| `Assets/Scripts/EntitySystem/AI/Biosphere` | 20 | 4862 |
+| `Assets/Scripts/EntitySystem/AI/Biosphere` | 20 | 4873 |
 | `Assets/Scripts/EntitySystem/AI/Buildings` | 9 | 899 |
 | `Assets/Scripts/EntitySystem/AI/Caste` | 1 | 39 |
 | `Assets/Scripts/EntitySystem/AI/Codex` | 12 | 1281 |
 | `Assets/Scripts/EntitySystem/AI/Colony` | 19 | 2754 |
 | `Assets/Scripts/EntitySystem/AI/Craft` | 10 | 882 |
-| `Assets/Scripts/EntitySystem/AI/Critters` | 16 | 3899 |
-| `Assets/Scripts/EntitySystem/AI/Debug` | 26 | 6101 |
+| `Assets/Scripts/EntitySystem/AI/Critters` | 16 | 3886 |
+| `Assets/Scripts/EntitySystem/AI/Debug` | 26 | 6125 |
 | `Assets/Scripts/EntitySystem/AI/DelayedPerceptron` | 5 | 1180 |
 | `Assets/Scripts/EntitySystem/AI/Entity` | 38 | 5802 |
 | `Assets/Scripts/EntitySystem/AI/Entity/Commands` | 16 | 2258 |
@@ -57,7 +57,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/EntitySystem/AI/Utility` | 1 | 135 |
 | `Assets/Scripts/EntitySystem/Casino` | 4 | 455 |
 | `Assets/Scripts/EntitySystem/Economy` | 32 | 7404 |
-| `Assets/Scripts/EntitySystem/Entities` | 2 | 266 |
+| `Assets/Scripts/EntitySystem/Entities` | 2 | 290 |
 | `Assets/Scripts/EntitySystem/Entities/Mimic/Scripts` | 10 | 1027 |
 | `Assets/Scripts/EntitySystem/Entities/Mob` | 4 | 394 |
 | `Assets/Scripts/EntitySystem/Entities/Player` | 38 | 7340 |
@@ -90,19 +90,19 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Weather` | 16 | 4119 |
 | `Assets/Scripts/ObjectSystem/Map/GlobalEvents/Wind` | 5 | 859 |
 | `Assets/Scripts/ObjectSystem/Map/Tools` | 3 | 3139 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration` | 35 | 7871 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration` | 35 | 7880 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkJobs` | 10 | 1286 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Collision` | 7 | 397 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/GrassGenerator` | 7 | 1339 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless` | 13 | 3183 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ObjectGenerator` | 4 | 424 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering` | 7 | 3282 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering` | 7 | 3277 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/RippleSystem` | 3 | 616 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/StructGenerator` | 8 | 988 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Ticks` | 5 | 513 |
 | `Assets/Scripts/ObjectSystem/ObjectInfo` | 8 | 980 |
 | `Assets/Scripts/ObjectSystem/ObjectInfo/NAL` | 2 | 20 |
-| `Assets/Scripts/ObjectSystem/Particles` | 4 | 1401 |
+| `Assets/Scripts/ObjectSystem/Particles` | 4 | 1405 |
 | `Assets/Scripts/ObjectSystem/TreeGenerator` | 3 | 210 |
 | `Assets/Scripts/ObjectSystem/Wind` | 1 | 239 |
 | `Assets/Scripts/SFX/AmbientSounds` | 12 | 1338 |
@@ -114,7 +114,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/ScriptableData/Item` | 5 | 161 |
 | `Assets/Scripts/ScriptableData/Item/Description` | 2 | 123 |
 | `Assets/Scripts/ScriptableData/Item/Description/Lore` | 8 | 1460 |
-| `Assets/Scripts/Terminal` | 17 | 2931 |
+| `Assets/Scripts/Terminal` | 17 | 2932 |
 | `Assets/Scripts/Terminal/PDollar/Scripts` | 9 | 1050 |
 | `Assets/Scripts/Terminal/Rive` | 11 | 1742 |
 | `Assets/Scripts/Terminal/Rive/Core` | 13 | 2701 |
@@ -137,7 +137,7 @@ Files and lines of `.cs` directly in the folder.
 | `Assets/Scripts/UI/Slot` | 5 | 857 |
 | `Assets/Scripts/UI/View` | 6 | 471 |
 | `Assets/Scripts/UI/Windows` | 2 | 375 |
-| `Assets/Tests/EditMode` | 288 | 66598 |
+| `Assets/Tests/EditMode` | 288 | 66781 |
 | `Assets/Tests/EditMode/Menu` | 1 | 208 |
 | `Assets/Tests/Performance` | 1 | 56 |
 
@@ -410,7 +410,7 @@ Top-level types only. A type missing here lives in `<TypeName>.cs`.
 | Extension | class | `Assets/Scripts/Core/Utilities/Extentions.cs` | 7 |
 | Facet | class | `Assets/Scripts/ScriptableData/Item/Description/Lore/ItemLoreData.cs` | 29 |
 | FamiliarityMath | class | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Social.cs` | 343 |
-| FarBatchMath | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/FarObjectRenderer.cs` | 1747 |
+| FarBatchMath | class | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/FarObjectRenderer.cs` | 1742 |
 | FarMode | enum | `Assets/Scripts/ObjectSystem/ObjectInfo/ObjectInfo.cs` | 337 |
 | FeedingLatchTests | class | `Assets/Tests/EditMode/StartleTests.cs` | 83 |
 | FightAct | enum | `Assets/Scripts/EntitySystem/Entities/Player/Components/PlayerFight.cs` | 7 |

@@ -661,27 +661,18 @@ namespace TheRavine.Base
 
         public static void ApplyPreset(GraphicsPreset preset)
         {
-            if (!hasCaps) cachedCaps = VisibilityCapabilities.Detect();
-            hasCaps = true;
-            if (hasOverride)
-            {
-                Recompute();
-                return;
-            }
-            VisibilityConfig next = VisibilityResolver.ForPreset(preset);
-            if (next.Equals(currentConfig)) return;
-            currentConfig = next;
-            Recompute();
+            if (hasOverride) return;
+            SetConfig(VisibilityResolver.ForPreset(preset), false);
         }
 
         public static void SetConfig(in VisibilityConfig config, bool isOverride = true)
         {
-            if (!hasCaps) cachedCaps = VisibilityCapabilities.Detect();
-            hasCaps = true;
             hasOverride = isOverride;
             VisibilityConfig sanitized = config.Sanitized();
             if (!sanitized.FreezeDebugCamera) hasFrozenCamera = false;
-            if (sanitized.Equals(currentConfig)) return;
+            if (hasCaps && sanitized.Equals(currentConfig)) return;
+            if (!hasCaps) cachedCaps = VisibilityCapabilities.Detect();
+            hasCaps = true;
             currentConfig = sanitized;
             Recompute();
         }

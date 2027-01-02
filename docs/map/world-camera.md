@@ -31,6 +31,7 @@ Tests: `Assets/Tests/EditMode/` — `GrassLodBandsTests`.
   `HierarchicalBounds`, `CameraFrustumState`, `ProjectedSizeMath`, `TerrainHorizonOcclusion`, `VisibilityDiagnostics`, `VisibilityDebugOverlay`.
 - `MapGenerator.TryGetTerrainHorizon` builds a conservative opaque-terrain horizon buffer
   (`ConservativeTerrainSampler`, invalidated on move, edit, load and unload).
+  A sample budget change invalidates the horizon. Diagnostics count rings with vertex samples and actual sample attempts.
   Only full-resolution terrain supplies occluders. Orthographic cameras bypass the radial horizon.
   The cached horizon expands angular and height uncertainty as the viewpoint moves.
 - `EndlessTerrain` keeps active `ViewWedge` meshes and `SunReach` shadow-only blocks, prioritizing frustum-visible builds and reporting diagnostics.
@@ -41,6 +42,8 @@ Tests: `Assets/Tests/EditMode/` — `GrassLodBandsTests`.
   Mesh batches validate LOD ranges against the full submesh descriptor. Incomplete tree slots use a supported billboard
   when allowed. `~gfx vis diag on` and `~gfx vis stats` show near hidden meshes and per-ring candidates retained
   by cluster culling before instance filtering and capacity limits.
+  Visibility samples carry frame and config revision. Mixed frames are discarded. Stats stay pending until a matching frame completes.
+  Far source counts include shadow-only instances. GPU visual output is unavailable without readback and excluded from Hi-Z decisions.
   GPU culling runs `Assets/Resources/Rendering/FarCull.compute`: visual draws use `Off` + visible buffer, shadow companions read source buffer with `ShadowsOnly`.
   The compute pass updates count words in a raw staging buffer before copying indexed commands to the draw buffer.
   The CPU path refreshes chunk pointers before each synchronous collection job. When source candidates exceed capacity,
@@ -51,6 +54,8 @@ Tests: `Assets/Tests/EditMode/` — `GrassLodBandsTests`.
 - `EntityManager.AgentVisibility` runs `AgentVisibilityCuller` (3D frustum, optional horizon, label hysteresis, optional `SetShadowOnly`) when `HasDevice`;
   legacy horizontal culling remains the fallback when `Agent3DCulling` is off.
 - `CellRenderer`/`CellInstances` and `CritterView`/`CritterInstances` keep tight per-group bounds and cull by frustum and projected size without completing pending jobs.
+  Both views resolve the same active game camera independently of the collection pivot. Cell bounds use cached primitive mesh bounds.
+  The mycelium web tracks its own chunk selection and can draw without ordinary cells.
 - `VisibilityDebugVisualizer` renders cull decisions, active/frozen frustum and horizon rings only while `VisibilityDebugOverlay.IsEnabled`.
 - `MapGenerator.ViewRingOf` / `ViewRingOfChunk` describe only what the camera draws. `SimRingOf` describes what is simulated and does not depend on the sector.
 - `IViewDirectional.SetSector`: `EndlessTerrain` and `EndlessLiquids` build only the blocks that entered (nearest rings and nearest to the view axis first);

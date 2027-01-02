@@ -72,6 +72,99 @@ public class CellViewTests
         }
     }
 
+    [Test]
+    public void LifeViewTracksUntaggedCameraHandoffAndLoss()
+    {
+        var existing = Camera.allCameras;
+        var a = new GameObject("first", typeof(Camera));
+        var b = new GameObject("second", typeof(Camera));
+        var first = a.GetComponent<Camera>();
+        var second = b.GetComponent<Camera>();
+        var state = new TheRavine.Base.CameraFrustumState();
+        var projected = new bool[1];
+        try
+        {
+            foreach (var camera in existing) camera.enabled = false;
+            first.depth = 1;
+            second.depth = 0;
+            second.orthographic = true;
+            Assert.IsTrue(CameraComponent.UpdateLifeView(ref state, projected, out _));
+            Assert.AreSame(first, state.SourceCamera);
+            projected[0] = true;
+            second.depth = 2;
+            Assert.IsTrue(CameraComponent.UpdateLifeView(ref state, projected, out _));
+            Assert.AreSame(second, state.SourceCamera);
+            Assert.IsTrue(state.IsOrthographic);
+            Assert.IsFalse(projected[0]);
+            first.enabled = second.enabled = false;
+            Assert.AreEqual(ViewOrientation.HasPivot, CameraComponent.UpdateLifeView(ref state, projected, out _));
+            Assert.IsFalse(state.Valid);
+            Assert.IsNull(state.SourceCamera);
+        }
+        finally
+        {
+            Object.DestroyImmediate(a);
+            Object.DestroyImmediate(b);
+            foreach (var camera in existing) camera.enabled = true;
+        }
+    }
+
+    [TestCase(CellShape.Sphere)]
+    [TestCase(CellShape.Cube)]
+    [TestCase(CellShape.Capsule)]
+    [TestCase(CellShape.Cylinder)]
+    public void CellBoundsIncludeMeshTopAtZeroMargin(CellShape shape)
+    {
+        _look.SpeciesShape[0] = shape;
+        _look.CellSize = 2f;
+        _look.TypeScale[0] = 1f;
+        Place(0, Cell(10, 5), 0, 0, _look.EnergyMax, 7f);
+        _instances.Rebuild(_chunks, 149f, 267f, _look);
+        Assert.IsTrue(_instances.TryGetGroupBounds(0, out float3 min, out float3 max));
+        float4 instance = _instances.GetInstance(0, 0);
+        Bounds mesh = CellRenderer.MeshOf(shape).bounds;
+        float3 top = instance.xyz + (float3)mesh.max * instance.w;
+        Assert.Less(math.distance(top, max), 1e-4f);
+        Assert.Less(math.distance(instance.xyz + (float3)mesh.min * instance.w, min), 1e-4f);
+        var edge = TheRavine.Base.Frustum6.FromOrthographic(
+            new float3(instance.x, top.y + 0.9f, instance.z - 10f),
+            new float3(0, 0, 1), new float3(1, 0, 0), new float3(0, 1, 0), 1, 2, 1, 20);
+        Assert.AreNotEqual(TheRavine.Base.FrustumTestResult.Outside, edge.TestAabb(min, max));
+        Assert.AreEqual(TheRavine.Base.FrustumTestResult.Outside, edge.TestAabb(min - 0.2f, max - 0.2f));
+    }
+
+    [Test]
+    public void RotationCanSelectOnlyTheWebWhileCellsReuseAnEmptyBuffer()
+    {
+        _look.SpeciesWeb[0] = true;
+        _look.CellSize = 0.1f;
+        for (int t = 0; t < _look.TypeCount; t++) _look.TypeScale[t] = 1f;
+        for (int i = 0; i < 2; i++)
+        {
+            int p = Cell(10 + i, 5);
+            Place(i, p, 0, 0, 1f, 7f);
+            _chunk.Bond[i] = CellBond.Pack(1, 1);
+            _chunk.Occupancy[p] = (short)(i + 1);
+        }
+        _chunk.HeightRange = new float2(7f);
+        float3 eye = new(126, 7, 240);
+        float3 up = new(0, 1, 0), x = new(1, 0, 0), z = new(0, 0, 1);
+        var away = TheRavine.Base.Frustum6.FromOrthographic(eye, -z, -x, up, 50, 1, 1, 500);
+        var edge = TheRavine.Base.Frustum6.FromOrthographic(eye, -x, z, up, 50, 1, 1, 500);
+        using var web = new MyceliumInstances();
+        _instances.Refresh(_chunks, 149, 267, _look, away, false);
+        web.Refresh(_chunks, 149, 267, _look, away, false);
+        Assert.IsFalse(web.HasInstances);
+        Assert.IsFalse(_instances.Refresh(_chunks, 149, 267, _look, edge, true));
+        Assert.AreEqual(0, _instances.Total);
+        Assert.IsTrue(web.Refresh(_chunks, 149, 267, _look, edge, true));
+        Assert.IsTrue(web.HasInstances);
+        Assert.AreEqual(2, web.Total);
+        Assert.IsFalse(web.Refresh(_chunks, 149, 267, _look, edge, true));
+        Assert.IsTrue(web.Refresh(_chunks, 149, 267, _look, away, true));
+        Assert.IsFalse(web.HasInstances);
+    }
+
     [TearDown]
     public void TearDown()
     {

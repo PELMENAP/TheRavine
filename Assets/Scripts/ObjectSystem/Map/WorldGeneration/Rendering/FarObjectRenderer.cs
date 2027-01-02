@@ -868,7 +868,8 @@ namespace TheRavine.Generator.EndlessGenerators
                 stats.ProjectedRejectedClusters += lastProjectedRejected;
                 stats.UncertainRetainedClusters += lastUncertain;
                 stats.CandidateFarInstances = lastCandidateInstances;
-                stats.SubmittedFarInstances = lastUploadedInstances;
+                stats.FarSourceInstances = lastUploadedInstances;
+                stats.SubmittedFarInstances = useGpu ? -1 : lastUploadedInstances - lastShadowOnlyInstances;
                 stats.ShadowCastingFarInstances = lastShadowCastingInstances;
                 stats.ShadowOnlyFarInstances = lastShadowOnlyInstances;
                 stats.FarBufferCapacity = capacity;
@@ -1564,12 +1565,6 @@ namespace TheRavine.Generator.EndlessGenerators
                     {
                         Graphics.RenderMeshIndirect(in c.Params, c.Mesh, gpuCommandBuffer, 1, c.GpuCommandIndex);
                         drawCalls++;
-                        if (diag)
-                        {
-                            long inst = counts[c.Batch];
-                            estTris += (c.IndexCount / 3) * inst;
-                            estVerts += c.VertexEstimate * inst;
-                        }
                     }
 
                     if (c.ShadowCommandIndex >= 0 && shadowArgs[c.ShadowCommandIndex].instanceCount > 0)
@@ -1599,8 +1594,8 @@ namespace TheRavine.Generator.EndlessGenerators
             if (diag)
             {
                 VisibilityDiagnostics.Current.FarDrawCalls = drawCalls;
-                VisibilityDiagnostics.Current.FarEstimatedTriangles = estTris;
-                VisibilityDiagnostics.Current.FarEstimatedVertices = estVerts;
+                VisibilityDiagnostics.Current.FarEstimatedTriangles = useGpu ? -1 : estTris;
+                VisibilityDiagnostics.Current.FarEstimatedVertices = useGpu ? -1 : estVerts;
             }
         }
 

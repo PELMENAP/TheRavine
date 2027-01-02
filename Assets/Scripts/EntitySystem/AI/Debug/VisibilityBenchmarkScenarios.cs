@@ -22,11 +22,11 @@ public static class VisibilityBenchmarkScenarios
 {
     public static readonly VisibilityBenchmarkScenario[] All =
     {
-        new("dense_forest_ground", "Dense forest viewed from ground level", "SubmittedFarInstances, FarDrawCalls, GpuRenderMs", "baseline", "no_spatial", "no_gpu", "preset"),
+        new("dense_forest_ground", "Dense forest viewed from ground level", "FarSourceInstances, SubmittedFarInstances, FarDrawCalls, GpuRenderMs", "baseline", "no_spatial", "no_gpu", "preset"),
         new("open_terrain", "Open terrain with minimal occlusion", "CpuVisibilityMs, GpuRenderMs", "baseline", "no_horizon", "preset"),
         new("deep_ravine", "Deep ravine surrounded by high terrain walls", "OccludedClusters, OccludedGrassBlocks, GpuRenderMs", "no_horizon", "preset"),
         new("above_ridge", "Camera positioned above a mountain ridge", "VisibleClusters, FrustumRejectedClusters, CpuHorizonMs", "baseline", "no_horizon", "preset"),
-        new("developed_colony", "Developed colony with many buildings and agents", "VisibleAgentBodies, SubmittedFarInstances, DrawCalls", "baseline", "no_agent3d", "no_proj", "preset"),
+        new("developed_colony", "Developed colony with many buildings and agents", "VisibleAgentBodies, FarSourceInstances, SubmittedFarInstances, DrawCalls", "baseline", "no_agent3d", "no_proj", "preset"),
         new("dense_vegetation_wind", "Dense vegetation during wind and weather", "SubmittedGrassInstancesEstimated, GrassDrawCalls", "baseline", "no_frustum", "preset"),
         new("large_agents", "Large agent populations", "CpuAgentCullMs, VisibleAgentBodies, VisibleAgentLabels, ActiveVisualAnimations", "baseline", "no_agent3d", "preset"),
         new("rapid_rotation", "Rapid camera rotation across sectors", "FrameMsP95, FarBufferUsed, CpuVisibilityMs", "baseline", "no_gpu", "preset"),
@@ -45,6 +45,6 @@ public static class VisibilityBenchmarkScenarios
         if (!stats.IsGpuTimingMeasured || double.IsNaN(gpuFrameMs) || !(cpuFrameMs > 0d)) return false;
         if (gpuFrameMs < minGpuMs) return false;
         if (gpuFrameMs / cpuFrameMs < minGpuShare) return false;
-        return stats.SubmittedFarInstances >= minSubmittedFar;
+        return !stats.FarGpuCullingActive && stats.SubmittedFarInstances >= minSubmittedFar;
     }
 }

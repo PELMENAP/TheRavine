@@ -21,6 +21,7 @@ namespace TheRavine.Base
             {
                 if (args.Length == 3 && args[2] == "stats")
                 {
+                    context.Display(controller.Graphics.VisibilityStatus);
                     context.Display(VisibilityDiagnostics.FormatSummary());
                     return UniTask.CompletedTask;
                 }

@@ -138,22 +138,46 @@ public sealed class CameraComponent : IComponent
             return true;
         }
 
-        Camera view = Camera.main;
-        if (view == null)
-        {
-            int count = Camera.allCamerasCount;
-            if (cameras.Length < count) cameras = new Camera[count];
-            count = Camera.GetAllCameras(cameras);
-            for (int i = 0; i < count; i++)
-            {
-                Camera candidate = cameras[i];
-                if (candidate == null || !candidate.isActiveAndEnabled || candidate.cameraType != CameraType.Game ||
-                    candidate.targetTexture != null || (candidate.cullingMask & 1) == 0) continue;
-                if (view == null || candidate.depth > view.depth) view = candidate;
-            }
-            System.Array.Clear(cameras, 0, count);
-        }
+        return TryGetCameraPoint(ResolveViewCamera(), out point, raycast);
+    }
 
+    internal static bool UpdateLifeView(ref CameraFrustumState state, bool[] projected, out Vector3 center)
+    {
+        Camera camera = ResolveViewCamera();
+        Camera previous = state.SourceCamera;
+        float scale = 1f;
+        if (camera != null && ServiceLocator.Services.TryGet(out GlobalSettingsController ctrl) && ctrl.Graphics != null)
+            scale = ctrl.Graphics.Current;
+        state.Update(camera, scale);
+        if (!ReferenceEquals(previous, state.SourceCamera) && projected != null)
+            System.Array.Clear(projected, 0, projected.Length);
+        center = ViewOrientation.HasPivot ? ViewOrientation.Pivot : camera != null ? camera.transform.position : default;
+        return ViewOrientation.HasPivot || camera != null;
+    }
+
+    private static bool IsViewCamera(Camera camera) =>
+        camera != null && camera.isActiveAndEnabled && camera.cameraType == CameraType.Game &&
+        camera.targetTexture == null && (camera.cullingMask & 1) != 0;
+
+    private static Camera ResolveViewCamera()
+    {
+        Camera view = Camera.main;
+        if (IsViewCamera(view)) return view;
+        view = null;
+        int count = Camera.allCamerasCount;
+        if (cameras.Length < count) cameras = new Camera[count];
+        count = Camera.GetAllCameras(cameras);
+        for (int i = 0; i < count; i++)
+        {
+            Camera candidate = cameras[i];
+            if (IsViewCamera(candidate) && (view == null || candidate.depth > view.depth)) view = candidate;
+        }
+        System.Array.Clear(cameras, 0, count);
+        return view;
+    }
+
+    private static bool TryGetCameraPoint(Camera view, out Vector3 point, bool raycast)
+    {
         point = default;
         if (view == null) return false;
         point = view.transform.position;

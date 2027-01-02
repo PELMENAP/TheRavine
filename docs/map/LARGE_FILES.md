@@ -6,10 +6,10 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 | File | Lines |
 |---|---|
-| `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 2441 |
+| `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs` | 2449 |
 | `Assets/Scripts/EntitySystem/AI/EntityManager.cs` | 2319 |
 | `Assets/Scripts/EntitySystem/AI/Perception/ChunkFoodIndex.cs` | 2030 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/FarObjectRenderer.cs` | 1797 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/FarObjectRenderer.cs` | 1792 |
 | `Assets/Tests/EditMode/ItemDescriberTests.cs` | 1556 |
 | `Assets/Tests/EditMode/PopulationCheckpointTests.cs` | 1208 |
 | `Assets/Tests/EditMode/CellTests.cs` | 1169 |
@@ -32,12 +32,12 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/Editor/RemainsMeshBuilder.cs` | 750 |
 | `Assets/Scripts/Editor/FloraExpansionMenu.cs` | 732 |
 | `Assets/Scripts/GameSceneManagerSystem/ClientGraphics.cs` | 731 |
-| `Assets/Scripts/Core/Rendering/VisibilityConfig.cs` | 725 |
 | `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs` | 724 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/ChunkData.cs` | 720 |
 | `Assets/Scripts/EntitySystem/Economy/TransitNetwork.cs` | 718 |
+| `Assets/Scripts/Core/Rendering/VisibilityConfig.cs` | 716 |
+| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs` | 716 |
 | `Assets/Tests/EditMode/PlayerSkillGraphTests.cs` | 715 |
-| `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs` | 707 |
 | `Assets/Scripts/EntitySystem/AI/Population/TransitViews.cs` | 703 |
 | `Assets/Scripts/Editor/HeadlessSimulation.cs` | 698 |
 | `Assets/Scripts/EntitySystem/Job/BoidsBehaviour.cs` | 695 |
@@ -65,9 +65,9 @@ Line numbers are those of the last generation; after local edits treat them as a
 | `Assets/Scripts/EntitySystem/Entities/Player/PlayerController.cs` | 570 |
 | `Assets/Scripts/Core/Settings/WorldData/PopulationRepository.cs` | 569 |
 | `Assets/Scripts/SFX/Audio/AudioService.cs` | 565 |
-| `Assets/Scripts/EntitySystem/AI/Biosphere/CellRenderer.cs` | 564 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs` | 564 |
 | `Assets/Scripts/Terminal/Rive/Core/RiveExecutor.cs` | 561 |
+| `Assets/Scripts/EntitySystem/AI/Biosphere/CellRenderer.cs` | 558 |
 | `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/EndlessTerrain.cs` | 556 |
 | `Assets/Scripts/EntitySystem/AI/Rules/SimulationRules.Economy.cs` | 549 |
 | `Assets/Scripts/EntitySystem/Economy/TransitService.cs` | 544 |
@@ -91,7 +91,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/EntitySystem/AI/Debug/SimulationLog.cs`
 
-- 12–2441 class SimulationLog
+- 12–2449 class SimulationLog
   - 320 CommitRow
   - 341 SimulationLog
   - 354 SimulationLog
@@ -171,10 +171,10 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 2282 WriteExploration
   - 2302 WritePlasticity
   - 2329 WritePerf
-  - 2387 WriteConflictWorld
-  - 2406 AddConflict
-  - 2413 SnakeCase
-  - 2425 Dispose
+  - 2395 WriteConflictWorld
+  - 2414 AddConflict
+  - 2421 SnakeCase
+  - 2433 Dispose
   - 451–455 struct WindowTotals
 
 ## `Assets/Scripts/EntitySystem/AI/EntityManager.cs`
@@ -433,7 +433,7 @@ Line numbers are those of the last generation; after local edits treat them as a
 
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/Rendering/FarObjectRenderer.cs`
 
-- 19–1745 class FarObjectRenderer
+- 19–1740 class FarObjectRenderer
   - 226 FarObjectRenderer
   - 472 ClassifyCategory
   - 480 Supported
@@ -450,33 +450,33 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 720 SetSunReach
   - 727 OnChunkDirty
   - 745 Tick
-  - 881 UpdateCommandShadowModes
-  - 891 CollectSources
-  - 954 CollectBlock
-  - 1001 RebuildChunkCache
-  - 1058 DefaultWorldBounds
-  - 1069 RebuildBaseline
-  - 1126 RebuildSpatialCpu
-  - 1247 RebuildGpuSource
-  - 1309 EvaluateClustersAndDispatchGpu
-  - 1442 ClassifyCluster
-  - 1518 RecordDebugEntriesOnly
-  - 1531 CountShadowTotals
-  - 1550 Render
-  - 1607 Dispose
+  - 882 UpdateCommandShadowModes
+  - 892 CollectSources
+  - 955 CollectBlock
+  - 1002 RebuildChunkCache
+  - 1059 DefaultWorldBounds
+  - 1070 RebuildBaseline
+  - 1127 RebuildSpatialCpu
+  - 1248 RebuildGpuSource
+  - 1310 EvaluateClustersAndDispatchGpu
+  - 1443 ClassifyCluster
+  - 1519 RecordDebugEntriesOnly
+  - 1532 CountShadowTotals
+  - 1551 Render
+  - 1602 Dispose
   - 57–64 struct ChunkSource
   - 66–78 struct TypeInfo
   - 80–88 struct BatchCullMeta
   - 90–106 class Command
   - 108–127 class CachedChunk
-  - 1645–1744 struct CollectJob
-    - 1668 BatchOf
-    - 1693 Execute
-- 1747–1796 class FarBatchMath
-  - 1753 TryMeshRange
-  - 1779 ValidTriangleRange
-  - 1783 ShadowOnlyBatchIndex
-  - 1790 BatchIndex
+  - 1640–1739 struct CollectJob
+    - 1663 BatchOf
+    - 1688 Execute
+- 1742–1791 class FarBatchMath
+  - 1748 TryMeshRange
+  - 1774 ValidTriangleRange
+  - 1778 ShadowOnlyBatchIndex
+  - 1785 BatchIndex
 
 ## `Assets/Tests/EditMode/ItemDescriberTests.cs`
 
@@ -1606,45 +1606,6 @@ Line numbers are those of the last generation; after local edits treat them as a
     - 455 RestoreShadows
     - 461 Dispose
 
-## `Assets/Scripts/Core/Rendering/VisibilityConfig.cs`
-
-- 9–14 enum VisibilityFeatureMode
-- 16–23 enum ProjectedSizePreset
-- 25–34 enum VisibilityCullReason
-- 36–47 enum VisibilityCategory
-- 49–59 enum VisibilityFallbackReason
-- 61–177 struct VisibilityConfig
-  - 101 Equals
-  - 133 Equals
-  - 134 GetHashCode
-  - 153 Sanitized
-- 179–208 struct VisibilityCapabilities
-  - 187 VisibilityCapabilities
-  - 196 Detect
-- 210–258 struct VisibilityEffective
-  - 227 VisibilityEffective
-- 260–596 class VisibilityResolver
-  - 296 ForPreset
-  - 356 ApplyProjectedPreset
-  - 409 Resolve
-  - 468 TryParseOverride
-  - 518 TryApplyMode
-  - 557 TryBool
-  - 565 TryMode
-  - 576 TryProjected
-  - 589 TryFloat
-- 598–724 class VisibilityRuntime
-  - 633 Reset
-  - 648 RefreshCapabilities
-  - 655 SetCapabilitiesForTests
-  - 662 ApplyPreset
-  - 677 SetConfig
-  - 689 ClearOverride
-  - 699 CaptureFrozenCamera
-  - 705 ClearFrozenCamera
-  - 707 Describe
-  - 716 Recompute
-
 ## `Assets/Scripts/EntitySystem/AI/Entity/EntityModel.Cycle.cs`
 
 - 11–724 class EntityModel
@@ -1767,6 +1728,88 @@ Line numbers are those of the last generation; after local edits treat them as a
     - 82 Sample
     - 83 WithEndpoints
 
+## `Assets/Scripts/Core/Rendering/VisibilityConfig.cs`
+
+- 9–14 enum VisibilityFeatureMode
+- 16–23 enum ProjectedSizePreset
+- 25–34 enum VisibilityCullReason
+- 36–47 enum VisibilityCategory
+- 49–59 enum VisibilityFallbackReason
+- 61–177 struct VisibilityConfig
+  - 101 Equals
+  - 133 Equals
+  - 134 GetHashCode
+  - 153 Sanitized
+- 179–208 struct VisibilityCapabilities
+  - 187 VisibilityCapabilities
+  - 196 Detect
+- 210–258 struct VisibilityEffective
+  - 227 VisibilityEffective
+- 260–596 class VisibilityResolver
+  - 296 ForPreset
+  - 356 ApplyProjectedPreset
+  - 409 Resolve
+  - 468 TryParseOverride
+  - 518 TryApplyMode
+  - 557 TryBool
+  - 565 TryMode
+  - 576 TryProjected
+  - 589 TryFloat
+- 598–715 class VisibilityRuntime
+  - 633 Reset
+  - 648 RefreshCapabilities
+  - 655 SetCapabilitiesForTests
+  - 662 ApplyPreset
+  - 668 SetConfig
+  - 680 ClearOverride
+  - 690 CaptureFrozenCamera
+  - 696 ClearFrozenCamera
+  - 698 Describe
+  - 707 Recompute
+
+## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs`
+
+- 23–23 enum WeatherKind
+- 25–715 class MapGenerator
+  - 67 BeginOriginalCapture
+  - 73 ValidateOriginalFrame
+  - 75 AcceptOriginalReference
+  - 77 EndOriginalCapture
+  - 82 CaptureWaitReason
+  - 94 SetTestStore
+  - 95 SetTestSettings
+  - 96 SetTestObservers
+  - 97 NotifyTestChunksChanged
+  - 231 TryGetTerrainHorizon
+  - 290 InvalidateTerrainHorizon
+  - 296 SetUpAsync
+  - 377 SetupEndless
+  - 401 CreateBackdrop
+  - 421 CreateExplored
+  - 428 BindFirstPlayer
+  - 438 BindPlayer
+  - 453 UnbindPlayer
+  - 462 OnSectorChanged
+  - 477 UpdateSunReach
+  - 496 TryGetViewerPosition
+  - 507 TryGetViewerChunk
+  - 514 ApplyImmediate
+  - 517 ApplyWorldCommands
+  - 533 Update
+  - 565 ExtraUpdate
+  - 567 PlateauSettings
+  - 584 EditorUpgradeTerrain
+  - 593 BreakUp
+  - 598 OnDisable
+  - 623 IgniteNearViewer
+  - 630 IgniteAround
+  - 645 SpawnRainNearViewer
+  - 648 SpawnThunderstormNearViewer
+  - 651 SpawnDryThunderstormNearViewer
+  - 654 SpawnWeatherNearViewer
+  - 660 SpawnWeather
+  - 674 OnDestroy
+
 ## `Assets/Tests/EditMode/PlayerSkillGraphTests.cs`
 
 - 7–715 class PlayerSkillGraphTests
@@ -1811,49 +1854,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 700–714 class Holder
     - 704 Holder
     - 709 Dispose
-
-## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/MapGenerator.cs`
-
-- 23–23 enum WeatherKind
-- 25–706 class MapGenerator
-  - 67 BeginOriginalCapture
-  - 73 ValidateOriginalFrame
-  - 75 AcceptOriginalReference
-  - 77 EndOriginalCapture
-  - 82 CaptureWaitReason
-  - 94 SetTestStore
-  - 95 SetTestSettings
-  - 96 SetTestObservers
-  - 97 NotifyTestChunksChanged
-  - 231 TryGetTerrainHorizon
-  - 281 InvalidateTerrainHorizon
-  - 287 SetUpAsync
-  - 368 SetupEndless
-  - 392 CreateBackdrop
-  - 412 CreateExplored
-  - 419 BindFirstPlayer
-  - 429 BindPlayer
-  - 444 UnbindPlayer
-  - 453 OnSectorChanged
-  - 468 UpdateSunReach
-  - 487 TryGetViewerPosition
-  - 498 TryGetViewerChunk
-  - 505 ApplyImmediate
-  - 508 ApplyWorldCommands
-  - 524 Update
-  - 556 ExtraUpdate
-  - 558 PlateauSettings
-  - 575 EditorUpgradeTerrain
-  - 584 BreakUp
-  - 589 OnDisable
-  - 614 IgniteNearViewer
-  - 621 IgniteAround
-  - 636 SpawnRainNearViewer
-  - 639 SpawnThunderstormNearViewer
-  - 642 SpawnDryThunderstormNearViewer
-  - 645 SpawnWeatherNearViewer
-  - 651 SpawnWeather
-  - 665 OnDestroy
 
 ## `Assets/Scripts/EntitySystem/AI/Population/TransitViews.cs`
 
@@ -2809,30 +2809,6 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 563 DbToLinear
   - 121–130 struct ChannelConfig
 
-## `Assets/Scripts/EntitySystem/AI/Biosphere/CellRenderer.cs`
-
-- 9–563 class CellRenderer
-  - 59 Create
-  - 75 LateUpdate
-  - 88 Collected
-  - 94 UpdateCamera
-  - 111 Refresh
-  - 138 EnsureMode
-  - 170 UploadIndirect
-  - 218 Draw
-  - 248 ShouldDrawGroup
-  - 291 DrawIndirect
-  - 323 DrawFallback
-  - 364 MaterialOf
-  - 381 CreateBase
-  - 397 MeshOf
-  - 416 EnsureWebMode
-  - 434 EnsureWebMesh
-  - 458 UploadWebIndirect
-  - 499 WebMaterialOf
-  - 513 DrawMycelium
-  - 538 OnDestroy
-
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/WorldCommandBuffer.cs`
 
 - 11–27 struct WorldCommand
@@ -2922,6 +2898,30 @@ Line numbers are those of the last generation; after local edits treat them as a
   - 516 ExecuteIndexAssignAsync
 - 536–551 struct ExecutionResult
 - 553–560 enum ExecutionAction
+
+## `Assets/Scripts/EntitySystem/AI/Biosphere/CellRenderer.cs`
+
+- 9–557 class CellRenderer
+  - 59 Create
+  - 75 LateUpdate
+  - 87 Collected
+  - 93 Refresh
+  - 119 EnsureMode
+  - 151 UploadIndirect
+  - 199 Draw
+  - 231 ShouldDrawGroup
+  - 274 DrawIndirect
+  - 306 DrawFallback
+  - 347 MaterialOf
+  - 364 CreateBase
+  - 380 BoundsOf
+  - 388 MeshOf
+  - 410 EnsureWebMode
+  - 428 EnsureWebMesh
+  - 452 UploadWebIndirect
+  - 493 WebMaterialOf
+  - 507 DrawMycelium
+  - 532 OnDestroy
 
 ## `Assets/Scripts/ObjectSystem/Map/WorldGeneration/IEndless/EndlessTerrain.cs`
 

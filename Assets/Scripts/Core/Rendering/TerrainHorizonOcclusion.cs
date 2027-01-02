@@ -45,6 +45,8 @@ namespace TheRavine.Base
         public bool IsValid => _valid;
         public int Revision { get; private set; }
         public float3 BuiltCameraPosition => _builtCamPos;
+        public int SampleBudget { get; private set; }
+        public int SampledRings { get; private set; }
         public int LastSamplesUsed => _lastSamplesUsed;
         public float MinDistance => _minDistance;
         public float MaxDistance => _maxDistance;
@@ -81,9 +83,11 @@ namespace TheRavine.Base
         }
 
         public bool NeedsRebuild(float3 camPos, int bins, int rings, float minDist, float maxDist,
-            float moveThreshold, float heightMargin)
+            float moveThreshold, float heightMargin, int maxSamples)
         {
-            if (!_valid) return true;
+            if (SampleBudget != math.max(64, maxSamples)) return true;
+            // A budget below one complete ring cannot yield an occluder, even with full terrain.
+            if (!_valid && SampleBudget >= bins) return true;
             if (_builtTerrainVersion != _terrainVersion) return true;
             if (_binCount != bins || _ringCount != rings) return true;
             if (math.abs(_maxDistance - maxDist) > 1e-2f || math.abs(_minDistance - minDist) > 1e-2f) return true;
@@ -117,6 +121,8 @@ namespace TheRavine.Base
 
             EnsureStorage(binCount, ringCount);
 
+            SampleBudget = maxSamples;
+            SampledRings = 0;
             _builtCamPos = camPos;
             _horizontalShift = _verticalShift = _anglePadding = 0f;
             _builtHeightMargin = heightMargin;
@@ -155,6 +161,7 @@ namespace TheRavine.Base
                     continue;
                 }
 
+                SampledRings++;
                 for (int b = 0; b < binCount; b++)
                 {
                     float angle = b * invBins;

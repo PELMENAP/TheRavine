@@ -8,6 +8,94 @@ using UnityEngine.Rendering;
 [Category("Core")]
 public class VisibilityCullingTests
 {
+    [TestCase(true)]
+    [TestCase(false)]
+    public void FirstApplicationResolvesEvenWhenInitialConfigMatches(bool preset)
+    {
+        VisibilityRuntime.Reset();
+        try
+        {
+            var cfg = VisibilityResolver.ForPreset(GraphicsOptions.Initial);
+            var expected = VisibilityResolver.Resolve(cfg, VisibilityCapabilities.Detect());
+            if (preset) VisibilityRuntime.ApplyPreset(GraphicsOptions.Initial);
+            else VisibilityRuntime.SetConfig(cfg);
+            int revision = VisibilityRuntime.Revision;
+            Assert.Greater(revision, 1);
+            Assert.AreEqual(expected, VisibilityRuntime.Effective);
+            if (preset) VisibilityRuntime.ApplyPreset(GraphicsOptions.Initial);
+            else VisibilityRuntime.SetConfig(cfg);
+            Assert.AreEqual(revision, VisibilityRuntime.Revision);
+
+            VisibilityRuntime.SetCapabilitiesForTests(new VisibilityCapabilities(false, false, true, true, true));
+            Assert.IsTrue(VisibilityRuntime.Effective.HierarchicalFrustum);
+            Assert.IsTrue(VisibilityRuntime.Effective.SpatialGrouping);
+            Assert.IsTrue(VisibilityRuntime.Effective.TerrainHorizonOcclusion);
+            VisibilityRuntime.SetCapabilitiesForTests(VisibilityCapabilities.HeadlessCaps);
+            VisibilityRuntime.ApplyPreset(GraphicsPreset.Low);
+            Assert.IsFalse(VisibilityRuntime.Effective.Active);
+            Assert.AreEqual(VisibilityFallbackReason.Headless, VisibilityRuntime.Effective.HorizonFallback);
+            Assert.AreEqual(!preset, VisibilityRuntime.HasOverride);
+            if (!preset) Assert.AreEqual(cfg, VisibilityRuntime.Config);
+        }
+        finally { VisibilityRuntime.Reset(); }
+    }
+
+    [Test]
+    public void DiagnosticsExcludeStaleAndMixedFramesAndMarkGpuOutputUnknown()
+    {
+        VisibilityDiagnostics.Reset();
+        VisibilityRuntime.Reset();
+        try
+        {
+            VisibilityRuntime.SetCapabilitiesForTests(new VisibilityCapabilities(false, false, true, true, true));
+            var cfg = VisibilityRuntime.Config;
+            cfg.DiagnosticsEnabled = true;
+            VisibilityRuntime.SetConfig(cfg);
+            VisibilityDiagnostics.EnsureFrame(10);
+            VisibilityDiagnostics.Current.FrustumRejectedClusters = 42;
+            VisibilityDiagnostics.EnsureFrame(11);
+            StringAssert.Contains("f 42", VisibilityDiagnostics.FormatSummary());
+            cfg.HierarchicalFrustum = false;
+            VisibilityRuntime.SetConfig(cfg);
+            StringAssert.Contains("pending", VisibilityDiagnostics.FormatSummary());
+            VisibilityDiagnostics.EnsureFrame(12);
+            Assert.AreEqual(1, VisibilityDiagnostics.HistoryCount);
+            VisibilityDiagnostics.Current.FarGpuCullingActive = true;
+            VisibilityDiagnostics.Current.FarSourceInstances = 512;
+            VisibilityDiagnostics.EnsureFrame(13);
+            Assert.IsTrue(VisibilityDiagnostics.TryGetCurrentSnapshot(out var stats));
+            Assert.AreEqual(12, stats.Frame);
+            Assert.AreEqual(VisibilityRuntime.Revision, stats.ConfigRevision);
+            StringAssert.Contains("source 512, visual output n/a", VisibilityDiagnostics.FormatSummary());
+        }
+        finally
+        {
+            VisibilityRuntime.Reset();
+            VisibilityDiagnostics.Reset();
+        }
+    }
+
+    [Test]
+    public void HorizonBudgetInvalidatesStationaryPartialBuild()
+    {
+        var sampler = new SyntheticSampler { Fn = (x, z) => (true, 20f) };
+        var horizon = new TerrainHorizonOcclusion();
+        Assert.IsTrue(horizon.Rebuild(ref sampler, float3.zero, 36, 4, 8, 64, 16, 0, 64));
+        int revision = horizon.Revision;
+        Assert.AreEqual(1, horizon.SampledRings);
+        Assert.IsTrue(horizon.NeedsRebuild(float3.zero, 36, 4, 8, 64, 4, 0, 144));
+        Assert.IsTrue(horizon.Rebuild(ref sampler, float3.zero, 36, 4, 8, 64, 16, 0, 144));
+        Assert.Greater(horizon.Revision, revision);
+        Assert.AreEqual(4, horizon.SampledRings);
+        Assert.AreEqual(144, horizon.LastSamplesUsed);
+        Assert.IsFalse(horizon.NeedsRebuild(float3.zero, 36, 4, 8, 64, 4, 0, 144));
+
+        Assert.IsFalse(horizon.Rebuild(ref sampler, float3.zero, 180, 4, 8, 64, 16, 0, 64));
+        Assert.AreEqual(0, horizon.SampledRings);
+        Assert.IsFalse(horizon.NeedsRebuild(float3.zero, 180, 4, 8, 64, 4, 0, 64));
+        Assert.IsTrue(horizon.NeedsRebuild(float3.zero, 180, 4, 8, 64, 4, 0, 256));
+    }
+
     private struct SyntheticSampler : ITerrainHeightSampler
     {
         public Func<float, float, (bool ok, float h)> Fn;
@@ -381,6 +469,8 @@ public class VisibilityCullingTests
         stats.IsGpuTimingMeasured = true;
         Assert.IsTrue(VisibilityBenchmarkScenarios.ShouldEvaluateHiZ(in stats, 12.0, 14.0));
         Assert.IsFalse(VisibilityBenchmarkScenarios.ShouldEvaluateHiZ(in stats, 3.0, 14.0));
+        stats.FarGpuCullingActive = true;
+        Assert.IsFalse(VisibilityBenchmarkScenarios.ShouldEvaluateHiZ(in stats, 12.0, 14.0));
     }
 
     [Test]

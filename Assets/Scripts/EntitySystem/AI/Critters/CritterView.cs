@@ -38,7 +38,7 @@ namespace TheRavine.EntitySystem.Critters
         private void LateUpdate()
         {
             if (_system == null || _look == null) return;
-            if (!CameraComponent.TryGetViewPoint(out Vector3 at)) return;
+            if (!CameraComponent.UpdateLifeView(ref _frustum, _groupWasProjCulled, out Vector3 at)) return;
 
             // A tick still running owns the store: draw the last built frame and rebuild after it closes.
             if (!_system.IsPending)
@@ -54,19 +54,6 @@ namespace TheRavine.EntitySystem.Critters
             if (!_instances.Built) return;
             bool diag = VisibilityDiagnostics.Enabled;
             if (diag) VisibilityDiagnostics.EnsureFrame(Time.frameCount);
-
-            Camera camera = Camera.main;
-            Camera previousCamera = _frustum.SourceCamera;
-            if (camera != null)
-            {
-                float scale = 1f;
-                if (ServiceLocator.Services.TryGet(out GlobalSettingsController ctrl) && ctrl.Graphics != null)
-                    scale = ctrl.Graphics.Current;
-                _frustum.Update(camera, scale);
-            }
-            else _frustum.Update(null);
-            if (!ReferenceEquals(_frustum.SourceCamera, previousCamera) && _groupWasProjCulled != null)
-                System.Array.Clear(_groupWasProjCulled, 0, _groupWasProjCulled.Length);
 
             ref readonly var eff = ref VisibilityRuntime.Effective;
             ref readonly var cfg = ref VisibilityRuntime.Config;

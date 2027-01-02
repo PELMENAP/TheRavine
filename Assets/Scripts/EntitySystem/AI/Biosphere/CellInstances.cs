@@ -32,6 +32,7 @@ namespace TheRavine.EntitySystem.Biosphere
             [ReadOnly] public NativeArray<ChunkView> Chunks;
             public int ChunkCount;
             [ReadOnly] public NativeArray<float> TypeScale;
+            [ReadOnly] public NativeArray<HierarchicalBounds> SpeciesBounds;
             public float Cx;
             public float Cz;
             public float RadiusSq;
@@ -93,9 +94,11 @@ namespace TheRavine.EntitySystem.Biosphere
                         float3 pos = new(x, chunk.Height[p] + size * 0.5f, z);
                         Temp[total] = new float4(pos.x, pos.y, pos.z, size);
                         TempGroup[total] = g;
-                        float half = size * 0.5f;
-                        GroupMin[g] = math.min(GroupMin[g], pos - half);
-                        GroupMax[g] = math.max(GroupMax[g], pos + half);
+                        HierarchicalBounds local = SpeciesBounds[s];
+                        float3 center = pos + local.Center * size;
+                        float3 extents = local.Extents * math.abs(size);
+                        GroupMin[g] = math.min(GroupMin[g], center - extents);
+                        GroupMax[g] = math.max(GroupMax[g], center + extents);
                         Counts[g]++;
                         total++;
                     }
@@ -122,6 +125,7 @@ namespace TheRavine.EntitySystem.Biosphere
 
         private NativeArray<ChunkView> _chunks;
         private NativeArray<float> _typeScale;
+        private NativeArray<HierarchicalBounds> _speciesBounds;
         private NativeArray<int> _counts;
         private NativeArray<int> _offsets;
         private NativeArray<int> _cursors;
@@ -240,11 +244,19 @@ namespace TheRavine.EntitySystem.Biosphere
             }
 
             for (int t = 0; t < look.TypeCount; t++) _typeScale[t] = look.TypeScale[t];
+            if (!_speciesBounds.IsCreated || _speciesBounds.Length < look.SpeciesCount)
+            {
+                DisposeNative(ref _speciesBounds);
+                _speciesBounds = new NativeArray<HierarchicalBounds>(look.SpeciesCount, Allocator.Persistent);
+            }
+            for (int s = 0; s < look.SpeciesCount; s++)
+                _speciesBounds[s] = CellRenderer.BoundsOf(look.SpeciesShape[s]);
             new RebuildJob
             {
                 Chunks         = _chunks,
                 ChunkCount     = visible,
                 TypeScale      = _typeScale,
+                SpeciesBounds  = _speciesBounds,
                 Cx             = cx,
                 Cz             = cz,
                 RadiusSq       = radius * radius,
@@ -339,6 +351,7 @@ namespace TheRavine.EntitySystem.Biosphere
             _disposed = true;
             DisposeNative(ref _chunks);
             DisposeNative(ref _typeScale);
+            DisposeNative(ref _speciesBounds);
             DisposeNative(ref _counts);
             DisposeNative(ref _offsets);
             DisposeNative(ref _cursors);
